@@ -6,10 +6,9 @@
   "title": "Tạo dữ liệu kiểm thử",
   "description": "Tạo dữ liệu test tái sử dụng gọn nhẹ và ổn định.",
   "objectives": [
-    "Giải thích vai trò của Test Data Factories, Builders & Deterministic Seeds trong chất lượng backend.",
-    "Áp dụng factory có default có ý nghĩa vào một trường hợp thực tế.",
-    "Viết và kiểm tra hành vi factory user với id xác định bằng assertion cụ thể.",
-    "Nhận diện lỗi thường gặp và chọn cách kiểm chứng phù hợp."
+    "Biết cách viết Test Data Factory tạo dữ liệu mặc định hợp lệ và cho phép ghi đè (override) từng trường cần kiểm thử.",
+    "Tránh dùng dữ liệu ngẫu nhiên không có seed (`Math.random()`) để bài test luôn tái hiện được khi lỗi.",
+    "Biết cách seed dữ liệu qua database thật bằng prepared statements để kiểm chứng ràng buộc SQL."
   ],
   "prerequisites": [
     "test-ephemeral-sqlite-postgres-dbs"
@@ -18,42 +17,44 @@
   "importanceReason": "P1 vì test data tự phát dễ khó đọc và phụ thuộc ID/thời gian ngẫu nhiên. Factory và seed xác định giúp suite lặp lại được, dễ mở rộng các nhánh nghiệp vụ.",
   "estimatedStudyMinutes": 25,
   "learnContent": {
-    "whyThisMatters": "P1 vì test data tự phát dễ khó đọc và phụ thuộc ID/thời gian ngẫu nhiên. Factory và seed xác định giúp suite lặp lại được, dễ mở rộng các nhánh nghiệp vụ.",
+    "whyThisMatters": "Nếu mỗi bài test bạn lại tự gõ tay một object `{ id: 1, email: 'a@b.com', role: 'member', createdAt: ... }` dài 10 dòng, file test sẽ nhanh chóng biến thành bãi rác khó đọc. Và nếu bạn dùng `Math.random()` để sinh email, một ngày đẹp trời bài test bỗng dưng đỏ vì trùng ngẫu nhiên — nhưng chạy lại lần hai lại xanh!\n\n**Test Data Factory** với **Seed xác định (Deterministic)** giúp bạn tạo dữ liệu sạch, ngắn gọn, dễ đọc và lặp lại giống hệt nhau 100% mọi lần chạy.",
     "sections": [
       {
         "id": "concept-1",
-        "title": "Factory có default có ý nghĩa",
-        "content": "Một factory tạo object hợp lệ mặc định và cho override đúng field cần test. Mỗi lần gọi trả object mới để tránh mutation chung.",
+        "title": "1. Factory tạo mặc định hợp lệ và trả object mới",
+        "content": "Một factory tốt sẽ sinh sẵn các trường hợp lệ mặc định (như `email`, `role: \"member\"`) và nhận `overrides` để bài test chỉ cần nêu rõ **đúng trường mà nó quan tâm** (ví dụ `factory.next({ role: \"admin\" })`).\n\nQuan trọng: mỗi lần gọi phải trả về một **object mới** (không dùng chung biến global có thể bị sửa đổi chéo giữa các test).",
         "calloutType": "concept"
       },
       {
         "id": "concept-2",
-        "title": "Seed có thứ tự rõ",
-        "content": "Dùng ID hoặc timestamp cố định khi có thể; nếu cần RNG thì truyền seed vào generator. Test failure phải tái tạo được bằng cùng seed.",
-        "calloutType": "concept"
+        "title": "2. Dữ liệu xác định (Deterministic Seeds)",
+        "content": "Hãy dùng bộ đếm tuần tự (`user1@example.com`, `user2@example.com`) hoặc mốc thời gian cố định thay vì `Math.random()` hay `Date.now()` tự do. Nếu cần dữ liệu giả phong phú hơn, hãy truyền `seed` cố định vào bộ sinh dữ liệu để khi có lỗi xảy ra, bạn luôn tái hiện được chính xác bộ dữ liệu đó.",
+        "calloutType": "tip"
       },
       {
         "id": "concept-3",
-        "title": "Fixture tại ranh giới DB",
-        "content": "Seed bằng prepared statement, kiểm constraint thật; setup mỗi test tạo DB mới. Không chia sẻ mutable fixture giữa case.",
-        "calloutType": "concept"
+        "title": "3. Seed dữ liệu tại ranh giới Database",
+        "content": "Trong integration test, hãy seed dữ liệu vào DB bằng prepared statement như code thật (không bỏ qua validation/constraints của SQL), và luôn tạo DB mới sạch sẽ cho mỗi bài test.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "Trong Test Data Factories, Builders & Deterministic Seeds, phép thử chỉ đáng tin khi test tự dựng dữ liệu và quan sát kết quả thật. SandboxRunner chạy Node 24 với quyền giới hạn; bài tập dùng đúng sqlite-lab để kiểm logic mà không phụ thuộc dịch vụ ngoài.",
+    "underTheHood": "Trong hàm `next(overrides = {})`, đặt `...overrides` trước `id: current` đảm bảo người gọi có thể ghi đè `email` hay `role`, nhưng `id` tự tăng tuần tự luôn được giữ nguyên tính duy nhất.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ: Factory user với ID xác định",
+        "title": "User Factory sinh ID tuần tự và cho phép override an toàn",
         "language": "javascript",
-        "code": "export function createUserFactory(start=1) {\n  let id=start;\n  return {next(overrides={}) {\n    const current=id++;\n    return {email:`user${current}@example.com`,role:\"member\",...overrides,id:current};\n  }};\n}",
-        "explanation": "Ví dụ thể hiện hành vi cần kiểm: Export createUserFactory(start=1).next(overrides={}) trả user {id,email,role:\"member\"}; id tăng tuần tự, email mặc định user<ID>@example.com. Override email/role được nhưng không được thay id. Mỗi kết quả là object mới.",
+        "code": "export function createUserFactory(start = 1) {\n  let id = start;\n  return {\n    next(overrides = {}) {\n      const current = id++;\n      return {\n        email: `user${current}@example.com`,\n        role: \"member\",\n        ...overrides,\n        id: current,\n      };\n    },\n  };\n}\n\nconst users = createUserFactory();\nconsole.log(users.next());                    // Output: { email: 'user1@example.com', role: 'member', id: 1 }\nconsole.log(users.next({ role: \"admin\" }));   // Output: { email: 'user2@example.com', role: 'admin', id: 2 }",
+        "explanation": "1. Mỗi lần gọi `users.next()`, `id` tăng đều đặn `1, 2, 3...` và sinh `email` duy nhất tương ứng.\n2. Bài test kiểm quyền admin chỉ cần truyền `{ role: 'admin' }`, không cần tự bịa lại `email` hay `id`.",
         "runnable": true
       }
     ],
     "commonMistakes": [
       {
-        "title": "Nhầm phạm vi kiểm thử",
-        "explanation": "Dùng Math.random() tạo email trong test mà không lưu seed; lỗi hiếm gần như không thể tái hiện."
+        "title": "Dùng `Math.random()` tạo dữ liệu test không lưu seed",
+        "wrongCode": "const email = `user${Math.floor(Math.random() * 100)}@test.com`;",
+        "rightCode": "const users = createUserFactory();\nconst u1 = users.next();",
+        "explanation": "Số ngẫu nhiên nhỏ dễ gây đụng `UNIQUE` bất chợt trên CI và cực kỳ khó tái hiện lại đúng case vừa fail."
       }
     ]
   },
@@ -233,9 +234,8 @@
     }
   ],
   "summary": [
-    "Một factory tạo object hợp lệ mặc định và cho override đúng field cần test.",
-    "Dùng ID hoặc timestamp cố định khi có thể; nếu cần RNG thì truyền seed vào generator.",
-    "Seed bằng prepared statement, kiểm constraint thật; setup mỗi test tạo DB mới."
+    "Factory sinh dữ liệu mặc định hợp lệ và cho override đúng field cần test, luôn trả object mới.",
+    "Ưu tiên bộ đếm tuần tự hoặc seed cố định thay cho `Math.random()` để bài test luôn tái hiện được."
   ],
   "technologyVersions": {
     "node": "24+",

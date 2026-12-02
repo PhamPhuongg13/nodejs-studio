@@ -6,10 +6,9 @@
   "title": "Kiểm tra hợp đồng và trường hợp lỗi",
   "description": "Kiểm chứng các nhánh lỗi 400/401/403/404/409 và concurrency.",
   "objectives": [
-    "Giải thích vai trò của Contract Testing & Kiểm thử Edge Cases / Error Paths trong chất lượng backend.",
-    "Áp dụng contract là hành vi công khai vào một trường hợp thực tế.",
-    "Viết và kiểm tra hành vi map lỗi domain thành hợp đồng api bằng assertion cụ thể.",
-    "Nhận diện lỗi thường gặp và chọn cách kiểm chứng phù hợp."
+    "Hiểu vì sao phải kiểm thử đầy đủ các nhánh lỗi hợp đồng API (`400`, `401`, `403`, `404`, `409`) chứ không chỉ test happy path `200`/`201`.",
+    "Biết cách ánh xạ mã lỗi nghiệp vụ sang HTTP status code chuẩn và trả thông báo an toàn cho lỗi `500` (không lộ stack/SQL).",
+    "Biết cách viết test kiểm chứng xung đột đồng thời (concurrency) dựa trên ràng buộc database."
   ],
   "prerequisites": [
     "test-supertest-express5-integration"
@@ -18,42 +17,38 @@
   "importanceReason": "P1 vì API có thể đúng ở happy path nhưng sai hợp đồng ở 400/401/403/404/409. Test các đường lỗi bảo vệ client và tránh lộ thông tin hoặc thao tác trái quyền.",
   "estimatedStudyMinutes": 25,
   "learnContent": {
-    "whyThisMatters": "P1 vì API có thể đúng ở happy path nhưng sai hợp đồng ở 400/401/403/404/409. Test các đường lỗi bảo vệ client và tránh lộ thông tin hoặc thao tác trái quyền.",
+    "whyThisMatters": "Rất nhiều API hoạt động trơn tru khi người dùng gửi đúng dữ liệu (`200 OK`), nhưng khi có lỗi thì... sập ra `500 Internal Server Error` kèm nguyên stack trace hoặc trả sai status code khiến frontend xử lý nhầm!\n\nVới người tiêu dùng API (Web, Mobile, đối tác), **hợp đồng lỗi** cũng quan trọng ngang ngửa hợp đồng thành công: sai input phải là `400`, chưa đăng nhập là `401`, thiếu quyền là `403`, không thấy là `404`, trùng dữ liệu là `409`.",
     "sections": [
       {
         "id": "concept-1",
-        "title": "Contract là hành vi công khai",
-        "content": "Status, content type và body error shape phải nhất quán. Zod parse đầu vào nhưng không thay authorization hay conflict detection.",
+        "title": "1. Phân biệt rạch ròi các mã lỗi HTTP",
+        "content": "- **`400 Bad Request`**: Dữ liệu đầu vào sai định dạng (Zod validation fail).\n- **`401 Unauthorized`**: Chưa đăng nhập hoặc token hết hạn/sai.\n- **`403 Forbidden`**: Đã đăng nhập nhưng không có quyền thực hiện hành động.\n- **`404 Not Found`**: Tài nguyên không tồn tại.\n- **`409 Conflict`**: Xung đột trạng thái hoặc trùng khóa duy nhất (`UNIQUE` email/slug).\n- **`500 Internal Error`**: Lỗi bất ngờ phía server — chỉ trả thông báo chung an toàn, tuyệt đối không lộ câu SQL hay stack trace.",
         "calloutType": "concept"
       },
       {
         "id": "concept-2",
-        "title": "Phân biệt các status",
-        "content": "400 dữ liệu sai; 401 chưa xác thực; 403 đã xác thực nhưng thiếu quyền; 404 tài nguyên không tồn tại; 409 xung đột trạng thái hoặc uniqueness. Không gom tất cả thành 500.",
-        "calloutType": "concept"
-      },
-      {
-        "id": "concept-3",
-        "title": "Concurrency và dữ liệu",
-        "content": "Test hai request đụng cùng khóa duy nhất để chắc một thắng, một conflict. Constraint DB là hàng rào cuối, không chỉ check trước khi insert.",
-        "calloutType": "concept"
+        "title": "2. Kiểm thử cả ranh giới đồng thời (Concurrency)",
+        "content": "Nếu 2 request đăng ký cùng một email đến trong cùng 1 mili-giây (`Promise.all`), một request phải thành công (`201`) và request còn lại phải bị ràng buộc `UNIQUE` của DB chặn lại và map thành **`409 Conflict`** — không được trả `500`.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "Trong Contract Testing & Kiểm thử Edge Cases / Error Paths, phép thử chỉ đáng tin khi test tự dựng dữ liệu và quan sát kết quả thật. SandboxRunner chạy Node 24 với quyền giới hạn; bài tập dùng đúng express-sandbox để kiểm logic mà không phụ thuộc dịch vụ ngoài.",
+    "underTheHood": "Hàm `mapError` dùng bảng tra cứu tĩnh `statuses[error?.code] ?? 500`. Mọi mã lỗi không nằm trong danh sách domain errors dự kiến đều rơi về `500` với thông báo cố định `\"Internal error\"` để bảo vệ thông tin nội bộ.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ: Map lỗi domain thành hợp đồng API",
+        "title": "Ánh xạ mã lỗi nghiệp vụ sang hợp đồng HTTP an toàn",
         "language": "javascript",
-        "code": "const statuses={INVALID:400,UNAUTHENTICATED:401,FORBIDDEN:403,NOT_FOUND:404,CONFLICT:409};\nexport function mapError(error) {\n  const status=statuses[error?.code] ?? 500;\n  return {status,body:{error:status===500?\"Internal error\":error.code}};\n}",
-        "explanation": "Ví dụ thể hiện hành vi cần kiểm: Export mapError(error) trả {status,body:{error}}. error.code INVALID->400, UNAUTHENTICATED->401, FORBIDDEN->403, NOT_FOUND->404, CONFLICT->409; mã lạ trả 500 với \"Internal error\". Không lộ message gốc cho lỗi lạ.",
+        "code": "const STATUS_BY_CODE = {\n  INVALID: 400,\n  UNAUTHENTICATED: 401,\n  FORBIDDEN: 403,\n  NOT_FOUND: 404,\n  CONFLICT: 409,\n};\n\nexport function mapError(error) {\n  const status = STATUS_BY_CODE[error?.code] ?? 500;\n  return {\n    status,\n    body: { error: status === 500 ? \"Internal error\" : error.code },\n  };\n}\n\nconsole.log(mapError({ code: \"CONFLICT\" }));            // Output: { status: 409, body: { error: 'CONFLICT' } }\nconsole.log(mapError(new Error(\"SQL syntax leak\")));  // Output: { status: 500, body: { error: 'Internal error' } }",
+        "explanation": "1. Các mã lỗi domain quen thuộc được map đúng `400/401/403/404/409`.\n2. Lỗi lạ không có `code` hợp lệ trả `500` kèm chuỗi an toàn `\"Internal error\"`, giấu hoàn toàn `error.message` gốc.",
         "runnable": true
       }
     ],
     "commonMistakes": [
       {
-        "title": "Nhầm phạm vi kiểm thử",
-        "explanation": "Trả 404 khi người dùng đã xác thực nhưng không có quyền vào endpoint chung; đôi khi cần 403 để contract đúng (trừ chủ ý che sự tồn tại tài nguyên)."
+        "title": "Trả nguyên `err.message` ra JSON response cho lỗi `500`",
+        "wrongCode": "res.status(500).json({ error: err.message });",
+        "rightCode": "console.error(err);\nres.status(500).json({ error: \"Internal error\" });",
+        "explanation": "Lỗi từ driver DB hoặc thư viện ngoài thường chứa tên bảng, đường dẫn file hoặc chuỗi kết nối; không bao giờ đẩy thẳng ra client."
       }
     ]
   },
@@ -233,9 +228,8 @@
     }
   ],
   "summary": [
-    "Status, content type và body error shape phải nhất quán.",
-    "400 dữ liệu sai; 401 chưa xác thực; 403 đã xác thực nhưng thiếu quyền; 404 tài nguyên không tồn tại; 409 xung đột trạng thái hoặc uniqueness.",
-    "Test hai request đụng cùng khóa duy nhất để chắc một thắng, một conflict."
+    "Kiểm thử đầy đủ các nhánh lỗi `400/401/403/404/409` để đảm bảo hợp đồng API nhất quán với client.",
+    "Lỗi `500` không mong đợi phải trả thông báo chung an toàn, tuyệt đối không lộ chi tiết nội bộ hay stack trace."
   ],
   "technologyVersions": {
     "node": "24+",

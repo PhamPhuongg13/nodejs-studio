@@ -6,10 +6,9 @@
   "title": "Giả lập hàm và thời gian",
   "description": "Giả lập thời gian và dependencies giúp test deterministic và nhanh.",
   "objectives": [
-    "Giải thích vai trò của Mocking Functions, Timers & Modules với mock trong node:test trong chất lượng backend.",
-    "Áp dụng mock function đúng mục đích vào một trường hợp thực tế.",
-    "Viết và kiểm tra hành vi inject đồng hồ vào kiểm hạn dùng bằng assertion cụ thể.",
-    "Nhận diện lỗi thường gặp và chọn cách kiểm chứng phù hợp."
+    "Biết cách dùng Dependency Injection (như truyền hàm `now`) và `mock.fn()` để test logic phụ thuộc thời gian hoặc dịch vụ ngoài.",
+    "Hiểu cách dùng Fake Timers để kiểm tra timeout/retry tức thì mà không phải `sleep` thật.",
+    "Tránh lạm dụng mock chính hàm đang cần kiểm thử hoặc quên dọn timer giả làm hỏng các test sau."
   ],
   "prerequisites": [
     "test-node-builtin-test-runner"
@@ -18,42 +17,44 @@
   "importanceReason": "P1 vì test phụ thuộc thời gian và service ngoài thường chậm hoặc thất thường. Mock đúng ranh giới giúp kiểm retry, timeout và số lần gọi mà vẫn giữ hành vi có thể dự đoán.",
   "estimatedStudyMinutes": 25,
   "learnContent": {
-    "whyThisMatters": "P1 vì test phụ thuộc thời gian và service ngoài thường chậm hoặc thất thường. Mock đúng ranh giới giúp kiểm retry, timeout và số lần gọi mà vẫn giữ hành vi có thể dự đoán.",
+    "whyThisMatters": "Giả sử bạn viết hàm kiểm tra token hết hạn sau 15 phút, hoặc hàm retry chờ 5 giây giữa mỗi lần thử. Chẳng lẽ mỗi lần chạy unit test bạn lại bắt máy tính ngồi `sleep` 15 phút thật?\n\nHoặc nếu hàm của bạn gọi `Date.now()` trực tiếp bên trong, bài test chạy hôm nay thì xanh nhưng sang năm sau lại đỏ! Bằng cách **tiêm đồng hồ (`now = Date.now`)** hoặc dùng **mock / fake timers**, bạn làm chủ hoàn toàn thời gian và các ranh giới bên ngoài.",
     "sections": [
       {
         "id": "concept-1",
-        "title": "Mock function đúng mục đích",
-        "content": "mock.fn() ghi lại số lần gọi và arguments; inject dependency để quan sát một seam rõ ràng. Không mock toàn bộ thế giới vì như vậy test chỉ chứng minh mock hoạt động.",
+        "title": "1. Tiêm phụ thuộc (Dependency Injection) & `mock.fn()`",
+        "content": "Thay vì hard-code `Date.now()` hoặc `fetch()` bên trong hàm nghiệp vụ, hãy cho phép truyền tham số mặc định như `now = Date.now`.\n\nKhi viết test, bạn chỉ cần truyền `() => 1000` để test chạy nhanh tức thì và lặp lại 100% giống nhau. Ngoài ra, `mock.fn()` trong `node:test` giúp ghi lại xem hàm callback/dependency đã được gọi mấy lần và với tham số nào.",
         "calloutType": "concept"
       },
       {
         "id": "concept-2",
-        "title": "Thời gian điều khiển được",
-        "content": "Fake timers cho phép tua timeout, interval, Date khi logic có deadline. Luôn reset trong cleanup; timer giả rò sang test khác là nguồn flaky khó tìm.",
-        "calloutType": "concept"
+        "title": "2. Điều khiển thời gian bằng Fake Timers",
+        "content": "Khi logic dùng `setTimeout` hoặc `setInterval` (ví dụ debounce, backoff), `t.mock.timers.enable()` cho phép bạn tua nhanh thời gian bằng `tick(ms)` trong vài mili-giây.\n\n**Quy tắc bắt buộc**: luôn reset fake timers trong `afterEach`/`finally` (`mock.timers.reset()`), nếu không đồng hồ bị đóng băng sẽ rò rỉ sang các bài test phía sau.",
+        "calloutType": "tip"
       },
       {
         "id": "concept-3",
-        "title": "Module mock và cô lập",
-        "content": "Module mock phù hợp với ranh giới khó inject, nhưng import/cache order ảnh hưởng kết quả. Dependency injection thường đơn giản hơn và ít phụ thuộc runner.",
-        "calloutType": "concept"
+        "title": "3. Chỉ mock ở ranh giới ngoài",
+        "content": "Đừng mock mọi thứ! Nếu bạn mock luôn cả hàm nghiệp vụ chính thì bài test chỉ chứng minh... cái mock của bạn hoạt động. Hãy giữ logic thật chạy, và chỉ thay thế ranh giới không kiểm soát được (đồng hồ hệ thống, API thanh toán ngoài, gửi email).",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "Trong Mocking Functions, Timers & Modules với mock trong node:test, phép thử chỉ đáng tin khi test tự dựng dữ liệu và quan sát kết quả thật. SandboxRunner chạy Node 24 với quyền giới hạn; bài tập dùng đúng node-core để kiểm logic mà không phụ thuộc dịch vụ ngoài.",
+    "underTheHood": "Truyền `now = Date.now` làm tham số mặc định có giá thành bằng 0 ở production (vẫn dùng `Date.now` thật), nhưng khi test thì hoàn toàn deterministic mà không cần đụng tới global timers.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ: Inject đồng hồ vào kiểm hạn dùng",
+        "title": "Inject đồng hồ vào hàm kiểm tra hết hạn để test deterministic",
         "language": "javascript",
-        "code": "export function isExpired(expiresAt, now = Date.now) {\n  if (typeof expiresAt !== \"number\" || !Number.isFinite(expiresAt)) throw new TypeError(\"Invalid expiry\");\n  return expiresAt <= now();\n}",
-        "explanation": "Ví dụ thể hiện hành vi cần kiểm: Export isExpired(expiresAt, now=Date.now) trả true khi expiresAt <= now(). Kiểm tra expiresAt là finite number; throw TypeError(\"Invalid expiry\") khi sai. Đồng hồ injected giúp test deterministic.",
+        "code": "export function isExpired(expiresAt, now = Date.now) {\n  if (typeof expiresAt !== \"number\" || !Number.isFinite(expiresAt)) {\n    throw new TypeError(\"Invalid expiry\");\n  }\n  return expiresAt <= now();\n}\n\n// Trong unit test:\nconsole.log(isExpired(1000, () => 999));  // Output: false (chưa hết hạn)\nconsole.log(isExpired(1000, () => 1000)); // Output: true (đúng mốc hết hạn)",
+        "explanation": "1. Ở production, gọi `isExpired(token.expiresAt)` sẽ tự dùng `Date.now`.\n2. Ở unit test, truyền `() => 999` và `() => 1000` giúp kiểm chính xác ranh giới `<=` mà không phụ thuộc giờ đồng hồ máy tính.",
         "runnable": true
       }
     ],
     "commonMistakes": [
       {
-        "title": "Nhầm phạm vi kiểm thử",
-        "explanation": "Mock chính hàm đang kiểm thay vì dependency của nó; test sẽ xanh dù production logic sai."
+        "title": "Mock chính hàm đang muốn kiểm thử",
+        "wrongCode": "const calculate = mock.fn(() => 100);\nassert.equal(calculate(), 100); // Chẳng kiểm tra được logic thật!",
+        "rightCode": "// Chạy hàm thật calculate(), chỉ mock dependency ngoài (như exchangeRateApi)",
+        "explanation": "Mock luôn cả hàm mục tiêu khiến test luôn xanh ngay cả khi code production bị hỏng."
       }
     ]
   },
@@ -226,8 +227,8 @@
     }
   ],
   "summary": [
-    "Fake timers cho phép tua timeout, interval, Date khi logic có deadline.",
-    "Module mock phù hợp với ranh giới khó inject, nhưng import/cache order ảnh hưởng kết quả."
+    "Tiêm phụ thuộc như `now = Date.now` hoặc dùng `mock.fn()` ở ranh giới ngoài giúp bài test chạy tức thì và deterministic.",
+    "Luôn reset fake timers trong `afterEach`/`finally` để không làm nhiễm sang các bài test khác."
   ],
   "technologyVersions": {
     "node": "24+",

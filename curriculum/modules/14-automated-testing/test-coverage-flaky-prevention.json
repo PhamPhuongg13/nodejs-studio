@@ -6,10 +6,9 @@
   "title": "Đo độ bao phủ và tránh test chập chờn",
   "description": "Đo coverage và loại bỏ timer leaks, port conflicts gây flaky CI.",
   "objectives": [
-    "Giải thích vai trò của Code Coverage (--experimental-test-coverage / v8) & Chống Flaky Tests trong chất lượng backend.",
-    "Áp dụng đọc coverage đúng cách vào một trường hợp thực tế.",
-    "Viết và kiểm tra hành vi phát hiện nguồn flaky trong cấu hình test bằng assertion cụ thể.",
-    "Nhận diện lỗi thường gặp và chọn cách kiểm chứng phù hợp."
+    "Hiểu đúng ý nghĩa của Code Coverage: chỉ ra vùng code chưa từng chạy, chứ không chứng minh assertion đã đúng.",
+    "Nhận diện các nguyên nhân gây flaky test (port cố định, đồng hồ thật, DB dùng chung, timer rò rỉ) và cách loại bỏ.",
+    "Biết cách dùng `port: 0`, fake clock và database cô lập để bộ test ổn định trên CI."
   ],
   "prerequisites": [
     "test-contract-zod-error-paths"
@@ -18,42 +17,38 @@
   "importanceReason": "P2 vì coverage là công cụ phát hiện vùng chưa được kiểm, còn flaky test làm đội ngũ mất niềm tin vào CI. Sau khi có suite cơ bản, đo và ổn định suite giúp duy trì chất lượng lâu dài.",
   "estimatedStudyMinutes": 25,
   "learnContent": {
-    "whyThisMatters": "P2 vì coverage là công cụ phát hiện vùng chưa được kiểm, còn flaky test làm đội ngũ mất niềm tin vào CI. Sau khi có suite cơ bản, đo và ổn định suite giúp duy trì chất lượng lâu dài.",
+    "whyThisMatters": "Chắc hẳn bạn từng gặp cảnh: trên máy cá nhân test chạy xanh 100%, nhưng vừa đẩy lên CI thì lúc pass lúc fail mà không sửa dòng code nào! Những bài test chập chờn như vậy gọi là **flaky tests**, và chúng nhanh chóng làm cả team mất niềm tin vào bộ test.\n\nĐồng thời, nhiều người nhìn con số 95% code coverage rồi yên tâm tuyệt đối — mà không biết rằng code coverage chỉ đo xem dòng code có được chạy qua hay không, chứ không đo xem bạn có kiểm tra đúng kết quả hay chưa.",
     "sections": [
       {
         "id": "concept-1",
-        "title": "Đọc coverage đúng cách",
-        "content": "Node --experimental-test-coverage với node --test tạo báo cáo V8; coverage dòng/nhánh chỉ cho biết code có chạy, không chứng minh assertion đúng. Đặt ngưỡng theo rủi ro, ưu tiên nhánh lỗi.",
+        "title": "1. Hiểu đúng về Code Coverage",
+        "content": "Chạy `node --test --experimental-test-coverage` giúp V8 thống kê phần trăm dòng/nhánh đã chạy. Tuy nhiên, nếu một bài test chỉ gọi hàm rồi chẳng `assert` gì cả, coverage vẫn đạt 100% dù code sai bét! Hãy dùng coverage để **tìm các nhánh lỗi chưa được test**, chứ không phải để chạy đua con số.",
         "calloutType": "concept"
       },
       {
         "id": "concept-2",
-        "title": "Flaky không phải lỗi vô hại",
-        "content": "Port cố định, thời gian thực, network ngoài, dữ liệu chung và timer chưa đóng là nguồn phổ biến. Dùng port 0, fake clock, test DB riêng và cleanup trong finally.",
-        "calloutType": "concept"
-      },
-      {
-        "id": "concept-3",
-        "title": "Cập nhật hiện đại (Node 24+ / Express 5)",
-        "content": "Tùy phiên bản Node, flag coverage có thể thay đổi ổn định; kiểm node --help và tài liệu node:test của phiên bản đang dùng. Lab kiểm logic phân loại nguồn flaky, vì runner sandbox không cho chạy CLI con.",
-        "calloutType": "modern-update"
+        "title": "2. Diệt tận gốc các nguồn gây Flaky Test",
+        "content": "Đa phần test chập chờn đến từ 4 nguyên nhân quen thuộc:\n- **Port cố định** (`listen(3000)`): đụng cổng khi chạy song song -> luôn dùng `port: 0`.\n- **Thời gian thực** (`Date.now()`): lệch mili-giây -> tiêm đồng hồ hoặc dùng fake clock.\n- **Database dùng chung**: dữ liệu rò rỉ giữa các test -> dùng DB `:memory:` hoặc schema riêng.\n- **Timer/Socket chưa đóng**: giữ event loop mở -> luôn dọn dẹp trong `finally`/`afterEach`.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "Trong Code Coverage (--experimental-test-coverage / v8) & Chống Flaky Tests, phép thử chỉ đáng tin khi test tự dựng dữ liệu và quan sát kết quả thật. SandboxRunner chạy Node 24 với quyền giới hạn; bài tập dùng đúng local-lab để kiểm logic mà không phụ thuộc dịch vụ ngoài.",
+    "underTheHood": "Trên các phiên bản Node.js mới, flag `--experimental-test-coverage` có thể thay đổi theo bản phát hành; hãy kiểm tra `node --help` trên môi trường bạn đang chạy. Trong bài lab, chúng ta viết hàm kiểm toán cấu hình để phát hiện sớm các nguồn gây flaky.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ: Phát hiện nguồn flaky trong cấu hình test",
+        "title": "Hàm kiểm toán cấu hình để phát hiện nguồn gây flaky test",
         "language": "javascript",
-        "code": "export function auditTestConfig(config) {\n  const issues=[];\n  if(Number.isInteger(config.port) && config.port>0) issues.push(\"fixed-port\");\n  if(config.clock===\"real\") issues.push(\"real-clock\");\n  if(config.database===\"shared\") issues.push(\"shared-db\");\n  return issues;\n}",
-        "explanation": "Ví dụ thể hiện hành vi cần kiểm: Export auditTestConfig(config) trả danh sách cảnh báo theo thứ tự: \"fixed-port\" nếu config.port là số dương cố định, \"real-clock\" nếu config.clock===\"real\", \"shared-db\" nếu config.database===\"shared\". Không thêm cảnh báo cho port 0, fake clock, isolated DB.",
+        "code": "export function auditTestConfig(config) {\n  const issues = [];\n  if (Number.isInteger(config.port) && config.port > 0) issues.push(\"fixed-port\");\n  if (config.clock === \"real\") issues.push(\"real-clock\");\n  if (config.database === \"shared\") issues.push(\"shared-db\");\n  return issues;\n}\n\nconsole.log(auditTestConfig({ port: 3000, clock: \"real\", database: \"shared\" }));\n// Output: [ 'fixed-port', 'real-clock', 'shared-db' ]\nconsole.log(auditTestConfig({ port: 0, clock: \"fake\", database: \"isolated\" }));\n// Output: []",
+        "explanation": "1. Cấu hình dùng cổng cố định `3000`, đồng hồ thật `real` và DB dùng chung `shared` bị gắn cờ cảnh báo ngay.\n2. Cấu hình dùng `port: 0`, `clock: \"fake\"` và `database: \"isolated\"` trả về mảng rỗng `[]`.",
         "runnable": true
       }
     ],
     "commonMistakes": [
       {
-        "title": "Nhầm phạm vi kiểm thử",
-        "explanation": "Tăng coverage bằng test chỉ gọi hàm mà không assert kết quả; tỷ lệ cao nhưng hành vi sai vẫn lọt."
+        "title": "Chạy đua tăng coverage bằng test không có assertion rõ ràng",
+        "wrongCode": "test('runs handler', () => { formatUser({ name: 'An' }); }); // Không assert gì cả!",
+        "rightCode": "test('formats user name', () => {\n  assert.equal(formatUser({ name: ' An ' }), 'An');\n});",
+        "explanation": "Gọi hàm không assert vẫn làm tăng % coverage nhưng hoàn toàn vô giá trị trong việc bắt bug."
       }
     ]
   },
@@ -199,9 +194,8 @@
     }
   ],
   "summary": [
-    "Node --experimental-test-coverage với node --test tạo báo cáo V8; coverage dòng/nhánh chỉ cho biết code có chạy, không chứng minh assertion đúng.",
-    "Port cố định, thời gian thực, network ngoài, dữ liệu chung và timer chưa đóng là nguồn phổ biến.",
-    "Tùy phiên bản Node, flag coverage có thể thay đổi ổn định; kiểm node --help và tài liệu node:test của phiên bản đang dùng."
+    "Code coverage giúp phát hiện vùng code chưa được chạy qua, nhưng không thay thế được các assertion có ý nghĩa.",
+    "Loại bỏ flaky test bằng `port: 0`, fake clock, DB cô lập và luôn dọn timer/connection trong `finally`."
   ],
   "technologyVersions": {
     "node": "24+",

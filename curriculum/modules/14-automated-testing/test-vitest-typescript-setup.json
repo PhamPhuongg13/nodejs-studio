@@ -6,10 +6,9 @@
   "title": "Kiểm thử TypeScript với Vitest",
   "description": "Thiết lập Vitest cho dự án Node/TypeScript ESM.",
   "objectives": [
-    "Giải thích vai trò của Vitest cho TypeScript Backend: Describe, Expect, Spies & Watch trong chất lượng backend.",
-    "Áp dụng cấu hình test tối thiểu vào một trường hợp thực tế.",
-    "Viết và kiểm tra hành vi tách hàm thuần để test typescript bằng assertion cụ thể.",
-    "Nhận diện lỗi thường gặp và chọn cách kiểm chứng phù hợp."
+    "Biết cách dùng Vitest (`describe`, `test`, `expect`, `vitest run`) để kiểm thử dự án TypeScript ESM.",
+    "Phân biệt `toBe` (so sánh tham chiếu `Object.is`) với `toEqual` (so sánh cấu trúc object) và biết cách dọn `vi.spyOn` sau mỗi test.",
+    "Tránh bẫy chạy `vitest` (watch mode) trong CI làm pipeline bị treo mãi."
   ],
   "prerequisites": [
     "test-pyramid-backend-strategy",
@@ -19,42 +18,50 @@
   "importanceReason": "P0 vì dự án TypeScript cần test runner tích hợp ESM, matcher và watch mode để feedback nhanh. Thiết lập sai khiến test không chạy trong CI hoặc khác kết quả giữa máy cá nhân và pipeline.",
   "estimatedStudyMinutes": 25,
   "learnContent": {
-    "whyThisMatters": "P0 vì dự án TypeScript cần test runner tích hợp ESM, matcher và watch mode để feedback nhanh. Thiết lập sai khiến test không chạy trong CI hoặc khác kết quả giữa máy cá nhân và pipeline.",
+    "whyThisMatters": "Khi dự án của bạn dùng TypeScript nhiều file, có mock/spy hoặc muốn chế độ watch tự chạy lại đúng file vừa sửa, **Vitest** mang lại trải nghiệm mượt mà hơn nhiều so với việc tự ghép nhiều công cụ.\n\nNhưng nếu cấu hình nhầm lệnh chạy trong CI (quên chữ `run` trong `vitest run`) hoặc dùng nhầm `.toBe()` để so sánh hai object có cùng dữ liệu, bạn sẽ gặp cảnh pipeline treo vô tận hoặc test báo sai khó hiểu.",
     "sections": [
       {
         "id": "concept-1",
-        "title": "Cấu hình test tối thiểu",
-        "content": "Vitest chạy file .test.ts trực tiếp; package script CI dùng vitest run, watch dùng vitest. describe gom hành vi, test/it đặt trường hợp, expect dùng matcher diễn đạt kết quả.",
+        "title": "1. Cấu trúc cơ bản & Lệnh Dev vs CI",
+        "content": "Vitest chạy trực tiếp file `.test.ts` mà không cần cấu hình rườm rà:\n- `describe(...)`: gom nhóm các kịch bản liên quan.\n- `test(...)` / `it(...)`: mô tả một trường hợp cụ thể.\n- `expect(value).toEqual(...)`: so sánh sâu giá trị object/mảng (còn `.toBe(...)` kiểm tra cùng tham chiếu `Object.is`, dùng cho số/chuỗi/boolean).\n\n**Lưu ý sống còn cho CI**: Lúc code ở máy cá nhân thì chạy `npx vitest` (watch mode), nhưng trong `package.json` cho CI bắt buộc phải dùng **`vitest run`** để chạy một lượt rồi thoát.",
         "calloutType": "concept"
       },
       {
         "id": "concept-2",
-        "title": "Spies và cleanup",
-        "content": "vi.fn/vi.spyOn quan sát lời gọi; restore mocks sau mỗi test. Dùng fake timers khi cần nhưng đóng chúng trước test kế. Matcher toEqual so cấu trúc; toBe so Object.is.",
-        "calloutType": "concept"
+        "title": "2. Spies và dọn dẹp sau mỗi bài test",
+        "content": "`vi.fn()` và `vi.spyOn(obj, 'method')` giúp bạn theo dõi hàm có được gọi đúng số lần, đúng tham số hay không. Luôn khôi phục spy/mock (`vi.restoreAllMocks()` hoặc đặt `restoreMocks: true` trong config) sau mỗi test để không làm nhiễm sang bài test tiếp theo.",
+        "calloutType": "tip"
       },
       {
         "id": "concept-3",
-        "title": "Cập nhật hiện đại (Node 24+ / Express 5)",
-        "content": "Node 24 chạy TypeScript bằng type stripping với giới hạn cú pháp; Vitest transpile TypeScript theo pipeline riêng. SandboxRunner chỉ có Node built-ins, express, zod nên lab chạy logic tương đương bằng node:test thay vì import Vitest.",
+        "title": "3. Vitest vs Node 24 Type Stripping",
+        "content": "Vitest có pipeline transform TypeScript riêng nên hỗ trợ cả các cú pháp không erasable. Tuy nhiên trong sandbox học tập này, runner chỉ cài Node built-ins, `express`, `zod` nên bài lab sẽ kiểm tra hàm thuần tương đương bằng `node:test`.",
         "calloutType": "modern-update"
       }
     ],
-    "underTheHood": "Trong Vitest cho TypeScript Backend: Describe, Expect, Spies & Watch, phép thử chỉ đáng tin khi test tự dựng dữ liệu và quan sát kết quả thật. SandboxRunner chạy Node 24 với quyền giới hạn; bài tập dùng đúng local-lab để kiểm logic mà không phụ thuộc dịch vụ ngoài.",
+    "underTheHood": "Tại sao trong ví dụ tính tiền lại nhân giá với 100 rồi làm tròn thành `cents` (xu) thay vì cộng trực tiếp số thực? Vì trong JavaScript, `0.1 + 0.2 === 0.30000000000000004`! Quy về số nguyên (cents) giúp phép tính tiền tệ luôn chính xác khi kiểm thử.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ: Tách hàm thuần để test TypeScript",
+        "title": "Tách hàm thuần tính tổng tiền để test nhanh bằng Vitest",
         "language": "javascript",
-        "code": "export function calculateTotal(items) {\n  let cents=0;\n  for (const item of items) {\n    if (!Number.isFinite(item.price) || item.price < 0 || !Number.isInteger(item.quantity) || item.quantity < 1) throw new TypeError(\"Invalid item\");\n    cents += Math.round(item.price * 100) * item.quantity;\n  }\n  return cents / 100;\n}",
-        "explanation": "Ví dụ thể hiện hành vi cần kiểm: Export calculateTotal(items) cộng price*cantidad (quantity) của từng item, trả số làm tròn 2 chữ số thập phân. Từ chối price âm/không finite và quantity không phải số nguyên dương bằng TypeError(\"Invalid item\"). Logic này có thể đặt trong file TypeScript và kiểm bằng Vitest.",
+        "code": "export function calculateTotal(items) {\n  let cents = 0;\n  for (const item of items) {\n    if (\n      !Number.isFinite(item.price) ||\n      item.price < 0 ||\n      !Number.isInteger(item.quantity) ||\n      item.quantity < 1\n    ) {\n      throw new TypeError(\"Invalid item\");\n    }\n    cents += Math.round(item.price * 100) * item.quantity;\n  }\n  return cents / 100;\n}\n\nconsole.log(calculateTotal([{ price: 0.1, quantity: 1 }, { price: 0.2, quantity: 1 }]));\n// Output: 0.3",
+        "explanation": "1. Tách `calculateTotal` thành hàm thuần giúp test hàng loạt edge cases (giá âm, NaN, quantity = 0) cực nhanh.\n2. Quy đổi sang `cents` (số nguyên) tránh sai số dấu phẩy động `0.1 + 0.2` trong JavaScript.",
         "runnable": true
       }
     ],
     "commonMistakes": [
       {
-        "title": "Nhầm phạm vi kiểm thử",
-        "explanation": "Dùng lệnh vitest ở CI, làm runner vào watch mode và pipeline treo; dùng vitest run."
+        "title": "Chạy lệnh `vitest` (không có `run`) trong GitHub Actions / CI",
+        "wrongCode": "\"test\": \"vitest\"",
+        "rightCode": "\"test\": \"vitest run\",\n\"test:watch\": \"vitest\"",
+        "explanation": "`vitest` mặc định mở watch mode chờ bạn nhấn phím; chạy trong CI sẽ khiến pipeline treo đến hết giờ."
+      },
+      {
+        "title": "Dùng `.toBe()` để so sánh hai object mới",
+        "wrongCode": "expect(getUser()).toBe({ id: 1, name: \"An\" }); // FAIL vì khác địa chỉ bộ nhớ!",
+        "rightCode": "expect(getUser()).toEqual({ id: 1, name: \"An\" });",
+        "explanation": "`.toBe()` kiểm tra tham chiếu (`Object.is`), còn `.toEqual()` so sánh từng thuộc tính bên trong object."
       }
     ]
   },
@@ -261,8 +268,9 @@
     }
   ],
   "summary": [
-    "Vitest chạy file .vi.",
-    "Node 24 chạy TypeScript bằng type stripping với giới hạn cú pháp; Vitest transpile TypeScript theo pipeline riêng."
+    "Dùng `vitest run` cho CI (thoát sau khi chạy xong) và `vitest` cho watch mode lúc lập trình.",
+    "Dùng `.toEqual()` khi so sánh cấu trúc object/mảng, `.toBe()` cho giá trị nguyên thủy và nhớ restore mocks sau mỗi test.",
+    "Tách logic tính toán thành hàm thuần giúp viết unit test chạy siêu nhanh."
   ],
   "technologyVersions": {
     "node": "24+",

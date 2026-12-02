@@ -6,10 +6,9 @@
   "title": "Kiểm thử API từ đầu đến cuối",
   "description": "Kiểm tra server chạy thật sau build bằng Playwright.",
   "objectives": [
-    "Giải thích vai trò của E2E API & Smoke Testing với Playwright APIRequestContext trong chất lượng backend.",
-    "Áp dụng smoke test tại ranh giới đã build vào một trường hợp thực tế.",
-    "Viết và kiểm tra hành vi tạo app có endpoint smoke bằng assertion cụ thể.",
-    "Nhận diện lỗi thường gặp và chọn cách kiểm chứng phù hợp."
+    "Hiểu vai trò của Smoke Test sau khi build/deploy: xác nhận ứng dụng khởi động được và các dependency sống còn sẵn sàng.",
+    "Phân biệt `/health/live` (tiến trình còn sống) và `/health/ready` (sẵn sàng nhận traffic, trả `503` nếu DB/dependency hỏng).",
+    "Biết cách dùng Playwright `APIRequestContext` (hoặc `fetch`) gọi kiểm tra trên môi trường test riêng biệt."
   ],
   "prerequisites": [
     "test-supertest-express5-integration"
@@ -18,42 +17,38 @@
   "importanceReason": "P2 vì sau build/deploy vẫn có thể lỗi env, startup hoặc route dù unit và integration xanh. Một smoke test qua APIRequestContext bắt hỏng đường sống còn với chi phí kiểm soát được.",
   "estimatedStudyMinutes": 25,
   "learnContent": {
-    "whyThisMatters": "P2 vì sau build/deploy vẫn có thể lỗi env, startup hoặc route dù unit và integration xanh. Một smoke test qua APIRequestContext bắt hỏng đường sống còn với chi phí kiểm soát được.",
+    "whyThisMatters": "Đôi khi tất cả unit test và integration test đều xanh, nhưng vừa deploy bản build mới lên server thì app... không khởi động được vì thiếu biến môi trường hoặc sai đường dẫn `dist/`!\n\nMột bài **Smoke Test** (gọi vào ứng dụng đã build và khởi động thật qua `APIRequestContext` của Playwright hoặc `fetch`) sẽ kiểm tra nhanh các đường sống còn như `/health/live`, `/health/ready` và một luồng chính để chắc chắn bản deploy không bị chết ngay lúc cất cánh.",
     "sections": [
       {
         "id": "concept-1",
-        "title": "Smoke test tại ranh giới đã build",
-        "content": "Playwright APIRequestContext gọi baseURL thật sau khi server khởi động; kiểm /health và một request tiêu biểu. Test cần môi trường test riêng, không chạm dữ liệu production.",
+        "title": "1. Smoke Test kiểm tra bản build thật, không lặp lại Unit Test",
+        "content": "Smoke test chạy trên môi trường test/staging riêng (tuyệt đối không ghi dữ liệu rác vào production) sau khi server đã build và `listen` thật.\n\nKhông cần lặp lại hàng trăm case validation ở đây — chỉ cần xác nhận server khởi động thành công, `/health/ready` trả `200` và một API tiêu biểu hoạt động trơn tru.",
         "calloutType": "concept"
       },
       {
         "id": "concept-2",
-        "title": "Không trộn mục tiêu",
-        "content": "Smoke xác nhận app sẵn sàng, không lặp toàn bộ matrix validation. Trace/log giúp tìm lỗi; cleanup dữ liệu tạo trong test.",
-        "calloutType": "concept"
-      },
-      {
-        "id": "concept-3",
-        "title": "Cập nhật hiện đại (Node 24+ / Express 5)",
-        "content": "SandboxRunner không allowlist Playwright, nên exercise chạy Express thật với fetch loopback, cùng nguyên tắc kiểm HTTP sau listen và đóng server trong finally.",
-        "calloutType": "modern-update"
+        "title": "2. Phân biệt `/health/live` và `/health/ready`",
+        "content": "- **`/health/live`** (Liveness): Chỉ kiểm tra tiến trình Node.js còn phản hồi (`200 { status: \"alive\" }`).\n- **`/health/ready`** (Readiness): Kiểm tra các kết nối sống còn (như Database/Redis) có đang sẵn sàng không. Nếu DB chưa sẵn sàng hoặc bị đứt, phải trả **`503 Service Unavailable`** thay vì `200` để load balancer ngừng đẩy traffic vào.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "Trong E2E API & Smoke Testing với Playwright APIRequestContext, phép thử chỉ đáng tin khi test tự dựng dữ liệu và quan sát kết quả thật. SandboxRunner chạy Node 24 với quyền giới hạn; bài tập dùng đúng local-lab để kiểm logic mà không phụ thuộc dịch vụ ngoài.",
+    "underTheHood": "Trong bài lab sandbox không có sẵn Playwright nên chúng ta cài đặt hàm `healthState(ready)` và Express app thật với `/health/live`, `/health/ready` để kiểm tra đúng hợp đồng status `200`/`503`.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ: Tạo app có endpoint smoke",
+        "title": "Thiết kế endpoint /health/live và /health/ready cho Smoke Test",
         "language": "javascript",
-        "code": "import express from \"express\";\nexport function healthState(ready) { return ready()?{statusCode:200,body:{status:\"ready\"}}:{statusCode:503,body:{status:\"unavailable\"}}; }\nexport function createApp({ready}) { const app=express(); app.get(\"/health/live\",(_req,res)=>res.status(200).json({status:\"alive\"})); app.get(\"/health/ready\",(_req,res)=>{const result=healthState(ready);return res.status(result.statusCode).json(result.body)}); return app; }",
-        "explanation": "Ví dụ thể hiện hành vi cần kiểm: Export healthState(ready) trả {statusCode, body}: 200 {status:\"ready\"} khi ready() true, 503 {status:\"unavailable\"} nếu false. Export createApp({ready}) với Express thật, GET /health/live luôn 200, /health/ready dùng healthState. Bài kiểm gọi healthState trực tiếp để không mở TCP port.",
+        "code": "import express from \"express\";\n\nexport function healthState(ready) {\n  return ready()\n    ? { statusCode: 200, body: { status: \"ready\" } }\n    : { statusCode: 503, body: { status: \"unavailable\" } };\n}\n\nexport function createApp({ ready }) {\n  const app = express();\n  app.get(\"/health/live\", (_req, res) => res.status(200).json({ status: \"alive\" }));\n  app.get(\"/health/ready\", (_req, res) => {\n    const result = healthState(ready);\n    return res.status(result.statusCode).json(result.body);\n  });\n  return app;\n}",
+        "explanation": "1. `/health/live` luôn trả `200` khi process đang chạy.\n2. `/health/ready` gọi `ready()` để kiểm tra dependency và trả `503` nếu hệ thống chưa sẵn sàng.",
         "runnable": true
       }
     ],
     "commonMistakes": [
       {
-        "title": "Nhầm phạm vi kiểm thử",
-        "explanation": "Smoke test chỉ kiểm process còn sống, trong khi route phụ thuộc DB trả 500; health/readiness phải phản ánh dependency quan trọng."
+        "title": "Cho `/health/ready` luôn trả `200 OK` bất chấp DB đã chết",
+        "wrongCode": "app.get('/health/ready', (req, res) => res.status(200).json({ ok: true }));",
+        "rightCode": "// Kiểm tra ping DB/dependency thật; trả 503 nếu không kết nối được",
+        "explanation": "Nếu readiness luôn trả `200`, load balancer vẫn gửi request người dùng vào một server đang mất kết nối DB."
       }
     ]
   },
@@ -206,9 +201,8 @@
     }
   ],
   "summary": [
-    "Playwright APIRequestContext gọi baseURL thật sau khi server khởi động; kiểm /health và một request tiêu biểu.",
-    "Smoke xác nhận app sẵn sàng, không lặp toàn bộ matrix validation.",
-    "SandboxRunner không allowlist Playwright, nên exercise chạy Express thật với fetch loopback, cùng nguyên tắc kiểm HTTP sau listen và đóng server trong finally."
+    "Smoke test chạy trên bản build thật để xác nhận server khởi động và phục vụ được request cốt lõi.",
+    "Endpoint `/health/ready` phải phản ánh trạng thái dependency thật và trả `503` khi chưa sẵn sàng."
   ],
   "technologyVersions": {
     "node": "24+",

@@ -6,10 +6,9 @@
   "title": "Kiểm thử API Express",
   "description": "Kiểm thử toàn bộ route, middleware, status code và headers qua app thật.",
   "objectives": [
-    "Giải thích vai trò của Integration Testing Express 5 APIs với Supertest trong chất lượng backend.",
-    "Áp dụng app factory không listen vào một trường hợp thực tế.",
-    "Viết và kiểm tra hành vi tạo express app kiểm hợp đồng http bằng assertion cụ thể.",
-    "Nhận diện lỗi thường gặp và chọn cách kiểm chứng phù hợp."
+    "Biết cách tách `createApp()` khỏi `app.listen()` để viết integration test cho Express 5 không bị đụng cổng.",
+    "Kiểm tra đầy đủ hợp đồng HTTP: status code (`200`/`201`/`400`), `Content-Type`, headers và JSON body ở cả happy path và error path.",
+    "Biết cách chạy test HTTP thật qua Supertest hoặc `fetch` loopback kết hợp `server.close()` trong `finally`."
   ],
   "prerequisites": [
     "test-vitest-typescript-setup",
@@ -19,42 +18,44 @@
   "importanceReason": "P0 vì nhiều lỗi backend nằm ở đường đi qua middleware, validation, handler và error mapper. Integration test trên Express app thật bắt status, header và body mà unit test service không thấy.",
   "estimatedStudyMinutes": 35,
   "learnContent": {
-    "whyThisMatters": "P0 vì nhiều lỗi backend nằm ở đường đi qua middleware, validation, handler và error mapper. Integration test trên Express app thật bắt status, header và body mà unit test service không thấy.",
+    "whyThisMatters": "Unit test từng hàm nhỏ rất tốt, nhưng nó không bắt được lỗi sai đường dẫn route, thiếu `express.json()`, sai status code (`200` thay vì `400`), hoặc middleware chặn nhầm request.\n\n**Integration Test** cho Express 5 sẽ gửi một HTTP request thật đi qua toàn bộ chuỗi middleware -> validation -> route handler -> error mapper để đảm bảo API trả đúng những gì frontend mong đợi.",
     "sections": [
       {
         "id": "concept-1",
-        "title": "App factory không listen",
-        "content": "Export app hoặc createApp(dependencies), chỉ gọi listen ở entrypoint. Supertest nhận app trực tiếp, tạo request trong process; không cần port cố định.",
+        "title": "1. Tách `createApp()` để không phải mở cổng cố định",
+        "content": "Hãy tách hàm `createApp(deps)` trả về Express instance và chỉ gọi `app.listen()` ở file entrypoint khởi chạy server.\n\nNhờ đó:\n- Với **Supertest**: bạn truyền thẳng `request(createApp())` để test gửi request trực tiếp vào app.\n- Với **Node `fetch` thuần**: bạn gọi `app.listen(0)` (hệ điều hành tự cấp cổng rỗi tạm thời) và nhớ đóng `server.close()` trong khối `finally` để tiến trình test thoát sạch.",
         "calloutType": "concept"
       },
       {
         "id": "concept-2",
-        "title": "Kiểm hợp đồng HTTP",
-        "content": "Kiểm status, Content-Type, header quan trọng và shape JSON ở cả happy/error path. Một case 400 phải chứng minh input xấu bị chặn trước khi ghi dữ liệu.",
+        "title": "2. Kiểm tra trọn vẹn hợp đồng HTTP",
+        "content": "Một integration test có giá trị phải kiểm tra đủ 3 thứ:\n- **Status code** (`201` khi tạo thành công, `400` khi input sai).\n- **Headers quan trọng** (`Content-Type: application/json`, cookie flags, rate-limit headers).\n- **JSON Body** và tác dụng phụ (ví dụ case `400` phải chứng minh dữ liệu xấu không bị ghi vào DB).",
         "calloutType": "concept"
       },
       {
         "id": "concept-3",
-        "title": "Cập nhật hiện đại (Node 24+ / Express 5)",
-        "content": "Express 5 tự chuyển rejection của async route sang error middleware. Video dùng Jest/Supertest; ý tưởng integration vẫn đúng. SandboxRunner không allowlist Supertest, nên lab dùng Express thật và gọi fetch qua loopback với server đóng trong finally.",
+        "title": "3. Express 5 và phạm vi bài lab",
+        "content": "Express 5 tự động chuyển Promise bị reject trong async route tới error middleware, giúp code route gọn hơn nhiều. Trong sandbox của bài lab này không có sẵn Supertest nên test sẽ khởi động Express 5 thật và gọi qua `fetch` loopback.",
         "calloutType": "modern-update"
       }
     ],
-    "underTheHood": "Trong Integration Testing Express 5 APIs với Supertest, phép thử chỉ đáng tin khi test tự dựng dữ liệu và quan sát kết quả thật. SandboxRunner chạy Node 24 với quyền giới hạn; bài tập dùng đúng express-sandbox để kiểm logic mà không phụ thuộc dịch vụ ngoài.",
+    "underTheHood": "Khi gọi `app.listen(0)`, hệ điều hành tự chọn một ephemeral port đang trống, đọc được qua `server.address().port`. Cách này cho phép chạy nhiều file integration test song song mà không bao giờ bị lỗi `EADDRINUSE`.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ: Tạo Express app kiểm hợp đồng HTTP",
+        "title": "Tạo createApp() cho Express 5 để test integration qua HTTP thật",
         "language": "javascript",
-        "code": "import express from \"express\";\nexport function validateItem(body) { const name=body?.name; if(typeof name!==\"string\" || !name.trim()) throw new TypeError(\"Invalid name\"); return {name:name.trim()}; }\nexport function createApp() { const app=express(); app.use(express.json()); app.get(\"/health\",(_req,res)=>res.status(200).json({status:\"ok\"})); app.post(\"/items\",(req,res)=>{try{return res.status(201).json(validateItem(req.body));}catch{return res.status(400).json({error:\"Invalid name\"});}}); return app; }",
-        "explanation": "Ví dụ thể hiện hành vi cần kiểm: Export validateItem(body) trả {name} đã trim hoặc ném TypeError(\"Invalid name\"). Export createApp() dùng Express 5 thật với GET /health trả 200 {status:\"ok\"} và POST /items dùng validateItem trả 201 hoặc 400; bộ test gọi HTTP thật qua requestApp().",
+        "code": "import express from \"express\";\n\nexport function validateItem(body) {\n  const name = body?.name;\n  if (typeof name !== \"string\" || !name.trim()) {\n    throw new TypeError(\"Invalid name\");\n  }\n  return { name: name.trim() };\n}\n\nexport function createApp() {\n  const app = express();\n  app.use(express.json());\n\n  app.get(\"/health\", (_req, res) => res.status(200).json({ status: \"ok\" }));\n\n  app.post(\"/items\", (req, res) => {\n    try {\n      return res.status(201).json(validateItem(req.body));\n    } catch {\n      return res.status(400).json({ error: \"Invalid name\" });\n    }\n  });\n\n  return app;\n}",
+        "explanation": "1. `createApp()` cấu hình `express.json()` và các route mà không gọi `listen()`.\n2. `POST /items` trả `201` với `{ name }` đã trim khi hợp lệ và `400` khi input sai.",
         "runnable": true
       }
     ],
     "commonMistakes": [
       {
-        "title": "Nhầm phạm vi kiểm thử",
-        "explanation": "Chỉ assert body mà bỏ status code; API có thể trả 200 cho lỗi và client vẫn xử lý sai."
+        "title": "Chỉ kiểm tra `res.body`, bỏ qua `res.status`",
+        "wrongCode": "const data = await res.json();\nassert.equal(data.error, 'Invalid name');",
+        "rightCode": "assert.equal(res.status, 400);\nconst data = await res.json();\nassert.equal(data.error, 'Invalid name');",
+        "explanation": "Nếu handler lỡ trả status `200` kèm `{ error: ... }`, client `fetch` sẽ tưởng request thành công; luôn assert cả status code."
       }
     ]
   },
@@ -261,9 +262,8 @@
     }
   ],
   "summary": [
-    "Export app hoặc createApp(dependencies), chỉ gọi listen ở entrypoint.",
-    "Supertest nhận app trực tiếp, tạo request trong process; không cần port cố định.",
-    "Một case 400 phải chứng minh input xấu bị chặn trước khi ghi dữ liệu."
+    "Export `createApp()` riêng khỏi `listen()` để chạy integration test sạch sẽ không đụng cổng.",
+    "Kiểm tra đủ status code, headers và JSON body cho cả luồng thành công lẫn luồng báo lỗi (`400`, `403`, `404`)."
   ],
   "technologyVersions": {
     "node": "24+",

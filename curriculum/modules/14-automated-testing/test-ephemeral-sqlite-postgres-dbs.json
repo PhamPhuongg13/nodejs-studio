@@ -6,10 +6,9 @@
   "title": "Tạo database riêng cho bài test",
   "description": "Chạy integration tests trên DB sạch riêng biệt tránh đụng dữ liệu.",
   "objectives": [
-    "Giải thích vai trò của Testing Database cô lập: :memory: SQLite & Ephemeral Test DBs trong chất lượng backend.",
-    "Áp dụng mỗi test một database vào một trường hợp thực tế.",
-    "Viết và kiểm tra hành vi tạo kho user sqlite cô lập bằng assertion cụ thể.",
-    "Nhận diện lỗi thường gặp và chọn cách kiểm chứng phù hợp."
+    "Hiểu vì sao mỗi bài integration test cần một database cô lập (`:memory:` SQLite hoặc ephemeral Postgres DB/schema) thay vì dùng chung.",
+    "Biết cách kiểm tra SQL thật, `UNIQUE` constraint và rollback transaction mà mock DB không thể phát hiện.",
+    "Áp dụng được quy trình tạo schema -> seed tối thiểu -> đóng `db.close()` trong `finally`."
   ],
   "prerequisites": [
     "test-supertest-express5-integration",
@@ -19,42 +18,44 @@
   "importanceReason": "P0 vì test ghi vào database dùng chung có thể phá dữ liệu thật, rò trạng thái giữa case và cho kết quả phụ thuộc thứ tự. Database cô lập là điều kiện để integration suite đáng tin.",
   "estimatedStudyMinutes": 30,
   "learnContent": {
-    "whyThisMatters": "P0 vì test ghi vào database dùng chung có thể phá dữ liệu thật, rò trạng thái giữa case và cho kết quả phụ thuộc thứ tự. Database cô lập là điều kiện để integration suite đáng tin.",
+    "whyThisMatters": "Nếu Test 1 tạo user `an@example.com` vào một database dùng chung, rồi Test 2 cũng thử tạo đúng user đó thì Test 2 bỗng nhiên sập vì lỗi trùng email — dù code không hề sai!\n\nTệ hơn, nếu lỡ trỏ nhầm vào database dev/production, bộ test có thể xóa sạch dữ liệu thật. Giải pháp chuẩn là **Database cô lập (Ephemeral Test DB)**: mỗi bài test chạy trên một database mới tinh, sạch sẽ rồi vứt bỏ ngay khi xong.",
     "sections": [
       {
         "id": "concept-1",
-        "title": "Mỗi test một database",
-        "content": "Node SQLite DatabaseSync(\":memory:\") tạo DB riêng trong process; tạo schema khi setup, seed tối thiểu, close trong finally. Với Postgres, dùng database/schema/transaction riêng và cleanup rõ ràng.",
+        "title": "1. Mỗi test một Database sạch",
+        "content": "- Với **SQLite (`node:sqlite`)**: `new DatabaseSync(\":memory:\")` tạo một database hoàn toàn mới trong RAM trong vài micro-giây. Bạn chạy DDL tạo bảng, seed dữ liệu tối thiểu rồi gọi `db.close()` trong khối `finally`.\n- Với **PostgreSQL**: tạo database/schema riêng cho test (hoặc chạy mỗi test trong một transaction rồi `ROLLBACK` cuối test) và tuyệt đối không bao giờ chạm DB thật.",
         "calloutType": "concept"
       },
       {
         "id": "concept-2",
-        "title": "Kiểm transaction và constraint",
-        "content": "Test cả unique constraint, rollback và truy vấn sau lỗi. Mock DB sẽ không bắt sai SQL hoặc thiếu constraint.",
-        "calloutType": "concept"
+        "title": "2. Vì sao không nên mock Database?",
+        "content": "Nếu bạn mock hàm DB trả về `{ id: 1 }`, bài test sẽ chẳng bao giờ phát hiện được câu SQL viết sai tên cột, thiếu ràng buộc `UNIQUE`, hoặc transaction không rollback khi có lỗi!\n\nChạy trên database thật (dù là `:memory:` SQLite hay container Postgres tạm) giúp kiểm chứng cả câu lệnh SQL, prepared statements và constraints.",
+        "calloutType": "tip"
       },
       {
         "id": "concept-3",
-        "title": "Cập nhật hiện đại (Node 24+ / Express 5)",
-        "content": "node:sqlite cho phép lab SQLite thật trong sandbox. DatabaseSync là synchronous; dùng phù hợp test nhỏ, tránh hiểu nhầm là driver Postgres production.",
+        "title": "3. Lưu ý `node:sqlite` trên Node 24+",
+        "content": "`node:sqlite` (`DatabaseSync`) cho phép chạy SQLite thật ngay trong Node 24 không cần cài gói ngoài. Tuy nhiên API của nó là đồng bộ (synchronous) và phục vụ tốt cho test/local-first; khi lên production với PostgreSQL, hãy chạy integration test trên Postgres thật nếu dùng tính năng đặc thù của Postgres.",
         "calloutType": "modern-update"
       }
     ],
-    "underTheHood": "Trong Testing Database cô lập: :memory: SQLite & Ephemeral Test DBs, phép thử chỉ đáng tin khi test tự dựng dữ liệu và quan sát kết quả thật. SandboxRunner chạy Node 24 với quyền giới hạn; bài tập dùng đúng sqlite-lab để kiểm logic mà không phụ thuộc dịch vụ ngoài.",
+    "underTheHood": "Mỗi lần gọi `new DatabaseSync(\":memory:\")` là Node tạo một vùng nhớ SQLite tách biệt hoàn toàn. Không có file nào được ghi ra ổ cứng nên không cần xóa file tạm và các bài test chạy song song không bao giờ dẫm chân lên nhau.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ: Tạo kho user SQLite cô lập",
+        "title": "Tạo User Store cô lập bằng SQLite :memory: cho từng bài test",
         "language": "javascript",
-        "code": "import { DatabaseSync } from \"node:sqlite\";\nexport function createUserStore() {\n  const db=new DatabaseSync(\":memory:\");\n  db.exec(\"CREATE TABLE users(id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL)\");\n  return {\n    add(email){return Number(db.prepare(\"INSERT INTO users(email) VALUES (?)\").run(email).lastInsertRowid)},\n    find(id){return db.prepare(\"SELECT email FROM users WHERE id=?\").get(id)?.email ?? null},\n    close(){db.close()}\n  };\n}",
-        "explanation": "Ví dụ thể hiện hành vi cần kiểm: Export createUserStore() tạo DatabaseSync(\":memory:\"), bảng users(id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL), trả {add(email),find(id),close()}. add dùng prepared statement, trả id; find trả email hoặc null.",
+        "code": "import { DatabaseSync } from \"node:sqlite\";\n\nexport function createUserStore() {\n  const db = new DatabaseSync(\":memory:\");\n  db.exec(\"CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL)\");\n\n  return {\n    add(email) {\n      const info = db.prepare(\"INSERT INTO users (email) VALUES (?)\").run(email);\n      return Number(info.lastInsertRowid);\n    },\n    find(id) {\n      return db.prepare(\"SELECT email FROM users WHERE id = ?\").get(id)?.email ?? null;\n    },\n    close() {\n      db.close();\n    },\n  };\n}",
+        "explanation": "1. Mỗi lần gọi `createUserStore()`, một DB `:memory:` mới tinh với bảng `users` (`UNIQUE` trên `email`) được tạo ra.\n2. `add` dùng prepared statement để chèn dữ liệu an toàn; `close()` giải phóng tài nguyên sau khi test xong.",
         "runnable": true
       }
     ],
     "commonMistakes": [
       {
-        "title": "Nhầm phạm vi kiểm thử",
-        "explanation": "Dùng một file SQLite cố định cho cả suite; case trước để lại row làm case sau pass/fail tùy thứ tự."
+        "title": "Dùng chung một file `test.sqlite` cho tất cả các bài test mà không reset",
+        "wrongCode": "const db = new DatabaseSync('./test.sqlite'); // Dữ liệu bài test 1 còn nguyên sang bài test 2",
+        "rightCode": "const db = new DatabaseSync(':memory:'); // Hoặc truncate/rollback sạch sau mỗi test",
+        "explanation": "Trạng thái rò rỉ giữa các test khiến kết quả lúc xanh lúc đỏ (flaky) phụ thuộc vào thứ tự chạy."
       }
     ]
   },
@@ -261,9 +262,8 @@
     }
   ],
   "summary": [
-    "Node SQLite DatabaseSync(\":memory:\") tạo DB riêng trong process; tạo schema khi setup, seed tối thiểu, close trong finally.",
-    "Test cả unique constraint, rollback và truy vấn sau lỗi.",
-    "node:sqlite cho phép lab SQLite thật trong sandbox."
+    "Mỗi bài test nên chạy trên một DB cô lập (`DatabaseSync(\":memory:\")` cho SQLite, hoặc schema/transaction riêng cho Postgres) để tránh rò rỉ dữ liệu.",
+    "Kiểm thử trên DB thật giúp bắt đúng lỗi SQL, `UNIQUE` constraint và rollback mà mock DB bỏ sót."
   ],
   "technologyVersions": {
     "node": "24+",

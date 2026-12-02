@@ -6,10 +6,9 @@
   "title": "Thực hành: Bộ test cho API",
   "description": "Hoàn thiện bộ test tự động đạt độ phủ ≥ 90% cho API thực tế.",
   "objectives": [
-    "Giải thích vai trò của Mini-Lab: Xây dựng Full Test Suite (Unit + Supertest + SQLite) trong chất lượng backend.",
-    "Áp dụng thiết kế suite từ contract vào một trường hợp thực tế.",
-    "Viết và kiểm tra hành vi hoàn thiện repository sqlite cho api user bằng assertion cụ thể.",
-    "Nhận diện lỗi thường gặp và chọn cách kiểm chứng phù hợp."
+    "Thiết kế bộ test hoàn chỉnh cho một API từ hợp đồng đầu vào, status HTTP đến ràng buộc dữ liệu trong SQLite.",
+    "Kết hợp unit test cho hàm chuẩn hóa dữ liệu với integration test trên `DatabaseSync(\":memory:\")`.",
+    "Hiểu rằng độ bao phủ cao (≥90%) chỉ có giá trị khi đi kèm assertion kiểm tra cả nhánh lỗi và trùng lặp."
   ],
   "prerequisites": [
     "test-fixtures-factories-seeds",
@@ -19,42 +18,38 @@
   "importanceReason": "P1 vì một API đủ tin cậy cần unit cho nghiệp vụ, integration cho HTTP/DB và trường hợp lỗi; lab tổng hợp giúp học viên thấy suite bảo vệ cả dữ liệu lẫn hợp đồng phản hồi.",
   "estimatedStudyMinutes": 50,
   "learnContent": {
-    "whyThisMatters": "P1 vì một API đủ tin cậy cần unit cho nghiệp vụ, integration cho HTTP/DB và trường hợp lỗi; lab tổng hợp giúp học viên thấy suite bảo vệ cả dữ liệu lẫn hợp đồng phản hồi.",
+    "whyThisMatters": "Ở các bài trước, bạn đã học từng mảnh ghép: `node:test`, app factory cho Express 5, SQLite `:memory:`, factory dữ liệu và kiểm thử nhánh lỗi. Nhưng làm sao ghép tất cả thành một bộ test vững chắc cho một API hoàn chỉnh?\n\nTrong bài lab cuối module này, bạn sẽ xây dựng tầng repository SQLite cô lập cho API User và kiểm chứng trọn vẹn các bất biến (invariants): chuẩn hóa email, từ chối chuỗi rỗng, và chặn email trùng lặp ở tầng database.",
     "sections": [
       {
         "id": "concept-1",
-        "title": "Thiết kế suite từ contract",
-        "content": "Liệt kê invariants: email duy nhất, input hợp lệ, status đúng và DB không đổi khi lỗi. Viết case từ hành vi thay vì từ tên hàm nội bộ.",
+        "title": "1. Thiết kế bộ test từ các bất biến (Invariants)",
+        "content": "Trước khi viết code test, hãy liệt kê những điều không bao giờ được phép sai:\n- Email phải được trim và chuyển về chữ thường.\n- Chuỗi rỗng hoặc không phải string phải bị từ chối ngay.\n- Email trùng lặp phải bị chặn bởi ràng buộc `UNIQUE` trong SQLite (không ghi đè, không tạo 2 bản ghi).",
         "calloutType": "concept"
       },
       {
         "id": "concept-2",
-        "title": "Tầng unit và integration",
-        "content": "Hàm normalize/validate có unit test riêng; Express route và SQLite :memory: có integration test. Tạo DB mỗi app/test và đóng khi kết thúc.",
-        "calloutType": "concept"
-      },
-      {
-        "id": "concept-3",
-        "title": "Coverage có mục đích",
-        "content": "Mục tiêu ≥90% chỉ hữu ích khi bao gồm nhánh lỗi, rollback và assertions có ý nghĩa. Đừng viết test vô nghĩa chỉ để tăng số.",
-        "calloutType": "concept"
+        "title": "2. Kết hợp Unit + Integration trên `:memory:` SQLite",
+        "content": "Tạo DB `:memory:` mới cho mỗi test case và gọi `close()` khi xong để các test không làm bẩn dữ liệu của nhau. Chuẩn hóa dữ liệu bằng hàm thuần (dễ unit test), còn lưu trữ & unique constraint kiểm trực tiếp qua SQLite thật.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "Trong Mini-Lab: Xây dựng Full Test Suite (Unit + Supertest + SQLite), phép thử chỉ đáng tin khi test tự dựng dữ liệu và quan sát kết quả thật. SandboxRunner chạy Node 24 với quyền giới hạn; bài tập dùng đúng sqlite-lab để kiểm logic mà không phụ thuộc dịch vụ ngoài.",
+    "underTheHood": "Bảng `users` khai báo `email TEXT UNIQUE NOT NULL`. Khi gọi `create(email)` với email đã tồn tại (kể cả khác chữ hoa/thường sau khi lowercase), SQLite ném lỗi ràng buộc `UNIQUE` thực sự để tầng API có thể bắt và trả về `409 Conflict`.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ: Hoàn thiện repository SQLite cho API user",
+        "title": "Repository SQLite :memory: với chuẩn hóa email và ràng buộc UNIQUE",
         "language": "javascript",
-        "code": "import { DatabaseSync } from \"node:sqlite\";\nexport function createRepository() {\n  const db=new DatabaseSync(\":memory:\");\n  db.exec(\"CREATE TABLE users(id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL)\");\n  return {\n    create(email){if(typeof email!==\"string\"||!email.trim())throw new TypeError(\"Invalid email\");const normalized=email.trim().toLowerCase();db.prepare(\"INSERT INTO users(email) VALUES (?)\").run(normalized);return normalized},\n    all(){return db.prepare(\"SELECT email FROM users ORDER BY id\").all().map(row=>row.email)},\n    close(){db.close()}\n  };\n}",
-        "explanation": "Ví dụ thể hiện hành vi cần kiểm: Export createRepository() dùng DatabaseSync(\":memory:\") và bảng users(email TEXT UNIQUE). Trả {create(email),all(),close()}. create trim+lowercase email, từ chối chuỗi rỗng bằng TypeError(\"Invalid email\"), duplicate trả lỗi SQLite; all trả danh sách email theo thứ tự thêm.",
+        "code": "import { DatabaseSync } from \"node:sqlite\";\n\nexport function createRepository() {\n  const db = new DatabaseSync(\":memory:\");\n  db.exec(\"CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL)\");\n\n  return {\n    create(email) {\n      if (typeof email !== \"string\" || !email.trim()) {\n        throw new TypeError(\"Invalid email\");\n      }\n      const normalized = email.trim().toLowerCase();\n      db.prepare(\"INSERT INTO users (email) VALUES (?)\").run(normalized);\n      return normalized;\n    },\n    all() {\n      return db.prepare(\"SELECT email FROM users ORDER BY id\").all().map((r) => r.email);\n    },\n    close() {\n      db.close();\n    },\n  };\n}",
+        "explanation": "1. `create()` chuẩn hóa `trim().toLowerCase()` trước khi chèn vào SQLite bằng prepared statement.\n2. Nếu email rỗng -> ném `TypeError`; nếu trùng -> SQLite tự ném lỗi `UNIQUE`.\n3. `close()` đóng kết nối `:memory:` gọn gàng sau mỗi bài test.",
         "runnable": true
       }
     ],
     "commonMistakes": [
       {
-        "title": "Nhầm phạm vi kiểm thử",
-        "explanation": "Test POST thành công nhưng bỏ case duplicate; app có thể ghi dữ liệu sai hoặc trả 500 thay vì 409."
+        "title": "Chỉ test `POST /users` thành công mà bỏ qua case email trùng lặp",
+        "wrongCode": "test('creates user', () => { repo.create('a@b.com'); });",
+        "rightCode": "test('rejects duplicate email regardless of case', () => {\n  repo.create('An@Example.com');\n  assert.throws(() => repo.create('an@example.com'));\n});",
+        "explanation": "Bỏ qua test trùng lặp dễ khiến API trả `500` thay vì `409` hoặc cho phép tạo hai tài khoản cùng email khác chữ hoa/thường."
       }
     ]
   },
@@ -241,9 +236,8 @@
     }
   ],
   "summary": [
-    "Liệt kê invariants: email duy nhất, input hợp lệ, status đúng và DB không đổi khi lỗi.",
-    "Hàm normalize/validate có unit test riêng; Express route và SQLite :memory: có integration test.",
-    "Mục tiêu ≥90% chỉ hữu ích khi bao gồm nhánh lỗi, rollback và assertions có ý nghĩa."
+    "Xây dựng bộ test từ các bất biến (invariants): chuẩn hóa đầu vào, kiểm lỗi hợp đồng và ràng buộc duy nhất trong SQLite.",
+    "Dùng `:memory:` SQLite cô lập cho từng bài test và đóng DB khi kết thúc."
   ],
   "technologyVersions": {
     "node": "24+",

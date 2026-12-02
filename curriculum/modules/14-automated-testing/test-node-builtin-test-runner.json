@@ -6,10 +6,9 @@
   "title": "Kiểm thử với node:test",
   "description": "Viết và chạy unit tests không cần thư viện ngoài với node --test.",
   "objectives": [
-    "Giải thích vai trò của Built-in Node Test Runner (node:test & node:assert/strict) trong chất lượng backend.",
-    "Áp dụng một test là một cam kết vào một trường hợp thực tế.",
-    "Viết và kiểm tra hành vi viết phép kiểm nghiệp vụ có thể test bằng assertion cụ thể.",
-    "Nhận diện lỗi thường gặp và chọn cách kiểm chứng phù hợp."
+    "Viết và chạy unit test bằng module tích hợp sẵn `node:test` và `node:assert/strict` không cần cài thư viện ngoài.",
+    "Biết cách kiểm tra code bất đồng bộ (`async/await`) và lỗi Promise với `await assert.rejects(...)`.",
+    "Giữ các bài test độc lập với nhau bằng cách tự tạo dữ liệu và dọn tài nguyên trong `afterEach`/`finally`."
   ],
   "prerequisites": [
     "test-pyramid-backend-strategy",
@@ -19,42 +18,44 @@
   "importanceReason": "P0 vì node:test và node:assert/strict cung cấp lưới kiểm tra tối thiểu mà không phụ thuộc package ngoài. Mỗi backend cần một cách tái hiện lỗi tự động trước khi sửa và chặn hồi quy.",
   "estimatedStudyMinutes": 25,
   "learnContent": {
-    "whyThisMatters": "P0 vì node:test và node:assert/strict cung cấp lưới kiểm tra tối thiểu mà không phụ thuộc package ngoài. Mỗi backend cần một cách tái hiện lỗi tự động trước khi sửa và chặn hồi quy.",
+    "whyThisMatters": "Trước đây, cứ muốn viết test cho Node.js là bạn phải cài Jest hoặc Mocha với hàng tá dependency. Nhưng từ các bản Node.js hiện đại (và đặc biệt ổn định trên Node 24), Node đã tích hợp sẵn test runner **`node:test`** và bộ kiểm tra **`node:assert/strict`**.\n\nChỉ cần gõ `node --test`, bạn đã có ngay một bộ kiểm thử nhanh, nhẹ, không tốn cấu hình để chặn bug lặp lại mỗi khi sửa code.",
     "sections": [
       {
         "id": "concept-1",
-        "title": "Một test là một cam kết",
-        "content": "Dùng test(name, fn) và assert/strict để diễn đạt đầu vào, kết quả, lỗi mong đợi. Tên test mô tả hành vi; mỗi test có nguyên nhân thất bại rõ ràng. node --test tự khám phá file phù hợp.",
+        "title": "1. Mỗi `test()` là một cam kết rõ ràng",
+        "content": "Dùng `test(\"mô tả hành vi\", () => { ... })` kết hợp `assert.equal`, `assert.deepEqual` từ `node:assert/strict` (luôn dùng `/strict` để so sánh chặt `===`, tránh bẫy `==` của JS).\n\nĐặt tên test theo hành vi mong đợi (ví dụ `'rejects email without @'`) để khi test đỏ, bạn biết ngay tính năng nào vừa hỏng mà không cần đọc lại toàn bộ file.",
         "calloutType": "concept"
       },
       {
         "id": "concept-2",
-        "title": "Kiểm async và lỗi",
-        "content": "Trả Promise hoặc dùng async/await để runner chờ. assert.rejects dành cho Promise; assert.throws dành cho hàm ném đồng bộ. Bỏ await khiến test có thể báo pass trước khi lỗi xuất hiện.",
+        "title": "2. Kiểm tra code Async và Exception",
+        "content": "- Với hàm đồng bộ ném lỗi: dùng `assert.throws(() => fn(), TypeError)`.\n- Với hàm `async` trả về Promise bị reject: dùng **`await assert.rejects(() => asyncFn(), TypeError)`**.\n\n**Cực kỳ chú ý**: phải có `await` trước `assert.rejects(...)`! Nếu quên `await`, hàm test kết thúc ngay lập tức và báo PASS xanh giả dù Promise bên trong thực tế không hề reject.",
         "calloutType": "concept"
       },
       {
         "id": "concept-3",
-        "title": "Cô lập trạng thái",
-        "content": "Mỗi test dựng dữ liệu riêng, đóng tài nguyên trong finally/afterEach và tránh dựa vào thứ tự chạy. Test không nên sửa biến dùng chung nếu có thể chạy song song.",
-        "calloutType": "concept"
+        "title": "3. Cô lập trạng thái giữa các bài test",
+        "content": "Mỗi bài test phải tự dựng dữ liệu riêng và tự dọn tài nguyên (đóng DB, đóng server) trong `finally` hoặc `afterEach`. Đừng bao giờ để Test B phụ thuộc vào dữ liệu mà Test A vừa tạo ra, vì `node --test` có thể chạy các file test song song hoặc đổi thứ tự chạy.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "Trong Built-in Node Test Runner (node:test & node:assert/strict), phép thử chỉ đáng tin khi test tự dựng dữ liệu và quan sát kết quả thật. SandboxRunner chạy Node 24 với quyền giới hạn; bài tập dùng đúng node-core để kiểm logic mà không phụ thuộc dịch vụ ngoài.",
+    "underTheHood": "Lệnh `node --test` tự động tìm các file có hậu tố `.test.js`, `.test.mjs`, `.test.ts` (hoặc trong thư mục `test/`) và chạy chúng trong các tiến trình cô lập để không làm bẩn trạng thái toàn cục của nhau.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ: Viết phép kiểm nghiệp vụ có thể test",
+        "title": "Hàm chuẩn hóa email và cách kiểm thử với node:test",
         "language": "javascript",
-        "code": "export function normalizeEmail(input) {\n  if (typeof input !== \"string\") throw new TypeError(\"Invalid email\");\n  const value=input.trim().toLowerCase();\n  if (value.split(\"@\").length !== 2 || value.startsWith(\"@\") || value.endsWith(\"@\")) throw new TypeError(\"Invalid email\");\n  return value;\n}",
-        "explanation": "Ví dụ thể hiện hành vi cần kiểm: Export normalizeEmail(input) nhận string, trim và lowercase; loại giá trị không phải string hoặc không có đúng một @ bằng TypeError(\"Invalid email\"). Đây là logic lõi để viết node:test.",
+        "code": "import test from \"node:test\";\nimport assert from \"node:assert/strict\";\n\nexport function normalizeEmail(input) {\n  if (typeof input !== \"string\") throw new TypeError(\"Invalid email\");\n  const value = input.trim().toLowerCase();\n  if (value.split(\"@\").length !== 2 || value.startsWith(\"@\") || value.endsWith(\"@\")) {\n    throw new TypeError(\"Invalid email\");\n  }\n  return value;\n}\n\ntest(\"normalizeEmail trims and lowercases valid email\", () => {\n  assert.equal(normalizeEmail(\"  An@Example.COM \"), \"an@example.com\");\n});\n\ntest(\"normalizeEmail rejects missing @\", () => {\n  assert.throws(() => normalizeEmail(\"invalid\"), TypeError);\n});",
+        "explanation": "1. Dùng `node:assert/strict` để so sánh chặt kết quả trả về.\n2. Truyền callback `() => normalizeEmail(\"invalid\")` vào `assert.throws` (không gọi trực tiếp) để `assert.throws` bắt được `TypeError`.",
         "runnable": true
       }
     ],
     "commonMistakes": [
       {
-        "title": "Nhầm phạm vi kiểm thử",
-        "explanation": "Gọi assert.rejects(promise) mà quên await; test kết thúc trước khi assertion hoàn tất."
+        "title": "Quên `await` trước `assert.rejects(...)`",
+        "wrongCode": "test('rejects invalid input', () => {\n  assert.rejects(saveUser({}), TypeError); // Thiếu async/await!\n});",
+        "rightCode": "test('rejects invalid input', async () => {\n  await assert.rejects(() => saveUser({}), TypeError);\n});",
+        "explanation": "Không có `await`, `test()` kết thúc trước khi Promise kịp settle và luôn báo PASS sai."
       }
     ]
   },
@@ -261,9 +262,9 @@
     }
   ],
   "summary": [
-    "Dùng test(name, fn) và assert/strict để diễn đạt đầu vào, kết quả, lỗi mong đợi.",
-    "Trả Promise hoặc dùng async/await để runner chờ.",
-    "Mỗi test dựng dữ liệu riêng, đóng tài nguyên trong finally/afterEach và tránh dựa vào thứ tự chạy."
+    "`node --test` cùng `node:test` và `node:assert/strict` cho phép chạy test trực tiếp mà không cần cài thêm thư viện.",
+    "Luôn `await assert.rejects(...)` cho hàm bất đồng bộ và `assert.throws(() => ...)` cho hàm đồng bộ.",
+    "Mỗi test phải tự tạo dữ liệu và dọn tài nguyên riêng để không phụ thuộc thứ tự chạy."
   ],
   "technologyVersions": {
     "node": "24+",
