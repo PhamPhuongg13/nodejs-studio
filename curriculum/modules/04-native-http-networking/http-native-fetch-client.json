@@ -12,48 +12,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng fetch trong node trong Node.js.",
-    "Giải thích và áp dụng deadline và hủy trong Node.js.",
-    "Giải thích và áp dụng đọc body an toàn trong Node.js."
+    "Sử dụng `fetch()` tích hợp sẵn trong Node.js để gọi API ngoài và kiểm tra `res.ok` / `res.status` đúng cách.",
+    "Luôn gắn `AbortSignal.timeout()` (hoặc `AbortSignal.any()`) để tránh treo kết nối khi downstream chậm.",
+    "Đọc hoặc hủy `response.body` an toàn và phòng tránh lỗi SSRF khi URL đến từ người dùng."
   ],
   "importanceReason": "Backend hiện đại liên tục gọi dịch vụ ngoài qua native fetch(), đòi hỏi luôn cấu hình AbortSignal timeout và đọc/đóng body an toàn.",
   "learnContent": {
-    "whyThisMatters": "Gọi downstream APIs với native fetch() và AbortSignal.timeout(). Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Từ Node.js 18/20+ trở đi, `fetch()` đã có sẵn ngay trong runtime mà không cần cài thêm `node-fetch` hay `axios` cho các tác vụ cơ bản.\n\nTuy nhiên, hai lỗi kinh điển khi mới dùng `fetch()` ở backend là: tưởng server trả `404`/`500` thì `fetch()` sẽ tự văng vào `catch`, và gọi `fetch()` mà quên đặt timeout.\n\nHãy xem cách gọi `fetch()` chuẩn production trong Node.js.",
     "sections": [
       {
         "id": "section-1",
-        "title": "fetch trong Node",
-        "content": "Node cung cấp fetch dựa trên Undici. fetch trả Response khi nhận headers; HTTP 404/500 vẫn là response hợp lệ và không tự reject. Kiểm tra response.ok hoặc status theo hợp đồng trước khi dùng body.",
-        "calloutType": "concept"
+        "title": "1. fetch() không tự reject khi gặp HTTP 404 hay 500",
+        "content": "`fetch()` chỉ reject Promise khi gặp lỗi mạng (mất kết nối, sai DNS, bị timeout/abort).\n\nNếu server đối tác trả về `404 Not Found` hoặc `500 Internal Server Error`, Promise của `fetch()` **vẫn resolve bình thường** với một đối tượng `Response`.\n\nVì vậy, bạn luôn phải kiểm tra `if (!res.ok)` (tương ứng status ngoài khoảng `200–299`) trước khi tin tưởng dữ liệu.",
+        "calloutType": "note"
       },
       {
         "id": "section-2",
-        "title": "Deadline và hủy",
-        "content": "Truyền AbortSignal.timeout(ms) để chặn downstream treo. Nếu caller đã có signal, kết hợp bằng AbortSignal.any để giữ cả quyền hủy từ caller lẫn deadline. Đọc response body cũng có thể bị hủy; xử lý lỗi AbortError/TimeoutError theo tình huống.",
-        "calloutType": "concept"
+        "title": "2. Luôn đặt deadline bằng AbortSignal.timeout",
+        "content": "Đừng bao giờ gọi `fetch(url)` trần trụi ở backend.\n\nHãy truyền `{ signal: AbortSignal.timeout(3000) }` để tự động cắt request nếu đối tác không phản hồi kịp.\n\nNếu hàm của bạn cũng nhận `callerSignal` từ bên ngoài, hãy gộp cả hai bằng `AbortSignal.any([callerSignal, AbortSignal.timeout(3000)])`.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Đọc body an toàn",
-        "content": "response.json() đọc và parse body; không gọi hai lần trên cùng body. Kiểm tra Content-Type trước khi tin JSON, giới hạn dữ liệu nếu endpoint không tin cậy và tránh đưa URL do người dùng nhập thẳng vào fetch vì SSRF. Không log Authorization hoặc body nhạy cảm.",
-        "calloutType": "concept"
+        "title": "3. Đọc body một lần và cảnh giác SSRF",
+        "content": "Mỗi `Response` chỉ đọc được body **một lần duy nhất** (gọi `res.json()` hai lần sẽ lỗi).\n\nNếu bạn không cần dùng body (ví dụ kiểm tra `!res.ok` rồi bỏ qua), hãy gọi `await res.body?.cancel()` để giải phóng socket trong pool.\n\nCuối cùng, tuyệt đối không đưa thẳng URL do người dùng nhập vào `fetch(userUrl)` mà chưa kiểm tra allowlist domain — kẻ tấn công có thể lợi dụng server của bạn để quét mạng nội bộ (lỗ hổng **SSRF**).",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "Undici quản lý kết nối HTTP và pool phía dưới fetch. Response body là Web ReadableStream; tiêu thụ hoặc hủy body giúp giải phóng tài nguyên kết nối. fetch không coi status 4xx/5xx là lỗi mạng.",
+    "underTheHood": "Bên dưới hàm `fetch()` của Node.js là engine HTTP hiệu năng cao **Undici** với connection pool tích hợp sẵn. `res.body` là một Web `ReadableStream`; khi đọc hết hoặc gọi `cancel()`, Undici mới trả socket đó về pool để tái sử dụng cho request tiếp theo.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Gọi API ngoài với timeout và kiểm tra res.ok",
         "language": "javascript",
-        "code": "const res=await fetch(\"https://example.com/api\",{signal:AbortSignal.timeout(3000)});if(!res.ok)throw new Error(`HTTP ${res.status}`);const data=await res.json();",
-        "explanation": "Node cung cấp fetch dựa trên Undici. fetch trả Response khi nhận headers; HTTP 404/500 vẫn là response hợp lệ và không tự reject. Kiểm tra response.ok hoặc status theo hợp đồng trước khi dùng body.",
+        "code": "async function fetchJsonWithTimeout(url, timeoutMs = 3000) {\n  const res = await fetch(url, {\n    signal: AbortSignal.timeout(timeoutMs),\n    headers: { accept: \"application/json\" },\n  });\n\n  if (!res.ok) {\n    await res.body?.cancel();\n    throw new Error(`Upstream error: HTTP ${res.status}`);\n  }\n\n  return res.json();\n}",
+        "explanation": "1. `AbortSignal.timeout(timeoutMs)` bảo đảm lời gọi không treo vô hạn.\n2. Nếu `!res.ok`, ta chủ động `res.body?.cancel()` để giải phóng kết nối rồi mới ném lỗi.\n3. Nếu thành công, `res.json()` đọc và parse dữ liệu trả về.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Tưởng fetch reject khi 404",
-        "explanation": "Promise vẫn resolve với Response; phải kiểm tra status hoặc ok."
+        "title": "Nghĩ rằng catch(err) sẽ tự bắt được lỗi HTTP 404 hoặc 500",
+        "wrongCode": "try {\n  const res = await fetch(\"https://api.example.com/missing\");\n  const data = await res.json(); // Nếu server trả HTML 404, lỗi parse JSON mới nổ ở đây!\n} catch (err) { ... }",
+        "rightCode": "const res = await fetch(\"https://api.example.com/missing\", {\n  signal: AbortSignal.timeout(3000),\n});\nif (!res.ok) throw new Error(`HTTP ${res.status}`);\nconst data = await res.json();",
+        "explanation": "`fetch()` xem mọi HTTP response có status hợp lệ là đã giao tiếp thành công, nên bạn phải tự kiểm tra `res.ok`."
       }
     ]
   },
@@ -270,8 +272,9 @@
     }
   ],
   "summary": [
-    "Node cung cấp fetch dựa trên Undici.",
-    "Truyền AbortSignal.response."
+    "`fetch()` trong Node.js (dựa trên Undici) không tự reject khi gặp HTTP `404`/`500`; luôn kiểm tra `res.ok`.",
+    "Luôn truyền `AbortSignal.timeout(ms)` hoặc `AbortSignal.any(...)` để tránh treo request vô hạn.",
+    "Mỗi response body chỉ đọc một lần (hoặc gọi `res.body?.cancel()` nếu bỏ qua) và kiểm tra allowlist URL để tránh SSRF."
   ],
   "technologyVersions": {
     "node": "24+",

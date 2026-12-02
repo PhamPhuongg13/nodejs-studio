@@ -11,48 +11,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng status code là kết quả trong Node.js.",
-    "Giải thích và áp dụng idempotency trong Node.js.",
-    "Giải thích và áp dụng lỗi và retry trong Node.js."
+    "Phân biệt được 4 nhóm mã trạng thái HTTP (`2xx`, `3xx`, `4xx`, `5xx`) và chọn đúng mã cho từng tình huống API.",
+    "Hiểu bản chất tính chất idempotent (lặp lại vẫn giữ nguyên trạng thái đích) của `GET`, `PUT`, `DELETE` so với `POST`.",
+    "Tránh lỗi trả HTTP `200 OK` cho các tình huống lỗi nghiệp vụ hoặc validation."
   ],
   "importanceReason": "Chọn đúng HTTP status code và nắm tính idempotency giúp client, proxy và retry logic phối hợp tin cậy mà không tạo trùng giao dịch.",
   "learnContent": {
-    "whyThisMatters": "Chọn đúng status code và hiểu tính chất idempotent của HTTP methods. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Khi gọi một API thanh toán hoặc tạo đơn hàng, nếu trả về `200 OK` nhưng bên trong JSON lại ghi `{ \"success\": false, \"error\": \"Hết hàng\" }`, chuyện gì sẽ xảy ra?\n\nTrình duyệt, thư viện HTTP, CDN và hệ thống giám sát chỉ nhìn vào mã trạng thái ở dòng đầu tiên của response để quyết định request đó thành công hay thất bại.\n\nVà nếu mạng chập chờn khiến client gửi lại cùng một request 2 lần, tại sao `PUT` và `DELETE` lại an toàn hơn `POST`?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Status code là kết quả",
-        "content": "2xx thành công, 3xx chuyển hướng, 4xx lỗi phía request/client, 5xx lỗi server. Chọn status cụ thể để client xử lý: 200 trả nội dung, 201 tạo resource, 204 thành công không body, 404 không tìm thấy.",
+        "title": "1. Năm nhóm Status Code và các mã hay dùng nhất",
+        "content": "Mã trạng thái cho client biết kết quả xử lý mà chưa cần đọc body:\n\n- **2xx (Thành công):** `200 OK` (trả dữ liệu), `201 Created` (tạo mới thành công), `204 No Content` (xong việc, không có body như khi xóa).\n- **3xx (Chuyển hướng / Cache):** `301`/`302` chuyển URL, `304 Not Modified` (dữ liệu chưa đổi, dùng bản cache).\n- **4xx (Lỗi phía Client):** `400 Bad Request` (sai dữ liệu), `401 Unauthorized` (chưa đăng nhập), `403 Forbidden` (không đủ quyền), `404 Not Found`, `409 Conflict` (xung đột trạng thái), `429 Too Many Requests`.\n- **5xx (Lỗi phía Server):** `500 Internal Server Error`, `503 Service Unavailable`.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Idempotency",
-        "content": "Lặp cùng PUT/DELETE theo ngữ nghĩa phải có cùng tác động mong muốn lên trạng thái, dù response lần hai có thể khác. POST thường không idempotent. Idempotency giúp retry an toàn hơn khi mất response.",
+        "title": "2. Idempotency là gì và vì sao quan trọng khi retry?",
+        "content": "Một thao tác được gọi là **idempotent** nếu bạn thực hiện nó 1 lần hay lặp lại 5 lần liên tiếp với cùng dữ liệu, trạng thái tài nguyên trên server vẫn giống hệt nhau.\n\n- `GET`, `PUT`, `DELETE` theo chuẩn HTTP có tính **idempotent**: cập nhật tên user thành \"An\" 2 lần thì tên vẫn là \"An\"; xóa user #10 lần thứ 2 thì user #10 vẫn không tồn tại (dù lần 2 server có thể trả `404`).\n- `POST` **không idempotent**: gọi `POST /orders` 2 lần sẽ tạo ra 2 đơn hàng khác nhau.\n\nNhờ tính chất này, client hoặc proxy biết method nào có thể yên tâm thử lại khi rớt mạng.",
         "calloutType": "concept"
       },
       {
         "id": "section-3",
-        "title": "Lỗi và retry",
-        "content": "400 cho dữ liệu không hợp lệ, 401 khi cần xác thực, 403 khi bị từ chối, 409 khi xung đột trạng thái, 429 khi bị giới hạn tốc độ, 500 cho lỗi server không mong đợi. Không trả 200 cho mọi lỗi rồi nhét error trong body.",
-        "calloutType": "concept"
+        "title": "3. Phân biệt lỗi để client xử lý đúng",
+        "content": "Đừng gom mọi lỗi vào `500` hay trả `200` kèm `{ ok: false }`:\n\n- Thiếu token hoặc token hết hạn -> `401`.\n- Đã đăng nhập nhưng không có quyền admin -> `403`.\n- Trùng email đã đăng ký hoặc xung đột version -> `409`.\n- Gửi quá nhanh vượt hạn mức -> `429`.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "Status code nằm trong response start line và được truyền trước body. HTTP cache và client có thể dùng status/method để quyết định retry hoặc lưu kết quả; dùng sai status làm client hành xử sai dù JSON body có mô tả đúng.",
+    "underTheHood": "Status code nằm ngay ở dòng đầu tiên (`HTTP/1.1 201 Created`) trước headers và body. Proxy, load balancer và các HTTP client tự động dựa vào cặp `(method, statusCode)` để quyết định có được phép cache kết quả hoặc tự động retry khi mất kết nối hay không.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Trả status code rõ ràng theo từng kết quả nghiệp vụ",
         "language": "javascript",
-        "code": "res.writeHead(201,{\"content-type\":\"application/json\"});res.end(JSON.stringify({id:\"new\"}));",
-        "explanation": "2xx thành công, 3xx chuyển hướng, 4xx lỗi phía request/client, 5xx lỗi server. Chọn status cụ thể để client xử lý: 200 trả nội dung, 201 tạo resource, 204 thành công không body, 404 không tìm thấy.",
+        "code": "function sendJson(res, statusCode, payload) {\n  res.writeHead(statusCode, { \"content-type\": \"application/json; charset=utf-8\" });\n  res.end(JSON.stringify(payload));\n}\n\n// Tạo tài nguyên mới -> 201\nsendJson(res, 201, { id: \"ord_101\", status: \"created\" });\n\n// Thiếu trường bắt buộc -> 400\nsendJson(res, 400, { error: \"Thiếu email\" });",
+        "explanation": "1. Dùng helper `sendJson` giúp mọi response đều đi kèm đúng HTTP status code và header `content-type`.\n2. Client chỉ cần kiểm tra `response.status === 201` hoặc `!response.ok` là phân loại được ngay thành công hay lỗi dữ liệu.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Trả 200 cho lỗi validation",
-        "explanation": "Client sẽ hiểu request thành công; dùng 400 hoặc 422 theo hợp đồng API."
+        "title": "Trả 200 OK cho mọi response rồi nhét lỗi vào JSON body",
+        "wrongCode": "res.writeHead(200, { \"content-type\": \"application/json\" });\nres.end(JSON.stringify({ success: false, message: \"Invalid input\" }));",
+        "rightCode": "res.writeHead(400, { \"content-type\": \"application/json\" });\nres.end(JSON.stringify({ error: \"Invalid input\" }));",
+        "explanation": "Nếu trả `200`, `fetch()` sẽ thấy `res.ok === true`, công cụ monitoring sẽ báo 0% lỗi dù API đang từ chối request."
       }
     ]
   },
@@ -269,7 +271,9 @@
     }
   ],
   "summary": [
-    "2xx thành công, 3xx chuyển hướng, 4xx lỗi phía request/client, 5xx lỗi server.Lặp cùng PUT/DELETE theo ngữ nghĩa phải có cùng tác động mong muốn lên trạng thái, dù response lần hai có thể khác.400 cho dữ liệu không hợp lệ, 401 khi cần xác thực, 403 khi bị từ chối, 409 khi xung đột trạng thái, 429 khi bị giới hạn tốc độ, 500 cho lỗi server không mong đợi."
+    "`2xx` là thành công (`200`, `201`, `204`), `3xx` chuyển hướng/cache, `4xx` lỗi phía client (`400`, `401`, `403`, `404`, `409`, `429`), `5xx` lỗi server.",
+    "`GET`, `PUT`, `DELETE` có tính idempotent (gọi lặp lại giữ nguyên trạng thái đích), còn `POST` thì không.",
+    "Luôn dùng đúng HTTP status code thay vì trả `200 OK` kèm cờ lỗi trong JSON."
   ],
   "technologyVersions": {
     "node": "24+",

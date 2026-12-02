@@ -11,48 +11,50 @@
   "importance": "P2",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng cookie đi cùng http trong Node.js.",
-    "Giải thích và áp dụng cache-control và freshness trong Node.js.",
-    "Giải thích và áp dụng etag và 304 trong Node.js."
+    "Thiết lập được `Set-Cookie` với các cờ bảo mật thiết yếu: `HttpOnly`, `Secure` và `SameSite`.",
+    "Phân biệt được các chỉ thị `Cache-Control` quan trọng: `max-age`, `no-cache` và `no-store`.",
+    "Áp dụng được `ETag` và header `If-None-Match` để trả về `304 Not Modified`, tiết kiệm băng thông."
   ],
-  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "importanceReason": "Biết cách cấu hình cookie an toàn và caching hợp lệ giúp giảm tải server mà không làm lộ dữ liệu nhạy cảm.",
   "learnContent": {
-    "whyThisMatters": "Quản lý Set-Cookie, ETag và conditional requests 304 Not Modified. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Làm sao để server vừa không phải gửi lại một danh sách 1MB giống hệt nhau mỗi khi user F5, vừa đảm bảo dữ liệu riêng tư không bị lưu bừa bãi trên proxy?\n\nVà khi lưu session vào Cookie, cần bật những cờ nào để JavaScript độc hại trên trang không đọc trộm được?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Cookie đi cùng HTTP",
-        "content": "Server gửi Set-Cookie; browser lưu theo domain, path, expiry và gửi Cookie ở request phù hợp. HttpOnly cấm JavaScript đọc, Secure chỉ gửi qua HTTPS, SameSite điều tiết cross-site; các cờ hỗ trợ giảm rủi ro nhưng không thay thế xác thực và CSRF defense.",
+        "title": "1. Set-Cookie và bộ ba cờ bảo vệ",
+        "content": "Server gửi `Set-Cookie` để trình duyệt lưu lại và tự động đính kèm trong header `Cookie` ở các request sau.\n\nVới cookie xác thực, luôn chú ý 3 cờ:\n- **`HttpOnly`:** Cấm JavaScript (`document.cookie`) đọc cookie — giảm thiểu rủi ro mất token khi bị XSS.\n- **`Secure`:** Chỉ gửi cookie qua kết nối HTTPS.\n- **`SameSite=Lax` (hoặc `Strict`):** Hạn chế trình duyệt tự gửi cookie khi request xuất phát từ trang web khác (giảm rủi ro CSRF).",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Cache-Control và freshness",
-        "content": "max-age cho biết thời gian response còn fresh; no-cache cho phép lưu nhưng phải revalidate; no-store yêu cầu không lưu. private chỉ cho cache cá nhân. Response có dữ liệu nhạy cảm cần chính sách cache phù hợp, không lấy mặc định.",
-        "calloutType": "concept"
+        "title": "2. Cache-Control: Đừng nhầm no-cache với no-store",
+        "content": "- **`max-age=60`:** Response còn tươi trong 60 giây; trình duyệt dùng luôn không cần hỏi lại server.\n- **`no-cache`:** Vẫn **được phép lưu** bản sao, nhưng trước khi dùng phải hỏi lại server xem dữ liệu có đổi chưa.\n- **`no-store`:** Cấm lưu trữ hoàn toàn (bắt buộc dùng cho dữ liệu nhạy cảm như số dư, thông tin cá nhân).\n- **`private`:** Chỉ trình duyệt cá nhân được giữ cache, không cho CDN/proxy dùng chung.",
+        "calloutType": "note"
       },
       {
         "id": "section-3",
-        "title": "ETag và 304",
-        "content": "ETag là validator của representation; client gửi If-None-Match. Với GET/HEAD, nếu validator khớp và các điều kiện liên quan cho phép, server có thể trả 304 không body để dùng bản cache. ETag không phải access token; thay đổi representation phải đổi ETag.",
-        "calloutType": "concept"
+        "title": "3. ETag và 304 Not Modified",
+        "content": "`ETag` là một chuỗi dấu vân tay đại diện cho phiên bản hiện tại của dữ liệu.\n\nỞ lần gọi sau, client gửi kèm `If-None-Match: \"abc123\"`. Nếu dữ liệu trên server vẫn khớp ETag đó, server chỉ cần trả về **`304 Not Modified` không có body**, giúp tiết kiệm băng thông và thời gian truyền tải.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "Set-Cookie là header response lặp được; không gộp nhiều cookie thành một chuỗi dấu phẩy. Strong ETag so sánh byte-equivalent, weak ETag biểu thị tương đương ngữ nghĩa và có quy tắc so sánh khác. Bài tập dùng một strong ETag đơn giản, không bao phủ toàn bộ điều kiện HTTP.",
+    "underTheHood": "Khác với các header thông thường, `Set-Cookie` có thể lặp lại nhiều lần trong một response (mỗi cookie một dòng header), chứ không gộp chung bằng dấu phẩy như `Accept`. Khi dùng `res.setHeader(\"Set-Cookie\", [cookie1, cookie2])` trong Node.js, truyền vào một mảng chuỗi sẽ giữ nguyên từng dòng `Set-Cookie` riêng biệt.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Gửi cookie an toàn và tắt cache cho dữ liệu riêng tư",
         "language": "javascript",
-        "code": "res.setHeader(\"Set-Cookie\",\"sid=abc; HttpOnly; Secure; SameSite=Lax; Path=/\");res.setHeader(\"Cache-Control\",\"private, no-store\");",
-        "explanation": "Server gửi Set-Cookie; browser lưu theo domain, path, expiry và gửi Cookie ở request phù hợp. HttpOnly cấm JavaScript đọc, Secure chỉ gửi qua HTTPS, SameSite điều tiết cross-site; các cờ hỗ trợ giảm rủi ro nhưng không thay thế xác thực và CSRF defense.",
+        "code": "res.setHeader(\n  \"Set-Cookie\",\n  \"sid=abc123; HttpOnly; Secure; SameSite=Lax; Path=/\",\n);\nres.setHeader(\"Cache-Control\", \"private, no-store\");",
+        "explanation": "1. Cookie `sid` được khóa khỏi JavaScript (`HttpOnly`), chỉ đi qua HTTPS (`Secure`) và giới hạn cross-site (`SameSite=Lax`).\n2. `Cache-Control: private, no-store` ngăn cả trình duyệt lẫn proxy lưu bản sao dữ liệu nhạy cảm.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Hiểu no-cache là không lưu",
-        "explanation": "no-cache cho phép lưu nhưng buộc revalidate; no-store mới yêu cầu không lưu."
+        "title": "Tưởng Cache-Control: no-cache nghĩa là không lưu cache",
+        "wrongCode": "res.setHeader(\"Cache-Control\", \"no-cache\"); // Vẫn có thể bị lưu trên ổ đĩa client!",
+        "rightCode": "res.setHeader(\"Cache-Control\", \"no-store\"); // Cấm lưu hoàn toàn cho dữ liệu nhạy cảm",
+        "explanation": "`no-cache` vẫn cho phép lưu bản sao, chỉ bắt buộc xác nhận lại (revalidate) với server trước khi dùng. Muốn không lưu gì cả thì phải dùng `no-store`."
       }
     ]
   },
@@ -269,8 +271,9 @@
     }
   ],
   "summary": [
-    "Server gửi Set-Cookie; browser lưu theo domain, path, expiry và gửi Cookie ở request phù hợp.max-age cho biết thời gian response còn fresh; no-cache cho phép lưu nhưng phải revalidate; no-store yêu cầu không lưu.",
-    "ETag là validator của representation; client gửi If-None-Match."
+    "Cookie xác thực nên đặt `HttpOnly; Secure; SameSite=Lax` để giảm rủi ro lộ token qua XSS và CSRF.",
+    "`no-store` cấm lưu cache hoàn toàn, còn `no-cache` vẫn lưu nhưng bắt buộc kiểm tra lại với server.",
+    "`ETag` kết hợp `If-None-Match` cho phép trả `304 Not Modified` không body khi dữ liệu chưa thay đổi."
   ],
   "technologyVersions": {
     "node": "24+",

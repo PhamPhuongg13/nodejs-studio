@@ -2,7 +2,7 @@
 
 ## V2 continuous curriculum rewrite — 2026-12-02
 
-- **Status:** `IN_PROGRESS` (**44 / 218 V2**): Module `00` (13/13 DONE), Module `01` (11/11 DONE), Module `02` (11/11 DONE), Module `03` (9/9 DONE; `verify-all-lessons` 36/36 tests pass). Next module: `04-http-native-web-foundations`.
+- **Status:** `IN_PROGRESS` (**54 / 218 V2**): Module `00` (13/13 DONE), Module `01` (11/11 DONE), Module `02` (11/11 DONE), Module `03` (9/9 DONE), Module `04` (10/10 DONE; `verify-all-lessons` 41/41 tests pass). Next module: `05-express5-fundamentals-routing`.
 - **Roadmap:** giữ năm chặng; tổng module/bài và tiến độ lấy từ curriculum/progress; prerequisite được mô tả là gợi ý.
 - **Production DB:** Vercel Production có cấu hình Neon/PostgreSQL; live health xác nhận PostgreSQL adapter `postgres-neon`. Kiểm tra count-only trong Neon còn cần Product Owner thực hiện theo `EDUCATIONAL_REVIEW.md`.
 

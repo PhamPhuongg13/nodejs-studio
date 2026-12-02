@@ -12,48 +12,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng giới hạn byte khi đọc stream trong Node.js.",
-    "Giải thích và áp dụng timeout và slowloris trong Node.js.",
-    "Giải thích và áp dụng backpressure và multipart trong Node.js."
+    "Đọc request body theo stream và đếm byte thực nhận để chặn payload vượt ngưỡng (`413 Payload Too Large`).",
+    "Hiểu cách `headersTimeout` và `requestTimeout` bảo vệ server trước các cuộc tấn công gửi chậm (Slowloris).",
+    "Nắm được cơ chế backpressure khi ghi response lớn và lý do phải dùng parser chuyên dụng cho `multipart/form-data`."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Giới hạn kích thước body và timeout request giúp server Node.js không bị tràn RAM hay treo socket khi gặp client độc hại hoặc mạng chậm.",
   "learnContent": {
-    "whyThisMatters": "Bảo vệ server trước Slowloris bằng headersTimeout/requestTimeout, kiểm soát backpressure và chunked transfer. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Nếu API nhận JSON của bạn không giới hạn dung lượng, chuyện gì xảy ra khi ai đó gửi một request nặng 2GB lên server có 512MB RAM?\n\nHoặc tinh vi hơn: kẻ tấn công mở hàng nghìn kết nối rồi cứ 10 giây mới gửi nhỏ giọt 1 byte (tấn công Slowloris) khiến server giữ mãi socket.\n\nLàm sao để đọc request body an toàn và tự động cắt đứt những kết nối bất thường này?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Giới hạn byte khi đọc stream",
-        "content": "IncomingMessage là Readable: các chunk có thể không khớp ranh giới JSON hay ký tự UTF-8. Cộng chunk.length theo byte trước khi giữ chunk; nếu vượt hạn mức, ngừng đọc và trả 413 khi còn có thể. Content-Length chỉ là tín hiệu sớm, không thay thế đếm byte thực nhận.",
+        "title": "1. Đếm byte thực nhận khi đọc stream",
+        "content": "Trong `node:http`, `req` là một Readable stream phát ra từng `Buffer` chunk.\n\nĐừng tin hoàn toàn vào header `Content-Length` vì client có thể gửi thiếu, gửi sai hoặc dùng `Transfer-Encoding: chunked`.\n\nThay vào đó, khi duyệt `for await (const chunk of req)`, hãy cộng dồn `total += chunk.length`. Nếu `total > maxBytes`, dừng đọc ngay lập tức và trả `413 Payload Too Large`.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Timeout và Slowloris",
-        "content": "headersTimeout giới hạn thời gian nhận headers; requestTimeout giới hạn thời gian nhận toàn request. Đặt giá trị phù hợp với proxy và loại upload. Timeout không thay thế hạn mức body; request nhanh vẫn có thể rất lớn.",
-        "calloutType": "concept"
+        "title": "2. Chống Slowloris bằng headersTimeout và requestTimeout",
+        "content": "Giới hạn dung lượng thôi chưa đủ, ta còn cần giới hạn **thời gian**:\n\n- **`server.headersTimeout`:** Thời gian tối đa để client gửi xong toàn bộ phần HTTP headers.\n- **`server.requestTimeout`:** Tổng thời gian tối đa cho cả một request (từ lúc bắt đầu tới lúc nhận xong body).\n\nNode.js hiện đại đã đặt sẵn giá trị mặc định hợp lý, nhưng bạn cần hiểu để điều chỉnh phù hợp khi server đứng sau reverse proxy hoặc có endpoint upload file lớn.",
+        "calloutType": "note"
       },
       {
         "id": "section-3",
-        "title": "Backpressure và multipart",
-        "content": "Khi ghi response stream, write() trả false thì chờ drain hoặc dùng pipeline để truyền backpressure. Transfer-Encoding: chunked cho biết body được chia chunk trên đường truyền; Node giải mã framing trước khi cung cấp req. Multipart có boundary, header mỗi phần và binary: dùng parser được duy trì, giới hạn kích thước/số phần và xử lý tệp theo stream, không tự split chuỗi.",
-        "calloutType": "concept"
+        "title": "3. Backpressure và xử lý upload Multipart",
+        "content": "Khi trả về file lớn, nếu `res.write(chunk)` trả về `false`, nghĩa là bộ đệm mạng đang đầy — cần chờ sự kiện `drain` hoặc dùng `stream.pipeline` để tự động điều tiết tốc độ (backpressure).\n\nVới form upload file (`multipart/form-data`), dữ liệu chứa nhiều phần kèm boundary và bytes nhị phân. Đừng bao giờ tự dùng `.split()` trên chuỗi để tách file; hãy dùng thư viện stream parser uy tín (như `busboy`) kèm giới hạn số file và dung lượng.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "for await (const chunk of req) chỉ thấy bytes của body, không thấy kích thước chunk HTTP. Nếu ném lỗi giữa lúc client vẫn gửi dữ liệu, ứng dụng phải quyết định drain hoặc đóng kết nối an toàn theo ngữ cảnh; không đọc vô hạn để mong gửi 413. Kiểm tra Content-Type trước JSON.parse và phân biệt 400/413/415.",
+    "underTheHood": "Khi bạn dùng `for await (const chunk of req)`, Node.js đã tự giải mã lớp `Transfer-Encoding: chunked` ở tầng C++ (`llhttp`), nên code của bạn chỉ nhận phần bytes dữ liệu thực sự của body. Ngoài ra, gom `Buffer` vào mảng rồi `Buffer.concat(chunks).toString(\"utf8\")` một lần cuối giúp tránh lỗi rách ký tự tiếng Việt nếu một ký tự UTF-8 3-byte bị cắt ngang giữa 2 gói TCP.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Đọc body stream có giới hạn byte an toàn",
         "language": "javascript",
-        "code": "let total=0;const chunks=[];for await(const chunk of req){total+=chunk.length;if(total>65536)throw new Error(\"413\");chunks.push(chunk)}const body=Buffer.concat(chunks).toString(\"utf8\");",
-        "explanation": "IncomingMessage là Readable: các chunk có thể không khớp ranh giới JSON hay ký tự UTF-8. Cộng chunk.length theo byte trước khi giữ chunk; nếu vượt hạn mức, ngừng đọc và trả 413 khi còn có thể. Content-Length chỉ là tín hiệu sớm, không thay thế đếm byte thực nhận.",
+        "code": "async function readLimitedText(req, maxBytes = 64 * 1024) {\n  const chunks = [];\n  let total = 0;\n\n  for await (const chunk of req) {\n    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);\n    total += buf.byteLength;\n    if (total > maxBytes) {\n      const err = new Error(\"Payload Too Large\");\n      err.statusCode = 413;\n      throw err;\n    }\n    chunks.push(buf);\n  }\n\n  return Buffer.concat(chunks).toString(\"utf8\");\n}",
+        "explanation": "1. Mỗi chunk đều được kiểm tra độ dài byte (`buf.byteLength`) trước khi đưa vào mảng `chunks`.\n2. Ngay khi vượt `maxBytes`, hàm ném lỗi `413` mà không lưu thêm dữ liệu vào RAM.\n3. Cuối cùng mới ghép `Buffer.concat` và giải mã UTF-8.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Tin Content-Length để cấp phát bộ nhớ",
-        "explanation": "Header có thể thiếu hoặc sai; phải đo byte thực nhận và giới hạn trong lúc stream."
+        "title": "Tin tưởng header Content-Length để cấp phát bộ nhớ hoặc bỏ qua kiểm tra stream",
+        "wrongCode": "// Nếu Content-Length bị thiếu (chunked) hoặc giả mạo nhỏ hơn thực tế,\n// vòng lặp đọc không giới hạn vẫn có thể làm tràn RAM!",
+        "rightCode": "// Luôn cộng dồn byte thực nhận trong vòng lặp đọc stream và cắt ngay khi vượt maxBytes",
+        "explanation": "`Content-Length` chỉ là gợi ý sớm để từ chối nhanh nếu nó quá lớn; bạn vẫn bắt buộc phải đếm từng byte thực sự nhận được từ stream."
       }
     ]
   },
@@ -270,8 +272,9 @@
     }
   ],
   "summary": [
-    "IncomingMessage là Readable: các chunk có thể không khớp ranh giới JSON hay ký tự UTF-8.headersTimeout giới hạn thời gian nhận headers; requestTimeout giới hạn thời gian nhận toàn request.",
-    "Khi ghi response stream, write() trả false thì chờ drain hoặc dùng pipeline để truyền backpressure."
+    "Luôn đếm tổng byte thực nhận khi đọc `req` stream và dừng ngay với `413` nếu vượt ngưỡng, không tin hoàn toàn `Content-Length`.",
+    "Kết hợp `headersTimeout` và `requestTimeout` để chặn các kết nối gửi chậm (Slowloris).",
+    "Dùng `stream.pipeline` để xử lý backpressure tự động và dùng parser chuyên dụng có giới hạn cho `multipart/form-data`."
   ],
   "technologyVersions": {
     "node": "24+",

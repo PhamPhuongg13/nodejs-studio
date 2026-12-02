@@ -11,48 +11,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng cùng origin và cors trong Node.js.",
-    "Giải thích và áp dụng preflight options trong Node.js.",
-    "Giải thích và áp dụng credentials và cache trong Node.js."
+    "Hiểu chính sách Same-Origin của trình duyệt và vai trò thực sự của các header CORS.",
+    "Phân biệt được request đơn giản với preflight `OPTIONS` và trả về đúng `Access-Control-Allow-*`.",
+    "Cấu hình an toàn `Access-Control-Allow-Credentials: true` với allowlist `Origin` cụ thể và `Vary: Origin`."
   ],
   "importanceReason": "Sai lầm khi cấu hình CORS dễ vừa làm hỏng frontend SPA vừa tạo lỗ hổng cho phép domain lạ đánh cắp dữ liệu phiên người dùng.",
   "learnContent": {
-    "whyThisMatters": "Hiểu cơ chế CORS, preflight OPTIONS và cấu hình Access-Control-* an toàn. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Hầu như ai làm web cũng từng gặp dòng chữ đỏ trong console trình duyệt: `blocked by CORS policy`.\n\nPhản xạ nhanh của nhiều người là gắn ngay `Access-Control-Allow-Origin: *` cho xong. Nhưng nếu API có dùng cookie đăng nhập, trình duyệt lại chặn tiếp. Còn nếu phản chiếu bừa mọi `Origin`, trang web độc hại có thể đọc trộm dữ liệu người dùng.\n\nThực ra CORS là cơ chế bảo vệ của ai, và cấu hình thế nào cho vừa chạy mượt vừa an toàn?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Cùng origin và CORS",
-        "content": "Origin gồm scheme, hostname và port. Browser áp dụng same-origin policy cho việc đọc response; CORS là cơ chế server cho phép origin khác đọc response. CORS không phải lớp xác thực và không ngăn client ngoài browser gửi HTTP request.",
+        "title": "1. Origin là gì và CORS bảo vệ cái gì?",
+        "content": "Một **Origin** được xác định bởi bộ ba: **giao thức + tên miền + cổng** (ví dụ `https://app.example.com:443`). Chỉ cần khác 1 trong 3 là khác origin.\n\nTrình duyệt áp dụng **Same-Origin Policy** để ngăn trang web lạ đọc dữ liệu trả về từ backend của bạn.\n\nCORS là tập hợp các header để backend nói với trình duyệt: \"Tôi cho phép origin này đọc response\". Lưu ý: **CORS không phải tường lửa xác thực** — `curl` hoặc script bên ngoài trình duyệt không bị CORS chặn.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Preflight OPTIONS",
-        "content": "Với request không đơn giản, browser gửi OPTIONS kèm Origin, Access-Control-Request-Method và có thể Access-Control-Request-Headers. Server xác nhận origin/method/headers được phép rồi trả Access-Control-Allow-*; request chính chỉ theo sau nếu preflight thành công.",
+        "title": "2. Preflight OPTIONS hoạt động ra sao?",
+        "content": "Với các request gửi JSON (`Content-Type: application/json`), dùng `PUT`/`DELETE`, hoặc có header `Authorization`, trình duyệt sẽ không gửi request chính ngay.\n\nNó gửi trước một request thăm dò **`OPTIONS`** (gọi là **preflight**) kèm `Origin`, `Access-Control-Request-Method` và `Access-Control-Request-Headers`.\n\nServer trả `204` (hoặc `200`) kèm danh sách method/header cho phép và `Access-Control-Max-Age` để cache kết quả thăm dò. Chỉ khi preflight đạt, trình duyệt mới gửi request thật.",
         "calloutType": "concept"
       },
       {
         "id": "section-3",
-        "title": "Credentials và cache",
-        "content": "Khi gửi cookie qua cross-origin, client cần credentials: include, server phải trả Access-Control-Allow-Credentials: true và Access-Control-Allow-Origin là origin cụ thể, không dùng *. Thêm Vary: Origin nếu response thay đổi theo Origin. Cookie còn chịu SameSite/Secure và chính sách browser.",
-        "calloutType": "concept"
+        "title": "3. Dùng Cookie/Credentials an toàn với Allowlist",
+        "content": "Khi frontend gửi kèm cookie (`credentials: \"include\"`), chuẩn trình duyệt **cấm tuyệt đối** dùng `Access-Control-Allow-Origin: *`.\n\nServer bắt buộc phải:\n- Kiểm tra `req.headers.origin` có nằm trong danh sách tin cậy (`allowedOrigins`) hay không.\n- Nếu hợp lệ, trả về đúng origin đó trong `Access-Control-Allow-Origin` kèm `Access-Control-Allow-Credentials: true`.\n- Thêm `Vary: Origin` để cache/CDN không trả nhầm header CORS của domain này cho domain khác.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "CORS enforcement nằm ở browser; server vẫn xử lý request tới. Preflight cache độc lập với cache HTTP thông thường và được điều khiển bằng Access-Control-Max-Age. Chỉ phản chiếu Origin sau khi so khớp allowlist rõ ràng, không chấp nhận mọi origin một cách vô điều kiện.",
+    "underTheHood": "CORS được thực thi hoàn toàn bởi trình duyệt sau khi nhận response từ server (với preflight thì diễn ra trước request chính). Nếu bạn phản chiếu thẳng `req.headers.origin` mà không kiểm tra qua allowlist, kết hợp với `Access-Control-Allow-Credentials: true`, bất kỳ trang web nào cũng có thể gọi API bằng cookie phiên của nạn nhân và đọc kết quả.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Kiểm tra Origin theo allowlist và xử lý preflight OPTIONS",
         "language": "javascript",
-        "code": "const allowed=new Set([\"https://app.example.com\"]);if(allowed.has(req.headers.origin)){res.setHeader(\"Access-Control-Allow-Origin\",req.headers.origin);res.setHeader(\"Vary\",\"Origin\")}",
-        "explanation": "Origin gồm scheme, hostname và port. Browser áp dụng same-origin policy cho việc đọc response; CORS là cơ chế server cho phép origin khác đọc response. CORS không phải lớp xác thực và không ngăn client ngoài browser gửi HTTP request.",
+        "code": "const ALLOWED_ORIGINS = new Set([\"https://app.example.com\"]);\n\nfunction applyCors(req, res) {\n  const origin = req.headers.origin;\n  if (origin && ALLOWED_ORIGINS.has(origin)) {\n    res.setHeader(\"Access-Control-Allow-Origin\", origin);\n    res.setHeader(\"Access-Control-Allow-Credentials\", \"true\");\n    res.setHeader(\"Vary\", \"Origin\");\n  }\n  if (req.method === \"OPTIONS\") {\n    res.setHeader(\"Access-Control-Allow-Methods\", \"GET, POST, PUT, DELETE\");\n    res.setHeader(\"Access-Control-Allow-Headers\", \"Content-Type, Authorization\");\n    res.writeHead(204);\n    res.end();\n    return true;\n  }\n  return false;\n}",
+        "explanation": "1. Chỉ khi `origin` nằm trong `ALLOWED_ORIGINS`, server mới gắn `Access-Control-Allow-Origin` và `Access-Control-Allow-Credentials`.\n2. Luôn đi kèm `Vary: Origin` để tránh lỗi cache.\n3. Nếu là `OPTIONS`, trả `204 No Content` ngay sau khi gắn đủ header cho phép.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Dùng * cùng credentials",
-        "explanation": "Browser không chấp nhận wildcard origin khi credentials được gửi; phải dùng origin cụ thể đã được phép."
+        "title": "Dùng Access-Control-Allow-Origin: * chung với Allow-Credentials: true",
+        "wrongCode": "res.setHeader(\"Access-Control-Allow-Origin\", \"*\");\nres.setHeader(\"Access-Control-Allow-Credentials\", \"true\");",
+        "rightCode": "if (ALLOWED_ORIGINS.has(origin)) {\n  res.setHeader(\"Access-Control-Allow-Origin\", origin);\n  res.setHeader(\"Access-Control-Allow-Credentials\", \"true\");\n  res.setHeader(\"Vary\", \"Origin\");\n}",
+        "explanation": "Trình duyệt sẽ từ chối ngay lập tức nếu nhận được `*` kèm `Allow-Credentials: true`. Luôn phải đối chiếu allowlist và trả về đúng một origin cụ thể."
       }
     ]
   },
@@ -269,9 +271,9 @@
     }
   ],
   "summary": [
-    "Origin gồm scheme, hostname và port.",
-    "Với request không đơn giản, browser gửi OPTIONS kèm Origin, Access-Control-Request-Method và có thể Access-Control-Request-Headers.",
-    "Khi gửi cookie qua cross-origin, client cần credentials: include, server phải trả Access-Control-Allow-Credentials: true và Access-Control-Allow-Origin là origin cụ thể, không dùng *."
+    "CORS là cơ chế trình duyệt dùng để cho phép cross-origin đọc response; nó không thay thế xác thực hay chặn được client ngoài trình duyệt.",
+    "Preflight `OPTIONS` kiểm tra trước method/header được phép trước khi trình duyệt gửi request chính.",
+    "Khi dùng `credentials`, bắt buộc đối chiếu `Origin` qua allowlist cụ thể (không dùng `*`) và thêm `Vary: Origin`."
   ],
   "technologyVersions": {
     "node": "24+",

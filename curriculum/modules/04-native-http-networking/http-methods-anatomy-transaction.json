@@ -12,48 +12,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng request và response là hai chiều trong Node.js.",
-    "Giải thích và áp dụng ngữ nghĩa method trong Node.js.",
-    "Giải thích và áp dụng body và stream trong Node.js."
+    "Hiểu cấu trúc hai chiều của một giao dịch HTTP: request (`IncomingMessage`) và response (`ServerResponse`).",
+    "Phân biệt đúng ngữ nghĩa của các HTTP method phổ biến (`GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE`).",
+    "Nắm được nguyên tắc đọc request body như một stream có kiểm soát thay vì mặc định mọi request đều có JSON."
   ],
   "importanceReason": "Hiểu sâu request/response stream và ngữ nghĩa từng HTTP method là nền tảng thiết kế mọi REST API chuẩn xác.",
   "learnContent": {
-    "whyThisMatters": "Hiểu request/response streams và ngữ nghĩa chuẩn các HTTP methods. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Khi mở một trang web hay gọi API, trình duyệt và backend đang nói chuyện với nhau bằng giao thức HTTP.\n\nNếu nhìn sâu hơn một chút, mỗi lượt trao đổi đó thực chất gồm hai luồng dữ liệu: bạn gửi lên một lá thư yêu cầu (request) và server trả về một gói phản hồi (response).\n\nTại sao phải chia thành `GET`, `POST`, `PUT`, `PATCH`, `DELETE` mà không dùng một kiểu duy nhất cho gọn?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Request và response là hai chiều",
-        "content": "Client gửi request gồm method, target URL, headers và có thể body. Server đọc IncomingMessage dạng stream rồi gửi ServerResponse với status, headers và body. Một TCP kết nối có thể phục vụ nhiều request tùy phiên bản HTTP.",
+        "title": "1. Request và Response là hai luồng dữ liệu hai chiều",
+        "content": "Mỗi HTTP transaction gồm hai phần rõ rệt:\n\n- **Request (từ Client gửi lên):** Gồm method (`GET`, `POST`...), đường dẫn (`target URL`), các header mô tả và phần body (tùy chọn).\n- **Response (từ Server trả về):** Gồm status code (`200`, `404`...), headers và phần body kết quả.\n\nTrong `node:http`, `req` là một **Readable stream** còn `res` là một **Writable stream**. Nghĩa là dữ liệu được truyền từng mảnh chứ không nhất thiết có sẵn toàn bộ ngay lập tức.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Ngữ nghĩa method",
-        "content": "GET đọc resource và phải an toàn về side effect theo hợp đồng HTTP; HEAD giống GET nhưng không gửi body response; POST thường tạo hoặc thực hiện hành động; PUT thay thế trạng thái, PATCH sửa một phần, DELETE xóa.",
+        "title": "2. Ngữ nghĩa chuẩn của các HTTP Method",
+        "content": "Mỗi method mang một lời hứa về hành vi để cả trình duyệt, proxy và developer hiểu giống nhau:\n\n- **GET:** Chỉ đọc dữ liệu, tuyệt đối không làm thay đổi trạng thái hệ thống.\n- **HEAD:** Giống hệt `GET` nhưng server chỉ trả status và headers, **không gửi body** (thường dùng để kiểm tra file tồn tại hoặc kích thước).\n- **POST:** Tạo mới tài nguyên hoặc kích hoạt một hành động xử lý.\n- **PUT:** Thay thế toàn bộ tài nguyên tại địa chỉ đó bằng dữ liệu mới.\n- **PATCH:** Cập nhật một phần của tài nguyên.\n- **DELETE:** Xóa tài nguyên tương ứng.",
         "calloutType": "concept"
       },
       {
         "id": "section-3",
-        "title": "Body và stream",
-        "content": "Không giả định request body luôn có hoặc luôn JSON. Đọc theo stream, giới hạn byte, kiểm tra Content-Type rồi parse; response có thể stream dữ liệu thay vì gom vào RAM. Method name không tự bảo vệ endpoint: server phải thực thi đúng ngữ nghĩa.",
-        "calloutType": "concept"
+        "title": "3. Đừng mặc định mọi request đều có body hoặc JSON",
+        "content": "Tên method chỉ là quy ước giao thức; bản thân HTTP không tự ngăn bạn viết code làm sai.\n\nNgoài ra, không phải request nào cũng có body (`GET` và `HEAD` thường không có), và có body cũng chưa chắc là JSON hợp lệ.\n\nServer an toàn luôn phải đọc stream có giới hạn byte, kiểm tra `Content-Type` rồi mới parse dữ liệu.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "Trong node:http, request là IncomingMessage (Readable) và response là ServerResponse (Writable). Headers được gửi trước body; sau khi end không thể ghi tiếp. Nếu request body không được tiêu thụ hoặc hủy phù hợp, kết nối có thể bị giữ tài nguyên.",
+    "underTheHood": "Trong `node:http`, `req` (`http.IncomingMessage`) kế thừa từ `Readable` stream, còn `res` (`http.ServerResponse`) kế thừa từ `Writable` stream. Headers luôn được gửi đi trước phần body; sau khi đã gọi `res.end()`, kết nối phản hồi cho request đó khép lại và bạn không thể ghi thêm header hay chunk nào nữa.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Đọc method, URL và trả response từ node:http",
         "language": "javascript",
-        "code": "import {createServer} from \"node:http\";const server=createServer((req,res)=>{res.writeHead(200,{\"content-type\":\"text/plain\"});res.end(req.method)});",
-        "explanation": "Client gửi request gồm method, target URL, headers và có thể body. Server đọc IncomingMessage dạng stream rồi gửi ServerResponse với status, headers và body. Một TCP kết nối có thể phục vụ nhiều request tùy phiên bản HTTP.",
+        "code": "import { createServer } from \"node:http\";\n\nconst server = createServer((req, res) => {\n  res.writeHead(200, { \"content-type\": \"text/plain; charset=utf-8\" });\n  if (req.method === \"HEAD\") {\n    res.end();\n    return;\n  }\n  res.end(`Bạn vừa gửi ${req.method} tới ${req.url}`);\n});",
+        "explanation": "1. `createServer` nhận `(req, res)` cho mỗi request đến.\n2. `res.writeHead(200, ...)` gửi mã trạng thái và `content-type` trước.\n3. Nếu là `HEAD`, server chỉ gọi `res.end()` mà không gửi body; với các method khác thì gửi chuỗi mô tả rồi đóng response.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Dùng GET để thay đổi dữ liệu",
-        "explanation": "GET có thể bị cache, prefetch hoặc crawler gọi; side effect nên dùng method phù hợp."
+        "title": "Dùng GET để xóa hoặc thay đổi dữ liệu trên server",
+        "wrongCode": "// GET /delete-user?id=42 -> trình duyệt prefetch hoặc crawler có thể vô tình kích hoạt!",
+        "rightCode": "// Dùng DELETE /users/42 hoặc POST với xác thực rõ ràng",
+        "explanation": "Các công cụ tìm kiếm, link preview hoặc trình duyệt có thể tự động gọi trước các URL `GET`. Mọi thao tác thay đổi dữ liệu phải dùng `POST`, `PUT`, `PATCH` hoặc `DELETE`."
       }
     ]
   },
@@ -270,9 +272,9 @@
     }
   ],
   "summary": [
-    "Client gửi request gồm method, target URL, headers và có thể body.",
-    "GET đọc resource và phải an toàn về side effect theo hợp đồng HTTP; HEAD giống GET nhưng không gửi body response; POST thường tạo hoặc thực hiện hành động; PUT thay thế trạng thái, PATCH sửa một phần, DELETE xóa.",
-    "Không giả định request body luôn có hoặc luôn JSON."
+    "HTTP transaction gồm request (`IncomingMessage` Readable stream) và response (`ServerResponse` Writable stream).",
+    "`GET` và `HEAD` dùng để đọc không gây side effect (`HEAD` không trả body); `POST`, `PUT`, `PATCH`, `DELETE` dùng cho các thao tác ghi/sửa/xóa.",
+    "Luôn gửi headers trước body và gọi `res.end()` để khép lại response."
   ],
   "technologyVersions": {
     "node": "24+",

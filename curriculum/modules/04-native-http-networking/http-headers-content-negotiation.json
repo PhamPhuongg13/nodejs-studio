@@ -11,48 +11,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng headers là metadata trong Node.js.",
-    "Giải thích và áp dụng accept và negotiation trong Node.js.",
-    "Giải thích và áp dụng các header quan trọng trong Node.js."
+    "Phân biệt được vai trò của `Content-Type` (mô tả body đang gửi) và `Accept` (mô tả định dạng client muốn nhận).",
+    "Hiểu cách thương lượng nội dung (Content Negotiation) theo `Accept` và trả mã `406 Not Acceptable` khi không đáp ứng được.",
+    "Sử dụng đúng các header quan trọng trong backend: `Authorization`, `Cache-Control` và `Vary`."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Dùng đúng HTTP headers giúp client giải mã chính xác dữ liệu, cache không trộn nhầm định dạng và tránh rò rỉ thông tin nhạy cảm.",
   "learnContent": {
-    "whyThisMatters": "Làm chủ Authorization, Accept, Content-Type và Cache-Control headers. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Khi server trả về một chuỗi bytes qua mạng, làm sao trình duyệt biết đó là dữ liệu JSON, một trang HTML hay một tấm ảnh PNG?\n\nVà nếu cùng một endpoint `/reports` nhưng mobile muốn nhận JSON còn trình duyệt muốn tải CSV thì sao?\n\nTất cả thông tin mô tả này nằm ở phần **HTTP Headers** — những cặp key-value đi kèm trước phần nội dung chính.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Headers là metadata",
-        "content": "Request/response headers mô tả nội dung và cách xử lý. Content-Type của request cho biết body được gửi theo media type nào; Content-Type của response cho client biết cách giải mã body.",
+        "title": "1. Content-Type: Nhãn dán mô tả nội dung body",
+        "content": "`Content-Type` cho bên nhận biết cách giải mã phần body đi kèm:\n\n- Trong **request**, `Content-Type: application/json` báo cho server biết client đang gửi chuỗi JSON.\n- Trong **response**, `Content-Type: application/json; charset=utf-8` báo cho trình duyệt hoặc client parse dữ liệu theo JSON UTF-8 (tránh lỗi font tiếng Việt).",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Accept và negotiation",
-        "content": "Accept diễn tả các media type client chấp nhận, có thể có q weight. Server chọn representation phù hợp hoặc trả 406 nếu không có định dạng được chấp nhận. Thiếu Accept nghĩa client chấp nhận mọi loại.",
+        "title": "2. Accept và Content Negotiation",
+        "content": "Nếu `Content-Type` là thứ đang gửi, thì `Accept` là thứ client **muốn nhận về** (ví dụ: `Accept: application/json, text/plain;q=0.8`).\n\nTham số `q` (quality weight từ 0 đến 1) thể hiện mức độ ưu tiên. Server sẽ chọn định dạng phù hợp nhất để trả về; nếu không hỗ trợ định dạng nào trong danh sách client yêu cầu, server trả `406 Not Acceptable`.\n\nNếu client không gửi `Accept`, mặc định xem như chấp nhận mọi định dạng (`*/*`).",
         "calloutType": "concept"
       },
       {
         "id": "section-3",
-        "title": "Các header quan trọng",
-        "content": "Authorization mang credential và không được log; Cache-Control điều khiển cache theo hướng request/response; Vary chỉ ra header request nào ảnh hưởng representation để cache không trộn sai. Header names không phân biệt hoa thường.",
-        "calloutType": "concept"
+        "title": "3. Authorization, Cache-Control và Vary",
+        "content": "Ba header xuất hiện thường xuyên nhất trong backend:\n\n- **Authorization:** Chứa token xác thực (như `Bearer ...`). Tuyệt đối không ghi giá trị header này vào file log.\n- **Cache-Control:** Quy định trình duyệt/CDN có được lưu bản sao response hay không (`no-store` cho dữ liệu nhạy cảm).\n- **Vary:** Báo cho cache biết response có thay đổi theo header nào của request (ví dụ `Vary: Accept` để không trả nhầm bản HTML đã cache cho client đang đòi JSON).",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "Node chuẩn hóa tên header request về lowercase trong req.headers. Header có thể xuất hiện nhiều lần và có cú pháp phức tạp; đừng viết parser tổng quát bằng includes. Khi trả nhiều định dạng theo Accept, thêm Vary: Accept để cache tách các representation.",
+    "underTheHood": "Tên HTTP header không phân biệt chữ hoa chữ thường (`Content-Type` và `content-type` là một). Trong `node:http`, Node.js tự động chuyển toàn bộ tên header của request về chữ thường trong `req.headers` để bạn tra cứu nhất quán bằng `req.headers[\"content-type\"]`.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Đặt Content-Type và Vary chuẩn khi trả JSON",
         "language": "javascript",
-        "code": "res.setHeader(\"Content-Type\",\"application/json; charset=utf-8\");res.setHeader(\"Vary\",\"Accept\");",
-        "explanation": "Request/response headers mô tả nội dung và cách xử lý. Content-Type của request cho biết body được gửi theo media type nào; Content-Type của response cho client biết cách giải mã body.",
+        "code": "res.setHeader(\"Content-Type\", \"application/json; charset=utf-8\");\nres.setHeader(\"Vary\", \"Accept\");\nres.end(JSON.stringify({ ok: true }));",
+        "explanation": "1. `Content-Type` kèm `charset=utf-8` giúp client giải mã đúng JSON và ký tự Unicode.\n2. `Vary: Accept` báo cho proxy/CDN tách riêng bộ nhớ đệm theo từng giá trị `Accept` khác nhau.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Nhầm Accept với Content-Type",
-        "explanation": "Accept nói client muốn nhận gì; Content-Type mô tả body đang gửi hoặc trả."
+        "title": "Nhầm lẫn giữa Accept và Content-Type",
+        "wrongCode": "// Kiểm tra định dạng body client gửi lên bằng req.headers.accept",
+        "rightCode": "const contentType = req.headers[\"content-type\"] ?? \"\";\nif (!contentType.includes(\"application/json\")) { /* trả 415 */ }",
+        "explanation": "`Accept` nói về định dạng response mà client muốn nhận; còn `Content-Type` mới mô tả định dạng của body đang được gửi."
       }
     ]
   },
@@ -242,9 +244,9 @@
     }
   ],
   "summary": [
-    "Request/response headers mô tả nội dung và cách xử lý.",
-    "Accept diễn tả các media type client chấp nhận, có thể có q weight.",
-    "Authorization mang credential và không được log; Cache-Control điều khiển cache theo hướng request/response; Vary chỉ ra header request nào ảnh hưởng representation để cache không trộn sai."
+    "`Content-Type` mô tả định dạng body đang gửi/trả, còn `Accept` cho biết định dạng client muốn nhận.",
+    "Khi server trả nhiều định dạng theo `Accept`, hãy thêm `Vary: Accept` để cache không trộn nhầm bản lưu.",
+    "`Authorization` chứa thông tin xác thực nhạy cảm nên tuyệt đối không ghi vào log."
   ],
   "technologyVersions": {
     "node": "24+",

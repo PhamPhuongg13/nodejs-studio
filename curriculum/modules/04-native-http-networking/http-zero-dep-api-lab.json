@@ -11,48 +11,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 50,
   "objectives": [
-    "Giải thích và áp dụng ghép các mảnh node:http trong Node.js.",
-    "Giải thích và áp dụng hợp đồng crud trong Node.js.",
-    "Giải thích và áp dụng an toàn và vòng đời trong Node.js."
+    "Tổng hợp được URL routing, HTTP methods, status codes và JSON serialization bằng `node:http` thuần.",
+    "Thiết kế được bộ định tuyến CRUD tách biệt khỏi tầng storage để dễ viết unit test và bảo trì.",
+    "Nhận diện được giới hạn của lưu trữ trong bộ nhớ (`Map`) so với database bền vững khi đưa lên production."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Tự tay ghép một REST API hoàn chỉnh không cần framework giúp bạn nắm trọn bản chất request/response trước khi chuyển sang Express 5.",
   "learnContent": {
-    "whyThisMatters": "Xây dựng REST API hoàn chỉnh chỉ dùng built-in node:http trước khi học Express. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Trước khi dùng bất kỳ framework nào như Express 5 hay Fastify, cách tốt nhất để không bị \"ma thuật\" đánh lừa là tự tay ghép toàn bộ kiến thức vừa học thành một mini REST API chạy bằng `node:http` thuần.\n\nBạn sẽ trực tiếp xử lý từng nhánh URL, phân biệt `400` với `404` và `405`, đọc body có giới hạn và giữ code đủ sạch để test tự động được.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Ghép các mảnh node:http",
-        "content": "createServer nhận req/res; dùng URL để route theo pathname, kiểm tra method rồi gửi status, Content-Type và JSON nhất quán. Với resource /tasks/:id, tách ID khỏi path và không coi mọi path là hợp lệ.",
+        "title": "1. Ghép các mảnh ghép thành bộ định tuyến thuần",
+        "content": "Ở tầng ngoài cùng, `http.createServer` nhận `req`/`res`, phân tích đường dẫn bằng `new URL(req.url, ...)` và đọc JSON body có giới hạn byte.\n\nSau đó, bạn chuyển `{ method, path, body }` vào một hàm `route(request, store)` thuần túy.\n\nCách tách lớp này giúp logic định tuyến hoàn toàn độc lập với TCP socket, cực kỳ dễ kiểm thử.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Hợp đồng CRUD",
-        "content": "GET /tasks trả danh sách; POST /tasks tạo task hợp lệ và trả 201; GET /tasks/:id trả 200 hoặc 404; DELETE /tasks/:id trả 204 hoặc 404. 400 dành cho body sai; 405 cho method không được hỗ trợ trên route đã biết.",
+        "title": "2. Hợp đồng CRUD và mã trạng thái chuẩn",
+        "content": "Một API quản lý công việc (`/tasks`) chuẩn mực cần nhất quán ở mọi nhánh:\n\n- `GET /tasks`: trả `200` kèm danh sách.\n- `POST /tasks`: kiểm tra dữ liệu đầu vào; hợp lệ thì tạo mới và trả `201`, sai thì trả `400`.\n- `GET /tasks/:id`: tìm thấy trả `200`, không có trả `404`.\n- `DELETE /tasks/:id`: xóa thành công trả `204` (không body), không tồn tại trả `404`.\n- Route khớp đường dẫn nhưng sai method (ví dụ `PUT /tasks`) trả `405 Method Not Allowed`.",
         "calloutType": "concept"
       },
       {
         "id": "section-3",
-        "title": "An toàn và vòng đời",
-        "content": "Giới hạn body trước JSON.parse; không để lỗi async thành unhandled rejection. Tách handler và storage để test; Map trong bộ nhớ chỉ phù hợp lab vì mất dữ liệu sau restart. Một API thực tế cần persistent store, auth, logging không lộ dữ liệu và shutdown sạch.",
-        "calloutType": "concept"
+        "title": "3. Giới hạn của Map trong bộ nhớ và bước tiếp theo",
+        "content": "Trong bài lab này, ta dùng `Map` để lưu dữ liệu cho gọn nhẹ.\n\nNhưng ngoài thực tế, lưu trong `Map` sẽ mất sạch dữ liệu ngay khi server khởi động lại và không thể chia sẻ giữa nhiều instance. Ở các module sau, bạn sẽ nâng cấp lên Express 5, Validation chuẩn và Database bền vững.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "node:http không tự parse body, route hoặc gửi JSON. Handler phải gọi res.end đúng một lần ở mọi nhánh. Bài lab triển khai route function với request body đã được giới hạn và parse ở lớp ngoài; có thể gắn vào createServer để chạy cục bộ.",
+    "underTheHood": "`node:http` không tự phân tích `:id` trong URL hay parse JSON body như Express. Khi tự viết, bạn phải tự tách segment từ `pathname`, đảm bảo mọi nhánh trả về đều đi qua một điểm ghi `res.writeHead` + `res.end` duy nhất và luôn bọc `async` handler bằng `try/catch` để không làm rơi `unhandledRejection`.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Kết nối hàm route thuần với http.createServer",
         "language": "javascript",
-        "code": "import {createServer} from \"node:http\";import {route} from \"./index.js\";const tasks=new Map();createServer(async(req,res)=>{try{const body=await readLimitedJson(req,65536);const result=route({method:req.method,path:new URL(req.url,\"http://local\").pathname,body},tasks);res.writeHead(result.status,{\"content-type\":\"application/json\"});res.end(result.status===204?undefined:JSON.stringify(result.body))}catch{res.writeHead(400);res.end()}}).listen(3000);",
-        "explanation": "createServer nhận req/res; dùng URL để route theo pathname, kiểm tra method rồi gửi status, Content-Type và JSON nhất quán. Với resource /tasks/:id, tách ID khỏi path và không coi mọi path là hợp lệ.",
+        "code": "import { createServer } from \"node:http\";\nimport { route } from \"./index.js\";\n\nconst tasks = new Map();\n\nconst server = createServer(async (req, res) => {\n  try {\n    const url = new URL(req.url ?? \"/\", \"http://127.0.0.1\");\n    const body = req.method === \"POST\" ? await readLimitedJson(req, 65536) : undefined;\n    const result = route({ method: req.method, path: url.pathname, body }, tasks);\n\n    res.writeHead(result.status, { \"content-type\": \"application/json; charset=utf-8\" });\n    res.end(result.status === 204 ? undefined : JSON.stringify(result.body));\n  } catch (err) {\n    res.writeHead(err.statusCode ?? 400, { \"content-type\": \"application/json; charset=utf-8\" });\n    res.end(JSON.stringify({ error: err.message }));\n  }\n});",
+        "explanation": "1. Tầng HTTP chỉ lo đọc URL, giới hạn body và ghi `res.writeHead` / `res.end`.\n2. Toàn bộ logic CRUD nằm trong hàm `route(request, tasks)` dễ test.\n3. Khi status là `204`, `res.end()` không gửi kèm body theo đúng chuẩn HTTP.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Chỉ lưu Map rồi gọi là hoàn chỉnh",
-        "explanation": "Map mất dữ liệu khi restart; lab dạy routing/semantics, app thật cần lưu bền và kiểm soát truy cập."
+        "title": "Nhầm lẫn giữa 404 Not Found và 405 Method Not Allowed",
+        "wrongCode": "// Route /tasks chỉ hỗ trợ GET và POST, nhưng khi nhận DELETE /tasks lại trả 404",
+        "rightCode": "// Đường dẫn /tasks có tồn tại nhưng không hỗ trợ method DELETE -> trả 405 Method Not Allowed",
+        "explanation": "`404` nghĩa là không có tài nguyên tại đường dẫn đó; còn `405` báo cho client biết đường dẫn đúng rồi nhưng HTTP method đang dùng không được phép."
       }
     ]
   },
@@ -269,9 +271,9 @@
     }
   ],
   "summary": [
-    "Với resource /tasks/:id, tách ID khỏi path và không coi mọi path là hợp lệ.",
-    "GET /tasks trả danh sách; POST /tasks tạo task hợp lệ và trả 201; GET /tasks/:id trả 200 hoặc 404; DELETE /tasks/:id trả 204 hoặc 404.",
-    "400 dành cho body sai; 405 cho method không được hỗ trợ trên route đã biết."
+    "Tách hàm `route` thuần túy khỏi tầng `http.createServer` giúp code định tuyến gọn gàng và dễ test.",
+    "Trả nhất quán `200`/`201`/`204` cho các nhánh CRUD, `400` cho body lỗi, `404` khi thiếu tài nguyên và `405` khi sai method.",
+    "Dữ liệu lưu trong `Map` chỉ phù hợp cho bài lab; ứng dụng thật cần database bền vững và xác thực."
   ],
   "technologyVersions": {
     "node": "24+",

@@ -11,48 +11,50 @@
   "importance": "P2",
   "estimatedStudyMinutes": 20,
   "objectives": [
-    "Giải thích và áp dụng https và tls termination trong Node.js.",
-    "Giải thích và áp dụng thông tin gốc sau proxy trong Node.js.",
-    "Giải thích và áp dụng ranh giới trách nhiệm trong Node.js."
+    "Hiểu mô hình TLS termination tại reverse proxy (Nginx, Caddy, Cloudflare) so với chạy HTTPS trực tiếp trong Node.js.",
+    "Biết khi nào được tin tưởng các header `X-Forwarded-Proto` và `X-Forwarded-For` để lấy giao thức và IP gốc.",
+    "Phân định rõ trách nhiệm giữa reverse proxy (cân bằng tải, TLS) và ứng dụng Node.js (validation, auth, business logic)."
   ],
-  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "importanceReason": "Trong môi trường production, app Node.js hầu như luôn đứng sau một reverse proxy lo phần HTTPS và phân tải.",
   "learnContent": {
-    "whyThisMatters": "Hiểu vai trò TLS termination và X-Forwarded-* headers ở reverse proxy. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Ở máy cá nhân bạn chạy `http://localhost:3000`, nhưng khi đưa lên mạng thật, người dùng lại truy cập qua `https://api.example.com`.\n\nThực tế ít ai cấu hình chứng chỉ SSL trực tiếp bên trong từng process Node.js, mà thường đặt một **Reverse Proxy** (như Nginx, Caddy hoặc Load Balancer của cloud) đứng phía trước.\n\nVậy khi Proxy nhận HTTPS rồi chuyển tiếp HTTP vào cho Node.js, làm sao app của bạn biết IP thật của người dùng và họ có đang dùng HTTPS hay không?",
     "sections": [
       {
         "id": "section-1",
-        "title": "HTTPS và TLS termination",
-        "content": "TLS mã hóa và xác thực kết nối client tới điểm kết thúc TLS. Reverse proxy có thể nhận HTTPS rồi chuyển request tới Node ở mạng nội bộ; đoạn proxy→Node cần được bảo vệ theo topology triển khai. Node cũng có node:https khi cần trực tiếp terminate TLS.",
+        "title": "1. TLS Termination ở Reverse Proxy",
+        "content": "Reverse proxy đóng vai trò người gác cổng: nó giữ chứng chỉ SSL, giải mã lớp **HTTPS/TLS** từ người dùng, rồi chuyển tiếp request qua mạng nội bộ tới server Node.js.\n\nCách làm này giúp ứng dụng Node.js nhẹ nhàng hơn, dễ quản lý gia hạn chứng chỉ tập trung và dễ cân bằng tải sang nhiều container.\n\nTất nhiên, đoạn kết nối nội bộ từ proxy tới Node.js vẫn cần nằm trong mạng riêng được bảo vệ.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Thông tin gốc sau proxy",
-        "content": "Proxy thường chuyển Host, X-Forwarded-Proto và X-Forwarded-For để ứng dụng biết scheme/IP gốc. Các header này chỉ đáng tin nếu request đến từ proxy được kiểm soát và proxy ghi đè hoặc làm sạch header do client gửi. Nếu mở Node trực tiếp và tin X-Forwarded-For, attacker có thể giả IP.",
-        "calloutType": "concept"
+        "title": "2. X-Forwarded-Proto và X-Forwarded-For",
+        "content": "Vì Node.js nhận kết nối HTTP từ proxy, nếu bạn hỏi trực tiếp socket thì giao thức sẽ là `http` và IP sẽ là IP của proxy.\n\nDo đó proxy gắn thêm các header như `X-Forwarded-Proto` (`https`) và `X-Forwarded-For` (IP client gốc).\n\n**Cảnh báo bảo mật:** Chỉ được tin các header này nếu server Node.js của bạn **chỉ nhận kết nối từ trusted proxy** và proxy đó đã ghi đè các header giả mạo từ bên ngoài.",
+        "calloutType": "note"
       },
       {
         "id": "section-3",
-        "title": "Ranh giới trách nhiệm",
-        "content": "Proxy có thể cân bằng tải, giới hạn kích thước request và đặt timeout; ứng dụng vẫn cần validation, auth, body limit và xử lý lỗi. HTTPS không tự biến dữ liệu đầu vào thành an toàn. Khi dùng cookie Secure hoặc redirect sang HTTPS, xác định scheme qua cấu hình trusted proxy thay vì header tùy ý.",
-        "calloutType": "concept"
+        "title": "3. Ranh giới trách nhiệm với ứng dụng",
+        "content": "Reverse proxy hỗ trợ cân bằng tải, nén phản hồi, giới hạn kích thước request sơ bộ và TLS.\n\nNhưng ứng dụng Node.js vẫn phải tự lo: kiểm tra dữ liệu đầu vào (validation), xác thực/phân quyền, logic nghiệp vụ và xử lý lỗi an toàn. HTTPS chỉ mã hóa đường truyền chứ không làm dữ liệu người dùng gửi lên trở nên vô hại.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "TLS termination thay đổi nơi connection được giải mã, không thay đổi ngữ nghĩa HTTP trong app. X-Forwarded-* là convention; chuẩn Forwarded có cú pháp khác. Mọi phép xác định client IP cần chính sách proxy hops/CIDR cụ thể, không chỉ lấy phần tử đầu tiên của chuỗi do client có thể gửi.",
+    "underTheHood": "TLS termination chỉ thay đổi nơi giải mã kết nối mạng chứ không đổi cấu trúc HTTP bên trong. Các header `X-Forwarded-*` là quy ước phổ biến (bên cạnh chuẩn `Forwarded`). Khi đọc `X-Forwarded-For`, một chuỗi nhiều proxy sẽ nối thêm IP vào cuối chuỗi — cần cấu hình đúng số lượng trusted hops thay vì mù quáng lấy phần tử đầu tiên do client có thể tự chèn vào.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Đọc scheme gốc an toàn khi đứng sau trusted proxy",
         "language": "javascript",
-        "code": "// Chỉ dùng khi request đến từ proxy tin cậy:\nconst originalScheme=req.headers[\"x-forwarded-proto\"] ?? \"http\";",
-        "explanation": "TLS mã hóa và xác thực kết nối client tới điểm kết thúc TLS. Reverse proxy có thể nhận HTTPS rồi chuyển request tới Node ở mạng nội bộ; đoạn proxy→Node cần được bảo vệ theo topology triển khai. Node cũng có node:https khi cần trực tiếp terminate TLS.",
+        "code": "function getOriginalProtocol(req, isFromTrustedProxy) {\n  if (isFromTrustedProxy) {\n    const forwarded = req.headers[\"x-forwarded-proto\"];\n    if (typeof forwarded === \"string\") {\n      return forwarded.split(\",\")[0].trim();\n    }\n  }\n  return req.socket.encrypted ? \"https\" : \"http\";\n}",
+        "explanation": "1. Chỉ khi kết nối thực sự đi từ proxy tin cậy (`isFromTrustedProxy === true`), hàm mới đọc `x-forwarded-proto`.\n2. Nếu gọi trực tiếp không qua proxy, hàm kiểm tra `req.socket.encrypted` để tránh bị client giả mạo header.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Tin X-Forwarded-Proto từ mọi client",
-        "explanation": "Header có thể bị giả; chỉ đọc sau proxy được cấu hình ghi đè và chặn truy cập trực tiếp."
+        "title": "Tin tưởng X-Forwarded-Proto / X-Forwarded-For từ mọi client",
+        "wrongCode": "const clientIp = req.headers[\"x-forwarded-for\"] || req.socket.remoteAddress;",
+        "rightCode": "// Chỉ tin X-Forwarded-For khi remoteAddress thuộc danh sách trusted proxy (hoặc app.set('trust proxy', ...))",
+        "explanation": "Nếu app Node.js mở thẳng ra Internet, bất kỳ ai cũng có thể tự gửi header `X-Forwarded-For: 127.0.0.1` để qua mặt rate limit hoặc log IP giả."
       }
     ]
   },
@@ -242,9 +244,8 @@
     }
   ],
   "summary": [
-    "TLS mã hóa và xác thực kết nối client tới điểm kết thúc TLS.",
-    "Proxy thường chuyển Host, X-Forwarded-Proto và X-Forwarded-For để ứng dụng biết scheme/IP gốc.",
-    "Proxy có thể cân bằng tải, giới hạn kích thước request và đặt timeout; ứng dụng vẫn cần validation, auth, body limit và xử lý lỗi."
+    "Reverse proxy thường đảm nhận giải mã HTTPS (TLS termination) rồi chuyển tiếp request vào app Node.js trong mạng nội bộ.",
+    "Chỉ đọc `X-Forwarded-Proto` và `X-Forwarded-For` khi request thực sự đi qua proxy tin cậy đã cấu hình ghi đè header."
   ],
   "technologyVersions": {
     "node": "24+",
