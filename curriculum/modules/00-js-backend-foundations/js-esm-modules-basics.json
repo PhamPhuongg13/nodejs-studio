@@ -4,65 +4,101 @@
   "order": 12,
   "slug": "js-esm-modules-basics",
   "title": "Modules — import và export",
-  "description": "Tổ chức codebase hiện đại với ESM static imports và dynamic imports.",
+  "description": "Chia code thành nhiều file có tổ chức: export để 'bày hàng', import để 'lấy hàng' — nền tảng của mọi project Node.js hiện đại.",
   "prerequisites": [
     "js-execution-context-hoisting"
   ],
   "importance": "P0",
-  "estimatedStudyMinutes": 20,
-  "objectives": [
-    "Giải thích module là ranh giới mã và áp dụng vào tình huống backend.",
-    "Giải thích live binding và đường dẫn và áp dụng vào tình huống backend.",
-    "Giải thích tác dụng phụ và cấu trúc và áp dụng vào tình huống backend."
-  ],
   "importanceReason": "Nền tảng bắt buộc để hiểu và xây dựng backend Node.js an toàn.",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Viết `export`/`import` để chia code thành nhiều module và giải thích default vs named export.",
+    "Giải thích live binding: import nhìn thấy giá trị export hiện tại, không phải bản sao.",
+    "Dùng `import()` động khi chỉ muốn nạp module theo điều kiện."
+  ],
   "learnContent": {
-    "whyThisMatters": "Tổ chức codebase hiện đại với ESM static imports và dynamic imports. Đây là nền tảng cần nắm vững trước các module sau.",
+    "whyThisMatters": "Một file `index.js` 5.000 dòng thì không ai đọc nổi. Project thật luôn chia thành nhiều file: `userService.js`, `orderService.js`, `db.js`... `import`/`export` là cơ chế chia đó — và Node.js hiện đại dùng chuẩn **ESM** (ECMAScript Modules) làm mặc định.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Module là ranh giới mã",
-        "content": "ES module cho phép chia chương trình thành tệp có export/import tường minh. Named export phù hợp nhiều hàm; default export chỉ có một mỗi module. Import được phân tích trước khi chạy nên lỗi đường dẫn thường lộ sớm.",
-        "calloutType": "concept"
+        "title": "Vấn đề: một file quá dài",
+        "content": "Giả sử bạn có `math.js` chứa các hàm tính toán, và `app.js` cần dùng chúng. Không có module, bạn phải viết mọi thứ chung một file. Với ESM:\n\n// math.js — 'bày hàng' những gì cho phép file khác dùng\nexport function cong(a, b) { return a + b; }\nexport function tru(a, b) { return a - b; }\nexport const PI = 3.14159;\n\n// app.js — 'lấy hàng'\nimport { cong, tru, PI } from './math.js';\nconsole.log(cong(2, 3)); // 5\n\n`export` đánh dấu thứ được phép file khác dùng. `import { ... }` chọn đúng những thứ cần. Mỗi file là một **module** — một ranh giới code riêng với biến cục bộ riêng."
       },
       {
         "id": "section-2",
-        "title": "Live binding và đường dẫn",
-        "content": "Named import là live binding tới export, không phải bản sao. Trong Node, relative import ESM cần phần mở rộng tệp như ./math.js; tên gói được resolve qua package exports.",
-        "calloutType": "concept"
+        "title": "Named export vs default export",
+        "content": "Có hai cách export:\n\n// Cách 1: named export — nhiều cái, có tên\nexport function cong() { ... }\nexport const PI = 3.14;\n\n// Cách 2: default export — chỉ MỘT cái mỗi module\nexport default function main() { ... }\n\nImport tương ứng:\n\nimport { cong, PI } from './math.js';       // named: ngoặc nhọn\nimport main from './app.js';              // default: không ngoặc\nimport main, { helper } from './app.js';  // cả hai cùng lúc\n\nQuy ước phổ biến: dùng **named export** cho hầu hết (dễ biết đang import gì), default cho 'điểm vào chính' của module."
       },
       {
         "id": "section-3",
-        "title": "Tác dụng phụ và cấu trúc",
-        "content": "Code ở top level của module chạy một lần khi module được nạp. Tránh side effect bất ngờ; tách logic thuần để dễ test. Node hỗ trợ .mjs hoặc package.json có type: module.",
-        "calloutType": "concept"
+        "title": "Live binding: import thấy giá trị MỚI NHẤT",
+        "content": "Điều bất ngờ với người mới: named import không phải bản sao — nó là **live binding** trỏ tới biến export:\n\n// counter.js\nexport let count = 0;\nexport function tang() { count++; }\n\n// app.js\nimport { count, tang } from './counter.js';\ntang();\ntang();\nconsole.log(count); // 2 — thấy giá trị mới nhất, không phải 0 lúc import\n\n`count` trong app.js luôn phản ánh giá trị hiện tại của export. Đây là điểm khác biệt lớn so với 'copy giá trị' — hữu ích cho shared state nhưng cũng cần cẩn thận."
+      },
+      {
+        "id": "section-4",
+        "title": "Đường dẫn và khi nào module chạy",
+        "content": "Hai quy tắc dễ vấp trong Node ESM:\n\n1. **Relative import cần đuôi file**: `import './math.js'` — Node không tự thêm `.js` như bundler (Vite, webpack) hay làm. Thiếu đuôi → lỗi 'Cannot find module'.\n\n2. **Module chạy một lần**: code top-level của module chạy khi nó được nạp LẦN ĐẦU. Import nó ở 10 file khác nhau, code vẫn chỉ chạy 1 lần — Node cache module đã nạp.\n\nVà `package.json` cần `\"type\": \"module\"` để `.js` được hiểu là ESM (hoặc dùng đuôi `.mjs`)."
+      },
+      {
+        "id": "section-5",
+        "title": "Dynamic import: nạp khi cần",
+        "content": "`import()` (có ngoặc, không phải `import ... from`) trả về một Promise và nạp module **theo yêu cầu**:\n\n// Chỉ nạp module nặng khi thực sự cần\nif (canNang()) {\n  const { renderBaoCao } = await import('./baoCao.js');\n  renderBaoCao();\n}\n\nKhác static import (luôn nạp trước khi chạy), dynamic import:\n- Trả Promise → phải `await`.\n- Hữu ích cho lazy loading, plugin system, hoặc nạp theo điều kiện.\n\nĐừng lạm dụng — static import vẫn là mặc định cho hầu hết trường hợp vì rõ ràng và được phân tích sớm."
+      },
+      {
+        "id": "section-6",
+        "title": "Chốt kiến thức – Ghi vào vở",
+        "content": "- `export`/`import` chia code thành module; named export nhiều cái, default chỉ một.\n- Named import là live binding — thấy giá trị export hiện tại, không phải bản sao.\n- Node ESM: relative import cần đuôi `.js`, `package.json` cần `\"type\": \"module\"`.\n- Module top-level chạy một lần khi nạp; `import()` động trả Promise cho lazy loading."
       }
     ],
-    "underTheHood": "Node dựng module graph từ các import tĩnh, resolve đường dẫn, liên kết các export rồi mới đánh giá code. Vì các binding liên kết trước giai đoạn chạy, vòng phụ thuộc có thể tồn tại nhưng đọc binding trước lúc khởi tạo vẫn gây lỗi. Dynamic import() trả Promise và hữu ích khi chỉ cần nạp module theo điều kiện.",
+    "underTheHood": "Khi Node gặp `import`, nó dựng 'module graph': bắt đầu từ entry, lần theo mọi import tĩnh, resolve đường dẫn, liên kết các export với import, rồi mới chạy code theo thứ tự phụ thuộc (dependency trước). Vì binding được liên kết trước khi chạy, vòng import có thể tồn tại — nhưng đọc binding chưa khởi tạo sẽ lỗi. `import()` động bỏ qua bước phân tích tĩnh và nạp module lúc gọi, trả về Promise của module namespace.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Module là ranh giới mã",
+        "title": "Named export và import",
         "language": "javascript",
-        "code": "export const tax = 0.1; export function total(x) { return x * (1 + tax); }",
-        "explanation": "ES module cho phép chia chương trình thành tệp có export/import tường minh. Named export phù hợp nhiều hàm; default export chỉ có một mỗi module. Import được phân tích trước khi chạy nên lỗi đường dẫn thường lộ sớm.",
+        "code": "// math.js\nexport function cong(a, b) { return a + b; }\nexport const PI = 3.14159;\n\n// app.js\nimport { cong, PI } from './math.js';\nconsole.log(cong(2, 3));  // 5\nconsole.log(PI);         // 3.14159",
+        "explanation": "1. `math.js` export hai thứ: function `cong` và const `PI`. 2. `app.js` import đúng hai thứ đó bằng ngoặc nhọn. 3. `cong(2,3)` → 5. Lưu ý đuôi `.js` trong đường dẫn.",
+        "runnable": true
+      },
+      {
+        "id": "example-2",
+        "title": "Live binding thấy giá trị mới",
+        "language": "javascript",
+        "code": "// counter.js\nexport let count = 0;\nexport function tang() { count++; }\n\n// app.js\nimport { count, tang } from './counter.js';\ntang();\ntang();\nconsole.log(count); // 2 — không phải 0!",
+        "explanation": "1. `count` export là `let` — có thể đổi. 2. `tang()` tăng nó lên 2. 3. `count` trong app.js là live binding → thấy giá trị MỚI NHẤT là 2, không phải 0 lúc import.",
+        "runnable": false
+      },
+      {
+        "id": "example-3",
+        "title": "Dynamic import",
+        "language": "javascript",
+        "code": "// Chỉ nạp khi cần\nasync function main() {\n  if (process.argv.includes('--bao-cao')) {\n    const { render } = await import('./baoCao.js');\n    render();\n  }\n}\n// import('./baoCao.js') trả Promise — phải await",
+        "explanation": "1. `import()` với ngoặc là dynamic — trả Promise của module. 2. `await` lấy namespace chứa các export. 3. Module chỉ được nạp khi điều kiện đúng — tiết kiệm bộ nhớ và thời gian khởi động.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
         "title": "Thiếu đuôi tệp trong relative import",
-        "explanation": "Node ESM thường yêu cầu import ./math.js, không tự đoán .js như một số bundler."
+        "wrongCode": "import { cong } from './math';   // thiếu .js",
+        "rightCode": "import { cong } from './math.js';",
+        "explanation": "Node ESM không tự thêm `.js` như bundler. Luôn ghi rõ phần mở rộng trong relative import."
+      },
+      {
+        "title": "Nhầm default và named export",
+        "wrongCode": "import main from './math.js';  // nhưng math.js dùng named export",
+        "rightCode": "import { cong } from './math.js';  // named cần ngoặc nhọn",
+        "explanation": "Default export import không ngoặc; named export phải trong `{ }`. Trộn lẫn sẽ lỗi 'does not provide an export named'."
       }
     ]
   },
   "readingSources": [
     {
-      "title": "Tài liệu tham khảo chính",
+      "title": "Node.js ESM documentation",
       "url": "https://nodejs.org/api/esm.html",
       "kind": "official",
       "verifiedAt": "2026-12-02",
-      "selectionRationale": "Tài liệu trực tiếp cho API và khái niệm của bài học."
+      "selectionRationale": "Tài liệu chính thức về ECMAScript Modules trong Node.js."
     }
   ],
   "video": {
@@ -259,15 +295,15 @@
     }
   ],
   "summary": [
-    "ES module cho phép chia chương trình thành tệp có export/import tường minh.",
-    "Named import là live binding tới export, không phải bản sao.",
-    "Code ở top level của module chạy một lần khi module được nạp."
+    "`export`/`import` chia code thành module; named export nhiều cái, default chỉ một.",
+    "Named import là live binding — thấy giá trị export hiện tại.",
+    "Node ESM cần đuôi `.js` và `\"type\": \"module\"`; `import()` động cho lazy loading."
   ],
   "technologyVersions": {
     "node": "24+",
     "ecmascript": "ES2025"
   },
-  "verificationStatus": "METADATA_ONLY",
+  "verificationStatus": "CONTENT_REVIEWED",
   "lastVerifiedAt": "2026-12-02",
   "contentVersion": "1.0.0"
 }

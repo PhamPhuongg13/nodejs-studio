@@ -4,55 +4,76 @@
   "order": 3,
   "slug": "js-this-prototypes-classes",
   "title": "this, prototype và class",
-  "description": "Cơ chế prototype chain, this binding và ES6 classes cho custom Error và services.",
+  "description": "Hiểu this được gán theo cách gọi, cách object tìm thuộc tính qua prototype, và class như cách viết gọn hơn.",
   "objectives": [
-    "Trong method thường, `obj.method()` đặt `this` thành obj. Tách method ra rồi gọi độc lập trong ESM/strict mode sẽ mất receiver và `this` là undefined. `call`, `apply`, `bind` đặt receiver tường minh; arrow function không có this riêng mà lấy từ scope ngoài.",
-    "Khi đọc thuộc tính, engine tìm trên object trước rồi theo `[[Prototype]]` cho đến null. `Object.getPrototypeOf(obj)` giúp quan sát liên kết. Thuộc tính riêng che thuộc tính trên prototype; thay đổi prototype chung ảnh hưởng các instance dùng nó.",
-    "`class` cung cấp cú pháp tạo constructor và method trên prototype. `new` tạo instance và đặt this của constructor. Method class không tự bind; nếu truyền nó làm callback, dùng `bind` hoặc wrapper arrow tại nơi gọi. Static method thuộc class, không thuộc instance.",
-    "`class AppError extends Error` dùng `super(message)` trước khi truy cập this; thêm `code` hoặc `status` lên instance. `instanceof AppError` dựa vào prototype chain. Trong backend, phân biệt lỗi nghiệp vụ bằng class rõ ràng giúp error handler chọn HTTP status phù hợp."
+    "Đoán được `this` là gì trong `obj.method()`, khi tách method ra gọi riêng, và trong arrow function.",
+    "Giải thích vì sao `u.greet()` tìm thấy method dù method không nằm trong `u`.",
+    "Viết `class AppError extends Error` đúng chuẩn để error handler nhận diện được."
   ],
   "prerequisites": [
     "js-execution-context-hoisting"
   ],
   "importance": "P1",
   "importanceReason": "Dùng thường xuyên trong code backend để đọc, biến đổi và tổ chức dữ liệu; nắm vững giúp tránh lỗi runtime và bảo trì dễ hơn.",
-  "estimatedStudyMinutes": 25,
+  "estimatedStudyMinutes": 30,
   "learnContent": {
-    "whyThisMatters": "Backend code thường truyền method vào callback và tạo custom Error. Hiểu this và prototype giúp tránh lỗi mất receiver và kiểm tra lỗi bằng instanceof chính xác.",
+    "whyThisMatters": "Bạn viết `taskController.list` rồi truyền nó cho Express: `router.get('/tasks', taskController.list)`. Chạy lên server lại báo `this.taskService is undefined`. Vì sao method đúng mà vẫn lỗi? Câu trả lời nằm ở `this` — và bài này sẽ cho bạn thấy nó được gán ra sao.",
     "sections": [
       {
         "id": "section-1",
-        "title": "this theo cách gọi",
-        "content": "Trong method thường, `obj.method()` đặt `this` thành obj. Tách method ra rồi gọi độc lập trong ESM/strict mode sẽ mất receiver và `this` là undefined. `call`, `apply`, `bind` đặt receiver tường minh; arrow function không có this riêng mà lấy từ scope ngoài.",
-        "calloutType": "concept"
+        "title": "Vấn đề: method này đang nói về ai?",
+        "content": "Nhìn đoạn này:\n\nconst nguoiDung = {\n  ten: 'An',\n  chao() { return `Xin chào, ${this.ten}`; }\n};\nconsole.log(nguoiDung.chao());\n\nOutput: `Xin chào, An`. Từ `this.ten` lấy được 'An' vì `this` chính là `nguoiDung` — object đứng trước dấu chấm. Quy tắc đơn giản: **`this` được quyết định bởi cách gọi hàm, không phải nơi viết hàm.**"
       },
       {
         "id": "section-2",
-        "title": "Prototype chain",
-        "content": "Khi đọc thuộc tính, engine tìm trên object trước rồi theo `[[Prototype]]` cho đến null. `Object.getPrototypeOf(obj)` giúp quan sát liên kết. Thuộc tính riêng che thuộc tính trên prototype; thay đổi prototype chung ảnh hưởng các instance dùng nó.",
-        "calloutType": "concept"
+        "title": "Khi method bị tách ra khỏi object",
+        "content": "Giờ thử tách method ra:\n\nconst chao = nguoiDung.chao;\nconsole.log(chao());\n\nKhông còn `object.method()` nữa — chỉ còn một lời gọi hàm trần. Trong module ES (và class), code chạy ở chế độ strict nên `this` là `undefined`, và `this.ten` sẽ ném lỗi. Đây chính là lỗi ở ví dụ mở đầu.\n\nCó ba cách cứu:\n- `chao.call(nguoiDung)` — gọi ngay với `this` chỉ định.\n- `const chaoAn = chao.bind(nguoiDung)` — tạo bản sao hàm đã gắn sẵn `this`, dùng lại nhiều lần.\n- `const chaoAn = () => nguoiDung.chao()` — arrow function lấy `this` từ scope bên ngoài, nơi `nguoiDung` vẫn còn tên.\n\nArrow function không có `this` riêng: nó 'mượn' `this` của nơi nó được tạo. Đó là lý do arrow rất hợp làm callback."
       },
       {
         "id": "section-3",
-        "title": "Class và instance methods",
-        "content": "`class` cung cấp cú pháp tạo constructor và method trên prototype. `new` tạo instance và đặt this của constructor. Method class không tự bind; nếu truyền nó làm callback, dùng `bind` hoặc wrapper arrow tại nơi gọi. Static method thuộc class, không thuộc instance.",
-        "calloutType": "concept"
+        "title": "Prototype chain: method 'mượn' từ đâu?",
+        "content": "Quay lại `nguoiDung.chao()`. Method `chao` không nằm trong object `nguoiDung` — vậy nó ở đâu?\n\nMọi object literal có một 'người cha' tên là prototype. Khi bạn đọc `nguoiDung.chao`, JavaScript tìm `chao` theo thứ tự:\n\n1. Có ngay trong `nguoiDung` không? Không.\n2. Có trong prototype của `nguoiDung` không? Có → dùng nó.\n3. Không có thì đi tiếp lên 'ông' của prototype, cho tới khi hết chuỗi (null).\n\nChuỗi liên kết này gọi là **prototype chain**. Bạn có thể quan sát bằng `Object.getPrototypeOf(nguoiDung)`. Khi gán thuộc tính, nó luôn ghi vào object hiện tại, không ghi lên prototype — nên `nguoiDung.ten = 'Bình'` không ảnh hưởng object khác. Ngược lại, sửa method trên prototype chung sẽ đổi hành vi của mọi object cùng dùng nó."
+      },
+  {
+        "id": "section-4",
+        "title": "Class: cách viết gọn của constructor + prototype",
+        "content": "Viết nhiều object cùng hình dạng bằng object literal thì dài. `class` là cú pháp gọn hơn cho cùng ý tưởng đó:\n\nclass User {\n  constructor(ten) { this.ten = ten; }\n  chao() { return `Xin chào, ${this.ten}`; }\n}\nconst an = new User('An');\nan.chao(); // 'Xin chào, An'\n\nĐiều quan trọng cần nhớ:\n- `new` tạo một object mới và chạy `constructor` với `this` là object đó.\n- `chao` được đặt lên `User.prototype`, không nằm trong từng instance — nên `Object.hasOwn(an, 'chao')` là `false`, còn `Object.hasOwn(User.prototype, 'chao')` là `true`.\n- Method class **không tự bind** `this`. Truyền `an.chao` làm callback vẫn mất receiver như ví dụ section 2 — phải `bind` hoặc dùng arrow.\n- `static` method thuộc về class (`User.taoMacDinh()`), không thuộc instance."
       },
       {
-        "id": "section-4",
-        "title": "Ứng dụng custom Error",
-        "content": "`class AppError extends Error` dùng `super(message)` trước khi truy cập this; thêm `code` hoặc `status` lên instance. `instanceof AppError` dựa vào prototype chain. Trong backend, phân biệt lỗi nghiệp vụ bằng class rõ ràng giúp error handler chọn HTTP status phù hợp.",
-        "calloutType": "tip"
+        "id": "section-5",
+        "title": "Ứng dụng: custom Error cho backend",
+        "content": "Trong backend, bạn muốn phân biệt 'lỗi do người dùng' (404, 400) với 'lỗi server' (500). Cách sạch là tạo class lỗi riêng:\n\nclass AppError extends Error {\n  constructor(message, status = 500) {\n    super(message);   // bắt buộc gọi trước khi dùng this\n    this.name = 'AppError';\n    this.status = status;\n  }\n}\n\nthrow new AppError('Không tìm thấy user', 404);\n\nHai điểm cần nhớ:\n- `super(message)` phải chạy trước mọi `this.` — nó khởi tạo phần Error của object.\n- `extends Error` nối prototype chain nên `new AppError(...) instanceof Error` là `true`. Nhờ đó error handler có thể bắt lỗi bằng `instanceof AppError` và đọc `err.status` để trả đúng HTTP status."
+      },
+      {
+        "id": "section-6",
+        "title": "Chốt kiến thức – Ghi vào vở",
+        "content": "- `this` do cách gọi quyết định: `obj.method()` → this là obj; gọi trần trong strict mode → undefined.\n- Arrow function không có this riêng, nó lấy this từ scope ngoài — hợp làm callback.\n- Đọc thuộc tính: tìm trên object trước, rồi lần theo prototype chain.\n- `class` = constructor + method trên prototype; `new` tạo instance; method không tự bind.\n- `class AppError extends Error`: gọi `super(message)` trước, rồi gán `this.status`; `instanceof` hoạt động nhờ prototype chain."
       }
     ],
-    "underTheHood": "Trong method thường, `obj.method()` đặt `this` thành obj. Tách method ra rồi gọi độc lập trong ESM/strict mode sẽ mất receiver và `this` là undefined. `call`, `apply`, `bind` đặt receiver tường minh; arrow function không có this riêng mà lấy từ scope ngoài.",
+    "underTheHood": "Mỗi function trong JavaScript mang theo một tham chiếu tới môi trường nơi nó được tạo (lexical environment). `this` thì khác: nó được gán lúc gọi dựa trên receiver — `obj.method()` truyền obj làm receiver, còn lời gọi trần trong strict mode nhận undefined. Prototype chain là chuỗi `[[Prototype]]` nối các object; việc đọc thuộc tính đi ngược chuỗi này, còn việc gán luôn ghi vào object đầu chuỗi.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Tra cứu prototype",
+        "title": "this theo cách gọi",
         "language": "javascript",
-        "code": "class User { greet() { return `Hi ${this.name}`; } }\nconst u=new User(); u.name=\"An\"; console.log(u.greet());",
-        "explanation": "Method greet nằm trên User.prototype và nhận u làm this khi gọi u.greet().",
+        "code": "const nguoiDung = {\n  ten: 'An',\n  chao() { return `Xin chào, ${this.ten}`; },\n};\nconsole.log(nguoiDung.chao());   // Xin chào, An\nconst chao = nguoiDung.chao;\ntry { console.log(chao()); } catch (e) { console.log(e.constructor.name); } // TypeError",
+        "explanation": "1. `nguoiDung.chao()` truyền nguoiDung làm this nên `this.ten` ra 'An'. 2. `chao()` gọi trần không có receiver; trong strict mode this là undefined nên `this.ten` ném TypeError.",
+        "runnable": true
+      },
+      {
+        "id": "example-2",
+        "title": "Method nằm trên prototype, không nằm trong instance",
+        "language": "javascript",
+        "code": "class User {\n  constructor(ten) { this.ten = ten; }\n  chao() { return `Hi ${this.ten}`; }\n}\nconst u = new User('An');\nconsole.log(u.chao());                                  // Hi An\nconsole.log(Object.hasOwn(u, 'chao'));                    // false\nconsole.log(Object.hasOwn(User.prototype, 'chao'));       // true",
+        "explanation": "1. `new User('An')` chạy constructor, gán `this.ten`. 2. `u.chao` không có trong u nên lookup đi lên User.prototype tìm thấy. 3. `Object.hasOwn` chỉ kiểm tra thuộc tính riêng — method nằm trên prototype nên u trả false.",
+        "runnable": true
+      },
+      {
+        "id": "example-3",
+        "title": "Custom Error với status",
+        "language": "javascript",
+        "code": "class AppError extends Error {\n  constructor(message, status = 500) {\n    super(message);\n    this.name = 'AppError';\n    this.status = status;\n  }\n}\nconst err = new AppError('Thiếu token', 401);\nconsole.log(err.message, err.status, err.name);   // Thiếu token 401 AppError\nconsole.log(err instanceof AppError, err instanceof Error); // true true",
+        "explanation": "1. `super(message)` khởi tạo phần Error trước khi gán this. 2. `extends` nối prototype chain nên instanceof cả AppError lẫn Error đều đúng — error handler có thể bắt riêng loại lỗi này.",
         "runnable": true
       }
     ],
@@ -61,7 +82,13 @@
         "title": "Tách method mất this",
         "wrongCode": "const read = service.getValue; read();",
         "rightCode": "const read = service.getValue.bind(service); read();",
-        "explanation": "Function thường nhận this từ cách gọi, không từ nơi định nghĩa."
+        "explanation": "Function thường nhận this từ cách gọi, không từ nơi định nghĩa. Khi truyền method làm callback (setTimeout, router.get), hãy bind, dùng arrow wrapper, hoặc khai báo method bằng arrow trong class."
+      },
+      {
+        "title": "Quên gọi super trước khi dùng this",
+        "wrongCode": "class AppError extends Error {\n  constructor(message) {\n    this.status = 500; // lỗi: phải super trước\n    super(message);\n  }\n}",
+        "rightCode": "class AppError extends Error {\n  constructor(message) {\n    super(message);\n    this.status = 500;\n  }\n}",
+        "explanation": "Trong constructor của class extends, this chưa tồn tại cho tới khi super() chạy xong."
       }
     ]
   },
@@ -303,9 +330,10 @@
     }
   ],
   "summary": [
-    "Trong method thường, `obj.method()` đặt `this` thành obj.",
-    "Tách method ra rồi gọi độc lập trong ESM/strict mode sẽ mất receiver và `this` là undefined.",
-    "`call`, `apply`, `bind` đặt receiver tường minh; arrow function không có this riêng mà lấy từ scope ngoài."
+    "`this` do cách gọi quyết định, không do nơi định nghĩa hàm.",
+    "Đọc thuộc tính đi theo prototype chain khi object không có sẵn.",
+    "Class là cách viết gọn của constructor + prototype; method không tự bind this.",
+    "`AppError extends Error` cần `super(message)` trước và nhờ prototype chain nên `instanceof` hoạt động."
   ],
   "technologyVersions": {
     "node": "24",

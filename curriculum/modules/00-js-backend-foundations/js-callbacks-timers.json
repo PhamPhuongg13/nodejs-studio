@@ -4,64 +4,86 @@
   "order": 8,
   "slug": "js-callbacks-timers",
   "title": "Callback và hẹn giờ",
-  "description": "Hiểu mô hình error-first callback của Node.js APIs trước khi chuyển sang Promises.",
+  "description": "Cách Node.js gọi hàm của bạn sau này — error-first callback, setTimeout/setInterval và vì sao callback lồng nhau khó đọc.",
   "objectives": [
-    "Callback được truyền vào hàm khác để chạy khi thao tác hoàn tất hoặc tại một thời điểm sau. API Node kiểu cũ dùng error-first `(error, value)`; luôn kiểm tra error trước khi dùng value và đảm bảo callback được gọi đúng một lần.",
-    "`setTimeout(fn, delay)` lên lịch callback sau ít nhất khoảng delay, không bảo đảm chạy đúng tại millisecond đó. `setInterval` lặp lại cho đến khi clearInterval; `clearTimeout` hủy timer chưa chạy. Tránh task đồng bộ dài vì nó trì hoãn callback.",
-    "Nhiều bước phụ thuộc nhau tạo nesting sâu, khó xử lý lỗi và cleanup. Tách hàm có tên, trả lỗi sớm hoặc chuyển API sang Promise bằng wrapper an toàn. Khi giao callback cho thư viện, cần hiểu nó gọi bao nhiêu lần và đường lỗi ra sao.",
-    "Khi bọc API callback, resolve hoặc reject đúng một lần. Không giả định try/catch bên ngoài bắt được lỗi ném trong callback timer. Với API Node hiện đại, ưu tiên bản Promise có sẵn; bài sau dùng async/await."
+    "Đọc được callback error-first `(err, data)` và luôn kiểm tra err trước.",
+    "Dùng `setTimeout`, `setInterval`, `clearTimeout`, `clearInterval` đúng và biết timer không chạy đúng giờ tuyệt đối.",
+    "Nhận ra callback hell và biết hướng thoát sang Promise/async-await."
   ],
   "prerequisites": [
     "js-closures-factories"
   ],
   "importance": "P1",
   "importanceReason": "Dùng thường xuyên trong code backend để đọc, biến đổi và tổ chức dữ liệu; nắm vững giúp tránh lỗi runtime và bảo trì dễ hơn.",
-  "estimatedStudyMinutes": 20,
+  "estimatedStudyMinutes": 25,
   "learnContent": {
-    "whyThisMatters": "Node vẫn có nhiều API callback và timer. Hiểu contract error-first và cách hủy timer giúp chuyển sang Promise an toàn.",
+    "whyThisMatters": "Node.js làm việc bất đồng bộ: đọc file, gọi API, chờ timer — tất cả xong 'sau'. Thay vì chờ chặn, bạn đưa cho Node một **callback**: 'xong thì gọi hàm này'. Hiểu cách Node gọi lại bạn là chìa khóa của mọi code backend.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Callback là hàm được gọi lại",
-        "content": "Callback được truyền vào hàm khác để chạy khi thao tác hoàn tất hoặc tại một thời điểm sau. API Node kiểu cũ dùng error-first `(error, value)`; luôn kiểm tra error trước khi dùng value và đảm bảo callback được gọi đúng một lần.",
-        "calloutType": "concept"
+        "title": "Callback: 'xong thì gọi tôi'",
+        "content": "Callback chỉ là một hàm bạn truyền vào hàm khác, để hàm kia gọi lại khi có việc:\n\nfunction docXong() { console.log('đọc xong!'); }\n// Giả sử readFile nhận callback:\nreadFile('data.txt', docXong);\n\nĐiểm khác với hàm thường: callback được gọi **sau**, bởi code khác, không phải ngay tại dòng bạn viết. Nhiều API Node đời cũ dùng quy ước **error-first**:\n\nreadFile('data.txt', (err, data) => {\n  if (err) {\n    console.log('đọc lỗi:', err.message);\n    return;             // thoát sớm — data lúc này không đáng tin\n  }\n  console.log(data);\n});\n\nQuy ước: tham số đầu tiên luôn là `err` — `null` khi thành công, Error object khi thất bại. Tham số thứ hai mới là kết quả. Luôn kiểm tra `err` trước khi đụng `data`."
       },
       {
         "id": "section-2",
-        "title": "Timers và event loop",
-        "content": "`setTimeout(fn, delay)` lên lịch callback sau ít nhất khoảng delay, không bảo đảm chạy đúng tại millisecond đó. `setInterval` lặp lại cho đến khi clearInterval; `clearTimeout` hủy timer chưa chạy. Tránh task đồng bộ dài vì nó trì hoãn callback.",
-        "calloutType": "concept"
+        "title": "Hẹn giờ: setTimeout và setInterval",
+        "content": "Muốn chạy code sau một khoảng trễ? Dùng timer:\n\nconst id = setTimeout(() => {\n  console.log('chạy sau ~100ms');\n}, 100);\n\nsetInterval(() => {\n  console.log('lặp mỗi 1 giây');\n}, 1000);\n\nBa điều quan trọng:\n- `setTimeout` chạy callback **sau ít nhất** `delay` ms — không cam kết đúng giờ. Nếu code đồng bộ đang bận, callback phải chờ.\n- `setTimeout(fn, 0)` KHÔNG chạy ngay — nó xếp vào hàng đợi, chạy sau khi code đồng bộ hiện tại xong.\n- `setInterval` lặp mãi cho tới khi `clearInterval(id)`; `clearTimeout(id)` hủy một timeout chưa chạy. `setTimeout`/`setInterval` đều trả về một **handle** (con số) — giữ nó lại để hủy."
       },
       {
         "id": "section-3",
-        "title": "Callback hell và inversion of control",
-        "content": "Nhiều bước phụ thuộc nhau tạo nesting sâu, khó xử lý lỗi và cleanup. Tách hàm có tên, trả lỗi sớm hoặc chuyển API sang Promise bằng wrapper an toàn. Khi giao callback cho thư viện, cần hiểu nó gọi bao nhiêu lần và đường lỗi ra sao.",
-        "calloutType": "concept"
+        "title": "Callback hell: khi việc A xong mới làm B",
+        "content": "Thử tưởng tượng: đăng nhập → lấy profile → lấy settings, mỗi bước cần kết quả bước trước:\n\ngetUser(id, (err, user) => {\n  if (err) return;\n  getProfile(user.id, (err, profile) => {\n    if (err) return;\n    getSettings(user.id, (err, settings) => {\n      // ... càng lồng càng sâu\n    });\n  });\n});\n\nĐây là **callback hell** (địa ngục callback): code lệch phải, mỗi tầng phải tự check err và tự cleanup. Khó đọc, khó debug.\n\nHai hướng thoát:\n1. **Tách hàm có tên** — mỗi bước là một hàm riêng, gọi nhau thay vì lồng nhau.\n2. **Chuyển sang Promise/async-await** — viết như code tuần tự, lỗi xử lý tập trung (bài Event Loop và Promise sẽ dạy).\n\nVà một nguyên tắc: khi bạn giao callback cho thư viện, hãy đọc docs xem nó gọi callback **mấy lần** (một lần? mỗi event?) và lỗi đi đường nào — đừng giả định."
       },
       {
         "id": "section-4",
-        "title": "Bridge sang Promise",
-        "content": "Khi bọc API callback, resolve hoặc reject đúng một lần. Không giả định try/catch bên ngoài bắt được lỗi ném trong callback timer. Với API Node hiện đại, ưu tiên bản Promise có sẵn; bài sau dùng async/await.",
-        "calloutType": "tip"
+        "title": "Bọc callback sang Promise",
+        "content": "Nhiều API Node cũ chỉ có bản callback, trong khi code mới thích `async/await`. Bạn có thể tự bọc:\n\nfunction docFileAsync(path) {\n  return new Promise((resolve, reject) => {\n    readFile(path, (err, data) => {\n      if (err) reject(err);   // lỗi → reject\n      else resolve(data);    // thành công → resolve\n    });\n  });\n}\n\nconst data = await docFileAsync('data.txt');\n\nQuy tắc vàng khi bọc: **resolve/reject đúng một lần**. Và nhớ: `try/catch` bên ngoài KHÔNG bắt được lỗi ném bên trong callback timer — vì callback chạy ở 'lần khác', sau khi try/catch đã kết thúc. Với API Node hiện đại, ưu tiên dùng bản `fs.promises` có sẵn thay vì tự bọc."
+      },
+      {
+        "id": "section-5",
+        "title": "Chốt kiến thức – Ghi vào vở",
+        "content": "- Callback = hàm truyền vào để được gọi lại sau; Node error-first `(err, data)` — check err trước.\n- `setTimeout`/`setInterval` hẹn chạy sau, trả handle để `clearTimeout`/`clearInterval` hủy.\n- `setTimeout(fn, 0)` vẫn phải chờ code đồng bộ xong; delay là tối thiểu, không chính xác tuyệt đối.\n- Callback lồng nhau sâu = callback hell → tách hàm hoặc dùng Promise/async-await."
       }
     ],
-    "underTheHood": "Callback được truyền vào hàm khác để chạy khi thao tác hoàn tất hoặc tại một thời điểm sau. API Node kiểu cũ dùng error-first `(error, value)`; luôn kiểm tra error trước khi dùng value và đảm bảo callback được gọi đúng một lần.",
+    "underTheHood": "JavaScript đơn luồng: tại một thời điểm chỉ một đoạn code chạy. Khi gặp tác vụ chậm (I/O, timer), Node đưa nó cho hệ điều hành/libuv xử lý nền, rồi xếp callback vào hàng đợi. Khi call stack trống, event loop lấy callback ra chạy. Vì callback chạy 'ở lần khác', `this`, biến và try/catch của nơi tạo ra nó không còn nguyên vẹn — đây là gốc rễ của nhiều bug kinh điển.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Timer và hủy",
+        "title": "setTimeout và clearTimeout",
         "language": "javascript",
-        "code": "const id=setTimeout(()=>console.log(\"run\"),100); clearTimeout(id);",
-        "explanation": "clearTimeout hủy callback nếu timer chưa chạy.",
+        "code": "console.log('bat-dau');\nconst id = setTimeout(() => console.log('timer'), 0);\nconsole.log('giua');\nclearTimeout(id);\nconsole.log('ket-thuc');\n// bat-dau\n// giua\n// ket-thuc — 'timer' không in vì đã bị hủy",
+        "explanation": "1. 'bat-dau' in ngay. 2. `setTimeout` chỉ XẾP LỊCH, không chạy ngay — kể cả delay 0. 3. 'giua' và 'ket-thuc' in tiếp. 4. `clearTimeout(id)` hủy timer trước khi nó chạy → 'timer' không bao giờ xuất hiện.",
+        "runnable": true
+      },
+      {
+        "id": "example-2",
+        "title": "Error-first callback",
+        "language": "javascript",
+        "code": "function giaLapDocFile(path, cb) {\n  if (path === 'bad.txt') cb(new Error('khong tim thay file'), null);\n  else cb(null, 'noi-dung-file');\n}\ngiaLapDocFile('ok.txt', (err, data) => {\n  if (err) { console.log('LOI:', err.message); return; }\n  console.log('DATA:', data);\n});\ngiaLapDocFile('bad.txt', (err, data) => {\n  if (err) { console.log('LOI:', err.message); return; }\n  console.log('DATA:', data);\n});\n// DATA: noi-dung-file\n// LOI: khong tim thay file",
+        "explanation": "1. Callback luôn nhận (err, data). 2. File 'ok' → err=null, data có nội dung → in DATA. 3. File 'bad' → err là Error, data=null → check err trước nên in LOI, không đụng data.",
+        "runnable": true
+      },
+      {
+        "id": "example-3",
+        "title": "Bọc callback sang Promise",
+        "language": "javascript",
+        "code": "function delay(ms, value) {\n  return new Promise((resolve, reject) => {\n    setTimeout(() => resolve(value), ms);\n  });\n}\n// Cách dùng với async/await:\n// const ketQua = await delay(100, 'xong');",
+        "explanation": "1. `new Promise((resolve, reject) => ...)` tạo một 'lời hứa' kết quả. 2. Bên trong, setTimeout gọi `resolve(value)` khi đến giờ → Promise hoàn thành với value. 3. Nếu có lỗi, gọi `reject(err)` thay vì resolve. Nhớ: chỉ gọi MỘT trong hai, đúng một lần.",
         "runnable": true
       }
     ],
     "commonMistakes": [
       {
         "title": "Bỏ qua error-first",
-        "wrongCode": "readFile(path, (err,data) => use(data));",
-        "rightCode": "readFile(path, (err,data) => { if (err) return handle(err); use(data); });",
-        "explanation": "Data có thể undefined khi err khác null."
+        "wrongCode": "readFile(path, (err, data) => console.log(data.toUpperCase())); // crash khi err",
+        "rightCode": "readFile(path, (err, data) => {\n  if (err) return console.log('loi:', err.message);\n  console.log(data.toUpperCase());\n});",
+        "explanation": "Khi err khác null, data thường là undefined — dùng nó sẽ ném TypeError che mất lỗi thật. Luôn check err đầu tiên."
+      },
+      {
+        "title": "Nhiều timer chồng mà không giữ handle",
+        "wrongCode": "setTimeout(fn, 100);\nsetInterval(fn2, 1000); // không giữ id → không hủy được",
+        "rightCode": "const t = setTimeout(fn, 100);\nconst i = setInterval(fn2, 1000);\n// khi xong việc: clearTimeout(t); clearInterval(i);",
+        "explanation": "Timer/interval trả về handle; không lưu lại thì không thể hủy — interval sẽ chạy mãi và giữ process sống."
       }
     ]
   },
@@ -296,9 +318,9 @@
     }
   ],
   "summary": [
-    "Callback Node thường dùng error-first.",
-    "Timer không có thời điểm chạy chính xác tuyệt đối.",
-    "Dọn timer và tránh callback nesting sâu."
+    "Callback error-first `(err, data)`: check err trước khi dùng data.",
+    "`setTimeout`/`setInterval` hẹn chạy sau và trả handle để hủy; delay là tối thiểu không chính xác tuyệt đối.",
+    "Callback lồng sâu → tách hàm hoặc chuyển sang Promise/async-await."
   ],
   "technologyVersions": {
     "node": "24",

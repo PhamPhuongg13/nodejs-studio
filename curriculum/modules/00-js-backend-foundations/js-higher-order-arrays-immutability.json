@@ -4,12 +4,11 @@
   "order": 5,
   "slug": "js-higher-order-arrays-immutability",
   "title": "Hàm xử lý array",
-  "description": "Biến đổi dữ liệu API bất biến để tránh race condition khi xử lý shared state.",
+  "description": "Biến đổi dữ liệu API bằng map, filter, reduce mà không sửa dữ liệu gốc — nền tảng của mọi pipeline backend.",
   "objectives": [
-    "JavaScript cho phép truyền function như argument hoặc trả function từ function khác. Hàm nhận/trả function là higher-order function (HOF). Callback của `map`, `filter`, `reduce` chạy đồng bộ cho từng phần tử; chúng không tự chờ Promise.",
-    "`map` biến đổi mỗi phần tử thành mảng mới; `filter` giữ phần tử thỏa predicate; `reduce` gộp thành một giá trị và nên có initial value để chạy được với mảng rỗng. Đừng dùng `map` chỉ để tạo side effect; dùng `forEach` hoặc vòng lặp khi không cần kết quả.",
-    "`map` và `filter` trả mảng mới nhưng không clone sâu object bên trong. Để đổi một field, tạo object mới bằng `{ ...item, field: next }`. Tránh `sort`, `reverse`, `push` trực tiếp trên dữ liệu dùng chung; dùng `toSorted` hoặc bản sao trước khi sort.",
-    "Chuỗi `filter().map()` dễ đọc khi dữ liệu vừa phải; mỗi bước tạo mảng trung gian. Với tập rất lớn hoặc đường nóng, một vòng lặp có thể giảm cấp phát. `array.map(async fn)` trả mảng Promise; dùng `Promise.all` khi muốn chờ tất cả, thuộc bài bất đồng bộ sau."
+    "Dùng `map`, `filter`, `reduce` để biến đổi, chọn lọc và gộp mảng.",
+    "Tạo object mới thay vì sửa object cũ khi đổi một field.",
+    "Nhận ra `map` với hàm async trả về mảng Promise, không phải kết quả."
   ],
   "prerequisites": [
     "js-closures-factories"
@@ -18,50 +17,73 @@
   "importanceReason": "Nền tảng bắt buộc để viết và gỡ lỗi JavaScript backend; hiểu sai sẽ gây lỗi hành vi khó thấy trong nhiều module tiếp theo.",
   "estimatedStudyMinutes": 25,
   "learnContent": {
-    "whyThisMatters": "Backend thường lọc và chuyển dữ liệu database thành DTO. HOF giúp diễn đạt pipeline rõ ràng; giữ dữ liệu đầu vào bất biến tránh hiệu ứng phụ giữa các phần code cùng dùng object.",
+    "whyThisMatters": "Bạn có 1.000 user trong database và chỉ muốn trả về 20 user đang active, mỗi user chỉ gồm `{ id, name }`. Viết vòng lặp `for` thủ công được, nhưng `filter` + `map` diễn đạt đúng ý định đó trong hai dòng — và quan trọng hơn, không đụng vào dữ liệu gốc.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Hàm là giá trị và higher-order function",
-        "content": "JavaScript cho phép truyền function như argument hoặc trả function từ function khác. Hàm nhận/trả function là higher-order function (HOF). Callback của `map`, `filter`, `reduce` chạy đồng bộ cho từng phần tử; chúng không tự chờ Promise.",
-        "calloutType": "concept"
+        "title": "Hàm cũng là một giá trị",
+        "content": "Trong JavaScript, hàm không chỉ là 'đoạn code để gọi' — nó còn là một giá trị bạn có thể cất vào biến, truyền vào hàm khác, hoặc trả về:\n\nfunction chao() { return 'Xin chào'; }\nconst f = chao;        // gán hàm vào biến\nconsole.log(f());      // Xin chào\n\nHàm nhận một hàm khác làm tham số, hoặc trả về một hàm, gọi là **higher-order function** (hàm bậc cao). `map`, `filter`, `reduce` đều là higher-order function: bạn đưa 'công thức xử lý' (callback) vào, chúng lo phần duyệt mảng."
       },
       {
         "id": "section-2",
-        "title": "map, filter, reduce đúng mục đích",
-        "content": "`map` biến đổi mỗi phần tử thành mảng mới; `filter` giữ phần tử thỏa predicate; `reduce` gộp thành một giá trị và nên có initial value để chạy được với mảng rỗng. Đừng dùng `map` chỉ để tạo side effect; dùng `forEach` hoặc vòng lặp khi không cần kết quả.",
-        "calloutType": "concept"
+        "title": "Ba công cụ: map, filter, reduce",
+        "content": "Mỗi cái làm một việc, rất dễ nhớ:\n\nconst users = [\n  { id: 1, name: 'An', active: true },\n  { id: 2, name: 'Bình', active: false },\n];\n\nusers.map(u => u.name);        // ['An', 'Bình'] — BIẾN ĐỔI từng phần tử, trả mảng mới\nusers.filter(u => u.active);  // [{ id: 1, ... }] — CHỌN phần tử thỏa điều kiện\nusers.reduce((sum, u) => sum + u.id, 0); // 3 — GỘP tất cả thành một giá trị\n\nQuy tắc dùng:\n- `map` khi muốn mảng mới cùng độ dài, mỗi phần tử đã biến đổi.\n- `filter` khi muốn mảng mới ngắn hơn, chỉ giữ phần tử đạt điều kiện (callback trả true/false).\n- `reduce` khi muốn 'nấu' cả mảng thành một giá trị (tổng, object gộp, đếm). Luôn truyền giá trị khởi đầu — `reduce(..., 0)` — để mảng rỗng không ném lỗi.\n\nĐừng dùng `map` chỉ để chạy side effect (console.log, push vào mảng ngoài) — đó là việc của `forEach` hoặc vòng lặp."
       },
       {
         "id": "section-3",
-        "title": "Immutability ở biên API",
-        "content": "`map` và `filter` trả mảng mới nhưng không clone sâu object bên trong. Để đổi một field, tạo object mới bằng `{ ...item, field: next }`. Tránh `sort`, `reverse`, `push` trực tiếp trên dữ liệu dùng chung; dùng `toSorted` hoặc bản sao trước khi sort.",
-        "calloutType": "concept"
+        "title": "Bất biến: tạo mới thay vì sửa cũ",
+        "content": "Nghe có vẻ lạ: `map`/`filter` trả 'mảng mới' nhưng object BÊN TRONG vẫn là object cũ. Ví dụ:\n\nconst users = [{ id: 1, name: 'An' }];\nconst upper = users.map(u => ({ ...u, name: u.name.toUpperCase() }));\n// upper[0] là object MỚI { id: 1, name: 'AN' }; users[0].name vẫn là 'An'\n\nNếu bạn viết `u.name = u.name.toUpperCase()` trong map, bạn đang SỬA object gốc — mọi nơi khác cùng dùng `users` sẽ thấy thay đổi bất ngờ. Đó là nguồn bug kinh điển.\n\nCác method 'nguy hiểm' hay gặp:\n- `sort()`, `reverse()` — SỬA mảng tại chỗ, kể cả mảng bạn tưởng là riêng.\n- `push()`, `splice()` — thêm/xóa trực tiếp vào mảng gốc.\n\nCách an toàn: `arr.toSorted()` (trả mảng mới đã sort), hoặc `[...arr].sort()`. Với object, đổi field bằng `{ ...item, field: newValue }`."
       },
       {
         "id": "section-4",
-        "title": "Hiệu năng và async caveat",
-        "content": "Chuỗi `filter().map()` dễ đọc khi dữ liệu vừa phải; mỗi bước tạo mảng trung gian. Với tập rất lớn hoặc đường nóng, một vòng lặp có thể giảm cấp phát. `array.map(async fn)` trả mảng Promise; dùng `Promise.all` khi muốn chờ tất cả, thuộc bài bất đồng bộ sau.",
-        "calloutType": "tip"
+        "title": "Pipeline và cạm bẫy async",
+        "content": "Chuỗi `filter().map()` đọc như một dây chuyền: dữ liệu đi qua từng trạm, mỗi trạm làm một việc. Rất hợp để biến dữ liệu database thành DTO.\n\nconst activeSummaries = users\n  .filter(u => u.active)\n  .map(u => ({ id: u.id, label: u.name }));\n\nNhưng có một cạm bẫy: nếu callback là `async`, `map` KHÔNG chờ nó xong.\n\nconst results = ids.map(async id => loadUser(id));\n// results là [Promise, Promise, ...] — chưa có dữ liệu!\n\nMuốn chờ tất cả, dùng `Promise.all`:\n\nconst users = await Promise.all(ids.map(id => loadUser(id)));\n\n`Promise.all` và `await` sẽ học kỹ ở bài Event Loop và Promise combinators — giờ chỉ cần nhớ: **`map` không tự await**."
+      },
+      {
+        "id": "section-5",
+        "title": "Chốt kiến thức – Ghi vào vở",
+        "content": "- `map` biến đổi, `filter` chọn, `reduce` gộp — cả ba đều trả kết quả mới, không cần chỉ định.\n- `reduce` nên có giá trị khởi đầu (0 cho cộng, {} cho gộp object) để mảng rỗng an toàn.\n- Đổi field của object = tạo object mới `{ ...item, field: next }`; tránh `sort`/`reverse`/`push` trên dữ liệu dùng chung.\n- `map` với hàm async trả mảng Promise — phải `Promise.all` mới có kết quả."
       }
     ],
-    "underTheHood": "JavaScript cho phép truyền function như argument hoặc trả function từ function khác. Hàm nhận/trả function là higher-order function (HOF). Callback của `map`, `filter`, `reduce` chạy đồng bộ cho từng phần tử; chúng không tự chờ Promise.",
+    "underTheHood": "`map`/`filter`/`reduce` duyệt mảng đồng bộ từng phần tử và gọi callback — chúng không biết gì về Promise hay async. Mảng kết quả được cấp phát mới, nhưng các phần tử object bên trong vẫn là tham chiếu cũ (copy nông). `sort`/`reverse` ghi đè trực tiếp lên mảng gốc; `toSorted`/`toReversed` là bản 'sạch' trả mảng mới.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Pipeline không mutate",
+        "title": "Pipeline filter → map",
         "language": "javascript",
-        "code": "const view = users.filter(u => u.active).map(u => ({id:u.id,name:u.name}));",
-        "explanation": "filter/map tạo mảng mới và object mới cho DTO.",
+        "code": "const users = [\n  { id: 1, name: 'An', active: true },\n  { id: 2, name: 'Bình', active: false },\n  { id: 3, name: 'Chi', active: true },\n];\nconst view = users\n  .filter(u => u.active)\n  .map(u => ({ id: u.id, name: u.name }));\nconsole.log(view);\n// [ { id: 1, name: 'An' }, { id: 3, name: 'Chi' } ]",
+        "explanation": "1. `filter` giữ lại user active → còn An và Chi. 2. `map` biến mỗi user thành object DTO chỉ có id, name. 3. `users` gốc không đổi.",
+        "runnable": true
+      },
+      {
+        "id": "example-2",
+        "title": "reduce có giá trị khởi đầu",
+        "language": "javascript",
+        "code": "const orders = [\n  { status: 'paid', amount: 100 },\n  { status: 'pending', amount: 50 },\n  { status: 'paid', amount: 200 },\n];\nconst total = orders\n  .filter(o => o.status === 'paid')\n  .reduce((sum, o) => sum + o.amount, 0);\nconsole.log(total); // 300\nconsole.log([].reduce((s, x) => s + x, 0)); // 0 — an toàn với mảng rỗng",
+        "explanation": "1. `filter` giữ 2 đơn paid. 2. `reduce` cộng dồn amount, bắt đầu từ 0 → 300. 3. Truyền `0` làm initial value nên mảng rỗng trả 0 thay vì ném TypeError.",
+        "runnable": true
+      },
+      {
+        "id": "example-3",
+        "title": "Sửa object = tạo object mới",
+        "language": "javascript",
+        "code": "const users = [{ id: 1, name: 'An' }];\n// SAI: sửa object gốc\n// users.map(u => { u.name = 'AN'; });\n// ĐÚNG: tạo object mới\nconst updated = users.map(u => ({ ...u, name: u.name.toUpperCase() }));\nconsole.log(updated[0].name, users[0].name); // AN An",
+        "explanation": "1. `{ ...u, name: ... }` tạo object mới, copy mọi field rồi ghi đè name. 2. `users[0]` vẫn là 'An' — dữ liệu gốc không bị đụng.",
         "runnable": true
       }
     ],
     "commonMistakes": [
       {
         "title": "Dùng map nhưng không trả giá trị",
-        "wrongCode": "const ids = users.map(u => { u.id; });",
-        "rightCode": "const ids = users.map(u => u.id);",
-        "explanation": "Callback có block mà thiếu return tạo mảng undefined."
+        "wrongCode": "const ids = users.map(u => { u.id; });  // quên return → [undefined, ...]",
+        "rightCode": "const ids = users.map(u => u.id);      // hoặc { return u.id; }",
+        "explanation": "Callback có `{}` là block — phải `return` tường minh, nếu không map thu thập `undefined` cho mọi phần tử."
+      },
+      {
+        "title": "sort() sửa mảng gốc",
+        "wrongCode": "const sorted = users.sort((a, b) => a.age - b.age); // users cũng bị đổi!",
+        "rightCode": "const sorted = users.toSorted((a, b) => a.age - b.age); // hoặc [...users].sort(...)",
+        "explanation": "`sort`/`reverse` mutate mảng tại chỗ. Khi mảng đến từ props, state, hoặc cache dùng chung, hãy dùng `toSorted` hoặc copy trước."
       }
     ]
   },
@@ -331,8 +353,9 @@
     }
   ],
   "summary": [
-    "HOF nhận hoặc trả function.map biến đổi, filter chọn, reduce gộp và nên có initial value.",
-    "Giữ object đầu vào bất biến; map async trả mảng Promise."
+    "`map` biến đổi, `filter` chọn, `reduce` gộp — cả ba trả kết quả mới.",
+    "Đổi field object = tạo object mới; tránh sort/reverse/push trên dữ liệu dùng chung.",
+    "`map` với async trả mảng Promise — cần `Promise.all` để lấy kết quả."
   ],
   "technologyVersions": {
     "node": "24",

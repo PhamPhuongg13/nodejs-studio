@@ -4,12 +4,11 @@
   "order": 7,
   "slug": "js-error-handling-custom-errors",
   "title": "Xử lý lỗi",
-  "description": "Thiết kế error hierarchy rõ ràng phân biệt lỗi nghiệp vụ và lỗi hệ thống.",
+  "description": "Từ try/catch đơn giản đến custom Error class — để API trả lỗi rõ ràng thay vì sập server.",
   "objectives": [
-    "`throw` chuyển luồng sang catch gần nhất trên call stack đồng bộ. Nên throw Error object để có message và stack; không throw string. Catch chỉ bắt lỗi trong phạm vi try tương ứng. Nếu không xử lý được, ném lại để tầng trên quyết định.",
-    "`finally` chạy khi try/catch kết thúc dù có return hay throw, phù hợp giải phóng resource. Tránh `return` hoặc `throw` mới trong finally vì có thể ghi đè kết quả hay lỗi gốc.",
-    "`class ValidationError extends Error` gọi `super(message)` rồi đặt name, code và cause khi có. `instanceof` cho phép tầng HTTP phân biệt lỗi input với lỗi hệ thống. Không lộ stack trace hoặc thông tin nội bộ cho client.",
-    "Try/catch quanh lệnh trả Promise chỉ bắt rejection nếu `await` nằm trong try. `return await task()` hữu ích khi cần bắt và chuyển lỗi tại tầng hiện tại; nếu chỉ chuyển tiếp, `return task()` là đủ. Gắn handler cho Promise bị reject."
+    "Dùng try/catch/finally đúng chỗ và biết khi nào nên ném lại lỗi.",
+    "Viết `class ValidationError extends Error` để phân loại lỗi bằng `instanceof`.",
+    "Giải thích vì sao `return promise` trong try không được catch bắt rejection."
   ],
   "prerequisites": [
     "js-this-prototypes-classes"
@@ -18,50 +17,73 @@
   "importanceReason": "Nền tảng bắt buộc để viết và gỡ lỗi JavaScript backend; hiểu sai sẽ gây lỗi hành vi khó thấy trong nhiều module tiếp theo.",
   "estimatedStudyMinutes": 25,
   "learnContent": {
-    "whyThisMatters": "Error hierarchy rõ ràng giúp API trả lỗi input có chủ đích và giữ lỗi hệ thống để điều tra.",
+    "whyThisMatters": "API của bạn nhận `POST /users` với email sai định dạng. Nếu bạn `throw 'email không hợp lệ'` (một chuỗi), error handler không biết đây là lỗi input hay lỗi server — và client nhận về stack trace kỹ thuật thay vì message thân thiện. Bài này dạy cách ném và bắt lỗi một cách có hệ thống.",
     "sections": [
       {
         "id": "section-1",
-        "title": "throw và try/catch",
-        "content": "`throw` chuyển luồng sang catch gần nhất trên call stack đồng bộ. Nên throw Error object để có message và stack; không throw string. Catch chỉ bắt lỗi trong phạm vi try tương ứng. Nếu không xử lý được, ném lại để tầng trên quyết định.",
-        "calloutType": "concept"
+        "title": "try/catch: đón lỗi trước khi nó làm sập chương trình",
+        "content": "Khi code gặp việc không làm được, JavaScript 'ném' một lỗi (throw) — chương trình nhảy ngay tới khối `catch` gần nhất:\n\ntry {\n  JSON.parse('{sai json');\n} catch (err) {\n  console.log('JSON hỏng:', err.message);\n}\n\nBa điều cần nhớ:\n- `catch` chỉ bắt lỗi xảy ra **bên trong `try` tương ứng**. Lỗi ở ngoài try vẫn bay lên trên.\n- Nên `throw` một **Error object** (`throw new Error('...')`), đừng throw chuỗi hay số — Error object có `message` và `stack` (dấu vết các lời gọi hàm) để log và debug.\n- Nếu `catch` không biết xử lý lỗi đó, hãy `throw err;` để ném lại cho tầng trên — đừng 'nuốt' lỗi bằng `return null` trừ khi bạn thật sự muốn."
       },
       {
         "id": "section-2",
-        "title": "finally cho cleanup",
-        "content": "`finally` chạy khi try/catch kết thúc dù có return hay throw, phù hợp giải phóng resource. Tránh `return` hoặc `throw` mới trong finally vì có thể ghi đè kết quả hay lỗi gốc.",
-        "calloutType": "concept"
+        "title": "finally: luôn chạy, kể cả khi có lỗi",
+        "content": "`finally` chạy **luôn luôn** khi try/catch kết thúc — dù try thành công, catch bắt lỗi, hay có `return`/`throw`. Nó là chỗ lý tưởng để dọn dẹp:\n\nfunction docFile() {\n  const data = moFile();        // giả sử mở tài nguyên\n  try {\n    return xuLy(data);\n  } finally {\n    dongFile();               // chạy dù return hay throw\n  }\n}\n\nNhưng cẩn thận: **đừng `return` hay `throw` mới trong `finally`** — nó sẽ ghi đè kết quả hoặc lỗi gốc. Ví dụ `try { throw new Error('A') } finally { return 1 }` trả về 1 và lỗi 'A' biến mất không dấu vết."
       },
       {
         "id": "section-3",
-        "title": "Custom Error class",
-        "content": "`class ValidationError extends Error` gọi `super(message)` rồi đặt name, code và cause khi có. `instanceof` cho phép tầng HTTP phân biệt lỗi input với lỗi hệ thống. Không lộ stack trace hoặc thông tin nội bộ cho client.",
-        "calloutType": "concept"
+        "title": "Custom Error: phân loại lỗi bằng class",
+        "content": "Throw `new Error('...')` chung chung thì error handler không phân biệt được 'user gửi sai' với 'database sập'. Giải pháp: tạo class lỗi riêng — bạn đã học `extends` ở bài class:\n\nclass ValidationError extends Error {\n  constructor(message, field) {\n    super(message);          // bắt buộc trước khi dùng this\n    this.name = 'ValidationError';\n    this.code = 'VALIDATION_ERROR';\n    this.field = field;      // field nào bị sai — rất hữu ích cho form\n  }\n}\n\nthrow new ValidationError('Email không hợp lệ', 'email');\n\nỞ tầng HTTP, bạn bắt và kiểm tra loại:\n\ncatch (err) {\n  if (err instanceof ValidationError) {\n    res.status(400).json({ error: err.message, field: err.field });\n  } else {\n    res.status(500).json({ error: 'Lỗi server' }); // không lộ chi tiết nội bộ\n  }\n}\n\n`instanceof` hoạt động nhờ prototype chain — `ValidationError` extends `Error` nên nó cũng là `instanceof Error`, nhưng phân biệt được với các lỗi hệ thống."
       },
       {
         "id": "section-4",
-        "title": "Async error boundaries",
-        "content": "Try/catch quanh lệnh trả Promise chỉ bắt rejection nếu `await` nằm trong try. `return await task()` hữu ích khi cần bắt và chuyển lỗi tại tầng hiện tại; nếu chỉ chuyển tiếp, `return task()` là đủ. Gắn handler cho Promise bị reject.",
-        "calloutType": "tip"
+        "title": "Cạm bẫy async: try/catch không bắt được Promise trần",
+        "content": "Đây là lỗi kinh điển khi mới học async:\n\nasync function fetchOrder() {\n  try {\n    return doAsyncWork();   // trả Promise NGAY, chưa chờ\n  } catch (err) {\n    console.log('bắt được?', err);\n  }\n}\n\n`doAsyncWork()` trả về một Promise. `return` đưa Promise đó ra khỏi hàm **ngay lập tức** — try/catch kết thúc trước khi Promise kịp reject. Lỗi rejection bay qua, catch không bao giờ thấy.\n\nCách sửa: thêm `await` để 'dừng' chờ Promise, biến rejection thành throw ngay tại chỗ đó:\n\ntry {\n  return await doAsyncWork();  // catch bắt được rejection\n} catch (err) { ... }\n\nQuy tắc nhớ: **muốn try/catch bắt lỗi của một Promise, phải `await` nó bên trong try**. `return promise` (không await) là chuyển tiếp — lỗi sẽ do caller xử lý."
+      },
+      {
+        "id": "section-5",
+        "title": "Chốt kiến thức – Ghi vào vở",
+        "content": "- `throw` Error object (có message + stack), catch chỉ bắt trong phạm vi try; không biết xử lý thì `throw err` lại.\n- `finally` luôn chạy — dùng cho cleanup, tuyệt đối không `return`/`throw` trong đó.\n- `class XError extends Error`: `super(message)` trước, rồi gán name/code/field; phân loại bằng `instanceof`.\n- Trong async function, `return promise` thoát try ngay — phải `await` mới để catch bắt rejection."
       }
     ],
-    "underTheHood": "`throw` chuyển luồng sang catch gần nhất trên call stack đồng bộ. Nên throw Error object để có message và stack; không throw string. Catch chỉ bắt lỗi trong phạm vi try tương ứng. Nếu không xử lý được, ném lại để tầng trên quyết định.",
+    "underTheHood": "`throw` dừng thực thi đồng bộ và truyền điều khiển tới khối catch gần nhất trên call stack — giống 'nhảy cóc' qua các hàm trung gian. Với Promise, rejection là một dạng lỗi bất đồng bộ: nó chỉ 'ném' tại đúng thời điểm `await` quan sát Promise đó (hoặc khi không có handler). Vì vậy `return promise` không cho try/catch xung quanh cơ hội bắt — Promise rời khỏi phạm vi try trước khi nó kết thúc.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Cleanup bằng finally",
+        "title": "finally chạy kể cả khi return",
         "language": "javascript",
-        "code": "function run() { try { return 1; } finally { console.log(\"cleanup\"); } }\nconsole.log(run());",
-        "explanation": "finally chạy trước khi return hoàn tất.",
+        "code": "function chay() {\n  try {\n    return 'ket-qua';\n  } finally {\n    console.log('don-dep');\n  }\n}\nconsole.log(chay());\n// don-dep\n// ket-qua",
+        "explanation": "1. `return 'ket-qua'` muốn kết thúc hàm. 2. Nhưng `finally` chạy TRƯỚC khi hàm thực sự return → in 'don-dep'. 3. Sau đó giá trị 'ket-qua' mới được trả về.",
+        "runnable": true
+      },
+      {
+        "id": "example-2",
+        "title": "ValidationError và instanceof",
+        "language": "javascript",
+        "code": "class ValidationError extends Error {\n  constructor(message, field) {\n    super(message);\n    this.name = 'ValidationError';\n    this.field = field;\n  }\n}\nconst err = new ValidationError('Email sai', 'email');\nconsole.log(err instanceof ValidationError); // true\nconsole.log(err instanceof Error);           // true\nconsole.log(err.field);                      // email",
+        "explanation": "1. `super(message)` khởi tạo phần Error. 2. `extends` nối prototype chain nên instanceof cả ValidationError lẫn Error đều đúng — error handler phân loại được mà vẫn bắt được như Error thường.",
+        "runnable": true
+      },
+      {
+        "id": "example-3",
+        "title": "return trong finally nuốt lỗi",
+        "language": "javascript",
+        "code": "function nguyHiem() {\n  try {\n    throw new Error('loi-that');\n  } finally {\n    return 'da-nuot-loi';   // ← ghi đè cả throw\n  }\n}\nconsole.log(nguyHiem()); // 'da-nuot-loi' — lỗi biến mất!",
+        "explanation": "1. `throw` tạo lỗi trong try. 2. `finally` chạy và gặp `return` — nó THẮNG, hủy cả throw lẫn mọi kết quả trước đó. Đây là lý do finally chỉ nên cleanup.",
         "runnable": true
       }
     ],
     "commonMistakes": [
       {
         "title": "Nuốt mọi lỗi trong catch",
-        "wrongCode": "catch (e) { return null; }",
-        "rightCode": "catch (e) { if (e instanceof SyntaxError) return null; throw e; }",
-        "explanation": "Chỉ xử lý lỗi đã biết; lỗi khác cần lan lên tầng trên."
+        "wrongCode": "catch (err) { return null; }  // lỗi database cũng bị giấu",
+        "rightCode": "catch (err) {\n  if (err instanceof ValidationError) return null;\n  throw err;  // lỗi khác ném lên tầng trên\n}",
+        "explanation": "Chỉ xử lý lỗi bạn hiểu rõ (lỗi input, JSON hỏng). Lỗi hệ thống phải lan lên để được log và báo đúng."
+      },
+      {
+        "title": "return promise trong try tưởng catch sẽ bắt",
+        "wrongCode": "try { return fetchData(); } catch (e) { /* không bao giờ chạy */ }",
+        "rightCode": "try { return await fetchData(); } catch (e) { /* bắt được rejection */ }",
+        "explanation": "`return` đưa Promise ra khỏi try ngay lập tức; chỉ `await` mới giữ Promise trong try đủ lâu để catch quan sát rejection."
       }
     ]
   },
@@ -324,8 +346,9 @@
     }
   ],
   "summary": [
-    "Throw Error object và chỉ catch lỗi có thể xử lý.finally dùng cho cleanup, tránh return trong finally.",
-    "Custom Error và instanceof phân loại lỗi."
+    "Throw Error object, catch trong phạm vi try, không biết xử lý thì ném lại.",
+    "finally cho cleanup — không return/throw bên trong.",
+    "Custom Error extends Error + instanceof để phân loại lỗi; trong async phải await mới để catch bắt rejection."
   ],
   "technologyVersions": {
     "node": "24",

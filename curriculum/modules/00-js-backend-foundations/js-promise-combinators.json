@@ -4,12 +4,11 @@
   "order": 10,
   "slug": "js-promise-combinators",
   "title": "Làm việc với nhiều Promise",
-  "description": "Chạy song song I/O queries hoặc external API calls đúng cách thay vì await tuần tự.",
+  "description": "Chạy song song nhiều tác vụ I/O và chọn đúng Promise.all / allSettled / race / any cho từng tình huống.",
   "objectives": [
-    "`Promise.all(promises)` trả kết quả theo thứ tự input khi tất cả fulfill; reject ngay khi một Promise reject. Các tác vụ đã khởi động không bị tự động hủy. Dùng cho query độc lập đều cần để trả response.",
-    "`Promise.allSettled` chờ mọi tác vụ settle và trả `{status,value}` hoặc `{status,reason}` theo thứ tự input. Dùng khi cần biết mọi kết quả kể cả có lỗi, ví dụ gửi nhiều thông báo độc lập.",
-    "`race` settle theo Promise settle đầu tiên, kể cả reject; `any` fulfill theo Promise thành công đầu tiên và chỉ reject bằng AggregateError khi tất cả reject. `race` không hủy Promise thua, nên timeout cần AbortController hoặc dọn timer.",
-    "`Promise.all(items.map(async ...))` khởi động nhiều tác vụ gần như cùng lúc; danh sách rất lớn cần giới hạn concurrency thay vì tạo hàng nghìn request cùng lúc. `all` fail-fast không có nghĩa các tác vụ còn lại bị dừng."
+    "Dùng `Promise.all` để chạy song song các tác vụ đều bắt buộc thành công.",
+    "Phân biệt `allSettled` (muốn biết mọi kết quả), `race` (cái nào xong trước) và `any` (thành công đầu tiên).",
+    "Nhận ra `Promise.all` không hủy các tác vụ khi một cái reject."
   ],
   "prerequisites": [
     "js-event-loop-promises"
@@ -18,50 +17,73 @@
   "importanceReason": "Nền tảng bắt buộc để viết và gỡ lỗi JavaScript backend; hiểu sai sẽ gây lỗi hành vi khó thấy trong nhiều module tiếp theo.",
   "estimatedStudyMinutes": 25,
   "learnContent": {
-    "whyThisMatters": "Backend thường phải gọi nhiều nguồn I/O. Chọn đúng combinator quyết định fail-fast, báo cáo lỗi và latency.",
+    "whyThisMatters": "Trang dashboard cần dữ liệu từ 3 API: user, orders, notifications. `await` tuần tự mất 3× thời gian. `Promise.all` chạy cả 3 cùng lúc — nhưng nếu một API sập thì sao? Mỗi tình huống cần một 'combinator' khác nhau, và chọn sai sẽ làm sai hành vi.",
     "sections": [
       {
         "id": "section-1",
-        "title": "all cho tác vụ cùng cần thành công",
-        "content": "`Promise.all(promises)` trả kết quả theo thứ tự input khi tất cả fulfill; reject ngay khi một Promise reject. Các tác vụ đã khởi động không bị tự động hủy. Dùng cho query độc lập đều cần để trả response.",
-        "calloutType": "concept"
+        "title": "Promise.all: tất cả phải thành công",
+        "content": "Bạn có nhiều Promise độc lập và cần KẾT QUẢ CỦA TẤT CẢ. `Promise.all` là câu trả lời:\n\nconst [user, orders, settings] = await Promise.all([\n  getUser(id),\n  getOrders(id),\n  getSettings(id),\n]);\n\nBa điều cần nhớ:\n- Kết quả trả về **theo thứ tự mảng đầu vào**, không theo thứ tự hoàn thành — phần tử đầu của mảng kết quả luôn là kết quả của Promise đầu tiên bạn truyền.\n- Nếu **một** Promise reject, `Promise.all` reject ngay — nhưng các Promise còn lại VẪN chạy tiếp ở nền, không bị hủy.\n- Đây là 'fail-fast': một nguồn lỗi → toàn bộ thất bại. Phù hợp khi mọi nguồn đều bắt buộc để trả response."
       },
       {
         "id": "section-2",
-        "title": "allSettled cho báo cáo đầy đủ",
-        "content": "`Promise.allSettled` chờ mọi tác vụ settle và trả `{status,value}` hoặc `{status,reason}` theo thứ tự input. Dùng khi cần biết mọi kết quả kể cả có lỗi, ví dụ gửi nhiều thông báo độc lập.",
-        "calloutType": "concept"
+        "title": "Promise.allSettled: muốn biết TẤT CẢ kết quả, kể cả lỗi",
+        "content": "Khác `all`, `allSettled` KHÔNG reject khi có Promise lỗi — nó chờ mọi cái xong rồi báo cáo từng cái:\n\nconst results = await Promise.allSettled([\n  guiEmail(user),\n  guiSMS(user),\n  guiPush(user),\n]);\n\nresults[0] = { status: 'fulfilled', value: ... }   // thành công\nresults[1] = { status: 'rejected',  reason: ... }  // lỗi\n\nKhi nào dùng? Khi các tác vụ độc lập và bạn muốn xử lý từng kết quả riêng — ví dụ gửi thông báo qua 3 kênh: email thành công, SMS lỗi, bạn vẫn muốn log từng kênh thay vì bỏ cuộc toàn bộ."
       },
       {
         "id": "section-3",
-        "title": "race và any",
-        "content": "`race` settle theo Promise settle đầu tiên, kể cả reject; `any` fulfill theo Promise thành công đầu tiên và chỉ reject bằng AggregateError khi tất cả reject. `race` không hủy Promise thua, nên timeout cần AbortController hoặc dọn timer.",
-        "calloutType": "concept"
+        "title": "Promise.race và Promise.any: ai về đích trước?",
+        "content": "Hai cái này hay bị nhầm — phân biệt bằng một câu hỏi: **bạn quan tâm kết quả ĐẦU TIÊN (kể cả lỗi) hay kết quả THÀNH CÔNG đầu tiên?**\n\n`Promise.race` — 'ai xong trước thì lấy kết quả đó, dù thành công hay lỗi':\nconst fastest = await Promise.race([\n  fetchTuAPI_A(),\n  fetchTuAPI_B(),\n]);\n// A xong trước (kể cả reject) → race settle theo A\n\n`Promise.any` — 'lấy kết quả THÀNH CÔNG đầu tiên, bỏ qua lỗi':\nconst firstOk = await Promise.any([\n  fetchTuAPI_A(),\n  fetchTuAPI_B(),\n]);\n// A reject, B thành công → any trả kết quả B\n// Tất cả reject → any reject bằng AggregateError chứa mọi lỗi\n\nLưu ý: `race` không hủy Promise thua — tác vụ thua vẫn chạy tiếp. Nếu dùng race làm timeout, phải tự dọn (xem bài Event Loop phần nâng cao)."
       },
       {
         "id": "section-4",
-        "title": "Concurrency và cleanup",
-        "content": "`Promise.all(items.map(async ...))` khởi động nhiều tác vụ gần như cùng lúc; danh sách rất lớn cần giới hạn concurrency thay vì tạo hàng nghìn request cùng lúc. `all` fail-fast không có nghĩa các tác vụ còn lại bị dừng.",
-        "calloutType": "tip"
+        "title": "Song song hóa đúng cách",
+        "content": "Pattern kinh điển — chạy nhiều tác vụ cùng lúc:\n\nconst users = await Promise.all(\n  ids.map(id => getUser(id))\n);\n\n`map` tạo mảng Promise, `Promise.all` chờ tất cả. Nhưng cẩn thận: với danh sách 10.000 ID, bạn đang bắn 10.000 request cùng lúc — server sập. Khi danh sách lớn, cần giới hạn concurrency (xử lý theo lô, ví dụ 10 cái một).\n\nVà nhớ lại: `Promise.all` fail-fast KHÔNG có nghĩa các tác vụ khác bị dừng — chúng vẫn chạy ở nền. Nếu tác vụ thua gây side effect (trừ tiền, gửi mail), hãy cân nhắc."
+      },
+      {
+        "id": "section-5",
+        "title": "Chốt kiến thức – Ghi vào vở",
+        "content": "- `Promise.all`: cần tất cả thành công, kết quả theo thứ tự input, một reject → all reject (nhưng task khác vẫn chạy).\n- `Promise.allSettled`: chờ mọi cái, trả `{status, value|reason}` từng cái — dùng khi muốn báo cáo đầy đủ.\n- `Promise.race`: kết quả đầu tiên kể cả lỗi. `Promise.any`: thành công đầu tiên, chỉ reject khi tất cả lỗi (AggregateError).\n- `ids.map(fn)` + `Promise.all` = chạy song song; danh sách lớn cần giới hạn concurrency."
       }
     ],
-    "underTheHood": "`Promise.all(promises)` trả kết quả theo thứ tự input khi tất cả fulfill; reject ngay khi một Promise reject. Các tác vụ đã khởi động không bị tự động hủy. Dùng cho query độc lập đều cần để trả response.",
+    "underTheHood": "Mỗi combinator là một 'Promise mới' quan sát các Promise đầu vào. `all`/`allSettled`/`race`/`any` chỉ quyết định KHI NÀO và BẰNG GÌ promise tổng kết settle — chúng không điều khiển vòng đời của các Promise con. Một Promise đã khởi động (đã gọi hàm async) sẽ chạy đến cùng dù combinator đã settle; muốn hủy thật sự phải dùng cơ chế như AbortController.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "all và allSettled",
+        "title": "all vs allSettled",
         "language": "javascript",
-        "code": "const a=await Promise.all([Promise.resolve(1),Promise.resolve(2)]); const b=await Promise.allSettled([Promise.resolve(1),Promise.reject(\"x\")]); console.log(a,b);",
-        "explanation": "all trả giá trị khi tất cả thành công; allSettled báo status từng Promise.",
+        "code": "const ok = await Promise.all([Promise.resolve(1), Promise.resolve(2)]);\nconsole.log(ok); // [1, 2]\n\nconst settled = await Promise.allSettled([\n  Promise.resolve(1),\n  Promise.reject(new Error('hong')),\n]);\nconsole.log(settled);\n// [{status:'fulfilled',value:1},{status:'rejected',reason:Error}]",
+        "explanation": "1. `all` trả [1,2] khi cả hai thành công. 2. `allSettled` không reject — trả mảng kết quả từng cái: fulfilled có value, rejected có reason.",
+        "runnable": true
+      },
+      {
+        "id": "example-2",
+        "title": "race vs any",
+        "language": "javascript",
+        "code": "const cham = new Promise(r => setTimeout(() => r('A-cham'), 50));\nconst nhanhLoi = Promise.reject(new Error('A-hong'));\nconst nhanhOk = Promise.resolve('B-nhanh');\n\n// race: lấy cái settle đầu tiên — nhanhLoi reject trước\nawait Promise.race([cham, nhanhLoi]).catch(e => console.log('race:', e.message));\n// race: hong\n\n// any: lấy thành công đầu tiên — nhanhOk\nconsole.log(await Promise.any([cham, nhanhOk])); // B-nhanh",
+        "explanation": "1. `race` thấy `nhanhLoi` reject trước → race reject theo nó. 2. `any` bỏ qua reject, chờ fulfilled đầu tiên → trả 'B-nhanh'.",
+        "runnable": true
+      },
+      {
+        "id": "example-3",
+        "title": "Chạy song song với map + all",
+        "language": "javascript",
+        "code": "const ids = [1, 2, 3];\nconst giaLapGet = id => new Promise(r => setTimeout(() => r(`user-${id}`), 10));\n\nconst users = await Promise.all(ids.map(id => giaLapGet(id)));\nconsole.log(users); // ['user-1','user-2','user-3']",
+        "explanation": "1. `ids.map(...)` tạo 3 Promise chạy song song. 2. `Promise.all` chờ tất cả và trả kết quả theo thứ tự ids — kể cả khi user-3 xong trước user-1.",
         "runnable": true
       }
     ],
     "commonMistakes": [
       {
         "title": "Nhầm race với hủy task",
-        "wrongCode": "await Promise.race([job,timeout]); // nghĩ job tự hủy",
-        "rightCode": "const controller=new AbortController(); // truyền signal và cleanup khi cần",
-        "explanation": "race chỉ chọn outcome đầu tiên, không tự hủy tác vụ thua."
+        "wrongCode": "await Promise.race([job, timeoutPromise]); // nghĩ job tự dừng",
+        "rightCode": "// race chỉ trả kết quả đầu tiên; job vẫn chạy tiếp.\n// Muốn hủy thật: dùng AbortController truyền vào API hỗ trợ.",
+        "explanation": "`race` chọn outcome đầu tiên, không điều khiển các Promise còn lại. Timeout bằng race chỉ 'bỏ qua' kết quả muộn, tác vụ vẫn chiếm tài nguyên."
+      },
+      {
+        "title": "Bắn hàng nghìn request cùng lúc",
+        "wrongCode": "await Promise.all(ids.map(id => fetchUser(id))); // 10.000 request!",
+        "rightCode": "// Xử lý theo lô: await Promise.all(ids.slice(0,10).map(...)) rồi lặp tiếp",
+        "explanation": "`map` + `Promise.all` khởi động mọi tác vụ gần như cùng lúc. Với danh sách lớn cần giới hạn concurrency để tránh quá tải."
       }
     ]
   },
@@ -338,9 +360,9 @@
     }
   ],
   "summary": [
-    "`Promise.all(promises)` trả kết quả theo thứ tự input khi tất cả fulfill; reject ngay khi một Promise reject.",
-    "Các tác vụ đã khởi động không bị tự động hủy.",
-    "Dùng cho query độc lập đều cần để trả response."
+    "`Promise.all` chạy song song, cần tất cả thành công, kết quả theo thứ tự input.",
+    "`allSettled` báo cáo từng kết quả kể cả lỗi; `race` lấy settle đầu tiên; `any` lấy thành công đầu tiên.",
+    "Combinator không hủy task thua — Promise đã khởi động vẫn chạy tiếp."
   ],
   "technologyVersions": {
     "node": "24",

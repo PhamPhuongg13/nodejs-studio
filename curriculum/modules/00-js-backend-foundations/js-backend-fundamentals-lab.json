@@ -3,8 +3,8 @@
   "moduleId": "00-js-backend-foundations",
   "order": 13,
   "slug": "js-backend-fundamentals-lab",
-  "title": "Thực hành: Lập lịch tác vụ",
-  "description": "Tổng hợp closures, Promises, AbortController và custom Errors vào một module thực tế.",
+  "title": "Thực hành tổng hợp: pipeline xử lý dữ liệu",
+  "description": "Ghép ESM, destructuring, Set, async iteration và AbortSignal thành một module xử lý dữ liệu thật.",
   "prerequisites": [
     "js-promise-combinators",
     "js-async-iterators-abortcontroller",
@@ -13,64 +13,89 @@
   "importance": "P1",
   "estimatedStudyMinutes": 45,
   "objectives": [
-    "Giải thích ghép kiến thức thành pipeline và áp dụng vào tình huống backend.",
-    "Giải thích lỗi có chủ đích và áp dụng vào tình huống backend.",
-    "Giải thích bất đồng bộ có kiểm soát và áp dụng vào tình huống backend."
+    "Viết pipeline chuẩn hóa dữ liệu: trim, lowercase, bỏ rỗng, loại trùng — giữ thứ tự.",
+    "Tách logic thành ESM module và import qua named export.",
+    "Dùng `for await` + `AbortSignal` để xử lý nguồn bất đồng bộ có thể bị hủy giữa chừng."
   ],
   "importanceReason": "Kiến thức quan trọng giúp viết và bảo trì ứng dụng Node.js đúng cách.",
   "learnContent": {
-    "whyThisMatters": "Tổng hợp closures, Promises, AbortController và custom Errors vào một module thực tế. Bài này giúp tránh sai sót khi triển khai thực tế.",
+    "whyThisMatters": "Đến đây bạn đã học rời rạc: destructuring, Set, ESM, for await, AbortSignal. Bài lab này ghép tất cả lại để xử lý một bài toán thật: nhận danh sách tên (có thể đến từ file/stream/API), chuẩn hóa, loại trùng, và dừng được khi client ngắt. Đây chính là kiểu code bạn sẽ viết mỗi ngày.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Ghép kiến thức thành pipeline",
-        "content": "Backend thường nhận input, chuẩn hóa, kiểm tra rồi biến đổi dữ liệu. Tách từng bước thành hàm thuần giúp cô lập lỗi và test từng ranh giới.",
-        "calloutType": "concept"
+        "title": "Bài toán: chuẩn hóa danh sách tên",
+        "content": "Bạn nhận được `[' Ada ', 'bob', 'ADA', '', '  ']` — cần trả về `['ada', 'bob']`. Ba việc phải làm:\n\n1. **Chuẩn hóa**: `trim()` bỏ khoảng trắng, `toLowerCase()` đồng nhất chữ — để 'Ada' và 'ADA' nhận ra là cùng một người.\n2. **Lọc rỗng**: tên sau trim mà rỗng thì bỏ.\n3. **Loại trùng**: giữ tên đầu tiên, bỏ các lần sau — `Set` giúp kiểm tra 'đã thấy chưa' nhanh.\n\nQuan trọng: chuẩn hóa TRƯỚC khi dedupe — nếu dedupe trước thì 'Ada' và 'ADA' vẫn là hai phần tử khác nhau."
       },
       {
         "id": "section-2",
-        "title": "Lỗi có chủ đích",
-        "content": "Ném TypeError khi kiểu input sai; Error với thông báo rõ khi dữ liệu không hợp lệ. Tránh nuốt lỗi bằng catch trống vì caller không biết thao tác thất bại.",
-        "calloutType": "concept"
+        "title": "Tách hàm và báo lỗi đúng kiểu",
+        "content": "Chia pipeline thành các hàm nhỏ, mỗi hàm một việc:\n\nfunction normalizeName(value) {\n  return value.trim().toLowerCase();\n}\n\nfunction prepareUsers(names) {\n  if (!Array.isArray(names)) {\n    throw new TypeError('names must be an array');\n  }\n  const seen = new Set();\n  return names\n    .map(normalizeName)\n    .filter(name => name && !seen.has(name) && seen.add(name));\n}\n\nMẹo nhỏ trong `filter`: `seen.has(name)` kiểm tra chưa thấy; `seen.add(name)` thêm vào và trả về Set (truthy) → `&&` cho qua. Khéo nhưng hơi khó đọc — cách rõ hơn là `if` trong `for` loop.\n\nVà nhớ: input sai kiểu → `throw new TypeError` ngay, đừng trả mảng rỗng giả — caller cần biết mình truyền sai."
       },
       {
         "id": "section-3",
-        "title": "Bất đồng bộ có kiểm soát",
-        "content": "Nếu bước xử lý là async, await kết quả trước khi trả. Với nhiều đầu việc độc lập có thể dùng Promise.all; đừng bỏ quên rejection hoặc tạo Promise không được await.",
-        "calloutType": "concept"
+        "title": "Khi nguồn là async iterable",
+        "content": "Thực tế, danh sách tên không nằm sẵn trong mảng — nó đến từ file, stream, hoặc API phân trang. Khi đó bạn nhận một **async iterable** và đọc bằng `for await`:\n\nexport async function collectActiveNames(source, signal) {\n  signal.throwIfAborted();          // kiểm tra TRƯỚC vòng lặp\n  const seen = new Set();\n  const result = [];\n  for await (const raw of source) {\n    signal.throwIfAborted();        // và TRONG vòng lặp\n    const name = normalizeName(raw);\n    if (name && !seen.has(name)) {\n      seen.add(name);\n      result.push(name);\n    }\n  }\n  return result;\n}\n\nĐiểm mấu chốt: kiểm tra signal **cả trước lẫn trong** vòng lặp. Nếu signal đã abort mà source rỗng, kiểm tra trước vòng lặp vẫn bắt được — không đợi `for await` mới phát hiện."
       },
       {
         "id": "section-4",
-        "title": "Bài tích hợp bất đồng bộ",
-        "content": "Ở bài lab, nguồn tên có thể đến từ async iterable thay vì mảng có sẵn. Tách normalizeName thành ESM named export, dùng for await để đọc lần lượt, Set để loại trùng, và kiểm tra AbortSignal trước khi bắt đầu cũng như trong vòng lặp. Một tín hiệu đã hủy trên nguồn rỗng vẫn phải được phát hiện trước vòng lặp.",
-        "calloutType": "tip"
+        "title": "Ghép bằng ESM",
+        "content": "Tách `normalizeName` sang file riêng để tái sử dụng:\n\n// names.js\nexport function normalizeName(value) {\n  return value.trim().toLowerCase();\n}\n\n// index.js\nimport { normalizeName } from './names.js';\nexport async function collectActiveNames(source, signal) { ... }\n\nNhớ: relative import trong Node ESM cần đuôi `.js`. `index.js` export `collectActiveNames` để file khác (hoặc test) dùng được."
+      },
+      {
+        "id": "section-5",
+        "title": "Chốt kiến thức – Ghi vào vở",
+        "content": "- Pipeline: chuẩn hóa (trim/lowercase) → lọc rỗng → dedupe bằng Set — thứ tự này quan trọng.\n- Input sai kiểu → `throw TypeError`, đừng trả kết quả giả.\n- Async iterable đọc bằng `for await`; kiểm tra `signal.throwIfAborted()` cả trước lẫn trong vòng lặp.\n- Tách logic sang module riêng, import bằng named export với đuôi `.js`."
       }
     ],
-    "underTheHood": "Ném TypeError khi kiểu input sai; Error với thông báo rõ khi dữ liệu không hợp lệ. Tránh nuốt lỗi bằng catch trống vì caller không biết thao tác thất bại.",
+    "underTheHood": "Pipeline này ghép ba pattern: (1) hàm thuần `normalizeName` không sửa input, dễ test; (2) `Set` làm 'bộ nhớ đã thấy' với lookup O(1); (3) `for await` kéo từng giá trị từ async iterator — mỗi lần `next()` trả Promise, vòng lặp await rồi xử lý. `AbortSignal` chỉ là tín hiệu: `throwIfAborted()` biến nó thành hành động dừng thực sự trong code của bạn.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ghép kiến thức thành pipeline",
+        "title": "Pipeline đồng bộ với mảng",
         "language": "javascript",
-        "code": "export async function prepare(raw) { const name = raw.trim().toLowerCase(); return { name }; }",
-        "explanation": "Backend thường nhận input, chuẩn hóa, kiểm tra rồi biến đổi dữ liệu. Tách từng bước thành hàm thuần giúp cô lập lỗi và test từng ranh giới.",
+        "code": "function normalizeName(v) { return v.trim().toLowerCase(); }\nfunction prepareUsers(names) {\n  if (!Array.isArray(names)) throw new TypeError('names must be an array');\n  const seen = new Set();\n  const result = [];\n  for (const raw of names) {\n    const name = normalizeName(raw);\n    if (name && !seen.has(name)) { seen.add(name); result.push(name); }\n  }\n  return result;\n}\nconsole.log(prepareUsers([' Ada ', 'bob', 'ADA', ''])); // ['ada','bob']",
+        "explanation": "1. `normalizeName` trim + lowercase. 2. Vòng for kiểm tra tên rỗng và đã thấy chưa. 3. Kết quả ['ada','bob'] — 'ADA' bị loại vì 'ada' đã có.",
+        "runnable": true
+      },
+      {
+        "id": "example-2",
+        "title": "ESM: tách normalizeName",
+        "language": "javascript",
+        "code": "// names.js\nexport function normalizeName(value) {\n  return value.trim().toLowerCase();\n}\n\n// index.js\nimport { normalizeName } from './names.js';\n// dùng normalizeName trong collectActiveNames",
+        "explanation": "1. `names.js` export named function. 2. `index.js` import bằng ngoặc nhọn, đường dẫn có `.js`. 3. Hai file liên kết qua module system.",
+        "runnable": false
+      },
+      {
+        "id": "example-3",
+        "title": "for await + AbortSignal",
+        "language": "javascript",
+        "code": "export async function collectActiveNames(source, signal) {\n  signal.throwIfAborted();\n  const seen = new Set();\n  const result = [];\n  for await (const raw of source) {\n    signal.throwIfAborted();\n    const name = normalizeName(raw);\n    if (name && !seen.has(name)) { seen.add(name); result.push(name); }\n  }\n  return result;\n}",
+        "explanation": "1. Kiểm tra signal trước vòng lặp — bắt abort trên source rỗng. 2. `for await` đọc từng phần tử async. 3. Kiểm tra lại trong vòng lặp để dừng giữa chừng. 4. Set loại trùng, giữ thứ tự.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
         "title": "Trả Promise chưa đợi",
-        "explanation": "Một hàm async phải await kết quả cần xử lý trước khi dựng object trả về."
+        "wrongCode": "export async function collect(source) {\n  return { result: for await (const x of source) x };  // sai cú pháp + không await\n}",
+        "rightCode": "export async function collect(source) {\n  const result = [];\n  for await (const x of source) result.push(x);\n  return result;\n}",
+        "explanation": "Hàm async phải `await`/`for await` kết quả cần xử lý trước khi dựng object trả về — không được trả Promise lồng chưa giải."
+      },
+      {
+        "title": "Chỉ kiểm tra signal trong vòng lặp",
+        "wrongCode": "for await (const item of source) {\n  signal.throwIfAborted();  // quên check trước\n}",
+        "rightCode": "signal.throwIfAborted();  // trước vòng lặp\nfor await (const item of source) {\n  signal.throwIfAborted();  // và trong vòng lặp\n}",
+        "explanation": "Nếu signal đã abort và source rỗng, vòng lặp không chạy lần nào — chỉ kiểm tra trong loop sẽ bỏ sót. Check cả hai chỗ."
       }
     ]
   },
   "readingSources": [
     {
-      "title": "Tài liệu tham khảo chính",
+      "title": "Async iteration — javascript.info",
       "url": "https://javascript.info/async-await",
       "kind": "official",
       "verifiedAt": "2026-12-02",
-      "selectionRationale": "Tài liệu trực tiếp cho API và khái niệm của bài học."
+      "selectionRationale": "Giải thích async/await và iterable."
     },
     {
       "title": "Array.prototype.map() — MDN",
@@ -363,10 +388,10 @@
     }
   ],
   "summary": [
-    "Backend thường nhận input, chuẩn hóa, kiểm tra rồi biến đổi dữ liệu.",
-    "Ném TypeError khi kiểu input sai; Error với thông báo rõ khi dữ liệu không hợp lệ.",
-    "Nếu bước xử lý là async, await kết quả trước khi trả.",
-    "Bài tích hợp dùng ESM, for await, Set và AbortSignal để xử lý nguồn bất đồng bộ có thể hủy."
+    "Pipeline: chuẩn hóa → lọc → dedupe bằng Set, giữ thứ tự.",
+    "Input sai kiểu → throw TypeError; đừng trả kết quả giả.",
+    "Async iterable đọc bằng `for await`; kiểm tra `throwIfAborted()` trước và trong vòng lặp.",
+    "Tách logic sang module, import bằng named export với đuôi `.js`."
   ],
   "technologyVersions": {
     "node": "24+",

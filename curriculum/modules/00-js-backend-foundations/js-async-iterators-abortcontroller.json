@@ -4,12 +4,11 @@
   "order": 11,
   "slug": "js-async-iterators-abortcontroller",
   "title": "Duyệt dữ liệu bất đồng bộ và hủy tác vụ",
-  "description": "Đọc streams hiện đại và hủy tác vụ bất đồng bộ khi client ngắt kết nối hoặc timeout.",
+  "description": "for await để đọc dữ liệu từng phần, và AbortController để dừng tác vụ khi client ngắt kết nối.",
   "objectives": [
-    "Async iterable cung cấp `Symbol.asyncIterator` trả iterator có `next()` trả Promise của `{value,done}`. Async generator `async function*` đơn giản hóa việc tạo chuỗi giá trị bất đồng bộ.",
-    "`for await (const item of source)` lần lượt await từng next, phù hợp đọc stream hoặc trang dữ liệu. Khi break sớm, loop gọi `return()` của iterator để cleanup nếu có; nguồn vẫn phải tự quản tài nguyên bên trong.",
-    "`AbortController` tạo `signal` truyền vào API hỗ trợ hủy. Gọi `abort(reason)` làm signal.aborted thành true và phát sự kiện abort. Signal không tự hủy công việc nếu API/callback không lắng nghe và phản ứng; kiểm tra `throwIfAborted()` tại ranh giới hợp lý.",
-    "Trước và trong vòng lặp, kiểm tra signal để dừng việc xử lý tiếp. Với stream/IO, truyền signal vào API hỗ trợ và giải phóng tài nguyên trong finally. Hủy khác với timeout: có thể dùng `AbortSignal.timeout(ms)` khi API nhận signal."
+    "Dùng `async function*` tạo dữ liệu bất đồng bộ và `for await...of` để đọc từng phần.",
+    "Giải thích AbortController chỉ 'ra hiệu' — API phải nhận signal mới thật sự dừng.",
+    "Dùng `AbortSignal.timeout(ms)` để tự hủy tác vụ sau một khoảng thời gian."
   ],
   "prerequisites": [
     "js-event-loop-promises"
@@ -18,50 +17,73 @@
   "importanceReason": "Dùng thường xuyên trong code backend để đọc, biến đổi và tổ chức dữ liệu; nắm vững giúp tránh lỗi runtime và bảo trì dễ hơn.",
   "estimatedStudyMinutes": 25,
   "learnContent": {
-    "whyThisMatters": "Stream và pagination cho phép xử lý dữ liệu theo dòng; signal giúp ngừng công việc khi request bị hủy.",
+    "whyThisMatters": "Bạn đang stream 1 triệu dòng log và dòng thứ 100 client đã ngắt kết nối. Bạn muốn dừng đọc ngay thay vì xử lý nốt 999.900 dòng vô ích. `for await` cho bạn vòng lặp đọc từng phần, còn `AbortController` cho bạn 'nút dừng'.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Async iterable",
-        "content": "Async iterable cung cấp `Symbol.asyncIterator` trả iterator có `next()` trả Promise của `{value,done}`. Async generator `async function*` đơn giản hóa việc tạo chuỗi giá trị bất đồng bộ.",
-        "calloutType": "concept"
+        "title": "Async generator: hàm sinh dữ liệu bất đồng bộ",
+        "content": "Nhớ `function*` sinh giá trị? `async function*` là bản bất đồng bộ — mỗi lần `yield` có thể kèm chờ I/O:\n\nasync function* layTrangTrang(page) {\n  yield await getUsers(page, 1);\n  yield await getUsers(page, 2);\n}\n\nfor await (const trang of layTrangTrang(1)) {\n  console.log(trang);\n}\n\n`for await...of` hoạt động như `for...of` nhưng chờ mỗi phần tử — phù hợp stream, đọc file dòng, hoặc phân trang API. Khi gặp `yield`, generator 'ngủ' chờ tác vụ xong rồi mới trả giá trị cho vòng lặp."
       },
       {
         "id": "section-2",
-        "title": "for await...of",
-        "content": "`for await (const item of source)` lần lượt await từng next, phù hợp đọc stream hoặc trang dữ liệu. Khi break sớm, loop gọi `return()` của iterator để cleanup nếu có; nguồn vẫn phải tự quản tài nguyên bên trong.",
-        "calloutType": "concept"
+        "title": "for await: đọc từng phần, dừng khi cần",
+        "content": "Điểm mạnh của `for await`: nó đọc **từng phần một** thay vì nạp hết vào RAM:\n\nfor await (const chunk of response.body) {\n  processChunk(chunk);\n  if (clientDaNgat()) break;   // dừng sớm\n}\n\nKhi `break` hoặc `return`, vòng lặp gọi hàm dọn dẹp của iterator (nếu có) — nhưng nguồn dữ liệu (stream, file) vẫn phải tự đóng trong `finally` của bạn. Đừng giả định `for await` tự đóng mọi tài nguyên.\n\nLưu ý: `for await` chỉ dùng trong `async function` hoặc module — vì nó cần `await`."
       },
       {
         "id": "section-3",
-        "title": "AbortController và signal",
-        "content": "`AbortController` tạo `signal` truyền vào API hỗ trợ hủy. Gọi `abort(reason)` làm signal.aborted thành true và phát sự kiện abort. Signal không tự hủy công việc nếu API/callback không lắng nghe và phản ứng; kiểm tra `throwIfAborted()` tại ranh giới hợp lý.",
-        "calloutType": "concept"
+        "title": "AbortController: cái chuông báo dừng",
+        "content": "`AbortController` tạo một `signal` — một 'chuông' mà bạn có thể rung bất cứ lúc nào:\n\nconst controller = new AbortController();\nconst signal = controller.signal;\n\n// Truyền signal vào API hỗ trợ hủy:\nfetch(url, { signal });\n\n// Khi muốn dừng:\ncontroller.abort(new Error('client ngat ket noi'));\n// signal.aborted → true, phát sự kiện 'abort'\n\nNhưng cạm bẫy lớn nhất: **signal chỉ là tín hiệu**. Nếu API bạn gọi không nhận `signal` và không lắng nghe, `abort()` không làm gì cả. Giống như rung chuông nhưng không ai nghe.\n\nVới code của chính bạn, kiểm tra tại ranh giới hợp lý:\nfor await (const item of source) {\n  signal.throwIfAborted();   // ném lỗi nếu đã abort\n  // xử lý item\n}\n\n`throwIfAborted()` ném `signal.reason` khi đã abort — dừng vòng lặp ngay."
       },
       {
         "id": "section-4",
-        "title": "Kết hợp hủy khi đọc dữ liệu",
-        "content": "Trước và trong vòng lặp, kiểm tra signal để dừng việc xử lý tiếp. Với stream/IO, truyền signal vào API hỗ trợ và giải phóng tài nguyên trong finally. Hủy khác với timeout: có thể dùng `AbortSignal.timeout(ms)` khi API nhận signal.",
-        "calloutType": "tip"
+        "title": "AbortSignal.timeout: hẹn giờ tự hủy",
+        "content": "Muốn 'tự hủy sau X giây'? Đừng tự tạo `setTimeout` + `AbortController` — dùng sẵn:\n\nfetch(url, { signal: AbortSignal.timeout(5000) });\n// tự abort sau 5 giây nếu fetch chưa xong\n\n`AbortSignal.timeout(ms)` trả về một signal tự kích hoạt sau `ms` mili-giây — gọn hơn nhiều so với tự quản lý timer và controller. Phù hợp cho timeout đơn giản; cần hủy thủ công (client disconnect) thì dùng `AbortController` thường."
+      },
+      {
+        "id": "section-5",
+        "title": "Chốt kiến thức – Ghi vào vở",
+        "content": "- `async function*` + `yield` tạo dữ liệu bất đồng bộ; `for await...of` đọc từng phần, `break` gọi cleanup của iterator.\n- `AbortController` tạo signal; truyền vào API hỗ trợ để hủy thật — API không nhận signal thì abort vô nghĩa.\n- `signal.throwIfAborted()` dừng vòng lặp của chính bạn; `AbortSignal.timeout(ms)` tự hủy sau khoảng trễ."
       }
     ],
-    "underTheHood": "Async iterable cung cấp `Symbol.asyncIterator` trả iterator có `next()` trả Promise của `{value,done}`. Async generator `async function*` đơn giản hóa việc tạo chuỗi giá trị bất đồng bộ.",
+    "underTheHood": "Async iterator tuân theo protocol: object có `Symbol.asyncIterator` trả về iterator, iterator có `next()` trả Promise của `{value, done}`. `async function*` là cú pháp viết tắt cho việc tự implement protocol đó — mỗi `yield` tạm dừng generator, trả giá trị qua Promise, rồi tiếp tục khi được gọi `next()` lần sau. AbortSignal là một EventTarget: `abort()` set `aborted=true`, dispatch sự kiện 'abort', và lưu `reason`. API như fetch lắng nghe sự kiện này để hủy request mạng thật sự.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Async generator",
+        "title": "Async generator + for await",
         "language": "javascript",
-        "code": "async function* pages(){yield [1,2];yield [3];} for await (const page of pages()) console.log(page);",
-        "explanation": "Async generator cung cấp các page theo thứ tự cho for await.",
+        "code": "async function* demSo() {\n  yield 1;\n  yield 2;\n  yield 3;\n}\nfor await (const n of demSo()) {\n  console.log(n);\n}\n// 1\n// 2\n// 3",
+        "explanation": "1. `async function*` tạo generator bất đồng bộ. 2. `for await` gọi next() lần lượt, await từng Promise, in 1, 2, 3 theo thứ tự.",
+        "runnable": true
+      },
+      {
+        "id": "example-2",
+        "title": "AbortController và throwIfAborted",
+        "language": "javascript",
+        "code": "const controller = new AbortController();\nconst signal = controller.signal;\n\nasync function* nguon() {\n  yield 'a';\n  yield 'b';\n  yield 'c';\n}\n\n// Giả lập: abort sau khi đọc 'a'\nlet i = 0;\nfor await (const item of nguon()) {\n  signal.throwIfAborted();\n  console.log(item);\n  if (++i === 1) controller.abort(new Error('dung lai'));\n}\n// 'a' in ra, rồi abort → throwIfAborted ném lỗi ở vòng sau",
+        "explanation": "1. `controller.abort()` set signal.aborted và lưu reason. 2. Vòng lặp sau gọi `throwIfAborted()` → ném Error('dung lai') → dừng ngay. Chỉ 'a' được in.",
+        "runnable": true
+      },
+      {
+        "id": "example-3",
+        "title": "AbortSignal.timeout",
+        "language": "javascript",
+        "code": "// fetch với timeout tự động:\n// fetch(url, { signal: AbortSignal.timeout(3000) })\n// → tự abort sau 3 giây nếu chưa xong\n\n// Kiểm tra signal đã timeout chưa:\nconst s = AbortSignal.timeout(10);\nsetTimeout(() => console.log(s.aborted), 20); // true",
+        "explanation": "1. `AbortSignal.timeout(3000)` tạo signal tự abort sau 3s. 2. Truyền vào fetch → request tự hủy nếu quá giờ. 3. `s.aborted` cho biết signal đã kích hoạt chưa.",
         "runnable": true
       }
     ],
     "commonMistakes": [
       {
         "title": "Tưởng signal tự hủy Promise",
-        "wrongCode": "const c=new AbortController(); c.abort(); await slowTask();",
-        "rightCode": "const c=new AbortController(); await slowTask({signal:c.signal});",
-        "explanation": "Phải truyền signal vào API hỗ trợ và kiểm tra abort."
+        "wrongCode": "const c = new AbortController();\nc.abort();\nawait slowTask();  // vẫn chạy bình thường!",
+        "rightCode": "const c = new AbortController();\nawait slowTask({ signal: c.signal });  // API phải hỗ trợ",
+        "explanation": "Signal chỉ là tín hiệu — tác vụ phải nhận và phản ứng. Với code của bạn, phải tự kiểm tra `signal.aborted` hoặc `throwIfAborted()`."
+      },
+      {
+        "title": "Quên truyền signal vào API",
+        "wrongCode": "const controller = new AbortController();\nfetch(url);  // không truyền signal\ncontroller.abort();  // không có tác dụng",
+        "rightCode": "const controller = new AbortController();\nfetch(url, { signal: controller.signal });",
+        "explanation": "Tạo AbortController nhưng không truyền signal vào API thì abort() không kết nối được với tác vụ đó."
       }
     ]
   },
@@ -303,9 +325,9 @@
     }
   ],
   "summary": [
-    "Async generator tạo async iterable; for await đọc tuần tự.",
-    "AbortController chỉ là tín hiệu, API phải hợp tác.",
-    "Dọn resource khi dừng sớm."
+    "`async function*` sinh dữ liệu bất đồng bộ; `for await...of` đọc từng phần.",
+    "`AbortController` chỉ ra tín hiệu — API phải nhận signal mới dừng thật; dùng `throwIfAborted()` trong code của bạn.",
+    "`AbortSignal.timeout(ms)` tự hủy sau khoảng trễ cho các API hỗ trợ signal."
   ],
   "technologyVersions": {
     "node": "24",

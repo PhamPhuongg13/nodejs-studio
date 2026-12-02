@@ -4,55 +4,71 @@
   "order": 4,
   "slug": "js-destructuring-spread-rest",
   "title": "Lấy dữ liệu từ object và array",
-  "description": "Thao tác gọn và an toàn với req.body, config objects và DTOs.",
+  "description": "Mở gọn object, bỏ field nhạy cảm và đọc dữ liệu có thể thiếu — ba việc bạn làm mỗi ngày với req.body.",
   "objectives": [
-    "`const { id, name: displayName = \"Guest\" } = user` lấy thuộc tính và đổi tên binding. Array destructuring lấy theo vị trí, bỏ qua phần tử bằng dấu phẩy. Default chỉ áp dụng khi giá trị là undefined; null được giữ nguyên.",
-    "Rest ở bên trái gom các phần còn lại: `{ secret, ...publicUser }`. Spread ở bên phải mở rộng object/array: `{ ...defaults, ...overrides }`; thuộc tính ở phía sau ghi đè phía trước. Cả hai chỉ sao chép nông; object lồng nhau vẫn chia sẻ tham chiếu.",
-    "`user.profile?.city` trả undefined nếu profile nullish; `??` chọn giá trị mặc định chỉ khi null/undefined, giữ 0, false và chuỗi rỗng. `||` xem mọi falsy là thiếu. Optional chaining không thay cho validation: `req.body` vẫn cần kiểm tra kiểu và trường bắt buộc.",
-    "Destructure trường được phép đưa vào DTO thay vì spread toàn bộ input chưa tin cậy. Dùng rest để tách trường nội bộ khỏi response, nhưng kiểm tra dữ liệu thực tế trước khi dùng. Với cấu hình, thứ tự spread rõ ràng để override có chủ đích và tránh vô tình sửa object gốc."
+    "Dùng destructuring để lấy field từ object/array, đổi tên và đặt giá trị mặc định.",
+    "Phân biệt rest (gom phần còn lại) và spread (mở rộng), biết spread chỉ sao chép nông.",
+    "Dùng `?.` và `??` để đọc dữ liệu thiếu an toàn mà không làm mất giá trị 0 hay false."
   ],
   "prerequisites": [
     "js-execution-context-hoisting"
   ],
   "importance": "P1",
   "importanceReason": "Dùng thường xuyên trong code backend để đọc, biến đổi và tổ chức dữ liệu; nắm vững giúp tránh lỗi runtime và bảo trì dễ hơn.",
-  "estimatedStudyMinutes": 20,
+  "estimatedStudyMinutes": 25,
   "learnContent": {
-    "whyThisMatters": "Destructuring, spread và optional chaining xuất hiện dày đặc khi xử lý cấu hình, request body và response DTO. Dùng đúng giúp code ngắn nhưng vẫn rõ dữ liệu nào được phép đi qua.",
+    "whyThisMatters": "API trả về `{ id, name, email, passwordHash, profile }`. Bạn chỉ muốn gửi `id`, `name`, `city` cho client — lấy sao cho gọn mà không lộ `passwordHash`? Destructuring, rest/spread và `?.`/`??` chính là những công cụ trả lời câu hỏi đó.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Destructuring object và array",
-        "content": "`const { id, name: displayName = \"Guest\" } = user` lấy thuộc tính và đổi tên binding. Array destructuring lấy theo vị trí, bỏ qua phần tử bằng dấu phẩy. Default chỉ áp dụng khi giá trị là undefined; null được giữ nguyên.",
-        "calloutType": "concept"
+        "title": "Destructuring: lấy đúng field cần",
+        "content": "Thay vì `user.name` lặp đi lặp lại, bạn 'mở' object ra lấy từng field:\n\nconst user = { id: 1, name: 'An', role: 'admin' };\nconst { id, name } = user;\nconsole.log(id, name); // 1 An\n\nBa biến thể hay dùng:\n\nconst { name: tenHienThi = 'Khách' } = user;\n// `name: tenHienThi` = đổi tên khi gán; `= 'Khách'` = giá trị mặc định\n\nconst [dau, , thuBa] = ['a', 'b', 'c'];\n// Array destructuring lấy theo VỊ TRÍ; dấu phẩy trống là bỏ qua phần tử\n\nLưu ý: giá trị mặc định chỉ chạy khi field là `undefined`. Nếu `name: null` thì `tenHienThi` vẫn là `null`, không phải 'Khách'."
       },
       {
         "id": "section-2",
-        "title": "Rest và spread khác vai trò",
-        "content": "Rest ở bên trái gom các phần còn lại: `{ secret, ...publicUser }`. Spread ở bên phải mở rộng object/array: `{ ...defaults, ...overrides }`; thuộc tính ở phía sau ghi đè phía trước. Cả hai chỉ sao chép nông; object lồng nhau vẫn chia sẻ tham chiếu.",
-        "calloutType": "concept"
+        "title": "Rest và spread: hai anh em dễ nhầm",
+        "content": "Nhìn kỹ hai dòng này — chúng giống nhau nhưng làm hai việc ngược nhau:\n\nconst { passwordHash, ...publicUser } = user;\n// REST (dấu ... nằm TRƯỚC tên biến, bên trái =):\n// tách passwordHash ra, publicUser gom TẤT CẢ field còn lại.\n\nconst merged = { ...defaults, ...overrides };\n// SPREAD (dấu ... nằm TRƯỚC object, bên phải =):\n// mở rộng defaults ra, rồi trải overrides lên trên.\n\nQuy tắc nhớ: **rest gom lại, spread dàn ra.** Khi spread, field nào xuất hiện sau sẽ ghi đè field trùng phía trước — nên `{ ...defaults, ...overrides }` cho override thắng.\n\nCả hai chỉ sao chép **nông**: `{ ...user }` tạo object mới nhưng `profile` bên trong vẫn là cùng một object cũ. Muốn copy sâu phải làm thêm bước."
       },
       {
         "id": "section-3",
-        "title": "Optional chaining và nullish coalescing",
-        "content": "`user.profile?.city` trả undefined nếu profile nullish; `??` chọn giá trị mặc định chỉ khi null/undefined, giữ 0, false và chuỗi rỗng. `||` xem mọi falsy là thiếu. Optional chaining không thay cho validation: `req.body` vẫn cần kiểm tra kiểu và trường bắt buộc.",
-        "calloutType": "concept"
+        "title": "?. và ??: đọc dữ liệu thiếu mà không sợ lỗi",
+        "content": "Backend hay gặp dữ liệu 'có thể không có': `user.profile` có thể undefined. Truy cập `user.profile.city` thẳng sẽ ném lỗi ngay. Optional chaining cho phép dừng sớm:\n\nconst city = user.profile?.city;\n// profile có → lấy city. profile null/undefined → kết quả undefined, KHÔNG lỗi.\n\nCòn khi muốn 'thiếu thì dùng giá trị khác', có `??` (nullish coalescing):\n\nconst port = config.port ?? 3000;\n// config.port là null hoặc undefined → dùng 3000\n// config.port là 0, false, '' → GIỮ NGUYÊN (khác với ||)\n\nVì sao phân biệt? `req.body.limit || 20` sẽ biến `limit: 0` thành 20 — sai nếu 0 là giá trị hợp lệ. `??` chỉ thay null/undefined nên an toàn hơn cho số và boolean.\n\nNhưng nhớ: `?.`/`??` không phải validation. `req.body` vẫn là dữ liệu client gửi lên, chưa tin được — phải kiểm tra kiểu và trường bắt buộc riêng."
       },
       {
         "id": "section-4",
-        "title": "Áp dụng với DTO backend",
-        "content": "Destructure trường được phép đưa vào DTO thay vì spread toàn bộ input chưa tin cậy. Dùng rest để tách trường nội bộ khỏi response, nhưng kiểm tra dữ liệu thực tế trước khi dùng. Với cấu hình, thứ tự spread rõ ràng để override có chủ đích và tránh vô tình sửa object gốc.",
-        "calloutType": "tip"
+        "title": "Ghép lại: làm DTO công khai",
+        "content": "DTO (Data Transfer Object) là object chỉ chứa field được phép gửi ra ngoài. Kết hợp những gì vừa học:\n\nfunction toPublicProfile(user) {\n  const { id, name: displayName = 'Guest', profile } = user;\n  return { id, displayName, city: profile?.city ?? 'Unknown' };\n}\n\ntoPublicProfile({ id: 1, secret: 'token' });\n// { id: 1, displayName: 'Guest', city: 'Unknown' }\n\nĐi từng bước:\n1. Destructure chỉ lấy `id`, `name`, `profile` — `secret` không được đụng tới nên không lọt vào kết quả.\n2. `name` thiếu (undefined) → `displayName` nhận 'Guest'.\n3. `profile` thiếu → `?.` trả undefined → `??` đổi thành 'Unknown'.\n\nCùng cách này, `{ ...defaults, ...overrides }` dùng để gộp config mà không sửa object gốc."
+      },
+      {
+        "id": "section-5",
+        "title": "Chốt kiến thức – Ghi vào vở",
+        "content": "- Destructure lấy field theo tên (object) hoặc vị trí (array); default chỉ áp dụng khi undefined.\n- Rest `...rest` gom phần còn lại; spread `...obj` dàn object ra — field sau ghi đè field trước; cả hai chỉ copy nông.\n- `?.` dừng sớm khi gặp null/undefined; `??` chỉ thay null/undefined, giữ nguyên 0, false, ''.\n- Dùng destructure/rest để xây DTO — chỉ field được phép mới rời khỏi hàm."
       }
     ],
-    "underTheHood": "`const { id, name: displayName = \"Guest\" } = user` lấy thuộc tính và đổi tên binding. Array destructuring lấy theo vị trí, bỏ qua phần tử bằng dấu phẩy. Default chỉ áp dụng khi giá trị là undefined; null được giữ nguyên.",
+    "underTheHood": "Destructuring về bản chất là các phép đọc thuộc tính/ phần tử được viết gọn; default value kích hoạt khi giá trị là `undefined` (kể cả khi field không tồn tại). Spread tạo object/array mới bằng cách duyệt từng key — nên nó copy nông, các object lồng nhau vẫn chia sẻ tham chiếu. `?.` short-circuit: nếu vế trái nullish thì cả chuỗi phía sau không được đánh giá.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Rest và spread",
+        "title": "Rest tách field nhạy cảm",
         "language": "javascript",
-        "code": "const {password, ...safe} = {id:1,password:\"secret\"};\nconsole.log(safe);",
-        "explanation": "Rest tách password, safe là object mới chỉ còn id.",
+        "code": "const user = { id: 1, name: 'An', passwordHash: 'abc' };\nconst { passwordHash, ...publicUser } = user;\nconsole.log(publicUser); // { id: 1, name: 'An' }",
+        "explanation": "1. `passwordHash` được tách riêng. 2. `...publicUser` gom tất cả field còn lại vào object mới. 3. Kết quả không còn passwordHash — an toàn để trả về client.",
+        "runnable": true
+      },
+      {
+        "id": "example-2",
+        "title": "?? giữ giá trị 0, || thì không",
+        "language": "javascript",
+        "code": "const config = { port: 0, debug: false };\nconsole.log(config.port || 3000);  // 3000 — || coi 0 là 'thiếu'\nconsole.log(config.port ?? 3000);  // 0    — ?? chỉ thay null/undefined\nconsole.log(config.debug ?? true); // false",
+        "explanation": "1. `0 || 3000` cho 3000 vì 0 là falsy — dễ gây bug khi port hợp lệ là 0. 2. `0 ?? 3000` giữ 0 vì 0 không phải null/undefined. 3. `false ?? true` giữ false.",
+        "runnable": true
+      },
+      {
+        "id": "example-3",
+        "title": "Optional chaining với dữ liệu lồng nhau",
+        "language": "javascript",
+        "code": "const user = { id: 2 }; // không có profile\nconsole.log(user.profile?.city);        // undefined — không lỗi\nconsole.log(user.profile?.city ?? 'Hà Nội'); // Hà Nội\n// user.profile.city sẽ ném TypeError nếu chạy thẳng",
+        "explanation": "1. `profile` là undefined → `?.` dừng lại, trả undefined thay vì ném lỗi. 2. `??` đổi undefined thành giá trị mặc định.",
         "runnable": true
       }
     ],
@@ -61,7 +77,13 @@
         "title": "Dùng || làm mất giá trị 0",
         "wrongCode": "const port = config.port || 3000;",
         "rightCode": "const port = config.port ?? 3000;",
-        "explanation": "`||` coi 0 là falsy, còn `??` chỉ thay nullish."
+        "explanation": "`||` coi mọi falsy (0, false, '') là 'thiếu' nên trả giá trị mặc định sai. `??` chỉ thay null/undefined. Với số, boolean, chuỗi có thể rỗng hợp lệ, hãy dùng `??`."
+      },
+      {
+        "title": "Nhầm rest và spread",
+        "wrongCode": "const rest = { ...user }; // tưởng là 'gom phần còn lại'\nconst spread = { secret, ...public }; // viết ngược",
+        "rightCode": "const { secret, ...public } = user; // rest: bên trái dấu =\nconst copy = { ...user };             // spread: bên phải dấu =",
+        "explanation": "Nhớ vị trí: `...` đứng trước tên biến ở vế trái (rest, chỉ dùng trong destructuring) là gom; `...` đứng trước object/array ở vế phải (spread) là dàn ra."
       }
     ]
   },
@@ -303,9 +325,9 @@
     }
   ],
   "summary": [
-    "Destructuring lấy binding từ object/array; default chỉ áp dụng cho undefined.",
-    "Rest gom, spread mở rộng và sao chép nông.",
-    "Dùng ?. và ?? khi dữ liệu có thể thiếu; vẫn validate input."
+    "Destructuring lấy field theo tên/vị trí; default chỉ chạy khi undefined.",
+    "Rest gom phần còn lại, spread dàn object ra — field sau ghi đè field trước, chỉ copy nông.",
+    "`?.` dừng khi null/undefined; `??` chỉ thay null/undefined — an toàn hơn `||` cho số và boolean."
   ],
   "technologyVersions": {
     "node": "24",

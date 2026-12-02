@@ -4,12 +4,11 @@
   "order": 6,
   "slug": "js-map-set-weakmap",
   "title": "Map, Set và bộ nhớ tra cứu",
-  "description": "Tối ưu lookup O(1) cho in-memory cache, deduplication và metadata không gây memory leak.",
+  "description": "Tra cứu theo ID trong O(1), loại phần tử trùng, và gắn dữ liệu phụ vào object mà không sợ rò rỉ bộ nhớ.",
   "objectives": [
-    "Map lưu key thuộc nhiều kiểu, duy trì thứ tự chèn và có `get`, `set`, `has`, `delete`. Dùng Map khi cần tra cứu theo ID hoặc key không phải string. `map.get(k)` trả undefined khi key vắng mặt hoặc value thực sự là undefined; dùng `has` để phân biệt.",
-    "Set giữ mỗi giá trị một lần theo SameValueZero. `new Set(ids)` giúp loại ID trùng, `has` kiểm tra thành viên. Hai object có nội dung giống nhau vẫn là hai tham chiếu khác nhau trong Set; muốn dedupe theo ID, lấy ID làm key.",
-    "WeakMap gắn metadata vào object mà không giữ mạnh key; không thể duyệt hay xem size. WeakSet giữ object theo cách tương tự. Dùng cho metadata của instance, không dùng làm cache cần liệt kê hay chủ động xóa theo tuổi.",
-    "Map giữ tham chiếu mạnh tới key/value; cache không giới hạn có thể tăng RAM. Đặt giới hạn kích thước hoặc thời gian hết hạn khi lưu dữ liệu request. WeakMap chỉ phù hợp khi key là object và dữ liệu nên biến mất theo vòng đời object."
+    "Dùng Map để tra cứu nhanh theo key bất kỳ kiểu, và Set để loại giá trị trùng.",
+    "Giải thích vì sao hai object giống nhau vẫn là hai phần tử khác nhau trong Set.",
+    "Biết khi nào dùng WeakMap thay Map để tránh giữ bộ nhớ lâu ngoài ý muốn."
   ],
   "prerequisites": [
     "js-higher-order-arrays-immutability"
@@ -18,50 +17,73 @@
   "importanceReason": "Kỹ thuật hỗ trợ tối ưu và tổ chức dữ liệu; nên nắm sau các nền tảng P0/P1.",
   "estimatedStudyMinutes": 20,
   "learnContent": {
-    "whyThisMatters": "Cache và bộ lọc dữ liệu của API cần lookup nhanh, dedupe rõ và quản lý bộ nhớ có chủ đích.",
+    "whyThisMatters": "Bạn có danh sách 10.000 đơn hàng và mỗi request cần tìm đơn theo `orderId`. Dùng `orders.find(o => o.id === id)` phải quét tuần tự — chậm dần khi dữ liệu lớn. Một `Map` tra cứu theo key gần như tức thì. Bài này dạy ba 'bộ sưu tập' cho ba việc khác nhau.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Map cho lookup",
-        "content": "Map lưu key thuộc nhiều kiểu, duy trì thứ tự chèn và có `get`, `set`, `has`, `delete`. Dùng Map khi cần tra cứu theo ID hoặc key không phải string. `map.get(k)` trả undefined khi key vắng mặt hoặc value thực sự là undefined; dùng `has` để phân biệt.",
-        "calloutType": "concept"
+        "title": "Map: cuốn từ điển tra cứu nhanh",
+        "content": "Object thường dùng được làm 'từ điển', nhưng key của object chỉ là string/symbol. `Map` cho phép key là số, object, hay bất kỳ kiểu nào, và tra cứu nhanh:\n\nconst byId = new Map();\nbyId.set(1, { name: 'An' });\nbyId.set(2, { name: 'Bình' });\n\nbyId.get(2);      // { name: 'Bình' }\nbyId.has(3);      // false\nbyId.size;        // 2\n\nKhác object ở chỗ: `get`/`has`/`delete` là method rõ ràng, key giữ đúng kiểu (số 1 khác string '1'), và Map nhớ thứ tự bạn chèn vào.\n\nMột cạm bẫy nhỏ: `byId.get(99)` trả `undefined` khi key không có — nhưng cũng trả `undefined` nếu bạn cố tình `set(99, undefined)`. Muốn phân biệt 'không có key' với 'có key nhưng giá trị undefined', dùng `byId.has(99)`."
       },
       {
         "id": "section-2",
-        "title": "Set cho giá trị duy nhất",
-        "content": "Set giữ mỗi giá trị một lần theo SameValueZero. `new Set(ids)` giúp loại ID trùng, `has` kiểm tra thành viên. Hai object có nội dung giống nhau vẫn là hai tham chiếu khác nhau trong Set; muốn dedupe theo ID, lấy ID làm key.",
-        "calloutType": "concept"
+        "title": "Set: chỉ giữ giá trị xuất hiện một lần",
+        "content": "Bạn nhận danh sách ID từ nhiều nguồn, có trùng: `[3, 1, 3, 2, 1]`. Muốn lấy ID duy nhất mà vẫn giữ thứ tự:\n\nconst unique = [...new Set([3, 1, 3, 2, 1])];\n// [3, 1, 2]\n\n`Set` là tập hợp không trùng — thêm phần tử đã có thì nó tự bỏ qua. `set.has(x)` kiểm tra nhanh một giá trị có trong tập không.\n\nNhưng cẩn thận với object: `new Set([{id:1}, {id:1}])` cho **hai** phần tử, vì Set so sánh object theo tham chiếu (identity), không so nội dung. Muốn dedupe theo `id`, hãy `new Set(list.map(x => x.id))` — lấy id làm giá trị."
       },
       {
         "id": "section-3",
-        "title": "WeakMap và WeakSet",
-        "content": "WeakMap gắn metadata vào object mà không giữ mạnh key; không thể duyệt hay xem size. WeakSet giữ object theo cách tương tự. Dùng cho metadata của instance, không dùng làm cache cần liệt kê hay chủ động xóa theo tuổi.",
-        "calloutType": "concept"
+        "title": "WeakMap: gắn nhãn cho object mà không giữ nó sống",
+        "content": "Đôi khi bạn muốn 'đính kèm' thông tin vào một object — ví dụ đánh dấu một request đã xử lý — mà không sửa object đó. `WeakMap` làm đúng việc này:\n\nconst daXuLy = new WeakMap();\nconst req = { url: '/api/users' };\ndaXuLy.set(req, true);\ndaXuLy.get(req); // true\n\nKhác Map ở điểm sống còn: **WeakMap không giữ key sống**. Khi không còn code nào tham chiếu `req`, garbage collector được phép thu hồi nó — và entry trong WeakMap tự biến mất theo. Map thường thì giữ `req` sống mãi, có thể gây giữ bộ nhớ lâu ngoài ý muốn.\n\nĐánh đổi: vì key 'mờ' nên WeakMap không cho duyệt, không có `size`, không `keys()`. Chỉ dùng `get`/`set`/`has`/`delete`. Nó hợp cho metadata gắn vòng đời object, không hợp làm cache cần liệt kê hay đếm."
       },
       {
         "id": "section-4",
-        "title": "Cache cần vòng đời rõ",
-        "content": "Map giữ tham chiếu mạnh tới key/value; cache không giới hạn có thể tăng RAM. Đặt giới hạn kích thước hoặc thời gian hết hạn khi lưu dữ liệu request. WeakMap chỉ phù hợp khi key là object và dữ liệu nên biến mất theo vòng đời object.",
-        "calloutType": "tip"
+        "title": "Chọn đúng và nhớ giới hạn",
+        "content": "Tóm tắt nhanh cách chọn:\n\n- Cần tra cứu theo key → `Map`.\n- Cần tập giá trị không trùng → `Set`.\n- Cần gắn metadata vào object, muốn tự dọn theo vòng đời object → `WeakMap`/`WeakSet`.\n\nVà một lời khuyên thực tế: Map giữ tham chiếu mạnh tới cả key lẫn value. Nếu bạn làm cache in-memory không giới hạn (`cache.set(userId, bigObject)` cho mọi request), RAM sẽ tăng mãi. Cache cần giới hạn kích thước hoặc thời gian hết hạn — WeakMap không giải quyết việc này vì key của nó phải là object."
+      },
+      {
+        "id": "section-5",
+        "title": "Chốt kiến thức – Ghi vào vở",
+        "content": "- `Map` tra cứu theo key bất kỳ kiểu, nhanh, giữ thứ tự chèn; `has` phân biệt 'không có key' với 'giá trị undefined'.\n- `Set` giữ giá trị không trùng theo thứ tự xuất hiện; object so theo tham chiếu nên dedupe theo id phải lấy id làm giá trị.\n- `WeakMap`/`WeakSet` không giữ key sống — entry tự mất khi object bị GC; không duyệt, không size.\n- Cache dùng Map phải có giới hạn kích thước hoặc TTL."
       }
     ],
-    "underTheHood": "Map lưu key thuộc nhiều kiểu, duy trì thứ tự chèn và có `get`, `set`, `has`, `delete`. Dùng Map khi cần tra cứu theo ID hoặc key không phải string. `map.get(k)` trả undefined khi key vắng mặt hoặc value thực sự là undefined; dùng `has` để phân biệt.",
+    "underTheHood": "Map và Set dùng cấu trúc hash table bên trong nên `get`/`has` gần như O(1). Điểm khác biệt cốt lõi nằm ở cách giữ tham chiếu: Map/Set giữ key/value mạnh (object không bị GC thu hồi), còn WeakMap/WeakSet giữ key yếu — garbage collector có thể thu key khi không còn tham chiếu khác, và entry tương ứng bị xóa âm thầm. Vì hành vi này phụ thuộc GC, WeakMap không expose iteration hay size.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Map và Set",
+        "title": "Map tra cứu và Set dedupe",
         "language": "javascript",
-        "code": "const ids=[1,2,1]; const unique=[...new Set(ids)]; const byId=new Map([[1,\"An\"]]); console.log(unique,byId.get(1));",
-        "explanation": "Set loại trùng, Map tra cứu theo key.",
+        "code": "const ids = [1, 2, 1, 3, 2];\nconst unique = [...new Set(ids)];\nconsole.log(unique); // [1, 2, 3]\n\nconst byId = new Map([[1, 'An'], [2, 'Bình']]);\nconsole.log(byId.get(2)); // Bình\nconsole.log(byId.has(9)); // false",
+        "explanation": "1. `new Set(ids)` loại trùng, giữ thứ tự → [1,2,3]. 2. `new Map([[k,v],...])` tạo từ cặp key-value. 3. `get(2)` trả 'Bình'; `has(9)` false vì key 9 chưa từng set.",
+        "runnable": true
+      },
+      {
+        "id": "example-2",
+        "title": "Object trong Set so theo tham chiếu",
+        "language": "javascript",
+        "code": "const a = { id: 1 };\nconst b = { id: 1 };\nconsole.log(new Set([a, b]).size); // 2 — hai object khác nhau dù giống nội dung\nconst byUserId = new Set([a, b].map(x => x.id));\nconsole.log(byUserId.size); // 1 — dedupe theo id",
+        "explanation": "1. `a` và `b` là hai object khác nhau → Set tính là 2 phần tử. 2. Lấy `x.id` làm giá trị thì cả hai cùng id=1 → Set chỉ còn 1.",
+        "runnable": true
+      },
+      {
+        "id": "example-3",
+        "title": "WeakMap gắn metadata vào object",
+        "language": "javascript",
+        "code": "const meta = new WeakMap();\nfunction danhDau(obj, tag) { meta.set(obj, tag); }\nconst user = { name: 'An' };\ndanhDau(user, 'da-xac-minh');\nconsole.log(meta.get(user)); // da-xac-minh\nconsole.log(meta.has({}));   // false — object mới không liên quan",
+        "explanation": "1. `meta.set(user, 'da-xac-minh')` gắn nhãn vào đúng object user. 2. `meta.get(user)` đọc lại được. 3. Object literal `{}` mới không phải key đã set nên `has` trả false.",
         "runnable": true
       }
     ],
     "commonMistakes": [
       {
         "title": "Dùng object làm key rồi tưởng dedupe theo nội dung",
-        "wrongCode": "new Set([{id:1},{id:1}])",
-        "rightCode": "new Set([{id:1},{id:1}].map(x=>x.id))",
-        "explanation": "Set so tham chiếu object, muốn dedupe theo id phải dùng id."
+        "wrongCode": "new Set([{id:1},{id:1}])  // size = 2, không dedupe!",
+        "rightCode": "new Set([{id:1},{id:1}].map(x => x.id))  // size = 1",
+        "explanation": "Set so sánh object bằng identity (tham chiếu), không so cấu trúc. Muốn dedupe theo một field, hãy trích field đó làm giá trị."
+      },
+      {
+        "title": "Cache Map không giới hạn",
+        "wrongCode": "const cache = new Map();\n// mỗi request: cache.set(req.id, req.body) — RAM tăng mãi",
+        "rightCode": "// Giới hạn kích thước hoặc đặt expiresAt cho mỗi entry,\n// hoặc xóa entry khi hết hạn.",
+        "explanation": "Map giữ tham chiếu mạnh tới key và value; dữ liệu không bao giờ được xóa sẽ tích lũy trong RAM."
       }
     ]
   },
@@ -275,9 +297,9 @@
     }
   ],
   "summary": [
-    "Map cho lookup, Set cho dedupe.",
-    "WeakMap/WeakSet dùng key yếu và không duyệt được.",
-    "Cache Map cần giới hạn vòng đời."
+    "Map cho tra cứu theo key, Set cho giá trị không trùng.",
+    "Object trong Set so theo tham chiếu — dedupe theo field phải lấy field làm giá trị.",
+    "WeakMap không giữ key sống; cache Map cần giới hạn vòng đời."
   ],
   "technologyVersions": {
     "node": "24",
