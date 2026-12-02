@@ -4,55 +4,91 @@
   "order": 6,
   "slug": "node-npm-package-json-semver",
   "title": "Quản lý dự án với npm",
-  "description": "Quản lý dependencies, scripts, package-lock.json và semantic versioning.",
+  "description": "Quản lý dependencies, package-lock.json và semantic versioning qua npm.",
   "prerequisites": [
     "node-install-repl-watch-mode"
   ],
   "importance": "P0",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích manifest và dependency và áp dụng vào tình huống backend.",
-    "Giải thích semver và áp dụng vào tình huống backend.",
-    "Giải thích scripts và an toàn và áp dụng vào tình huống backend."
+    "Giải thích package.json, dependencies và package-lock.json.",
+    "Đọc được semver (major.minor.patch) và ý nghĩa của ^ và ~.",
+    "Dùng npm run cho scripts và hiểu rủi ro khi cài package."
   ],
   "importanceReason": "Nền tảng bắt buộc để hiểu và xây dựng backend Node.js an toàn.",
   "learnContent": {
-    "whyThisMatters": "Quản lý dependencies, scripts, package-lock.json và semantic versioning. Đây là nền tảng cần nắm vững trước các module sau.",
+    "whyThisMatters": "Cài Express xong package.json xuất hiện \"express\": \"^5.0.0\" — dấu ^ là gì? Vì sao đồng nghiệp chạy npm install lại được đúng version bạn dùng? Câu trả lời nằm ở package.json, package-lock.json và semver — bộ ba mà mọi Node project đều có.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Manifest và dependency",
-        "content": "package.json khai báo tên, scripts, dependencies và cấu hình package. npm install ghi lockfile để tái tạo cây dependency; npm ci dùng lockfile trong CI và yêu cầu manifest khớp.",
-        "calloutType": "concept"
+        "title": "Vấn đề: code bạn chạy được, máy người khác lỗi",
+        "content": "Bạn viết app dùng express, chạy ngon. Đẩy code lên GitHub — không có Express trong repo! Người khác clone về chạy npm install thì sao máy họ cài đúng bản bạn dùng?\n\nCâu trả lời: package.json khai báo 'tôi cần gì', package-lock.json ghi 'chính xác đã cài bản nào'. npm đọc hai file này để tái tạo môi trường.\n\n```\nmy-app/\n├── package.json       ← 'tôi cần express ^5.0.0, script test...'\n├── package-lock.json  ← 'express thực tế là 5.1.0, kèm cây dep con...'\n└── node_modules/      ← code package đã tải (KHÔNG commit!)\n```"
       },
       {
         "id": "section-2",
-        "title": "SemVer",
-        "content": "Phiên bản MAJOR.MINOR.PATCH biểu thị thay đổi breaking, tính năng tương thích và bản sửa lỗi theo cam kết của package. ^ cho phép nâng trong major tương thích; ~ giới hạn trong minor hiện tại theo quy tắc semver.",
-        "calloutType": "concept"
+        "title": "package.json: căn cước của project",
+        "content": "File JSON ở gốc project, npm tự tạo khi npm init. Các trường hay gặp:\n\n```json\n{\n  \"name\": \"my-api\",\n  \"version\": \"1.0.0\",\n  \"type\": \"module\",\n  \"scripts\": { \"dev\": \"node --watch server.js\", \"test\": \"node --test\" },\n  \"dependencies\": { \"express\": \"^5.0.0\" },\n  \"devDependencies\": { \"vitest\": \"^3.0.0\" }\n}\n```\n\n- dependencies: package cần khi app CHẠY (express).\n- devDependencies: chỉ cần khi PHÁT TRIỂN (vitest, eslint) — npm install --omit=dev trên server bỏ qua.\n- scripts: lệnh tắt — npm run dev = gõ node --watch server.js.\n\nnpm install <pkg> tự thêm vào dependencies; npm install -D <pkg> vào devDependencies."
       },
       {
         "id": "section-3",
-        "title": "Scripts và an toàn",
-        "content": "npm run test gọi script trong package.json. Chỉ cài dependency cần thiết và kiểm tra package nguồn; lifecycle scripts của package có thể chạy khi cài.",
-        "calloutType": "concept"
+        "title": "package-lock.json: 'ảnh chụp' môi trường",
+        "content": "^5.0.0 chỉ là MONG MUỐN — nhiều bản 5.x khác nhau thỏa mãn. Vậy bản nào thực sự được cài? package-lock.json trả lời: nó ghi chính xác từng version đã resolve, kèm checksum.\n\n```bash\nnpm install    # đọc package.json + lock → cập nhật node_modules + lock\nnpm ci         # cài ĐÚNG lockfile, fail nếu package.json đổi — dùng trong CI/Docker\n```\n\nQuy tắc: commit cả package-lock.json. Thiếu nó, mỗi lần npm install có thể kéo version mới → 'works on my machine'."
+      },
+      {
+        "id": "section-4",
+        "title": "SemVer: ngôn ngữ của version number",
+        "content": "Version MAJOR.MINOR.PATCH (vd 5.1.3) mang ý nghĩa cam kết:\n\n| Tăng | Khi nào | Phá vỡ code cũ? |\n|---|---|---|\n| MAJOR (5→6) | thay đổi breaking | CÓ |\n| MINOR (5.1→5.2) | thêm tính năng, tương thích | KHÔNG |\n| PATCH (5.1.3→5.1.4) | sửa lỗi | KHÔNG |\n\nKý hiệu range trong package.json:\n- ^5.0.0 → >=5.0.0 <6.0.0 — cho phép minor+patch mới trong major 5. Mặc định npm dùng cái này.\n- ~5.0.0 → >=5.0.0 <5.1.0 — chỉ patch trong minor 5.0.\n- 5.0.0 (không ký hiệu) → đúng 5.0.0.\n\nLưu ý: semver là cam kết của tác giả package, không phải bảo đảm — bản minor mới vẫn có thể có bug. Nên chạy test trước khi nâng version lớn."
+      },
+      {
+        "id": "section-5",
+        "title": "npm run và an toàn khi cài",
+        "content": "npm run <script> chạy lệnh trong scripts. Đặt sẵn các lệnh hay dùng: dev, build, test, start.\n\nCài package = chạy code người lạ trên máy bạn. Package có thể chứa lifecycle scripts (preinstall, postinstall) tự chạy khi npm install — vừa tiện (build native) vừa là rủi ro (malware). Thói quen tốt:\n- Chỉ cài package cần thiết, kiểm tra tên chính xác.\n- Xem package có uy tín: số download, maintainer, lần publish gần nhất.\n- npm audit quét lỗ hổng đã biết trong dependency."
+      },
+      {
+        "id": "section-6",
+        "title": "Chốt kiến thức – Ghi vào vở",
+        "content": "- package.json: khai báo deps + scripts; package-lock.json: ghi version thực tế — commit cả hai.\n- npm install cập nhật lock; npm ci cài đúng lock (cho CI).\n- SemVer MAJOR.MINOR.PATCH; ^ cho phép minor+patch, ~ chỉ patch.\n- dependencies = cần khi chạy; devDependencies = chỉ khi dev.\n- Cài package = chạy code lạ — kiểm tra nguồn, chạy npm audit."
       }
     ],
-    "underTheHood": "package.json mô tả các dải phiên bản mong muốn; package-lock.json ghi cây phiên bản đã được npm giải quyết. npm ci cài theo lockfile và từ chối sai lệch với manifest để build có thể tái tạo. SemVer là cam kết của tác giả package, không phải bảo đảm tuyệt đối: bản cập nhật vẫn cần test trước khi triển khai.",
+    "underTheHood": "npm giải quyết version như bài toán ràng buộc: mỗi package yêu cầu range riêng, npm tìm bộ version thỏa TẤT CẢ và ghi vào lockfile. npm ci xóa node_modules và cài lại thuần từ lock — chậm hơn nhưng deterministic, lý tưởng cho Docker/CI. Lifecycle scripts chạy với quyền user hiện tại — đừng sudo npm install.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Manifest và dependency",
+        "title": "package.json tối thiểu",
+        "language": "json",
+        "code": "{\n  \"name\": \"todo-api\",\n  \"version\": \"1.0.0\",\n  \"type\": \"module\",\n  \"scripts\": {\n    \"dev\": \"node --watch server.js\",\n    \"test\": \"node --test\"\n  },\n  \"dependencies\": {\n    \"express\": \"^5.0.0\"\n  }\n}",
+        "explanation": "1. type: module → mọi .js là ESM. 2. scripts.dev cho lệnh tắt npm run dev. 3. ^5.0.0 cho phép npm cài 5.x mới nhất khi lock chưa có.",
+        "runnable": false
+      },
+      {
+        "id": "example-2",
+        "title": "Đọc version thực tế từ lockfile",
         "language": "javascript",
-        "code": "const pkg = {scripts:{test:'node --test'}, dependencies:{}}; console.log(pkg.scripts.test);",
-        "explanation": "package.json khai báo tên, scripts, dependencies và cấu hình package. npm install ghi lockfile để tái tạo cây dependency; npm ci dùng lockfile trong CI và yêu cầu manifest khớp.",
+        "code": "import lock from './package-lock.json' with { type: 'json' };\nconst v = lock.packages['node_modules/express']?.version;\nconsole.log('express thực tế:', v);",
+        "explanation": "1. package-lock.json có packages map path → version+integrity. 2. Đây là version DUY NHẤT được đảm bảo — package.json chỉ là range mong muốn. 3. with { type: 'json' } là import JSON chuẩn ESM (Node 20+).",
+        "runnable": true
+      },
+      {
+        "id": "example-3",
+        "title": "scripts trong action",
+        "language": "bash",
+        "code": "npm init -y           # tạo package.json mặc định\nnpm install express    # thêm vào dependencies\nnpm install -D vitest  # thêm vào devDependencies\nnpm run dev            # chạy script 'dev'\nnpm test               # 'test' được npm dành riêng",
+        "explanation": "1. npm init -y bỏ qua các câu hỏi. 2. -D = dev dependency. 3. npm test là shortcut — không cần run cho script tên test/start.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Nhầm ^ với phiên bản cố định",
-        "explanation": "^1.2.3 cho phép nhiều bản 1.x mới hơn; lockfile ghi bản được resolve cụ thể."
+        "title": "Nhầm ^ với version cố định",
+        "wrongCode": "// package.json: \"express\": \"^5.0.0\"\n// Tưởng máy khác cũng cài đúng 5.0.0",
+        "rightCode": "// ^5.0.0 → npm cài 5.x mới nhất THỎA MÃN khi install.\n// Muốn đúng bản: commit package-lock.json và dùng npm ci.",
+        "explanation": "Range là mong muốn; lockfile mới là cam kết. Luôn commit lockfile để build tái tạo được."
+      },
+      {
+        "title": "Cài nhầm vào dependencies",
+        "wrongCode": "npm install -D typescript\n// deploy production với npm install thường",
+        "rightCode": "// -D → devDependencies: không cần trên prod\n// Deploy: npm install --omit=dev để bỏ dev deps",
+        "explanation": "devDependencies chỉ cho dev. Deploy production nên omit dev để image nhỏ và ít bề mặt tấn công."
       }
     ]
   },
@@ -284,13 +320,15 @@
     }
   ],
   "summary": [
-    "Phiên bản MAJOR.npm run test gọi script trong package."
+    "package.json khai báo deps/scripts; package-lock.json ghi version thực tế — commit cả hai.",
+    "SemVer MAJOR.MINOR.PATCH; ^ cho minor+patch mới, ~ chỉ patch; npm ci cài đúng lock cho CI.",
+    "dependencies cần khi chạy, devDependencies chỉ khi dev; cài package = chạy code lạ → kiểm tra nguồn + npm audit."
   ],
   "technologyVersions": {
     "node": "24+",
     "ecmascript": "ES2025"
   },
-  "verificationStatus": "METADATA_ONLY",
+  "verificationStatus": "CONTENT_REVIEWED",
   "lastVerifiedAt": "2026-12-02",
   "contentVersion": "1.0.0"
 }

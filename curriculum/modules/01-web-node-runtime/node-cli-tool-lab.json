@@ -13,48 +13,85 @@
   "importance": "P2",
   "estimatedStudyMinutes": 35,
   "objectives": [
-    "Giải thích và áp dụng thiết kế lệnh cli trong Node.js.",
-    "Giải thích và áp dụng đường dẫn và tệp trong Node.js.",
-    "Giải thích và áp dụng id và kết quả trong Node.js."
+    "Thiết kế CLI: parse argv tách khỏi I/O, validate input, trả exit code rõ.",
+    "Dùng path.resolve + kiểm tra root cho đường dẫn từ người dùng.",
+    "randomUUID tạo ID; không đưa argv vào shell command."
   ],
   "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
   "learnContent": {
-    "whyThisMatters": "Xây dựng công cụ CLI kết hợp node:os, node:path, process.argv và node:crypto. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Lab tổng hợp: bạn sẽ xây một CLI tool thật — nhận lệnh, đọc thông tin hệ thống, tạo file an toàn, sinh ID — đúng các kỹ năng vừa học (argv, env, path, os, crypto). Mục tiêu: code sạch, test được, an toàn.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Thiết kế lệnh CLI",
-        "content": "Một CLI nhận argv, kiểm tra số lượng và kiểu đối số, trả mã lỗi rõ. Tách parse khỏi I/O để kiểm tra bằng test; in hướng dẫn ngắn khi người dùng nhập sai.",
-        "calloutType": "concept"
+        "title": "Thiết kế CLI: tách parse khỏi I/O",
+        "content": "CLI tốt có cấu trúc rõ:\n\n```\nmytool <command> [args...] [--flags]\n```\n\n```javascript\n#!/usr/bin/env node\nimport { parseArgs } from 'node:util';\n\nconst { values, positionals } = parseArgs({\n  allowPositionals: true,\n  options: {\n    out: { type: 'string' },\n    force: { type: 'boolean', short: 'f' }\n  }\n});\n// positionals = ['add', 'file.txt'] — lệnh + đối số\n// values = { out: '...', force: true } — flags\n```\n\nNguyên tắc:\n- Parse một lần ở đầu, validate ngay — sai input thì in usage + process.exitCode = 1, không chạy tiếp.\n- Tách hàm pure (parseArgs, buildRecord) khỏi hàm I/O (đọc/ghi file, in console) → test được phần logic mà không cần file thật.\n- In usage ngắn khi sai: mytool add <file> [--out dir]."
       },
       {
         "id": "section-2",
-        "title": "Đường dẫn và tệp",
-        "content": "Dùng path.resolve để xác định tệp dựa trên thư mục làm việc và kiểm tra ranh giới nếu đường dẫn từ người dùng. Không đưa chuỗi từ argv thẳng vào shell; spawn shell:false khi cần gọi tiến trình con.",
-        "calloutType": "concept"
+        "title": "Đường dẫn an toàn từ argv",
+        "content": "Người dùng truyền --out ../../etc — bạn ghi file ở đâu?\n\n```javascript\nimport path from 'node:path';\n\nconst ROOT = process.cwd();\nconst target = path.resolve(ROOT, userSuppliedDir);\n// CHẶN thoát khỏi ROOT:\nif (!target.startsWith(ROOT + path.sep)) {\n  console.error('Đường dẫn ngoài thư mục cho phép');\n  process.exitCode = 1;\n}\n```\n\n- path.resolve chuẩn hóa .. → biết đường dẫn THẬT sẽ ghi.\n- startsWith(ROOT + path.sep) kiểm tra nằm trong root — nhớ thêm path.sep để /app2 không pass check của /app.\n- Không bao giờ ghép argv vào shell command (exec('rm ' + arg)) — injection. Nếu cần gọi process con: spawn(cmd, args, { shell: false })."
       },
       {
         "id": "section-3",
-        "title": "ID và kết quả",
-        "content": "randomUUID tạo ID cho bản ghi mới; tách phần tạo ID thành dependency được truyền vào để test xác định. Lệnh có thể in JSON để dễ dùng trong script, nhưng không được tiết lộ env hoặc secret.",
-        "calloutType": "concept"
+        "title": "Sinh ID và output",
+        "content": "Mỗi bản ghi mới cần ID duy nhất — randomUUID():\n\n```javascript\nimport { randomUUID } from 'node:crypto';\n\nfunction makeRecord(name, genId = randomUUID) {\n  return { id: genId(), name, createdAt: new Date().toISOString() };\n}\n```\n\nMẹo test được: truyền genId làm tham số (dependency injection) — test truyền () => 'fixed-id' để assert kết quả xác định, production dùng randomUUID mặc định.\n\nOutput: in JSON một dòng (JSON.stringify(record)) nếu tool dùng trong pipeline/script; in bảng đẹp nếu cho người đọc. Không in process.env hay secret — CLI output có thể bị log."
+      },
+      {
+        "id": "section-4",
+        "title": "Exit code: ngôn ngữ với shell",
+        "content": "Shell/CI đọc exit code: 0 = thành công, khác 0 = lỗi.\n\n```javascript\nif (!validInput) {\n  console.error('Usage: mytool add <file>');\n  process.exitCode = 1;  // báo lỗi nhưng để flush output\n}\n```\n\n- Thành công → để exitCode mặc định 0 (hoặc set tường minh).\n- Lỗi input → exitCode 1 (hoặc 2 cho usage error theo convention).\n- Lỗi runtime không cứu → exitCode 1 sau khi log.\n\nTool tốt 'nói chuyện' được với shell: mytool add f.txt && echo OK chỉ echo khi thành công."
+      },
+      {
+        "id": "section-5",
+        "title": "Chốt kiến thức – Ghi vào vở",
+        "content": "- CLI = parse argv (parseArgs) + validate + tách pure logic khỏi I/O.\n- Đường dẫn từ user: resolve + kiểm tra trong root; không ghép vào shell.\n- randomUUID cho ID; inject dependency (genId) để test xác định.\n- Output JSON cho pipeline; không lộ env/secret.\n- exitCode 0/1 báo kết quả cho shell — dùng exitCode, không exit()."
       }
     ],
-    "underTheHood": "process.argv[0] là đường dẫn Node và argv[1] là script; phần do người dùng truyền bắt đầu ở index 2. Mã thoát khác 0 báo lỗi cho shell và pipeline. Việc kiểm tra input trước khi ghi file giúp tránh tạo dữ liệu sai hoặc vượt thư mục cho phép.",
+    "underTheHood": "parseArgs của node:util xử lý --flag value, --flag=value, -abc gộp short flags, -- kết thúc options — đủ cho CLI vừa. Với CLI lớn hơn (subcommand lồng nhau, help tự sinh) cân nhắc commander/cac. Nhớ thêm shebang #!/usr/bin/env node + chmod +x + khai báo bin trong package.json nếu muốn npm link biến tool thành lệnh toàn cục.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Khung CLI hoàn chỉnh",
         "language": "javascript",
-        "code": "const args=process.argv.slice(2);\nif(args[0]!==\"add\") process.exitCode=1;",
-        "explanation": "Một CLI nhận argv, kiểm tra số lượng và kiểu đối số, trả mã lỗi rõ. Tách parse khỏi I/O để kiểm tra bằng test; in hướng dẫn ngắn khi người dùng nhập sai.",
-        "runnable": false
+        "code": "#!/usr/bin/env node\nimport { parseArgs } from 'node:util';\nimport { randomUUID } from 'node:crypto';\n\nconst { values, positionals } = parseArgs({\n  allowPositionals: true,\n  options: { out: { type: 'string' } }\n});\n\nconst [cmd, name] = positionals;\nif (cmd !== 'add' || !name) {\n  console.error('Usage: mytool add <name> [--out dir]');\n  process.exitCode = 1;\n} else {\n  console.log(JSON.stringify({ id: randomUUID(), name, out: values.out }));\n}\n// Chạy: ./mytool add 'Learn Node' --out ./data",
+        "explanation": "1. Shebang + parseArgs + positionals cho subcommand. 2. Validate input → usage + exitCode 1. 3. Thành công → JSON output một dòng (dễ pipe). 4. randomUUID sinh ID.",
+        "runnable": true
+      },
+      {
+        "id": "example-2",
+        "title": "Path an toàn",
+        "language": "javascript",
+        "code": "import path from 'node:path';\n\nfunction safeJoin(root, userPath) {\n  const target = path.resolve(root, userPath);\n  if (target !== root && !target.startsWith(root + path.sep)) {\n    return null; // từ chối\n  }\n  return target;\n}\nsafeJoin('/app/data', 'a/b.txt');       // '/app/data/a/b.txt'\nsafeJoin('/app/data', '../../etc/x');  // null — bị chặn",
+        "explanation": "1. resolve chuẩn hóa .. trước khi kiểm tra. 2. startsWith(root + sep) chặn cả trường hợp '/app/data2' giả mạo. 3. Trả null thay vì throw để caller quyết định thông báo.",
+        "runnable": true
+      },
+      {
+        "id": "example-3",
+        "title": "Dependency injection cho test",
+        "language": "javascript",
+        "code": "function makeTask(title, genId = () => 'test-id-1') {\n  return { id: genId(), title, done: false };\n}\n// Production: makeTask('Learn') → id ngẫu nhiên\n// Test: makeTask('Learn') → luôn 'test-id-1' → assert được",
+        "explanation": "1. genId là tham số có default — production dùng randomUUID, test truyền hàm cố định. 2. Đây là 'dependency injection' đơn giản: kiểm soát đầu vào khó kiểm soát (random, time, network). 3. new Date() cũng nên inject tương tự khi test.",
+        "runnable": true
       }
     ],
     "commonMistakes": [
       {
-        "title": "Ghép argv vào shell command",
-        "explanation": "Một chuỗi argv có thể bị diễn giải thành lệnh shell; parse từng đối số và tránh shell:true."
+        "title": "Ghép argv vào shell",
+        "wrongCode": "exec(`convert ${userFile} out.png`); // userFile='x; rm -rf /'",
+        "rightCode": "spawn('convert', [userFile, 'out.png'], { shell: false });\n// hoặc tốt hơn: không gọi shell tool — validate + dùng API",
+        "explanation": "Chuỗi argv vào shell = command injection. spawn với shell:false truyền args an toàn; tốt nhất tránh shell hoàn toàn."
+      },
+      {
+        "title": "Ghi file không kiểm tra path",
+        "wrongCode": "fs.writeFile(path.join(dir, userInput), data); // userInput='../../x'",
+        "rightCode": "const target = safeJoin(ROOT, userInput);\nif (!target) { console.error('Path không hợp lệ'); process.exitCode = 1; }",
+        "explanation": "userInput chứa .. có thể ghi file ngoài thư mục — path traversal. Luôn resolve + kiểm tra trong root."
+      },
+      {
+        "title": "Math.random cho ID production",
+        "wrongCode": "const id = Math.random().toString(36).slice(2);",
+        "rightCode": "const id = randomUUID(); // CSPRNG, 122-bit, chuẩn UUID",
+        "explanation": "Math.random đoán được và không đủ entropy cho ID quan trọng. randomUUID là CSPRNG của OS."
       }
     ]
   },
@@ -224,14 +261,15 @@
     }
   ],
   "summary": [
-    "Một CLI nhận argv, kiểm tra số lượng và kiểu đối số, trả mã lỗi rõ.",
-    "Dùng path.randomUUID tạo ID cho bản ghi mới; tách phần tạo ID thành dependency được truyền vào để test xác định."
+    "CLI tốt: parseArgs + validate sớm + tách pure logic khỏi I/O + usage khi sai.",
+    "Path từ user: resolve + startsWith(root+sep); không ghép argv vào shell command.",
+    "randomUUID cho ID; inject genId để test; output JSON cho pipeline; exitCode báo kết quả cho shell."
   ],
   "technologyVersions": {
     "node": "24+",
     "ecmascript": "ES2025"
   },
-  "verificationStatus": "METADATA_ONLY",
+  "verificationStatus": "CONTENT_REVIEWED",
   "lastVerifiedAt": "2026-12-02",
   "contentVersion": "1.0.0"
 }

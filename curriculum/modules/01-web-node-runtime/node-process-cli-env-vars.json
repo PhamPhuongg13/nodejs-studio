@@ -11,48 +11,85 @@
   "importance": "P0",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích process.argv và áp dụng vào tình huống backend.",
-    "Giải thích process.env và áp dụng vào tình huống backend.",
-    "Giải thích exit và lỗi và áp dụng vào tình huống backend."
+    "Đọc đối số dòng lệnh qua process.argv.slice(2).",
+    "Lưu cấu hình và secrets trong process.env / file .env, không hard-code.",
+    "Dùng process.exitCode thay process.exit() để thoát sạch."
   ],
   "importanceReason": "Nền tảng bắt buộc để hiểu và xây dựng backend Node.js an toàn.",
   "learnContent": {
-    "whyThisMatters": "Tách cấu hình và secrets khỏi source code bằng process.env và --env-file. Đây là nền tảng cần nắm vững trước các module sau.",
+    "whyThisMatters": "App của bạn cần port 3000, nhưng production cần port 8080 — và DATABASE_URL chứa password không thể viết thẳng trong code (ai clone repo cũng thấy!). Giải pháp: đối số dòng lệnh và biến môi trường — hai 'kênh' truyền cấu hình vào process lúc chạy.",
     "sections": [
       {
         "id": "section-1",
-        "title": "process.argv",
-        "content": "process.argv chứa đường dẫn Node, đường dẫn script và các đối số. Đọc từ slice(2) khi viết CLI; nếu cần option phức tạp, dùng parser có kiểm tra giá trị.",
-        "calloutType": "concept"
+        "title": "Vấn đề: hard-code = bí mật lộ + không linh hoạt",
+        "content": "```javascript\n// app.js — CÁCH SAI\nconst db = await connect('postgres://admin:SECRET@db.host/prod');\nconst port = 3000;\n```\n\nHai vấn đề:\n1. Secret trong code → commit lên Git là lộ. Ai đọc repo có password DB.\n2. Port cố định → dev muốn 3000, prod muốn 8080 — sửa code mỗi lần deploy?\n\nCách đúng: để cấu hình 'bên ngoài' code, truyền vào lúc chạy. Node cho hai kênh:\n- Đối số dòng lệnh (process.argv): node app.js --port 8080\n- Biến môi trường (process.env): PORT=8080 node app.js hoặc file .env"
       },
       {
         "id": "section-2",
-        "title": "process.env",
-        "content": "Biến môi trường là chuỗi hoặc undefined. Kiểm tra và chuyển kiểu tại ranh giới; đừng in secret vào log hoặc đưa env nguyên vẹn sang runner không tin cậy.",
-        "calloutType": "concept"
+        "title": "process.argv: đối số sau tên script",
+        "content": "Khi chạy node app.js --port 8080 hello:\n\n```javascript\nconsole.log(process.argv);\n// [ '/usr/bin/node', '/path/app.js', '--port', '8080', 'hello' ]\n\nconst args = process.argv.slice(2); // bỏ 2 phần tử đầu\nconsole.log(args); // ['--port', '8080', 'hello']\n```\n\nQuy tắc: argv[0] = đường dẫn node, argv[1] = đường dẫn script — đối số thật bắt đầu từ index 2, nên luôn slice(2).\n\nVài đối số thì tự parse; option phức tạp (--port=8080, flag --verbose, subcommand) thì dùng node:util parseArgs (built-in từ Node 18.3) hoặc commander/yargs."
       },
       {
         "id": "section-3",
-        "title": "Exit và lỗi",
-        "content": "Đặt process.exitCode để báo thất bại sau khi công việc hiện tại kết thúc. process.exit() có thể cắt ngang output chưa flush; chỉ dùng khi thật cần.",
-        "calloutType": "concept"
+        "title": "process.env: biến môi trường",
+        "content": "Biến môi trường là cặp key-value do shell/OS cung cấp. Trong Node đọc qua process.env:\n\n```bash\n$ PORT=8080 DATABASE_URL=postgres://... node app.js\n```\n\n```javascript\nconst port = Number(process.env.PORT ?? '3000'); // '3000' là fallback\nconsole.log(port); // 8080\n```\n\nBẫy quan trọng: mọi giá trị env đều là STRING (hoặc undefined). process.env.PORT là '8080' chứ không phải số — phải Number() và kiểm tra:\n\n```javascript\nconst port = Number(process.env.PORT);\nif (!Number.isInteger(port) || port < 1 || port > 65535) {\n  console.error('PORT không hợp lệ:', process.env.PORT);\n  process.exitCode = 1;\n}\n```\n\nNode 20+ hỗ trợ --env-file: đặt PORT=8080 trong file .env rồi node --env-file=.env app.js. File .env PHẢI có trong .gitignore — không commit secret."
+      },
+      {
+        "id": "section-4",
+        "title": "process.exitCode vs process.exit()",
+        "content": "Khi có lỗi không cứu được, bạn muốn process 'báo thất bại'. Hai cách:\n\n```javascript\n// CÁCH NÊN DÙNG — để Node tự thoát sau khi xong việc\nprocess.exitCode = 1;  // exit code khác 0 = thất bại\n\n// CÁCH NGUY HIỂM — cắt ngang mọi thứ đang chạy\nprocess.exit(1);       // thoát NGAY, mất log chưa flush, mất response đang gửi\n```\n\nexitCode là 'đề nghị': Node chạy nốt tác vụ hiện tại (flush stdout, đóng connection) rồi thoát với code đó. Shell/CI đọc code để biết thành công (0) hay thất bại (!=0).\n\nprocess.exit() chỉ dùng khi thật sự cần dừng khẩn — ví dụ watch mode restart, hoặc sau khi đã chắc chắn mọi I/O xong."
+      },
+      {
+        "id": "section-5",
+        "title": "Chốt kiến thức – Ghi vào vở",
+        "content": "- Đối số thật bắt đầu từ process.argv.slice(2); option phức tạp dùng util.parseArgs.\n- process.env.X luôn là string/undefined — parse + validate tại 'ranh giới' (lúc đọc), rồi truyền config đã kiểm tra vào app.\n- File .env + node --env-file=.env; .env phải nằm trong .gitignore.\n- Dùng process.exitCode = 1 để báo lỗi; process.exit() chỉ khi bắt buộc."
       }
     ],
-    "underTheHood": "Node nhận argv từ tiến trình khởi chạy và env từ hệ điều hành; cả hai là dữ liệu đầu vào không tin cậy. Parse một lần ở ranh giới rồi truyền cấu hình đã kiểm tra cho phần còn lại của app. process.exitCode cho phép Node hoàn tất I/O đang chờ trước khi thoát; process.exit() buộc thoát sớm nên có thể mất log.",
+    "underTheHood": "Node nhận argv từ exec call của OS và env từ environ của process cha. Một pattern tốt: viết hàm loadConfig() đọc env MỘT LẦN lúc khởi động, validate (port là số, DATABASE_URL có dạng postgres://...), trả object config typed — phần còn lại của app chỉ nhận config sạch, không đụng process.env rải rác. Như vậy đổi cách load config (env → secrets manager → file) không ảnh hưởng business logic.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "process.argv",
+        "title": "Parse đối số đơn giản",
         "language": "javascript",
-        "code": "const port = Number(process.env.PORT ?? '3000'); if (!Number.isInteger(port)) throw new Error('PORT invalid');",
-        "explanation": "process.argv chứa đường dẫn Node, đường dẫn script và các đối số. Đọc từ slice(2) khi viết CLI; nếu cần option phức tạp, dùng parser có kiểm tra giá trị.",
-        "runnable": false
+        "code": "const args = process.argv.slice(2);\nconst portIdx = args.indexOf('--port');\nconst port = portIdx >= 0 ? Number(args[portIdx + 1]) : 3000;\nconsole.log('Port:', port);\n// Chạy: node app.js --port 8080 → 'Port: 8080'",
+        "explanation": "1. slice(2) bỏ node path + script path. 2. indexOf('--port') tìm flag, lấy giá trị kế tiếp. 3. Tự parse đủ cho vài option; nhiều option thì dùng parseArgs.",
+        "runnable": true
+      },
+      {
+        "id": "example-2",
+        "title": "Đọc env an toàn",
+        "language": "javascript",
+        "code": "function loadConfig() {\n  const port = Number(process.env.PORT ?? '3000');\n  if (!Number.isInteger(port) || port < 1 || port > 65535) {\n    throw new Error(`PORT không hợp lệ: '${process.env.PORT}'`);\n  }\n  return { port };\n}\nconst config = loadConfig(); // gọi MỘT lần lúc khởi động",
+        "explanation": "1. ?? cho fallback khi env undefined. 2. Validate NGAY tại ranh giới — app phía sau nhận config.port đã chắc là số hợp lệ. 3. Không bao giờ console.log(process.env) — lộ hết secrets.",
+        "runnable": true
+      },
+      {
+        "id": "example-3",
+        "title": "parseArgs built-in cho CLI",
+        "language": "javascript",
+        "code": "import { parseArgs } from 'node:util';\n\nconst { values } = parseArgs({\n  options: {\n    port: { type: 'string', default: '3000' },\n    watch: { type: 'boolean', default: false },\n    verbose: { type: 'boolean', short: 'v' }\n  }\n});\nconsole.log(values);",
+        "explanation": "1. node:util parseArgs là parser built-in — không cần cài package. 2. Khai báo type + default + short flag. 3. values đã được parse sẵn, vẫn cần validate kiểu.",
+        "runnable": true
       }
     ],
     "commonMistakes": [
       {
         "title": "Xem env là số",
-        "explanation": "process.env.PORT là string; phải parse và validate trước khi dùng."
+        "wrongCode": "const port = process.env.PORT; // '8080' — STRING\nserver.listen(port);",
+        "rightCode": "const port = Number(process.env.PORT ?? '3000');\nif (!Number.isInteger(port)) throw new Error('PORT invalid');",
+        "explanation": "Env luôn là string. Parse một lần, validate kỹ — so sánh và tính toán trên string sẽ sai."
+      },
+      {
+        "title": "Hard-code secret rồi commit",
+        "wrongCode": "const url = 'postgres://user:pass@host/db'; // trong app.js → git push",
+        "rightCode": "// .env: DATABASE_URL=postgres://user:pass@host/db\n// .gitignore: .env\nconst url = process.env.DATABASE_URL;",
+        "explanation": "Secret trong git history rất khó xóa sạch — coi như đã lộ, phải rotate. Env/secret manager là cách đúng."
+      },
+      {
+        "title": "process.exit() cắt ngang",
+        "wrongCode": "if (err) { console.log('lỗi'); process.exit(1); }",
+        "rightCode": "if (err) { console.error('lỗi:', err); process.exitCode = 1; return; }",
+        "explanation": "exit() kill process ngay — stdout buffer chưa flush có thể mất, request đang xử lý bị cắt. exitCode để Node kết thúc tự nhiên."
       }
     ]
   },
@@ -267,15 +304,15 @@
     }
   ],
   "summary": [
-    "Đọc từ slice(2) khi viết CLI; nếu cần option phức tạp, dùng parser có kiểm tra giá trị.",
-    "Biến môi trường là chuỗi hoặc undefined.",
-    "Kiểm tra và chuyển kiểu tại ranh giới; đừng in secret vào log hoặc đưa env nguyên vẹn sang runner không tin cậy."
+    "Đối số thật từ process.argv.slice(2); CLI phức tạp dùng util.parseArgs.",
+    "process.env luôn là string — parse + validate một lần lúc khởi động, config sạch truyền vào app.",
+    ".env cho secrets local + --env-file; .env phải gitignore. Dùng process.exitCode thay process.exit()."
   ],
   "technologyVersions": {
     "node": "24+",
     "ecmascript": "ES2025"
   },
-  "verificationStatus": "METADATA_ONLY",
+  "verificationStatus": "CONTENT_REVIEWED",
   "lastVerifiedAt": "2026-12-02",
   "contentVersion": "1.0.0"
 }

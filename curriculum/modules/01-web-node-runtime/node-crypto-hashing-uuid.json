@@ -11,48 +11,85 @@
   "importance": "P1",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng hash và tính toàn vẹn trong Node.js.",
-    "Giải thích và áp dụng uuid ngẫu nhiên trong Node.js.",
-    "Giải thích và áp dụng mật khẩu và xác thực trong Node.js."
+    "Dùng createHash + digest để băm dữ liệu và so sánh nội dung.",
+    "Tạo ID ngẫu nhiên bằng randomUUID(), biết khi nào KHÔNG dùng nó làm secret.",
+    "Biết vì sao mật khẩu cần scrypt/argon2 chứ không phải SHA-256 trần."
   ],
   "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
   "learnContent": {
-    "whyThisMatters": "Tạo token CSPRNG, ký HMAC webhook và so sánh chống timing attack. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Bạn cần làm 3 việc rất khác nhau mà đều đụng 'độ ngẫu nhiên' và 'băm': (1) tạo ID duy nhất cho bản ghi, (2) kiểm tra file có bị sửa không, (3) lưu mật khẩu user an toàn. Mỗi việc cần một công cụ KHÁC nhau trong node:crypto — dùng sai công cụ là lỗ hổng bảo mật.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Hash và tính toàn vẹn",
-        "content": "createHash(\"sha256\") tạo digest xác định cho cùng bytes đầu vào. Dùng update với encoding rõ ràng và digest(\"hex\") để so sánh hoặc định danh nội dung. Hash không mã hóa và không thể dùng để khôi phục văn bản gốc.",
-        "calloutType": "concept"
+        "title": "Vấn đề 1: 'dấu vân tay' của dữ liệu — hash",
+        "content": "Bạn tải file 500MB, muốn chắc chắn file không bị sửa sau này. Làm sao 'ký nhận' nội dung? Hash function: đưa dữ liệu vào → ra chuỗi cố định độ dài (digest).\n\n```javascript\nimport { createHash } from 'node:crypto';\nconst hash = createHash('sha256').update('hello', 'utf8').digest('hex');\nconsole.log(hash); // '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824'\n```\n\nTính chất quan trọng:\n- Cùng input → cùng output (deterministic).\n- Một chiều: không thể 'giải mã' hash về 'hello'. Hash KHÔNG phải mã hóa — mã hóa giải được, hash thì không.\n- Đổi 1 ký tự → hash đổi hoàn toàn (avalanche).\n\nỨng dụng: checksum file, so sánh nội dung không lộ nội dung, cache key, ETag."
       },
       {
         "id": "section-2",
-        "title": "UUID ngẫu nhiên",
-        "content": "randomUUID() tạo UUID version 4 cho identifier không cần phối hợp giữa tiến trình. UUID không phải mã bí mật hay bằng chứng danh tính; nếu cần token bí mật hãy dùng randomBytes với đủ entropy và quản lý vòng đời token.",
-        "calloutType": "concept"
+        "title": "Vấn đề 2: ID duy nhất — randomUUID",
+        "content": "Cần ID cho bản ghi mới mà không muốn đếm id++ (đụng độ khi nhiều server). randomUUID() tạo UUID v4 — 122 bit ngẫu nhiên:\n\n```javascript\nimport { randomUUID } from 'node:crypto';\nconst id = randomUUID(); // 'f47ac10b-58cc-4372-a567-0e02b2c3d479'\n```\n\n- Dùng cho định danh: primary key, request ID, idempotency key.\n- KHÔNG phải secret — nó không 'bí mật' gì cả.\n- Xác suất trùng (collision) cực nhỏ nhưng vẫn có — DB vẫn nên có UNIQUE constraint.\n\nNếu cần token bí mật (reset password, API key): dùng randomBytes(32) từ crypto — CSPRNG (cryptographically secure), đủ entropy. Math.random() KHÔNG an toàn cho việc này."
       },
       {
         "id": "section-3",
-        "title": "Mật khẩu và xác thực",
-        "content": "SHA-256 đơn thuần rất nhanh nên không phù hợp lưu mật khẩu. Dùng scrypt hoặc Argon2/bcrypt với salt riêng và tham số chi phí phù hợp; so sánh bí mật bằng timingSafeEqual sau khi xác nhận độ dài.",
-        "calloutType": "concept"
+        "title": "Vấn đề 3: mật khẩu — đừng dùng SHA-256 trần",
+        "content": "SHA-256 quá NHANH — GPU thử hàng tỷ lần/giây. Nếu lưu sha256(password) trong DB, attacker có DB dump sẽ crack trong vài giờ.\n\nMật khẩu cần password KDF (key derivation function): chậm CÓ CHỦ ĐÍCH + salt riêng mỗi user:\n\n- scrypt — có sẵn trong node:crypto:\n```javascript\nimport { scryptSync, randomBytes, timingSafeEqual } from 'node:crypto';\nconst salt = randomBytes(16);\nconst hash = scryptSync(password, salt, 64); // lưu: salt + hash\n```\n- argon2/bcrypt — thư viện ngoài, khuyến nghị cho password mới.\n\nSalt = chuỗi ngẫu nhiên riêng mỗi user → cùng password '123456' cho hai user ra hai hash khác nhau, và attacker không dùng rainbow table được. Chi phí (cost factor) tăng → brute-force chậm hơn."
+      },
+      {
+        "id": "section-4",
+        "title": "So sánh bí mật: timingSafeEqual",
+        "content": "Khi so sánh token/API key/HMAC, === có vấn đề: so sánh chuỗi dừng ở ký tự sai đầu tiên → timing attack: attacker đo thời gian phản hồi để đoán từng ký tự.\n\n```javascript\nimport { timingSafeEqual } from 'node:crypto';\n// timingSafeEqual yêu cầu cùng độ dài Buffer — check length trước\nconst a = Buffer.from(tokenA, 'hex');\nconst b = Buffer.from(tokenB, 'hex');\nif (a.length === b.length && timingSafeEqual(a, b)) { /* khớp */ }\n```\n\ntimingSafeEqual so sánh trong thời gian không phụ thuộc nội dung — chống timing attack. Luôn check length trước vì nó throw nếu khác độ dài."
+      },
+      {
+        "id": "section-5",
+        "title": "Chốt kiến thức – Ghi vào vở",
+        "content": "- createHash('sha256') = dấu vân tay một chiều; không phải mã hóa, không giải mã được.\n- randomUUID() cho ID; randomBytes() cho secret — KHÔNG dùng Math.random().\n- Mật khẩu dùng scrypt/argon2/bcrypt + salt riêng — SHA-256 trần quá nhanh.\n- So sánh secret bằng timingSafeEqual (check length trước) — chống timing attack."
       }
     ],
-    "underTheHood": "Hash xử lý byte theo thứ tự update; digest kết thúc trạng thái hash nên không gọi update tiếp trên cùng object. Với dữ liệu lớn có thể stream từng chunk thay vì gom vào RAM. UUID v4 chủ yếu phục vụ định danh; collision cực hiếm nhưng ứng dụng vẫn phải xử lý trùng khóa ở tầng lưu trữ.",
+    "underTheHood": "createHash trả Hash object một chiều — update() nạp data (có thể gọi nhiều lần cho stream), digest() kết thúc và trả kết quả cuối (gọi digest xong không update tiếp được). randomUUID dùng CSPRNG của OS — không phải Math.random vốn chỉ PRNG 53-bit và đoán được state. scryptSync chặn main thread vài chục ms — với password hashing nên dùng bản async scrypt để không chặn event loop.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Hash và so sánh nội dung",
         "language": "javascript",
-        "code": "import { createHash, randomUUID } from \"node:crypto\";\nconsole.log(createHash(\"sha256\").update(\"hello\", \"utf8\").digest(\"hex\"));\nconsole.log(randomUUID());",
-        "explanation": "createHash(\"sha256\") tạo digest xác định cho cùng bytes đầu vào. Dùng update với encoding rõ ràng và digest(\"hex\") để so sánh hoặc định danh nội dung. Hash không mã hóa và không thể dùng để khôi phục văn bản gốc.",
-        "runnable": false
+        "code": "import { createHash } from 'node:crypto';\n\nfunction fingerprint(data) {\n  return createHash('sha256').update(data, 'utf8').digest('hex');\n}\nconsole.log(fingerprint('hello'));\nconsole.log(fingerprint('hello!'));\nconsole.log(fingerprint('hello') === fingerprint('hello'));",
+        "explanation": "1. Hash cho output cố định 64 hex chars (256 bit). 2. Đổi 1 ký tự → hash khác hẳn (avalanche effect). 3. So sánh hash = so sánh nội dung mà không cần giữ/lộ nội dung gốc.",
+        "runnable": true
+      },
+      {
+        "id": "example-2",
+        "title": "UUID vs randomBytes",
+        "language": "javascript",
+        "code": "import { randomUUID, randomBytes } from 'node:crypto';\n\nconst id = randomUUID();                 // định danh, KHÔNG bí mật\nconst token = randomBytes(32).toString('hex'); // secret\nconsole.log(id.length, token.length);",
+        "explanation": "1. randomUUID cho ID public (order ID, request ID). 2. randomBytes(32) = 256 bit entropy → token/API key/reset link. 3. Cả hai đều CSPRNG — an toàn mật mã; khác nhau ở MỤC ĐÍCH dùng.",
+        "runnable": true
+      },
+      {
+        "id": "example-3",
+        "title": "Scrypt cho mật khẩu",
+        "language": "javascript",
+        "code": "import { scryptSync, randomBytes, timingSafeEqual } from 'node:crypto';\n\nfunction hashPassword(pw) {\n  const salt = randomBytes(16);\n  const hash = scryptSync(pw, salt, 64);\n  return { salt: salt.toString('hex'), hash: hash.toString('hex') };\n}",
+        "explanation": "1. Salt ngẫu nhiên mỗi user → cùng password ra hash khác nhau. 2. scrypt chậm có chủ đích → chống brute-force. 3. Verify dùng timingSafeEqual trên Buffer cùng độ dài.",
+        "runnable": true
       }
     ],
     "commonMistakes": [
       {
-        "title": "Dùng SHA-256 trần cho mật khẩu",
-        "explanation": "Hash nhanh không chống dò mật khẩu; dùng password KDF có salt và chi phí."
+        "title": "SHA-256 trần cho mật khẩu",
+        "wrongCode": "const h = createHash('sha256').update(pw).digest('hex'); // lưu vào DB",
+        "rightCode": "const salt = randomBytes(16);\nconst h = scryptSync(pw, salt, 64); // chậm + salt riêng",
+        "explanation": "SHA-256 quá nhanh → GPU brute-force tỷ lần/giây. Password cần KDF chậm (scrypt/argon2) + salt."
+      },
+      {
+        "title": "Math.random cho token",
+        "wrongCode": "const token = Math.random().toString(36); // đoán được!",
+        "rightCode": "const token = randomBytes(32).toString('hex'); // CSPRNG 256-bit",
+        "explanation": "Math.random là PRNG đoán được state — không an toàn cho secret. randomBytes/randomUUID dùng CSPRNG của OS."
+      },
+      {
+        "title": "So sánh secret bằng ===",
+        "wrongCode": "if (req.headers['x-api-key'] === API_KEY) { /* ok */ }",
+        "rightCode": "const a = Buffer.from(given, 'utf8');\nconst b = Buffer.from(API_KEY, 'utf8');\nif (a.length === b.length && timingSafeEqual(a, b)) { /* ok */ }",
+        "explanation": "=== dừng ở ký tự sai đầu → timing attack lộ dần key. timingSafeEqual so sánh thời gian cố định."
       }
     ]
   },
@@ -235,15 +272,15 @@
     }
   ],
   "summary": [
-    "Dùng update với encoding rõ ràng và digest(\"hex\") để so sánh hoặc định danh nội dung.",
-    "Hash không mã hóa và không thể dùng để khôi phục văn bản gốc.",
-    "UUID không phải mã bí mật hay bằng chứng danh tính; nếu cần token bí mật hãy dùng randomBytes với đủ entropy và quản lý vòng đời token."
+    "createHash = băm một chiều (không mã hóa); randomUUID cho ID, randomBytes cho secret.",
+    "Mật khẩu dùng scrypt/argon2 + salt — SHA-256 trần quá nhanh cho password.",
+    "So sánh secret bằng timingSafeEqual (check length trước); Math.random không an toàn cho token."
   ],
   "technologyVersions": {
     "node": "24+",
     "ecmascript": "ES2025"
   },
-  "verificationStatus": "METADATA_ONLY",
+  "verificationStatus": "CONTENT_REVIEWED",
   "lastVerifiedAt": "2026-12-02",
   "contentVersion": "1.0.0"
 }

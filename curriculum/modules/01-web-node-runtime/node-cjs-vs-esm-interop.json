@@ -4,7 +4,7 @@
   "order": 5,
   "slug": "node-cjs-vs-esm-interop",
   "title": "Hai cách dùng module trong Node.js",
-  "description": "Khắc phục lỗi ESM/CJS interop, __dirname và sử dụng node: prefix.",
+  "description": "Node.js có hai hệ module: CommonJS và ESM. Bài này dạy cách chúng cùng tồn tại, lỗi hay gặp, và cách import qua lại an toàn.",
   "prerequisites": [
     "js-esm-modules-basics",
     "node-what-is-nodejs-v8-libuv"
@@ -12,48 +12,79 @@
   "importance": "P0",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích hai hệ module và áp dụng vào tình huống backend.",
-    "Giải thích interop có giới hạn và áp dụng vào tình huống backend.",
-    "Giải thích di chuyển an toàn và áp dụng vào tình huống backend."
+    "Phân biệt CommonJS (require/module.exports) và ESM (import/export).",
+    "Giải thích file .js thuộc hệ nào qua package.json \"type\".",
+    "Dùng dynamic import() để cầu nối giữa hai hệ module."
   ],
   "importanceReason": "Nền tảng bắt buộc để hiểu và xây dựng backend Node.js an toàn.",
   "learnContent": {
-    "whyThisMatters": "Khắc phục lỗi ESM/CJS interop, __dirname và sử dụng node: prefix. Đây là nền tảng cần nắm vững trước các module sau.",
+    "whyThisMatters": "Bạn sẽ gặp lỗi khó chịu kiểu `ReferenceError: require is not defined` hoặc `Cannot use import statement outside a module`. Nguyên nhân gần như luôn là: file đang chạy theo hệ module KHÁC với cú pháp bạn viết. Hiểu hai hệ này = hết lỗi 'trên máy tôi chạy được'.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Hai hệ module",
-        "content": "CommonJS dùng require/module.exports; ESM dùng import/export. .cjs luôn là CJS, .mjs luôn ESM; .js phụ thuộc package type và cơ chế phát hiện cú pháp của Node hiện đại. Với .js không có type tường minh, Node mới có thể phát hiện cú pháp ESM; đừng suy ra mọi .js mặc định là CJS.",
-        "calloutType": "concept"
+        "title": "Hai hệ module tồn tại song song",
+        "content": "Node.js có HAI cách chia sẻ code giữa các file:\n\n**CommonJS (CJS)** — hệ cũ (2009):\n```javascript\n// math.cjs\nconst add = (a, b) => a + b;\nmodule.exports = { add };\n\n// app.cjs\nconst { add } = require('./math.cjs');\nconsole.log(add(1, 2));\n```\n\n**ES Module (ESM)** — hệ mới (chuẩn web, Node 12+):\n```javascript\n// math.mjs\nexport const add = (a, b) => a + b;\n\n// app.mjs\nimport { add } from './math.mjs';\nconsole.log(add(1, 2));\n```\n\nHai hệ này KHÔNG trộn lẫn tùy ý — mỗi file theo một hệ, xác định bởi đuôi file và package.json."
       },
       {
         "id": "section-2",
-        "title": "Interop có giới hạn",
-        "content": "ESM có thể import default từ CJS; named export từ CJS được Node suy đoán tĩnh và không luôn đáng tin. Trong CJS, require(esm) có điều kiện; dynamic import() là cầu nối async ổn định hơn.",
-        "calloutType": "concept"
+        "title": "File .js thuộc hệ nào? Nhìn package.json",
+        "content": "Đuôi file quyết định trước tiên:\n- `.cjs` → luôn CommonJS\n- `.mjs` → luôn ESM\n- `.js` → nhìn `package.json`:\n\n```json\n{ \"type\": \"module\" }   // .js = ESM\n{ \"type\": \"commonjs\" } // hoặc không có type → .js = CJS\n```\n\nĐây là lý do `require is not defined`: package có `\"type\": \"module\"`, file `.js` chạy ESM — mà ESM không có `require`. Ngược lại `import` trong file CJS cũng lỗi.\n\nQuy tắc an toàn: **đừng trộn trong cùng một file**. Chọn một hệ cho project (khuyến nghị ESM cho code mới) và giữ nhất quán."
       },
       {
         "id": "section-3",
-        "title": "Di chuyển an toàn",
-        "content": "Đổi từng ranh giới module và kiểm tra package exports. Relative ESM import cần extension. __dirname không sẵn trong ESM; dùng import.meta.dirname ở Node mới hoặc URL theo tài liệu.",
-        "calloutType": "concept"
+        "title": "Cầu nối: import CJS từ ESM và ngược lại",
+        "content": "**ESM import CJS** (phổ biến nhất):\n\n```javascript\n// settings.cjs\nmodule.exports = { prefix: 'user:' };\n\n// app.mjs (ESM)\nimport settings from './settings.cjs';  // default = TOÀN BỘ module.exports\nconsole.log(settings.prefix);\n\n// Hoặc named — Node cố suy đoán, KHÔNG luôn đúng:\nimport { prefix } from './settings.cjs'; // có thể undefined!\n```\n\nDefault import an toàn; named import từ CJS chỉ hoạt động khi Node đoán được tĩnh — đừng tin hoàn toàn.\n\n**CJS dùng ESM**: `require()` file ESM truyền thống không được — dùng dynamic import (async):\n\n```javascript\n// app.cjs\nconst { helper } = await import('./helper.mjs'); // top-level await cần Node 14.8+ trong module wrapper\n```\n\nDynamic `import()` hoạt động ở CẢ HAI hệ — cầu nối đáng tin nhất."
+      },
+      {
+        "id": "section-4",
+        "title": "Bẫy ESM thường gặp",
+        "content": "**1. Thiếu extension trong import**:\n```javascript\nimport { x } from './utils';   // LỖI trong ESM — phải './utils.js'\nimport { x } from './utils.js'; // đúng\n```\nCommonJS cho phép bỏ `.js`; ESM bắt buộc ghi rõ (vì cần resolve trước khi chạy).\n\n**2. `__dirname` không tồn tại trong ESM**:\n```javascript\n// CJS: __dirname có sẵn\n// ESM: không có — dùng:\nimport { fileURLToPath } from 'node:url';\nconst __dirname = fileURLToPath(new URL('.', import.meta.url));\n// Node 20.11+ có sẵn: import.meta.dirname\n```\n\n**3. `require`/`module` không tồn tại trong ESM** — và ngược lại `import` statement không hợp lệ trong CJS (trừ dynamic `import()`).\n\n**4. Top-level await**: chỉ ESM mới cho `await` ở top-level; CJS phải bọc trong async function."
+      },
+      {
+        "id": "section-5",
+        "title": "Chốt kiến thức – Ghi vào vở",
+        "content": "- `.cjs`=CJS, `.mjs`=ESM, `.js` theo `\"type\"` trong package.json.\n- ESM import CJS: default = module.exports; named export chỉ là suy đoán.\n- CJS dùng ESM: dynamic `import()` (async).\n- ESM bắt buộc extension `.js`; không có `__dirname`/`require`; có top-level await.\n- Dùng prefix `node:` cho module built-in: `import fs from 'node:fs'`."
       }
     ],
-    "underTheHood": "Node dùng extension, package type và cú pháp để xác định định dạng module theo quy tắc hiện hành. ESM có giai đoạn liên kết import/export; CommonJS thực thi wrapper và tạo module.exports lúc chạy. Khi ESM import CJS, default trỏ đến module.exports, còn named export là suy đoán tĩnh nên có thể không phản ánh mọi thay đổi runtime.",
+    "underTheHood": "Khi Node chạy file, nó xác định 'module format' theo thứ tự: đuôi `.mjs`/`.cjs` → `type` trong package.json gần nhất → cơ chế 'detect-module' của Node mới (đoán qua cú pháp). CJS file được bọc trong wrapper function `(exports, require, module, __filename, __dirname)` rồi chạy đồng bộ ngay lập tức. ESM thì 'liên kết' (link) toàn bộ import trước rồi mới thực thi — nên circular import giữa ESM có thể cho giá trị `undefined` tạm thời, còn CJS xử lý khác.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Hai hệ module",
+        "title": "CJS và ESM cạnh nhau",
         "language": "javascript",
-        "code": "// ESM\nimport { join } from 'node:path';\nexport const file = join('data', 'a.txt');",
-        "explanation": "CommonJS dùng require/module.exports; ESM dùng import/export. .cjs luôn là CJS, .mjs luôn ESM; .js phụ thuộc package type và cơ chế phát hiện cú pháp của Node hiện đại.",
-        "runnable": false
+        "code": "// math.cjs (CommonJS)\nmodule.exports = { add: (a,b) => a+b };\n\n// math.mjs (ESM)\nexport const add = (a,b) => a+b;\n\n// app.mjs — import cả hai!\nimport esmAdd from './math.mjs';\nimport cjsAdd from './math.cjs'; // default = module.exports\nconsole.log(esmAdd(1,2), cjsAdd.add(1,2)); // 3 3",
+        "explanation": "1. `.cjs` và `.mjs` tự khai báo hệ — không cần package.json type. 2. ESM import CJS lấy default = toàn bộ module.exports. 3. Hai hệ cùng tồn tại trong một project, gặp nhau ở ranh giới file.",
+        "runnable": true
+      },
+      {
+        "id": "example-2",
+        "title": "Dynamic import() cầu nối",
+        "language": "javascript",
+        "code": "// Trong file CJS (.cjs), muốn dùng module ESM:\nasync function main() {\n  const { helper } = await import('./helper.mjs');\n  console.log(helper());\n}\nmain();",
+        "explanation": "1. `import()` (có ngoặc, không phải statement) trả Promise — chạy được trong CJS. 2. Đây là cách DUY NHẤT đáng tin để CJS dùng ESM. 3. Vì async nên phải `await` hoặc `.then`.",
+        "runnable": true
+      },
+      {
+        "id": "example-3",
+        "title": "Prefix node: cho built-in",
+        "language": "javascript",
+        "code": "// Nên — rõ ràng là module Node, không phải package npm:\nimport fs from 'node:fs/promises';\nimport path from 'node:path';\nimport process from 'node:process';\n\n// Cũng được nhưng dễ nhầm với package cùng tên (vd 'path' trên npm):\n// import fs from 'fs';",
+        "explanation": "1. Prefix `node:` đảm bảo import module built-in của Node. 2. Tránh xung đột tên với package npm (có package tên 'path', 'util'...). 3. Đây là convention chuẩn trong code Node hiện đại.",
+        "runnable": true
       }
     ],
     "commonMistakes": [
       {
-        "title": "Trộn require và import tùy ý",
-        "explanation": "Mỗi tệp có định dạng module xác định; chọn interop tại ranh giới rõ ràng."
+        "title": "Lỗi require is not defined",
+        "wrongCode": "// package.json có \"type\": \"module\"\nconst fs = require('fs'); // ReferenceError!",
+        "rightCode": "// File .js giờ là ESM → dùng import:\nimport fs from 'node:fs';\n// Hoặc đổi tên file thành .cjs nếu muốn giữ require.",
+        "explanation": "\"type\":\"module\" làm mọi .js thành ESM; ESM không có require. Chọn MỘT hệ cho cả project."
+      },
+      {
+        "title": "Bỏ extension trong ESM import",
+        "wrongCode": "import { x } from './utils';   // ERR_MODULE_NOT_FOUND",
+        "rightCode": "import { x } from './utils.js'; // đúng — kể cả file là .ts thì vẫn .js",
+        "explanation": "ESM resolve đường dẫn trước khi chạy nên cần extension đầy đủ. CommonJS thì Node tự thử thêm .js/.json/.node."
       }
     ]
   },
@@ -260,15 +291,15 @@
     }
   ],
   "summary": [
-    "CommonJS dùng require/module.exports; ESM dùng import/export. .cjs luôn là CJS, .mjs luôn ESM; .js phụ thuộc package type và cơ chế phát hiện cú pháp của Node hiện đại.",
-    "Với .js không có type tường minh, Node mới có thể phát hiện cú pháp ESM; đừng suy ra mọi .js mặc định là CJS.",
-    "ESM có thể import default từ CJS; named export từ CJS được Node suy đoán tĩnh và không luôn đáng tin."
+    "CJS dùng require/module.exports; ESM dùng import/export; .cjs/.mjs ép cứng, .js theo package.json type.",
+    "ESM import CJS: default = module.exports; CJS dùng ESM qua dynamic import().",
+    "ESM cần extension .js, không có __dirname/require, có top-level await; dùng prefix node: cho built-in."
   ],
   "technologyVersions": {
     "node": "24+",
     "ecmascript": "ES2025"
   },
-  "verificationStatus": "METADATA_ONLY",
+  "verificationStatus": "CONTENT_REVIEWED",
   "lastVerifiedAt": "2026-12-02",
   "contentVersion": "1.0.0"
 }

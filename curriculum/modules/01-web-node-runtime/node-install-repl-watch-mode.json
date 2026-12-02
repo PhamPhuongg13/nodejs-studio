@@ -4,55 +4,86 @@
   "order": 4,
   "slug": "node-install-repl-watch-mode",
   "title": "Cài Node.js và chạy chương trình",
-  "description": "Sử dụng Node LTS, REPL và cờ node --watch tích hợp sẵn.",
+  "description": "Cài Node LTS, thử code trong REPL, chạy file .js, và dùng node --watch để tự restart khi code đổi.",
   "prerequisites": [
     "node-what-is-nodejs-v8-libuv"
   ],
   "importance": "P1",
   "estimatedStudyMinutes": 20,
   "objectives": [
-    "Giải thích cài bản lts và áp dụng vào tình huống backend.",
-    "Giải thích repl và chạy tệp và áp dụng vào tình huống backend.",
-    "Giải thích watch mode và áp dụng vào tình huống backend."
+    "Cài Node.js bản LTS và kiểm tra bằng node --version.",
+    "Dùng REPL để thử code nhanh và chạy file bằng node app.js.",
+    "Giải thích node --watch và khi nào KHÔNG dùng nó."
   ],
   "importanceReason": "Kiến thức quan trọng giúp viết và bảo trì ứng dụng Node.js đúng cách.",
   "learnContent": {
-    "whyThisMatters": "Sử dụng Node LTS, REPL và cờ node --watch tích hợp sẵn. Bài này giúp tránh sai sót khi triển khai thực tế.",
+    "whyThisMatters": "Mọi thứ trong khóa học đều chạy bằng Node. Bạn cần biết: cài bản nào (LTS), gõ `node` ở đâu, chạy file thế nào, và làm sao để code tự reload khi sửa — đỡ phải gõ lại `node app.js` mỗi lần.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Cài bản LTS",
-        "content": "Cài Node từ nguồn chính thức hoặc version manager, rồi kiểm tra node --version và npm --version. Version manager giúp đổi phiên bản theo dự án.",
-        "calloutType": "concept"
+        "title": "Cài Node.js bản LTS",
+        "content": "Vào nodejs.org → Download → chọn **LTS** (Long-Term Support). LTS là bản ổn định được vá bảo mật ~3 năm; bản 'Current' mới hơn nhưng ít ổn định hơn.\n\nSau khi cài, kiểm tra trong terminal:\n\n```\n$ node --version\nv24.x.x\n$ npm --version\n11.x.x\n```\n\n`node --version` cho biết runtime; `npm --version` cho biết trình quản lý package (học kỹ ở bài npm sau).\n\nNếu làm nhiều project cần nhiều version Node khác nhau, dùng **version manager**: `nvm` (Mac/Linux) hoặc `fnm`/`nvs` (đa nền tảng). Mỗi project khai báo version qua `.nvmrc` hoặc `engines` trong package.json."
       },
       {
         "id": "section-2",
-        "title": "REPL và chạy tệp",
-        "content": "Gõ node để vào REPL thử biểu thức; .exit để thoát. Chạy script bằng node app.js. REPL hữu ích thử API nhỏ, không thay thế test có thể chạy lại.",
-        "calloutType": "concept"
+        "title": "REPL: phòng thí nghiệm nhanh",
+        "content": "Gõ `node` không kèm file → Node mở **REPL** (Read-Eval-Print Loop): gõ biểu thức, Enter, thấy kết quả ngay.\n\n```\n$ node\n> 2 + 2\n4\n> 'xin chào'.toUpperCase()\n'XIN CHÀO'\n> const arr = [1,2,3].map(x => x*2)\n> arr\n[ 2, 4, 6 ]\n> .exit\n```\n\nDùng REPL để **thử nhanh** một hàm, kiểm tra API có tồn tại không, xem output của một biểu thức. Nhưng: biến trong REPL mất khi thoát, không lưu được, không test lại được — code thật vẫn phải viết vào file `.js` và có test."
       },
       {
         "id": "section-3",
-        "title": "Watch mode",
-        "content": "node --watch app.js tự khởi động lại khi tệp liên quan đổi. Đây là công cụ phát triển; production nên dùng process manager và deploy theo quy trình riêng.",
-        "calloutType": "concept"
+        "title": "Chạy file: node app.js",
+        "content": "Viết code vào file `app.js`, chạy:\n\n```\n$ node app.js\nXin chào từ file!\n```\n\nNode đọc file, thực thi từ trên xuống. File kết thúc là process kết thúc (trừ khi còn server/timer đang chạy).\n\nThêm cờ hữu ích:\n- `node --check app.js` — chỉ kiểm tra cú pháp, không chạy.\n- `node app.js arg1 arg2` — truyền đối số, đọc qua `process.argv`.\n- `node --env-file=.env app.js` — nạp biến môi trường từ file `.env`."
+      },
+      {
+        "id": "section-4",
+        "title": "node --watch: tự restart khi sửa code",
+        "content": "Khi đang phát triển server, sửa code xong phải tắt (`Ctrl+C`) rồi chạy lại — rất phiền. `node --watch` (Node 18.11+) tự làm việc đó:\n\n```\n$ node --watch server.js\nServer chạy tại http://localhost:3000\n# ... sửa server.js, lưu file ...\nRestarting 'server.js'\nServer chạy tại http://localhost:3000\n```\n\nMỗi khi file (và file nó import) thay đổi, Node tự khởi động lại process.\n\n**Khi nào KHÔNG dùng**:\n- Production: process manager thật (PM2, systemd, Docker restart policy) mới có giám sát, log, zero-downtime.\n- `--watch` chỉ là công cụ dev — process restart = downtime ngắn, không ai canh lỗi."
+      },
+      {
+        "id": "section-5",
+        "title": "Chốt kiến thức – Ghi vào vở",
+        "content": "- Cài bản LTS từ nodejs.org; kiểm tra `node --version` + `npm --version`.\n- `node` = REPL thử nhanh; `node app.js` = chạy file; `node --check` = kiểm tra cú pháp.\n- `node --watch app.js` tự restart khi code đổi — chỉ dùng lúc dev.\n- Production cần process manager (PM2/systemd), không dùng --watch."
       }
     ],
-    "underTheHood": "Gõ node để vào REPL thử biểu thức; .exit để thoát. Chạy script bằng node app.js. REPL hữu ích thử API nhỏ, không thay thế test có thể chạy lại.",
+    "underTheHood": "`node --watch` dùng cơ chế file-watching của OS (FSEvents trên macOS, inotify trên Linux) để biết file đổi, rồi kill process cũ và spawn process mới. Vì vậy mỗi lần save là MẤT trạng thái trong RAM (kết nối DB, biến đếm...) — chấp nhận được lúc dev. Production deploy khác hẳn: build artifact mới + process manager swap process, có health check.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Cài bản LTS",
+        "title": "Chạy file đầu tiên",
         "language": "javascript",
-        "code": "// Trong terminal: node --version; node --watch app.js",
-        "explanation": "Cài Node từ nguồn chính thức hoặc version manager, rồi kiểm tra node --version và npm --version. Version manager giúp đổi phiên bản theo dự án.",
+        "code": "// file: hello.js\nconsole.log('Xin chào từ Node.js!');\nconsole.log('Node version:', process.version);",
+        "explanation": "1. `console.log` in ra terminal. 2. `process.version` cho biết version Node đang chạy file này — hữu ích khi báo lỗi 'trên máy tôi chạy được'.",
+        "runnable": true
+      },
+      {
+        "id": "example-2",
+        "title": "Đối số dòng lệnh",
+        "language": "javascript",
+        "code": "// Chạy: node greet.js An 25\nconst [,, name, age] = process.argv;\n// argv[0]=đường dẫn node, argv[1]=đường dẫn script, argv[2+]=đối số\nconsole.log(`Chào ${name}, ${age} tuổi`);",
+        "explanation": "1. `process.argv` là mảng đối số. 2. Hai phần tử đầu là path node và path script — destructure `,,` để bỏ qua. 3. Đây là cách CLI tool nhận input.",
+        "runnable": true
+      },
+      {
+        "id": "example-3",
+        "title": "node --check: soi cú pháp không chạy",
+        "language": "javascript",
+        "code": "// Trong terminal:\n// node --check app.js   → báo lỗi cú pháp nếu có, KHÔNG thực thi code\n// Tiện để kiểm tra nhanh trước khi chạy thật.",
+        "explanation": "`--check` parse file như module đích nhưng không chạy — an toàn để validate cú pháp trong CI hoặc trước khi deploy.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Dùng watch mode làm giám sát production",
-        "explanation": "Watch mode chỉ phục vụ vòng lặp phát triển; không thay thế quản lý tiến trình production."
+        "title": "Dùng --watch cho production",
+        "wrongCode": "// Deploy server.js lên VPS chạy: node --watch server.js",
+        "rightCode": "// Production: process manager (pm2 start server.js)\n// hoặc Docker + restart policy. --watch chỉ cho dev.",
+        "explanation": "--watch restart toàn bộ process mỗi lần file đổi = downtime và mất state. Nó không giám sát, không log tập trung."
+      },
+      {
+        "title": "Mong REPL nhớ code",
+        "wrongCode": "// Gõ thử trong REPL rồi tưởng đã 'cài' hàm đó",
+        "rightCode": "// REPL chỉ là sandbox tạm. Viết vào file .js mới dùng lại được.",
+        "explanation": "Mọi thứ trong REPL mất khi `.exit`. Code thật phải nằm trong file để chạy lại và test."
       }
     ]
   },
@@ -237,15 +268,15 @@
     }
   ],
   "summary": [
-    "Cài Node từ nguồn chính thức hoặc version manager, rồi kiểm tra node --version và npm --version.",
-    "Version manager giúp đổi phiên bản theo dự án.",
-    "Gõ node để vào REPL thử biểu thức; .exit để thoát."
+    "Cài Node LTS; kiểm tra bằng node --version và npm --version.",
+    "node = REPL thử nhanh; node app.js = chạy file; node --check = soi cú pháp.",
+    "node --watch tự restart khi code đổi — công cụ dev, không dùng cho production."
   ],
   "technologyVersions": {
     "node": "24+",
     "ecmascript": "ES2025"
   },
-  "verificationStatus": "METADATA_ONLY",
+  "verificationStatus": "CONTENT_REVIEWED",
   "lastVerifiedAt": "2026-12-02",
   "contentVersion": "1.0.0"
 }

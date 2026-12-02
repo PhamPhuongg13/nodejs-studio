@@ -4,7 +4,7 @@
   "order": 3,
   "slug": "node-what-is-nodejs-v8-libuv",
   "title": "Node.js là gì?",
-  "description": "Phân biệt môi trường Node.js với browser và vai trò V8 + libuv.",
+  "description": "Node.js chạy JavaScript ngoài trình duyệt: V8 thực thi code, libuv lo I/O. Hiểu vì sao Node mạnh ở I/O nhưng yếu ở CPU nặng.",
   "prerequisites": [
     "js-event-loop-promises",
     "web-client-server-dns-http"
@@ -12,48 +12,79 @@
   "importance": "P0",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích node.js là runtime và áp dụng vào tình huống backend.",
-    "Giải thích v8 và libuv và áp dụng vào tình huống backend.",
-    "Giải thích phù hợp và giới hạn và áp dụng vào tình huống backend."
+    "Giải thích Node.js là runtime, không phải framework.",
+    "Phân biệt vai trò của V8 và libuv.",
+    "Nêu được điểm mạnh (I/O) và giới hạn (CPU) của Node."
   ],
   "importanceReason": "Nền tảng bắt buộc để hiểu và xây dựng backend Node.js an toàn.",
   "learnContent": {
-    "whyThisMatters": "Phân biệt môi trường Node.js với browser và vai trò V8 + libuv. Đây là nền tảng cần nắm vững trước các module sau.",
+    "whyThisMatters": "Bạn đã viết JavaScript trong bài trước — nhưng đó là JS chạy TRONG trình duyệt. Node.js là 'cái máy' cho phép chạy cùng ngôn ngữ đó ở máy chủ: mở file, gọi API, nhận HTTP request. Hiểu Node gồm V8 + libuv giúp bạn biết vì sao Node xử lý 10.000 kết nối cùng lúc mà không 'đứng'.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Node.js là runtime",
-        "content": "Node.js chạy JavaScript ngoài browser, cung cấp API cho file, process và network. V8 thực thi JS; Node nối V8 với API hệ điều hành và hệ sinh thái module.",
-        "calloutType": "concept"
+        "title": "Vấn đề: JavaScript chỉ sống trong trình duyệt?",
+        "content": "Trước Node.js, JavaScript chỉ chạy trong browser — muốn làm backend phải học PHP/Java/.NET. Năm 2009, Ryan Dahl tạo Node.js: **một runtime** chạy JS ngoài browser, có sẵn API đọc file, mở socket mạng, chạy tiến trình.\n\nRuntime = 'môi trường thực thi'. Node = V8 (engine JS) + libuv (thư viện I/O) + hàng trăm module có sẵn (fs, http, crypto...).\n\nLưu ý: **Node không phải framework web**. Express, Fastify, NestJS là framework xây TRÊN Node. Node chỉ là nền — như PHP runtime không phải Laravel."
       },
       {
         "id": "section-2",
-        "title": "V8 và libuv",
-        "content": "V8 biên dịch và chạy JavaScript. libuv hỗ trợ event loop và một số I/O, đồng thời dùng worker pool cho một số tác vụ như file system và crypto. Không phải mọi tác vụ đều chạy trong worker pool.",
-        "calloutType": "concept"
+        "title": "V8: bộ não thực thi JavaScript",
+        "content": "**V8** là engine JavaScript của Google Chrome, được Node tái sử dụng. Nó biên dịch JS thành machine code và chạy — nhanh, có JIT.\n\nBạn đã gặp 'bộ não' này ở bài Execution Context: V8 tạo call stack, quản lý heap, thực thi từng dòng code. Node chỉ 'mượn' V8; phần còn lại (đọc file, mở mạng) do Node tự bổ sung.\n\nKiểm tra phiên bản V8 runtime đang dùng:"
       },
       {
         "id": "section-3",
-        "title": "Phù hợp và giới hạn",
-        "content": "Node xử lý nhiều I/O đồng thời tốt nhờ nonblocking APIs; tác vụ CPU nặng trên main thread vẫn chặn event loop. Chia nhỏ việc CPU hoặc dùng worker threads khi cần.",
-        "calloutType": "concept"
+        "title": "libuv: người quản lý I/O",
+        "content": "JS thuần không biết cách đọc file hay mở kết nối mạng — đó là việc của hệ điều hành. **libuv** là thư viện C làm cầu nối:\n\n- **Event loop**: vòng lặp đã học ở module 00 — libuv chạy nó, nhận thông báo 'file đọc xong', 'socket có data'.\n- **Thread pool**: một số tác vụ blocking nặng (fs, crypto, DNS) được libuv giao cho pool ~4 thread chạy nền, để main thread không kẹt.\n- **Network I/O**: đa số network dùng cơ chế nonblocking của OS — không cần thread riêng, chỉ cần event loop chờ thông báo.\n\nVì vậy Node 'rảnh' chờ I/O: trong lúc chờ response từ API, nó xử lý request khác. Đó là lý do Node nổi tiếng với ứng dụng nhiều request chờ đợi (API, realtime, proxy)."
+      },
+      {
+        "id": "section-4",
+        "title": "Điểm mạnh và giới hạn",
+        "content": "**Mạnh**: nghìn kết nối đồng thời chờ I/O — mỗi kết nối chỉ tốn vài KB bộ nhớ thay vì một thread OS hàng MB.\n\n**Yếu**: code CPU nặng chạy trên main thread sẽ chặn event loop — mọi request khác phải chờ. Ví dụ `for` lặp 1 tỷ lần hay resize ảnh lớn.\n\n```javascript\n// Code này chặn MỌI thứ trong 10 giây — kể cả request khác\nfunction busy() { let s = 0; for (let i = 0; i < 1e9; i++) s += i; return s; }\nbusy();\n```\n\nGiải pháp khi cần CPU nặng: chia nhỏ thành nhiều bước (setImmediate giữa các đoạn), dùng `worker_threads`, hoặc offload sang service khác. Đừng vội dùng worker threads — đo trước, đa số app web không cần."
+      },
+      {
+        "id": "section-5",
+        "title": "Chốt kiến thức – Ghi vào vở",
+        "content": "- Node.js = runtime: V8 chạy JS + libuv lo I/O + module hệ thống.\n- Node KHÔNG phải framework — Express/Fastify xây trên nó.\n- Mạnh ở I/O đồng thời; yếu ở CPU nặng trên main thread.\n- libuv: event loop + thread pool (~4) cho fs/crypto/DNS; network I/O nonblocking."
       }
     ],
-    "underTheHood": "Node tích hợp V8 với các binding native. JavaScript callback chạy trên main thread; nhiều network I/O được hệ điều hành thông báo qua event loop, trong khi một số tác vụ như fs và crypto dùng libuv worker pool. Promise giúp điều phối kết quả nhưng không biến code CPU đồng bộ thành nonblocking. Đo tải thực tế trước khi chọn worker threads.",
+    "underTheHood": "Khi `require('fs').readFile()` chạy, Node không tự đọc file trên main thread — nó đẩy tác vụ vào libuv thread pool, main thread quay lại event loop. Khi pool xong, callback/Promise được xếp vào hàng microtask rồi chạy trên main thread. `process.versions` cho thấy node, v8, uv, và hàng chục thư viện native — hữu ích khi debug 'chạy trên máy tôi được, server không'.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Node.js là runtime",
+        "title": "Xem phiên bản runtime",
         "language": "javascript",
-        "code": "import { versions } from 'node:process'; console.log(versions.node, versions.v8);",
-        "explanation": "Node.js chạy JavaScript ngoài browser, cung cấp API cho file, process và network. V8 thực thi JS; Node nối V8 với API hệ điều hành và hệ sinh thái module.",
-        "runnable": false
+        "code": "import process from 'node:process';\nconsole.log(process.versions.node);  // '24.x.x' — phiên bản Node\nconsole.log(process.versions.v8);    // '13.x.x' — engine JS bên trong\nconsole.log(process.versions.uv);    // phiên bản libuv",
+        "explanation": "1. `process` là global của Node chứa thông tin tiến trình. 2. `versions.node` là version Node, `versions.v8` là V8 — hai thứ khác nhau. 3. `versions.uv` là libuv lo I/O.",
+        "runnable": true
+      },
+      {
+        "id": "example-2",
+        "title": "I/O chờ không chặn",
+        "language": "javascript",
+        "code": "import { readFile } from 'node:fs/promises';\n\n// Trong lúc chờ file, event loop xử lý việc khác\nconst data = await readFile('./config.json', 'utf8');\nconsole.log('Đọc xong:', data.length, 'ký tự');",
+        "explanation": "1. `fs/promises` trả Promise — main thread KHÔNG chờ. 2. Trong lúc libuv đọc file, event loop chạy task khác. 3. Xong thì Promise resolve, `await` tiếp tục. Đây là 'nonblocking' mà Node nổi tiếng.",
+        "runnable": true
+      },
+      {
+        "id": "example-3",
+        "title": "CPU nặng chặn event loop",
+        "language": "javascript",
+        "code": "// VÍ DỤ PHẢN DIỆN — đừng chạy thật với số lớn\nfunction hashDemo() {\n  let x = 0;\n  for (let i = 0; i < 1e7; i++) x += Math.sqrt(i); // ~vài trăm ms chặn\n  return x;\n}\nconsole.time('hash');\nconsole.log(hashDemo());\nconsole.timeEnd('hash');\n// Trong lúc này MỌI request khác phải chờ.",
+        "explanation": "1. Vòng lặp đồng bộ chiếm main thread. 2. Event loop không quay được → request khác xếp hàng. 3. CPU nặng cần worker_threads hoặc chia nhỏ — sẽ học ở module async.",
+        "runnable": true
       }
     ],
     "commonMistakes": [
       {
         "title": "Node là framework web",
-        "explanation": "Node là runtime; Express là framework xây trên Node."
+        "wrongCode": "// 'Tôi dùng framework Node.js là Express'",
+        "rightCode": "// Express là framework chạy TRÊN Node runtime.\n// Node chỉ là môi trường thực thi JS.",
+        "explanation": "Node ≠ Express. Node là runtime; Express/Fastify/Nest là framework thêm routing, middleware lên trên."
+      },
+      {
+        "title": "Tưởng async = không bao giờ chặn",
+        "wrongCode": "// 'await Promise.resolve(busyWork()) thì không chặn'",
+        "rightCode": "// await chỉ hoãn chỗ tiếp tục; busyWork() VẪN chạy đồng bộ\n// trên main thread và chặn event loop.",
+        "explanation": "Promise không làm code CPU đồng bộ thành nonblocking — chỉ I/O (fs, network) mới được libuv đẩy ra nền."
       }
     ]
   },
@@ -258,14 +289,15 @@
     }
   ],
   "summary": [
-    "Node.V8 biên dịch và chạy JavaScript.",
-    "Node xử lý nhiều I/O đồng thời tốt nhờ nonblocking APIs; tác vụ CPU nặng trên main thread vẫn chặn event loop."
+    "Node.js là runtime: V8 thực thi JS, libuv quản lý I/O (event loop + thread pool).",
+    "Node không phải framework; Express/Fastify xây trên Node.",
+    "Mạnh ở I/O đồng thời; CPU nặng trên main thread vẫn chặn — cần worker_threads khi thật sự cần."
   ],
   "technologyVersions": {
     "node": "24+",
     "ecmascript": "ES2025"
   },
-  "verificationStatus": "METADATA_ONLY",
+  "verificationStatus": "CONTENT_REVIEWED",
   "lastVerifiedAt": "2026-12-02",
   "contentVersion": "1.0.0"
 }

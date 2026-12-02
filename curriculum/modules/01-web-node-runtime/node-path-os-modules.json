@@ -11,48 +11,85 @@
   "importance": "P1",
   "estimatedStudyMinutes": 20,
   "objectives": [
-    "Giải thích path theo hệ điều hành và áp dụng vào tình huống backend.",
-    "Giải thích posix và windows và áp dụng vào tình huống backend.",
-    "Giải thích thông tin os và áp dụng vào tình huống backend."
+    "Dùng node:path (join/resolve/parse) thay vì nối chuỗi '/' thủ công.",
+    "Đọc thông tin hệ thống qua node:os (platform, arch, cpus, availableParallelism).",
+    "Nhận ra path.basename không đủ chống path traversal."
   ],
   "importanceReason": "Kiến thức quan trọng giúp viết và bảo trì ứng dụng Node.js đúng cách.",
   "learnContent": {
-    "whyThisMatters": "Xử lý đường dẫn cross-platform và đọc tài nguyên CPU/RAM của server. Bài này giúp tránh sai sót khi triển khai thực tế.",
+    "whyThisMatters": "Code của bạn viết path = 'data/' + name + '.json' chạy tốt trên Mac — deploy lên Windows server thì vỡ vì dấu \\. Và endpoint /download?file=... nếu không cẩn thận có thể cho user tải file ngoài thư mục cho phép. Bài này dạy node:path và node:os để xử lý đúng.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Path theo hệ điều hành",
-        "content": "node:path ghép, chuẩn hóa và phân tích đường dẫn. path.join dùng separator của hệ điều hành; path.resolve tạo đường dẫn tuyệt đối từ cwd; không dùng nối chuỗi thủ công.",
-        "calloutType": "concept"
+        "title": "Vấn đề: '/' không phải lúc nào cũng đúng",
+        "content": "```javascript\n// CÁCH SAI — giả định Unix\nconst file = 'data/' + name + '.json';\nconst parts = path.split('/');\n```\n\nTrên macOS/Linux dấu phân cách là /; trên Windows là \\. Code hard-code / sẽ sai trên Windows, và ngược lại.\n\nNode cung cấp node:path — tự chọn separator theo hệ điều hành đang chạy:\n\n```javascript\nimport path from 'node:path';\npath.join('data', 'users', 'a.json');  // 'data/users/a.json' (Mac) | 'data\\\\users\\\\a.json' (Win)\n```"
       },
       {
         "id": "section-2",
-        "title": "POSIX và Windows",
-        "content": "path.posix và path.win32 giúp xử lý format cụ thể khi phân tích dữ liệu từ hệ khác. path.basename không phải biện pháp đầy đủ chống path traversal; cần kiểm tra đường dẫn cuối nằm trong gốc cho phép.",
-        "calloutType": "concept"
+        "title": "join vs resolve vs parse",
+        "content": "Ba hàm hay dùng nhất:\n\n```javascript\nimport path from 'node:path';\n\npath.join('data', 'users.json');        // nối + normalize: 'data/users.json'\npath.resolve('data', 'users.json');    // → '/Users/me/project/data/users.json' (tuyệt đối, theo cwd)\n\nconst p = '/a/b/c.txt';\npath.basename(p);   // 'c.txt' — tên file\npath.dirname(p);   // '/a/b' — thư mục cha\npath.extname(p);   // '.txt' — đuôi\n```\n\n- join nối các đoạn an toàn (xử lý .., trùng /).\n- resolve cho đường dẫn TUYỆT ĐỐI — cần khi đọc/ghi file vì fs cần absolute path.\n- parse tách object { root, dir, base, ext, name } — tiện khi xử lý upload."
       },
       {
         "id": "section-3",
-        "title": "Thông tin OS",
-        "content": "node:os cung cấp platform, arch, tmpdir và availableParallelism. Giá trị này mô tả môi trường chạy, không phải quyền truy cập; đừng dùng hostname hoặc platform làm chứng thực.",
-        "calloutType": "concept"
+        "title": "path.posix vs path.win32",
+        "content": "path mặc định theo OS đang chạy. Nhưng đôi khi bạn xử lý đường dẫn của HỆ KHÁC — ví dụ đọc log Windows trên server Linux:\n\n```javascript\npath.win32.join('data', 'x.json');   // 'data\\\\x.json' — ép format Windows\npath.posix.join('data', 'x.json');   // 'data/x.json' — ép format Unix\n```\n\nDùng khi parse chuỗi đường dẫn từ nguồn ngoài mà không biết nó theo format nào.\n\nBẫy bảo mật: path.basename('../../etc/passwd') chỉ lấy 'passwd' — tưởng an toàn, nhưng nếu ghép lại dir + '/' + basename vẫn có thể thoát. Chống path traversal đúng cách: resolve đường dẫn cuối rồi kiểm tra nó nằm TRONG thư mục gốc cho phép (startsWith(root)). Sẽ gặp lại chi tiết này ở module security."
+      },
+      {
+        "id": "section-4",
+        "title": "node:os: hỏi thông tin máy chủ",
+        "content": "```javascript\nimport os from 'node:os';\n\nos.platform();               // 'darwin' | 'linux' | 'win32'\nos.arch();                   // 'arm64' | 'x64'\nos.cpus().length;            // số nhân CPU\nos.availableParallelism();   // số luồng nên dùng (Node 18.14+)\nos.totalmem() / 1e9;         // tổng RAM GB\nos.tmpdir();                 // '/tmp' hoặc '%TEMP%'\nos.hostname();               // tên máy\n```\n\nỨng dụng thực tế:\n- availableParallelism() để quyết định thread pool size, chia batch.\n- tmpdir() thay vì hard-code /tmp — Windows không có /tmp.\n- platform()/arch() để chọn binary native hoặc log môi trường khi debug.\n\nLưu ý: os.hostname() KHÔNG phải danh tính bảo mật — ai cũng giả được. Đừng dùng nó để 'xác thực' request."
+      },
+      {
+        "id": "section-5",
+        "title": "Chốt kiến thức – Ghi vào vở",
+        "content": "- Dùng path.join/resolve/parse — không nối chuỗi '/' thủ công.\n- path.posix/path.win32 xử lý format hệ khác khi cần.\n- Chống path traversal: resolve rồi kiểm tra nằm trong root cho phép — basename không đủ.\n- node:os cho platform/arch/CPU/RAM/tmpdir; availableParallelism() cho số luồng tối ưu.\n- hostname/platform là thông tin MÔI TRƯỜNG, không phải chứng thực bảo mật."
       }
     ],
-    "underTheHood": "path.posix và path.win32 giúp xử lý format cụ thể khi phân tích dữ liệu từ hệ khác. path.basename không phải biện pháp đầy đủ chống path traversal; cần kiểm tra đường dẫn cuối nằm trong gốc cho phép.",
+    "underTheHood": "path trên Windows xử lý cả / và \\ như separator, và case-insensitive. path.resolve đi từ phải sang trái cho tới khi gặp đoạn tuyệt đối. os.availableParallelism() trả số CPU trừ reserved — hữu ích hơn os.cpus().length vì tôn trọng cgroup limits trên container (Node 19+ đọc đúng CPU quota của Docker).",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Path theo hệ điều hành",
+        "title": "join và resolve",
         "language": "javascript",
-        "code": "import path from 'node:path'; console.log(path.join('data', 'users.json'));",
-        "explanation": "node:path ghép, chuẩn hóa và phân tích đường dẫn. path.join dùng separator của hệ điều hành; path.resolve tạo đường dẫn tuyệt đối từ cwd; không dùng nối chuỗi thủ công.",
-        "runnable": false
+        "code": "import path from 'node:path';\n\npath.join('data', 'users', '..', 'a.json'); // 'data/a.json' — normalize luôn\npath.resolve('data', 'a.json');            // '/Users/me/project/data/a.json'\npath.resolve('/etc', '../tmp/x');          // '/tmp/x' — resolve theo segment",
+        "explanation": "1. join tự chuẩn hóa .. và trùng separator. 2. resolve trả absolute dựa trên process.cwd(). 3. resolve xử lý .. đúng chuẩn — dùng nó trước khi kiểm tra path traversal.",
+        "runnable": true
+      },
+      {
+        "id": "example-2",
+        "title": "Tách thông tin đường dẫn",
+        "language": "javascript",
+        "code": "import path from 'node:path';\n\nconst p = '/uploads/2024/report.pdf';\nconsole.log(path.basename(p));  // 'report.pdf'\nconsole.log(path.dirname(p));   // '/uploads/2024'\nconsole.log(path.extname(p));   // '.pdf'\nconsole.log(path.parse(p));     // { root:'/', dir:'/uploads/2024', base:'report.pdf', ext:'.pdf', name:'report' }",
+        "explanation": "1. basename = tên file, dirname = thư mục, extname = đuôi. 2. parse trả object đầy đủ — tiện destructure khi xử lý upload. 3. name KHÔNG gồm ext còn base thì có.",
+        "runnable": true
+      },
+      {
+        "id": "example-3",
+        "title": "Thông tin hệ thống cho quyết định",
+        "language": "javascript",
+        "code": "import os from 'node:os';\n\nconst threads = os.availableParallelism();\nconst batches = Math.ceil(items.length / threads);\nconsole.log(`Chia ${items.length} items cho ~${threads} luồng`);",
+        "explanation": "1. availableParallelism cho số luồng nên dùng — tôn trọng giới hạn container. 2. Dùng nó để chia batch xử lý song song thay vì hard-code. 3. platform()/arch() log khi debug 'sao binary này không chạy'.",
+        "runnable": true
       }
     ],
     "commonMistakes": [
       {
-        "title": "Ghép đường dẫn bằng dấu / cố định",
-        "explanation": "Dùng path.join và kiểm tra đường dẫn cuối khi input từ người dùng."
+        "title": "Nối chuỗi '/' thủ công",
+        "wrongCode": "const file = dir + '/' + name + '.json'; // vỡ trên Windows",
+        "rightCode": "const file = path.join(dir, name + '.json'); // đúng mọi OS",
+        "explanation": "Windows dùng backslash — join() chọn separator đúng theo platform đang chạy."
+      },
+      {
+        "title": "basename = chống traversal",
+        "wrongCode": "const safe = path.basename(userInput);",
+        "rightCode": "const target = path.resolve(UPLOAD_DIR, userInput);\nif (!target.startsWith(UPLOAD_DIR + path.sep)) throw new Error('Path không hợp lệ');",
+        "explanation": "basename chỉ lấy tên cuối — attacker vẫn điều khiển phần còn lại. Phải resolve rồi kiểm tra nằm trong root cho phép."
+      },
+      {
+        "title": "Hard-code /tmp hoặc số CPU",
+        "wrongCode": "const tmp = '/tmp/file'; const n = os.cpus().length;",
+        "rightCode": "const tmp = path.join(os.tmpdir(), 'file');\nconst n = os.availableParallelism();",
+        "explanation": "Windows không có /tmp; cpus().length đếm cả CPU bị container giới hạn. tmpdir/availableParallelism đúng ngữ cảnh hơn."
       }
     ]
   },
@@ -237,13 +274,15 @@
     }
   ],
   "summary": [
-    "node:path ghép, chuẩn hóa và phân tích đường dẫn.path.node:os cung cấp platform, arch, tmpdir và availableParallelism."
+    "path.join/resolve/parse xử lý separator theo OS — không nối '/' thủ công.",
+    "path.posix/win32 xử lý format hệ khác; chống traversal bằng resolve + kiểm tra root, không phải basename.",
+    "node:os cho platform/arch/tmpdir/availableParallelism; giá trị này là thông tin môi trường, không phải chứng thực."
   ],
   "technologyVersions": {
     "node": "24+",
     "ecmascript": "ES2025"
   },
-  "verificationStatus": "METADATA_ONLY",
+  "verificationStatus": "CONTENT_REVIEWED",
   "lastVerifiedAt": "2026-12-02",
   "contentVersion": "1.0.0"
 }

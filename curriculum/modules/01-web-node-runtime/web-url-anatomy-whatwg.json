@@ -4,55 +4,81 @@
   "order": 2,
   "slug": "web-url-anatomy-whatwg",
   "title": "Hiểu cấu trúc URL",
-  "description": "Phân tích pathname và searchParams an toàn bằng new URL().",
+  "description": "Phân tích URL thành scheme/host/path/query bằng new URL() và đọc query an toàn bằng URLSearchParams.",
   "prerequisites": [
     "web-client-server-dns-http"
   ],
   "importance": "P1",
   "estimatedStudyMinutes": 20,
   "objectives": [
-    "Giải thích các phần của url và áp dụng vào tình huống backend.",
-    "Giải thích whatwg url và áp dụng vào tình huống backend.",
-    "Giải thích an toàn khi dùng url và áp dụng vào tình huống backend."
+    "Kể tên các phần của một URL và giải thích origin.",
+    "Dùng new URL() và URLSearchParams để đọc URL an toàn.",
+    "Giải thích vì sao không tự tách chuỗi query bằng split."
   ],
   "importanceReason": "Kiến thức quan trọng giúp viết và bảo trì ứng dụng Node.js đúng cách.",
   "learnContent": {
-    "whyThisMatters": "Phân tích pathname và searchParams an toàn bằng new URL(). Bài này giúp tránh sai sót khi triển khai thực tế.",
+    "whyThisMatters": "Backend nhận request kiểu `GET /users?page=2&sort=name`. Để biết 'trang nào, sắp xếp thế nào', bạn phải tách URL thành từng phần. Nếu tự viết `url.split('?')[1].split('&')`, bạn sẽ vỡ ngay khi query có ký tự đặc biệt như `%20`, giá trị lặp, hay `&` nằm trong giá trị. Bài này dạy cách parse URL đúng chuẩn.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Các phần của URL",
-        "content": "URL gồm scheme, hostname, port tùy chọn, pathname, search và hash. Origin là scheme + host + port; hash không gửi lên server trong HTTP request thông thường.",
-        "calloutType": "concept"
+        "title": "URL gồm những phần nào?",
+        "content": "Nhìn URL này:\n\n`https://api.example.com:8080/users/42?active=true#top`\n\nNó gồm:\n- **Scheme** (`https:`): giao thức — http, https, ftp...\n- **Hostname** (`api.example.com`): tên miền.\n- **Port** (`8080`): cổng, tùy chọn (https mặc định 443).\n- **Pathname** (`/users/42`): đường dẫn tới tài nguyên.\n- **Search** (`?active=true`): query string.\n- **Hash** (`#top`): fragment — phần SAU `#`.\n\nĐiểm quan trọng: **hash không được gửi lên server**. Nó chỉ có nghĩa phía trình duyệt (cuộn tới `#top`, hay route của SPA). Server chỉ thấy `/users/42?active=true`."
       },
       {
         "id": "section-2",
-        "title": "WHATWG URL",
-        "content": "new URL(input, base) parse hoặc resolve URL tương đối. Dùng URLSearchParams để đọc query; đừng tự split theo ? và & vì encoding, giá trị lặp và ký tự đặc biệt.",
-        "calloutType": "concept"
+        "title": "Origin: 'ai' đang nói chuyện với 'ai'",
+        "content": "**Origin** = `scheme + hostname + port`. Ví dụ origin của URL trên là `https://api.example.com:8080`.\n\nVì sao quan trọng? Trình duyệt dùng origin để quyết định **same-origin policy**: một trang ở `https://a.com` không được đọc dữ liệu từ `https://b.com` trừ khi server cho phép (CORS — học ở module sau). Path và query KHÔNG thuộc origin: `https://a.com/x` và `https://a.com/y` là cùng origin.\n\nKhi validate URL do người dùng nhập, hãy kiểm tra scheme (`https:` chứ không phải `javascript:`) và hostname — parse thành công chưa đủ, vì `https://evil.com` cũng là URL hợp lệ."
       },
       {
         "id": "section-3",
-        "title": "An toàn khi dùng URL",
-        "content": "Kiểm tra protocol và hostname nếu URL do người dùng cung cấp. Một URL hợp lệ cú pháp vẫn có thể trỏ tới tài nguyên không được phép; không dùng parse thành công làm kiểm tra truy cập.",
-        "calloutType": "concept"
+        "title": "new URL() và URLSearchParams",
+        "content": "Node.js có sẵn `URL` (chuẩn WHATWG) và `URLSearchParams` — đừng tự parse.\n\n```javascript\nconst url = new URL('/users?page=2', 'https://api.example.com');\n// tham số thứ 2 'base' cho phép URL tương đối → tuyệt đối\n\nurl.pathname        // '/users'\nurl.searchParams.get('page')  // '2'\n```\n\n`URLSearchParams` xử lý sẵn: percent-encoding (`%20` → space), giá trị lặp (`?tag=a&tag=b` → `getAll('tag')` = `['a','b']`), và ký tự đặc biệt. Tự `split` sẽ sai ở những chỗ này.\n\n`new URL(input, base)` cũng resolve tương đối: `new URL('../x', 'https://a.com/b/c')` → `https://a.com/b/x` (giống cách trình duyệt resolve link `<a href=\"../x\">`)."
+      },
+      {
+        "id": "section-4",
+        "title": "Chốt kiến thức – Ghi vào vở",
+        "content": "- URL = scheme + hostname + port + pathname + search (+ hash không gửi server).\n- Origin = scheme + host + port; path/query không tính.\n- Dùng `new URL()` và `url.searchParams` — không tự split query.\n- URL hợp lệ cú pháp ≠ được phép truy cập; kiểm tra protocol/hostname khi input từ người dùng."
       }
     ],
-    "underTheHood": "new URL(input, base) parse hoặc resolve URL tương đối. Dùng URLSearchParams để đọc query; đừng tự split theo ? và & vì encoding, giá trị lặp và ký tự đặc biệt.",
+    "underTheHood": "`URL` trong Node theo chuẩn WHATWG URL — cùng spec với trình duyệt, nên `new URL('https://x.com:443/a')` normalize port 443 thành rỗng (port mặc định). `URLSearchParams` implement chuẩn application/x-www-form-urlencoded: `+` cũng được coi là space trong query. Khi Express/Fastify nhận request, `req.url` chỉ là chuỗi thô — bạn sẽ dùng chính `new URL(req.url, 'http://localhost')` để parse, đây là pattern cực phổ biến.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Các phần của URL",
+        "title": "Đọc từng phần của URL",
         "language": "javascript",
-        "code": "const u = new URL('/users?page=2', 'https://api.example'); console.log(u.searchParams.get('page'));",
-        "explanation": "URL gồm scheme, hostname, port tùy chọn, pathname, search và hash. Origin là scheme + host + port; hash không gửi lên server trong HTTP request thông thường.",
-        "runnable": false
+        "code": "const url = new URL('https://api.example.com:8080/users/42?active=true&tag=node#top');\nconsole.log(url.protocol);           // 'https:'\nconsole.log(url.hostname);           // 'api.example.com'\nconsole.log(url.port);               // '8080'\nconsole.log(url.pathname);           // '/users/42'\nconsole.log(url.searchParams.get('active'));  // 'true'\nconsole.log(url.hash);               // '#top'",
+        "explanation": "1. `new URL()` tách sẵn từng phần. 2. `hostname` không gồm port; `port` riêng. 3. `searchParams.get('active')` đọc giá trị query — tự decode `%20`... 4. `hash` là phần sau `#`, không gửi lên server.",
+        "runnable": true
+      },
+      {
+        "id": "example-2",
+        "title": "URL tương đối + base",
+        "language": "javascript",
+        "code": "const base = 'https://api.example.com/admin/users';\nconsole.log(new URL('orders', base).href);    // '.../admin/orders'\nconsole.log(new URL('?page=2', base).href);   // giữ path, đổi query\nconsole.log(new URL('/x', base).href);        // 'https://api.example.com/x' — path tuyệt đối",
+        "explanation": "1. Chuỗi không bắt đầu `/` → nối vào path hiện tại. 2. Bắt đầu `?` → giữ nguyên path, thay query. 3. Bắt đầu `/` → path tuyệt đối, chỉ giữ origin. Đây chính là cách trình duyệt resolve link tương đối.",
+        "runnable": true
+      },
+      {
+        "id": "example-3",
+        "title": "Query lặp và giá trị đặc biệt",
+        "language": "javascript",
+        "code": "const url = new URL('https://a.com/s?q=node%20js&tag=backend&tag=api');\nurl.searchParams.get('q');      // 'node js' — tự decode\nurl.searchParams.getAll('tag'); // ['backend','api'] — giữ cả hai\nurl.searchParams.has('missing');// false",
+        "explanation": "1. `get` decode `%20` thành space. 2. `getAll` lấy TẤT CẢ giá trị của khóa lặp — `split('&')` thủ công cũng làm được nhưng phải tự decode từng mảnh. 3. `has` kiểm tra khóa tồn tại.",
+        "runnable": true
       }
     ],
     "commonMistakes": [
       {
         "title": "Tự tách chuỗi query",
-        "explanation": "URLSearchParams xử lý percent encoding và giá trị lặp đúng chuẩn hơn split thủ công."
+        "wrongCode": "const query = url.split('?')[1];\nconst page = query.split('&').find(p => p.startsWith('page='));",
+        "rightCode": "const url = new URL(fullUrl);\nconst page = url.searchParams.get('page');",
+        "explanation": "split thủ công sai khi giá trị chứa `?`, `&`, `%` đã encode, hoặc khóa lặp. URLSearchParams xử lý đúng chuẩn."
+      },
+      {
+        "title": "Quên hash không gửi server",
+        "wrongCode": "// Giả sử server đọc được '#section' trong req.url",
+        "rightCode": "// Server chỉ thấy path + query. Hash nằm trong trình duyệt.\n// Route SPA đọc location.hash riêng.",
+        "explanation": "Fragment `#...` không nằm trong HTTP request — đừng thiết kế API phụ thuộc vào nó."
       }
     ]
   },
@@ -250,14 +276,15 @@
     }
   ],
   "summary": [
-    "URL gồm scheme, hostname, port tùy chọn, pathname, search và hash.new URL(input, base) parse hoặc resolve URL tương đối.",
-    "Kiểm tra protocol và hostname nếu URL do người dùng cung cấp."
+    "URL gồm scheme, hostname, port, pathname, search; hash không gửi lên server.",
+    "Origin = scheme + host + port; dùng new URL(input, base) để parse/resolve.",
+    "Đọc query bằng URLSearchParams — không tự split chuỗi."
   ],
   "technologyVersions": {
     "node": "24+",
     "ecmascript": "ES2025"
   },
-  "verificationStatus": "METADATA_ONLY",
+  "verificationStatus": "CONTENT_REVIEWED",
   "lastVerifiedAt": "2026-12-02",
   "contentVersion": "1.0.0"
 }

@@ -11,48 +11,80 @@
   "importance": "P2",
   "estimatedStudyMinutes": 20,
   "objectives": [
-    "Giải thích và áp dụng breakpoints hơn log ngẫu nhiên trong Node.js.",
-    "Giải thích và áp dụng cách khởi động trong Node.js.",
-    "Giải thích và áp dụng sửa nguyên nhân trong Node.js."
+    "Đặt breakpoint bằng debugger; hoặc chạy node --inspect để dùng DevTools.",
+    "Đọc stack trace từ trên xuống: lỗi thật nằm ở frame trên cùng.",
+    "Biết inspector có quyền chạy code → chỉ localhost, không expose."
   ],
   "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
   "learnContent": {
-    "whyThisMatters": "Đặt breakpoint và inspect call stack thực tế thay cho console.log. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Code sai nhưng bạn không biết sai ở đâu. Cách 'dân gian': rải console.log khắp nơi, chạy lại, thêm log, chạy lại… tốn thời gian và rối. Debugger chuyên nghiệp hơn nhiều: dừng chương trình TẠI ĐIỂM bạn chọn, xem mọi biến, bước từng dòng, xem call stack thật.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Breakpoints hơn log ngẫu nhiên",
-        "content": "Debugger tạm dừng tại breakpoint để xem biến, call stack và thứ tự thực thi. Đặt breakpoint gần nơi trạng thái sai xuất hiện, sau đó bước từng dòng để tìm nơi giá trị đổi.",
-        "calloutType": "concept"
+        "title": "Vấn đề: console.log mù — debugger có mắt",
+        "content": "```javascript\nfunction subtotal(items) {\n  console.log('items:', items); // log 1\n  const s = items.reduce((a, i) => a + i.price, 0);\n  console.log('subtotal:', s);  // log 2\n  return s;\n}\n```\n\nMỗi lần muốn xem thêm phải sửa code → chạy lại → xóa log. Với bug 'biến này sai ở đâu', bạn phải đoán chỗ đặt log.\n\nDebugger giải quyết: chương trình DỪNG tại điểm bạn đặt, bạn hỏi mọi thứ:\n- Giá trị biến lúc này là gì?\n- Hàm nào đang gọi hàm nào (call stack)?\n- Bước tiếp theo dòng nào chạy?\n\nCách đặt breakpoint nhanh nhất: gõ debugger; ngay dòng nghi ngờ — hoặc click vào gutter (lề trái số dòng) trong editor/DevTools."
       },
       {
         "id": "section-2",
-        "title": "Cách khởi động",
-        "content": "node inspect app.js mở debugger dòng lệnh; node --inspect app.js cho phép DevTools kết nối. --inspect-brk tạm dừng ngay đầu chương trình. Chỉ bind inspector trên localhost khi phát triển vì endpoint có quyền chạy code trong tiến trình.",
-        "calloutType": "concept"
+        "title": "Hai cách mở debugger",
+        "content": "Cách 1 — CLI debugger (node inspect):\n```bash\n$ node inspect app.js\ndebug> cont        # chạy tiếp đến breakpoint/console.log\ndebug> step        # bước 1 dòng (vào trong hàm)\ndebug> next        # bước qua (không vào hàm con)\ndebug> watch x     # theo dõi biến x mỗi bước\ndebug> exec x      # eval biểu thức\ndebug> bt          # backtrace = call stack\n```\n\nCách 2 — Chrome DevTools (khuyến nghị):\n```bash\n$ node --inspect app.js\nDebugger listening on ws://127.0.0.1:9229/...\n```\nMở Chrome → chrome://inspect → 'inspect' process Node → được IDE đầy đủ: breakpoint click, xem biến, step, watch, network, console. node --inspect-brk dừng ngay đầu chương trình chờ DevTools kết nối.\n\nCẢNH BÁO BẢO MẬT: inspector endpoint cho phép client CHẠY CODE trong process của bạn. Chỉ bind localhost (mặc định). Tuyệt đối không --inspect=0.0.0.0 hay expose port 9229 ra internet/prod."
       },
       {
         "id": "section-3",
-        "title": "Sửa nguyên nhân",
-        "content": "Đọc stack trace từ lỗi đầu tiên, tái tạo input tối thiểu, rồi thêm test hồi quy. Bước qua code để xác nhận giả thuyết; xóa debugger statement sau khi sửa.",
-        "calloutType": "concept"
+        "title": "Quy trình debug hiệu quả",
+        "content": "1. Tái hiện lỗi với input tối thiểu — bug chỉ xảy ra 'đôi khi' thì chưa debug được.\n2. Đọc stack trace từ DÒNG TRÊN CÙNG (nơi lỗi ném) — đừng nhìn dòng cuối (chỉ là nơi không catch).\n3. Đặt breakpoint gần nơi giá trị sai xuất hiện — không phải đầu hàm.\n4. Quan sát → giả thuyết → kiểm chứng: 'à biến total đang NaN vì price là string' → step qua từng dòng xác nhận.\n5. Sửa nguyên nhân gốc, thêm test hồi quy để bug không tái diễn.\n6. Xóa debugger; trước khi commit — nó sẽ pause mọi người chạy file đó."
+      },
+      {
+        "id": "section-4",
+        "title": "Chốt kiến thức – Ghi vào vở",
+        "content": "- debugger; statement hoặc click gutter để đặt breakpoint — dừng chương trình tại chỗ đó.\n- node inspect = CLI; node --inspect + chrome://inspect = DevTools đầy đủ; --inspect-brk dừng ngay đầu.\n- Stack trace đọc từ frame trên cùng (nơi throw).\n- Inspector = remote code execution — CHỈ localhost, không expose.\n- Debug xong xóa debugger statement + thêm test hồi quy."
       }
     ],
-    "underTheHood": "Inspector dùng giao thức debug có quyền điều khiển V8. Breakpoint tạm ngừng event loop của tiến trình, nên request khác có thể chờ. Vì vậy không bật endpoint inspector công khai trên môi trường thật.",
+    "underTheHood": "Node inspector nói giao thức Chrome DevTools Protocol qua WebSocket (ws://127.0.0.1:9229). Khi breakpoint hit, V8 pause toàn bộ main thread — event loop đứng yên, request khác xếp hàng (giống CPU-blocking). Vì quyền lực này, Node từ chối bind non-localhost trừ khi có xác nhận; và trong container/K8s bạn thường port-forward thay vì expose. console.log vẫn hữu ích cho logging production — debugger chỉ cho dev.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "debugger statement",
         "language": "javascript",
-        "code": "export function subtotal(items) {\n  debugger;\n  return items.reduce((sum, item) => sum + item.price, 0);\n}",
-        "explanation": "Debugger tạm dừng tại breakpoint để xem biến, call stack và thứ tự thực thi. Đặt breakpoint gần nơi trạng thái sai xuất hiện, sau đó bước từng dòng để tìm nơi giá trị đổi.",
+        "code": "function calculate(items) {\n  let total = 0;\n  debugger;              // dừng tại đây khi chạy node inspect\n  for (const item of items) {\n    total += item.price * item.qty;\n  }\n  return total;\n}\n// node inspect app.js → cont → step/next/watch/exec để soi giá trị",
+        "explanation": "1. debugger; = breakpoint cứng — chỉ tác dụng khi có debugger attach. 2. Trong node inspect: cont chạy tới đây rồi dừng. 3. Tại điểm dừng: next=qua dòng, step=vào hàm, watch=theo dõi biến, exec=eval.",
+        "runnable": true
+      },
+      {
+        "id": "example-2",
+        "title": "Đọc stack trace đúng",
+        "language": "javascript",
+        "code": "// Lỗi ném ra:\n// TypeError: Cannot read properties of undefined (reading 'price')\n//     at calculate (app.js:8:20)      ← DÒNG NÀY là chỗ bug\n//     at handler (server.js:42:5)\n//     at processTicksAndRejections...\n// → Bug ở calculate() dòng 8, KHÔNG phải server.js:42",
+        "explanation": "1. Stack trace liệt kê call stack từ trong ra ngoài — frame ĐẦU là nơi throw. 2. server.js:42 chỉ là nơi GỌI calculate — đừng sửa nhầm chỗ. 3. Đặt breakpoint tại calculate, xem item nào undefined.",
+        "runnable": false
+      },
+      {
+        "id": "example-3",
+        "title": "node --inspect-brk cho server",
+        "language": "bash",
+        "code": "node --inspect-brk server.js\n# → 'Debugger listening on ws://127.0.0.1:9229/...'\n# Mở chrome://inspect → Configure → Add 'localhost:9229' → inspect\n# Process DỪNG chờ bạn — đặt breakpoint rồi Resume",
+        "explanation": "1. --inspect mở endpoint, --inspect-brk dừng ngay chờ attach. 2. chrome://inspect liệt kê target Node → mở DevTools. 3. Chỉ localhost — đừng expose port này.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Mở --inspect trên 0.0.0.0",
-        "explanation": "Inspector có thể cho client chạy code; chỉ dùng localhost trong môi trường phát triển."
+        "title": "Rải console.log thay debugger",
+        "wrongCode": "console.log('a', x); console.log('b', y); // chạy đi chạy lại",
+        "rightCode": "debugger; // hoặc node --inspect + DevTools\n// tại điểm dừng: xem MỌI biến, step, watch — không cần đoán chỗ log",
+        "explanation": "Debugger cho bạn 'dừng thời gian' và hỏi mọi thứ — log chỉ cho biết điều bạn đoán trước."
+      },
+      {
+        "title": "Sửa nhầm chỗ theo stack trace",
+        "wrongCode": "// Nhìn dòng CUỐI stack trace → sửa server.js:42",
+        "rightCode": "// Đọc frame ĐẦU stack trace — đó là nơi throw thật.\n// Các frame sau chỉ là 'ai gọi'.",
+        "explanation": "Stack trace đọc từ trong ra ngoài: frame đầu = điểm ném lỗi, frame sau = chuỗi gọi."
+      },
+      {
+        "title": "Quên xóa debugger",
+        "wrongCode": "debugger; // commit luôn — ai chạy file này cũng bị pause",
+        "rightCode": "// Xóa debugger; trước commit\n// Thêm test hồi quy cho bug vừa sửa",
+        "explanation": "debugger statement pause process khi có inspector attach — và vẫn là dấu vết dev không chuyên nghiệp trong code."
       }
     ]
   },
@@ -208,13 +240,15 @@
     }
   ],
   "summary": [
-    "Debugger tạm dừng tại breakpoint để xem biến, call stack và thứ tự thực thi.node inspect app.Đọc stack trace từ lỗi đầu tiên, tái tạo input tối thiểu, rồi thêm test hồi quy."
+    "debugger; hoặc --inspect đặt breakpoint — dừng chương trình, xem biến + call stack.",
+    "node inspect = CLI; node --inspect + chrome://inspect = DevTools; --inspect-brk chờ attach.",
+    "Stack trace đọc từ frame đầu; inspector chỉ localhost (remote code exec); xóa debugger sau khi sửa + thêm test."
   ],
   "technologyVersions": {
     "node": "24+",
     "ecmascript": "ES2025"
   },
-  "verificationStatus": "METADATA_ONLY",
+  "verificationStatus": "CONTENT_REVIEWED",
   "lastVerifiedAt": "2026-12-02",
   "contentVersion": "1.0.0"
 }
