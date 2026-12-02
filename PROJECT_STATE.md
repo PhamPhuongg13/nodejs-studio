@@ -2,7 +2,8 @@
 
 ## V2 educational quality checkpoint — 2026-12-02
 
-- **Current phase:** Educational Director review pending for three calibration lessons. Do not mass-rewrite the other 215 lessons.
+- **Current phase:** Educational Director requested changes to three calibration lessons. Do not mass-rewrite the other 215 lessons.
+- **Educational Director review (2026-12-02):** Checkpoint `89e6d54` chưa được duyệt làm mẫu để viết lại 215 bài. Closure gần đạt; Execution Context thiếu ví dụ cho function declaration và stack trace; Event Loop có bài tập vượt mức nhập môn và gợi ý `Promise.race` sai. Xem `EDUCATIONAL_REVIEW.md`. Roadmap được duyệt về nguồn dữ liệu, còn kiểm tra desktop mở; Neon production chưa xác minh.
 - **Implemented:** 218 shorter lesson titles (index and lesson JSON aligned); tutor-style lessons for JavaScript execution, Closure, Event Loop; dedicated Roadmap view with 21 modules, five stages, prerequisites, priorities and live progress.
 - **Neon:** PostgreSQL adapter exists behind `DATABASE_URL`/`POSTGRES_URL`, but deployed activation was not verified. No versioned migrations or user isolation. See `EDUCATIONAL_REVIEW.md`.
 - **Preservation:** IDs, slugs, prerequisites, videos, exercises and progress keys unchanged. Existing uncommitted curriculum edits found at task start were preserved.
