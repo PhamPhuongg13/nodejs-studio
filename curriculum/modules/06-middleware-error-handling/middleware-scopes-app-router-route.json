@@ -12,48 +12,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 20,
   "objectives": [
-    "Giải thích và áp dụng app-level trong Node.js.",
-    "Giải thích và áp dụng router-level trong Node.js.",
-    "Giải thích và áp dụng route-level trong Node.js."
+    "Phân biệt được 3 phạm vi gắn middleware trong Express: app-level, router-level và route-level.",
+    "Chọn đúng phạm vi để không vô tình chặn các endpoint công khai như `/health` hay `/login`.",
+    "Hiểu sự khác nhau giữa `req.baseUrl` và `req.originalUrl` bên trong router được mount."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Gắn middleware đúng phạm vi giúp bảo vệ đúng nhóm endpoint cần thiết mà không ảnh hưởng đến các route công khai.",
   "learnContent": {
-    "whyThisMatters": "Áp dụng middleware đúng phạm vi cho từng nhóm route. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Giả sử bạn viết một middleware kiểm tra đăng nhập (`requireAuth`). Nếu gắn nó bằng `app.use(requireAuth)` ở đầu file, thì ngay cả route `/health` hay `/login` cũng bị chặn đòi token!\n\nExpress cho phép bạn thu hẹp phạm vi áp dụng middleware xuống đúng tầng bạn cần: toàn app, một nhóm router hay chỉ một route duy nhất.",
     "sections": [
       {
         "id": "section-1",
-        "title": "App-level",
-        "content": "app.use(middleware) áp dụng rộng; app.use(\"/api\",middleware) giới hạn theo prefix. Dùng cho request ID, parser hoặc security headers chung. Cẩn thận thứ tự: middleware thêm sau route đã kết thúc sẽ không chạy cho route đó.",
+        "title": "1. App-level: Chạy cho toàn app hoặc một prefix",
+        "content": "`app.use(logger)` chạy cho mọi request đi vào ứng dụng — thích hợp cho gắn Request ID, parse JSON hoặc security headers.\n\nBạn cũng có thể giới hạn theo tiền tố: `app.use(\"/api\", apiRateLimit)` chỉ chạy cho các đường dẫn bắt đầu bằng `/api`.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Router-level",
-        "content": "router.use(auth) chỉ bảo vệ nhóm route khi router được mount. Phù hợp các tài nguyên cùng quyền truy cập; không cần lặp auth ở từng endpoint. Parent middleware vẫn chạy trước router theo thứ tự app.use.",
-        "calloutType": "concept"
+        "title": "2. Router-level: Bảo vệ trọn một nhóm tính năng",
+        "content": "Khi gom các route tài khoản vào `accountRouter`, bạn chỉ cần gọi `accountRouter.use(requireAuth)` bên trong router đó.\n\nMọi route gắn trên `accountRouter` đều được bảo vệ tự động mà không phải lặp lại `requireAuth` ở từng dòng, trong khi `/health` ở ngoài vẫn truy cập bình thường.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Route-level",
-        "content": "app.get(\"/admin\",requireAdmin,handler) chỉ chạy requireAdmin trên route đó. Nếu chỉ một route đặc biệt, đặt ở route-level để tránh ảnh hưởng endpoint khác. Error handler bốn tham số có flow riêng, không thay thế auth.",
+        "title": "3. Route-level: Áp dụng cho đúng một endpoint",
+        "content": "Nếu chỉ có duy nhất một route cần kiểm tra đặc biệt (ví dụ chỉ admin mới được xóa), hãy truyền middleware ngay trên route đó:\n\n`app.delete(\"/users/:id\", requireAuth, requireAdmin, deleteUserHandler);`\n\nExpress sẽ chạy lần lượt từ trái sang phải trước khi vào `deleteUserHandler`.",
         "calloutType": "concept"
       }
     ],
-    "underTheHood": "Một middleware có thể mount nhiều nơi; khi mount router, req.baseUrl phản ánh prefix hiện tại và req.originalUrl giữ URL ban đầu. app.use path là prefix, route method/path là match cụ thể; test scope theo request thật khi môi trường cho phép.",
+    "underTheHood": "Khi một router được mount qua `app.use(\"/account\", accountRouter)`, bên trong router đó `req.baseUrl` sẽ là `\"/account\"`, còn `req.originalUrl` vẫn giữ nguyên đường dẫn đầy đủ ban đầu từ client (ví dụ `\"/account/profile?tab=1\"`).",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Kết hợp App-level, Router-level và Route-level gọn gàng",
         "language": "javascript",
-        "code": "const router=express.Router();router.use(requireUser);router.get(\"/profile\",profile);app.use(\"/account\",router);",
-        "explanation": "app.use(middleware) áp dụng rộng; app.use(\"/api\",middleware) giới hạn theo prefix. Dùng cho request ID, parser hoặc security headers chung. Cẩn thận thứ tự: middleware thêm sau route đã kết thúc sẽ không chạy cho route đó.",
+        "code": "const accountRouter = express.Router();\naccountRouter.use(requireAuth); // Router-level: bảo vệ mọi route của account\naccountRouter.get(\"/profile\", getProfile);\n\napp.get(\"/health\", (_req, res) => res.json({ ok: true })); // Công khai\napp.use(\"/account\", accountRouter);\napp.delete(\"/admin/reset\", requireAuth, requireAdmin, resetHandler); // Route-level",
+        "explanation": "1. `/health` đăng ký công khai, không chịu ảnh hưởng của `requireAuth`.\n2. Toàn bộ route trong `accountRouter` được bảo vệ ở mức router.\n3. `/admin/reset` gắn thêm `requireAdmin` ở mức route.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Đặt auth app-level khi chỉ một router cần",
-        "explanation": "Endpoint công khai như /health cũng bị chặn; mount auth vào router hoặc route đúng phạm vi."
+        "title": "Gắn middleware requireAuth ở app-level trước cả route /health và /login",
+        "wrongCode": "app.use(requireAuth);\napp.get(\"/health\", handler); // Bị trả 401!",
+        "rightCode": "app.get(\"/health\", handler);\napp.use(\"/account\", requireAuth, accountRouter);",
+        "explanation": "App-level middleware chạy cho mọi route đứng sau nó. Hãy đặt các route công khai lên trước hoặc gắn auth ở mức router/route."
       }
     ]
   },
@@ -243,9 +245,8 @@
     }
   ],
   "summary": [
-    "Dùng cho request ID, parser hoặc security headers chung.",
-    "Cẩn thận thứ tự: middleware thêm sau route đã kết thúc sẽ không chạy cho route đó.",
-    "Phù hợp các tài nguyên cùng quyền truy cập; không cần lặp auth ở từng endpoint."
+    "App-level (`app.use`) dùng cho middleware toàn cục; Router-level (`router.use`) bảo vệ một nhóm feature; Route-level gắn riêng cho từng endpoint.",
+    "Trong router được mount, `req.baseUrl` chứa prefix của router, còn `req.originalUrl` giữ nguyên URL ban đầu."
   ],
   "technologyVersions": {
     "node": "24+",

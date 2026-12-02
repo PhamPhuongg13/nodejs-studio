@@ -11,48 +11,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng error là dữ liệu điều khiển luồng trong Node.js.",
-    "Giải thích và áp dụng hierarchy nhỏ, rõ trong Node.js.",
-    "Giải thích và áp dụng ánh xạ vào response trong Node.js."
+    "Thiết kế được lớp lỗi `AppError` kế thừa `Error` mang theo `statusCode`, `code` và `isOperational`.",
+    "Tạo được bộ phân cấp lỗi gọn gàng (`ValidationError`, `UnauthorizedError`, `NotFoundError`, `ConflictError`).",
+    "Phân biệt được `401 Unauthorized` (chưa đăng nhập) và `403 Forbidden` (không đủ quyền) khi ánh xạ ra HTTP response."
   ],
   "importanceReason": "Hệ thống lớp AppError phân cấp rõ 4xx nghiệp vụ và 5xx nội bộ giúp chuẩn hóa error response trên toàn bộ API.",
   "learnContent": {
-    "whyThisMatters": "Chuẩn hóa NotFoundError, ValidationError, UnauthorizedError và ConflictError. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Khi Service cần báo \"không tìm thấy đơn hàng\" hoặc \"email đã tồn tại\", nếu chỉ `throw new Error(\"Not found\")`, làm sao Global Error Handler biết phải trả về HTTP `404` hay `409`?\n\nChẳng lẽ lại viết `if (err.message.includes(\"not found\"))` rất mong manh?\n\nThay vào đó, ta tạo một lớp lỗi riêng (`AppError`) mang sẵn mã trạng thái và mã lỗi ổn định ngay bên trong đối tượng lỗi.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Error là dữ liệu điều khiển luồng",
-        "content": "Error subclass giữ message, statusCode và code ổn định để service/HTTP layer phối hợp. Không để client phải parse message tiếng Anh để biết loại lỗi. Phân biệt lỗi dự kiến (validation, not found, conflict) với lỗi không biết nguồn.",
+        "title": "1. Biến Error thành dữ liệu có cấu trúc",
+        "content": "Khi kế thừa `Error`, ta bổ sung thêm:\n- **`statusCode`:** Mã HTTP tương ứng (`400`, `401`, `404`, `409`).\n- **`code`:** Mã chuỗi ổn định cho máy/frontend đọc (ví dụ `\"TASK_NOT_FOUND\"`).\n- **`isOperational = true`:** Đánh dấu đây là lỗi nghiệp vụ dự đoán được, an toàn để hiển thị thông điệp cho client.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Hierarchy nhỏ, rõ",
-        "content": "AppError extends Error có code/statusCode; NotFoundError 404, ValidationError 400, UnauthorizedError 401, ConflictError 409. Dùng super(message) và đặt name/code rõ; không lưu body/secret trong message. Chỉ tạo subclass khi có khác biệt hữu ích, tránh cây class quá sâu.",
-        "calloutType": "concept"
+        "title": "2. Giữ cây phân cấp nhỏ và rõ ràng",
+        "content": "Chỉ cần vài lớp con phổ biến kế thừa từ `AppError`:\n- `ValidationError` (`400`)\n- `UnauthorizedError` (`401` — chưa xác thực)\n- `ForbiddenError` (`403` — đã xác thực nhưng không có quyền)\n- `NotFoundError` (`404`)\n- `ConflictError` (`409` — trùng dữ liệu/xung đột trạng thái)\n\nNhớ gọi `super(message)` và đặt `this.name = this.constructor.name` để log hiển thị đúng tên lớp.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Ánh xạ vào response",
-        "content": "Error handler chỉ trả status công khai cho AppError đáng tin; lỗi khác dùng 500 chung và log nội bộ. 401 là chưa được xác thực, 403 là đã biết danh tính nhưng không được phép; đừng nhầm hai mã.",
-        "calloutType": "concept"
+        "title": "3. Không đưa thông điệp lỗi DB ra ngoài",
+        "content": "Nếu database ném lỗi kết nối hoặc lỗi SQL thô, lỗi đó **không phải** `instanceof AppError`.\n\nError handler thấy lỗi lạ sẽ tự động trả về `500 Internal server error` chung chung, còn chi tiết lỗi gốc được giữ lại qua `Error.cause` để ghi vào log nội bộ.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "Error.cause giữ lỗi gốc cho log nội bộ nhưng không nên serialize ra JSON response. Prototype chain của class extends Error cho phép instanceof; code string hữu ích qua boundary JSON/log. Domain service có thể ném AppError mà không import Express.",
+    "underTheHood": "Nhờ dùng `class AppError extends Error`, chuỗi prototype được giữ nguyên nên toán tử `err instanceof AppError` hoạt động chính xác trong Global Error Handler. Đồng thời, tầng Service vẫn có thể `throw new NotFoundError(...)` mà không hề phải import Express.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Định nghĩa AppError và các lớp lỗi nghiệp vụ chuẩn",
         "language": "javascript",
-        "code": "class AppError extends Error{constructor(message,code,statusCode){super(message);this.code=code;this.statusCode=statusCode}}",
-        "explanation": "Error subclass giữ message, statusCode và code ổn định để service/HTTP layer phối hợp. Không để client phải parse message tiếng Anh để biết loại lỗi. Phân biệt lỗi dự kiến (validation, not found, conflict) với lỗi không biết nguồn.",
-        "runnable": false
+        "code": "class AppError extends Error {\n  constructor(message, code, statusCode) {\n    super(message);\n    this.name = this.constructor.name;\n    this.code = code;\n    this.statusCode = statusCode;\n    this.isOperational = true;\n  }\n}\n\nclass NotFoundError extends AppError {\n  constructor(message = \"Resource not found\") {\n    super(message, \"NOT_FOUND\", 404);\n  }\n}\n\nconst err = new NotFoundError(\"Task not found\");\nconsole.log(err instanceof AppError, err.statusCode, err.code); // true 404 NOT_FOUND",
+        "explanation": "1. `AppError` gắn `statusCode`, `code` và `isOperational = true`.\n2. `NotFoundError` kế thừa từ `AppError` với mã mặc định `404`.\n3. Khi bắt lỗi ở middleware, chỉ cần kiểm tra `err instanceof AppError` để quyết định status trả về.",
+        "runnable": true
       }
     ],
     "commonMistakes": [
       {
-        "title": "Đưa thông điệp DB vào response",
-        "explanation": "Lỗi storage có thể lộ cấu trúc SQL/secret; map sang 500 chung và log riêng."
+        "title": "Trả nguyên xi thông điệp lỗi SQL/Database về cho client",
+        "wrongCode": "res.status(500).json({ error: err.message }); // Có thể lộ tên bảng, cột SQL!",
+        "rightCode": "const isKnown = err instanceof AppError;\nres.status(isKnown ? err.statusCode : 500).json({\n  error: isKnown ? err.message : \"Internal server error\",\n});",
+        "explanation": "Chỉ trả `err.message` với các lỗi thuộc `AppError` do chính bạn kiểm soát; mọi lỗi lạ khác đều phải ẩn chi tiết ở production."
       }
     ]
   },
@@ -270,9 +272,9 @@
     }
   ],
   "summary": [
-    "Error subclass giữ message, statusCode và code ổn định để service/HTTP layer phối hợp.",
-    "AppError extends Error có code/statusCode; NotFoundError 404, ValidationError 400, UnauthorizedError 401, ConflictError 409.",
-    "Error handler chỉ trả status công khai cho AppError đáng tin; lỗi khác dùng 500 chung và log nội bộ."
+    "`AppError` mở rộng `Error` với `statusCode`, `code` và `isOperational` giúp Service báo lỗi nghiệp vụ mà không cần import Express.",
+    "Chỉ cần bộ lớp con gọn (`ValidationError` 400, `UnauthorizedError` 401, `ForbiddenError` 403, `NotFoundError` 404, `ConflictError` 409).",
+    "Global Error Handler chỉ trả status/message cho `instanceof AppError`, còn lỗi lạ trả `500` chung."
   ],
   "technologyVersions": {
     "node": "24+",

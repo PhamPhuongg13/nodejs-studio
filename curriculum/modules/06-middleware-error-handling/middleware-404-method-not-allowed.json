@@ -11,48 +11,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 20,
   "objectives": [
-    "Giải thích và áp dụng 404 là path không khớp trong Node.js.",
-    "Giải thích và áp dụng 405 là method không được hỗ trợ trong Node.js.",
-    "Giải thích và áp dụng head/options và thứ tự trong Node.js."
+    "Đặt middleware 404 catch-all sau toàn bộ routes để API luôn trả về JSON thay vì HTML mặc định của Express.",
+    "Phân biệt được `404 Not Found` (sai đường dẫn) với `405 Method Not Allowed` (đúng đường dẫn nhưng sai HTTP method).",
+    "Trả kèm header `Allow` liệt kê các method hợp lệ khi phản hồi `405`."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Chuẩn hóa 404 và 405 dạng JSON giúp frontend và API client xử lý lỗi định tuyến nhất quán thay vì nhận trang HTML mặc định.",
   "learnContent": {
-    "whyThisMatters": "Đảm bảo API luôn trả JSON chuẩn khi sai route hoặc sai method. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Nếu người dùng gọi `GET /khong-ton-tai` trên một Express app chưa cấu hình gì thêm, Express sẽ trả về một trang HTML ghi `Cannot GET /khong-ton-tai`.\n\nVới một JSON API, trả về HTML khi lỗi làm client gọi `res.json()` bị nổ lỗi cú pháp ngay lập tức.\n\nVà nếu đường dẫn `/tasks` có thật, nhưng client lại gửi `DELETE /tasks`, ta nên trả `404` hay `405`?",
     "sections": [
       {
         "id": "section-1",
-        "title": "404 là path không khớp",
-        "content": "Sau tất cả routes, middleware cuối trả JSON 404 cho path không biết. Nếu không thêm, Express có thể trả HTML mặc định, không hợp API JSON. Không đặt fallback trước route hợp lệ.",
+        "title": "1. Middleware 404 đặt sau cùng để trả JSON",
+        "content": "Sau tất cả các route hợp lệ và trước error handler, hãy đặt một middleware không cần path:\n\n`app.use((_req, res) => res.status(404).json({ error: \"Not found\" }));`\n\nChỉ khi không có route nào phía trên khớp, request mới rơi xuống đây. Đừng đặt nó trước các route thật!",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "405 là method không được hỗ trợ",
-        "content": "Nếu path resource được biết nhưng method không được hỗ trợ, trả 405 và header Allow liệt kê method được phép. Express không tự đảm bảo 405 cho mọi route; viết explicit handler hoặc route registry cho API cần chuẩn này. Phân biệt với 404 để client biết đổi method hay URL.",
-        "calloutType": "concept"
+        "title": "2. 405 Method Not Allowed và header Allow",
+        "content": "Khi đường dẫn `/tasks` **có tồn tại** (hỗ trợ `GET` và `POST`), nhưng client lại gửi `DELETE /tasks`, trả `404` sẽ khiến họ tưởng nhầm URL bị sai.\n\nChuẩn HTTP là trả về **`405 Method Not Allowed`** kèm header **`Allow: GET, POST`** để báo chính xác những method nào được phép trên tài nguyên đó.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "HEAD/OPTIONS và thứ tự",
-        "content": "Express có thể xử lý HEAD dựa trên GET và OPTIONS tự động trong một số trường hợp; kiểm tra hành vi thực tế trước khi tuyên bố danh sách Allow. Đừng dùng wildcard route cũ của Express 4; 404 middleware app.use sau routes không cần path wildcard.",
-        "calloutType": "concept"
+        "title": "3. Lưu ý với HEAD, OPTIONS và thứ tự Express 5",
+        "content": "Trong Express, `app.get()` tự động hỗ trợ luôn `HEAD` trừ khi bạn xử lý riêng.\n\nVà nhớ rằng trong Express 5, middleware 404 chỉ cần viết `app.use(...)` chứ không cần `app.all(\"*\", ...)` kiểu Express 4 nữa.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "405 là response theo resource, không thể suy ra an toàn chỉ từ một handler hiện tại nếu nhiều routers chồng nhau. Bài tập dùng explicit route metadata cho /tasks; trong app lớn giữ registry hoặc API spec và test request method matrix.",
+    "underTheHood": "Express không tự sinh mã `405` một cách tự động cho mọi route vì các router có thể chồng chéo. Do đó, sau khi khai báo các method hợp lệ cho một path (như `GET`, `POST` trên `/tasks`), bạn có thể gắn `app.all(\"/tasks\", ...)` ngay bên dưới để bắt các method còn lại và trả `405`.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Xử lý 405 cho route /tasks và 404 JSON ở cuối pipeline",
         "language": "javascript",
-        "code": "app.get(\"/tasks\",listTasks);app.post(\"/tasks\",createTask);app.all(\"/tasks\",(_req,res)=>res.set(\"Allow\",\"GET, POST\").status(405).json({error:\"Method not allowed\"}));app.use((_req,res)=>res.status(404).json({error:\"Not found\"}));",
-        "explanation": "Sau tất cả routes, middleware cuối trả JSON 404 cho path không biết. Nếu không thêm, Express có thể trả HTML mặc định, không hợp API JSON. Không đặt fallback trước route hợp lệ.",
+        "code": "app.get(\"/tasks\", listTasks);\napp.post(\"/tasks\", createTask);\napp.all(\"/tasks\", (_req, res) => {\n  res.setHeader(\"Allow\", \"GET, POST\");\n  res.status(405).json({ error: \"Method not allowed\" });\n});\n\n// Đặt sau tất cả các route hợp lệ:\napp.use((_req, res) => {\n  res.status(404).json({ error: \"Not found\" });\n});",
+        "explanation": "1. `GET` và `POST` vào `/tasks` chạy handler tương ứng.\n2. Mọi method khác vào `/tasks` rơi xuống `app.all(\"/tasks\")` và nhận `405` kèm `Allow: GET, POST`.\n3. Các URL không tồn tại khác đi xuống middleware cuối nhận JSON `404`.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Trả 404 cho method sai trên path đã biết",
-        "explanation": "Client không biết resource tồn tại; 405 và Allow biểu đạt hợp đồng rõ hơn."
+        "title": "Đặt middleware 404 lên trước các route thật hoặc trả 404 cho sai method",
+        "wrongCode": "app.use((_req, res) => res.status(404).json({ error: \"Not found\" }));\napp.get(\"/tasks\", listTasks); // Không bao giờ chạy tới!",
+        "rightCode": "app.get(\"/tasks\", listTasks);\n// ... các route khác ...\napp.use((_req, res) => res.status(404).json({ error: \"Not found\" }));",
+        "explanation": "Middleware 404 phải là chốt chặn cuối cùng của tầng route."
       }
     ]
   },
@@ -242,9 +244,8 @@
     }
   ],
   "summary": [
-    "Sau tất cả routes, middleware cuối trả JSON 404 cho path không biết.",
-    "Nếu path resource được biết nhưng method không được hỗ trợ, trả 405 và header Allow liệt kê method được phép.",
-    "Express có thể xử lý HEAD dựa trên GET và OPTIONS tự động trong một số trường hợp; kiểm tra hành vi thực tế trước khi tuyên bố danh sách Allow."
+    "Đặt `app.use(...)` trả JSON `404` sau toàn bộ routes để API không trả HTML mặc định của Express.",
+    "Khi đường dẫn có tồn tại nhưng sai HTTP method, trả `405 Method Not Allowed` kèm header `Allow`."
   ],
   "technologyVersions": {
     "node": "24+",

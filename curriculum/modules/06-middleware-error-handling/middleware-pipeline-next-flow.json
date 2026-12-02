@@ -11,48 +11,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng pipeline theo thứ tự trong Node.js.",
-    "Giải thích và áp dụng next và next(error) trong Node.js.",
-    "Giải thích và áp dụng đặt middleware đúng chỗ trong Node.js."
+    "Hiểu cơ chế dòng chảy tuần tự (pipeline) của middleware trong Express 5 từ trên xuống dưới.",
+    "Phân biệt được `next()` (tiếp tục luồng bình thường) và `next(err)` (nhảy thẳng tới error handler 4 tham số).",
+    "Sắp xếp đúng thứ tự đăng ký middleware: parser -> auth -> routes -> 404 -> error handler."
   ],
   "importanceReason": "Mọi cơ chế auth, logging, validation và rate limit trong Express đều vận hành trên dòng chảy middleware và lệnh next().",
   "learnContent": {
-    "whyThisMatters": "Hiểu dòng chảy middleware từ trên xuống dưới và cơ chế short-circuiting. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Mỗi HTTP request đi vào Express không nhảy thẳng tới hàm xử lý cuối cùng, mà giống như một món hàng đi qua dây chuyền kiểm tra: gắn ID, đọc JSON body, kiểm tra đăng nhập, kiểm tra dữ liệu rồi mới vào nghiệp vụ chính.\n\nNếu một khâu trong dây chuyền quên bấm nút \"chuyển tiếp\" (`next()`), hoặc bấm nhầm nút sau khi đã trả kết quả cho khách, request sẽ bị treo hoặc sập.\n\nLàm sao điều khiển dây chuyền middleware này thật chuẩn xác?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Pipeline theo thứ tự",
-        "content": "Express chạy middleware đã đăng ký theo thứ tự khi path/method khớp. Mỗi middleware nhận req,res,next, có thể gắn dữ liệu vào req, gửi response hoặc gọi next() để chuyển tiếp. Nếu không làm gì trong hai việc cuối, request treo.",
+        "title": "1. Pipeline chạy từ trên xuống dưới",
+        "content": "Mỗi middleware thường nhận 3 tham số `(req, res, next)`. Khi request khớp đường dẫn, Express gọi từng middleware theo đúng thứ tự bạn đăng ký.\n\nMột middleware chỉ có hai lựa chọn hợp lệ để kết thúc lượt của mình:\n- **Kết thúc sớm (short-circuit):** Gửi response luôn (ví dụ `res.status(401).json(...)`) và dừng lại.\n- **Chuyển tiếp:** Gắn thêm dữ liệu vào `req` (hoặc `res.locals`) rồi gọi `next()`.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "next và next(error)",
-        "content": "next() tiếp tục nhánh bình thường; next(error) bỏ qua middleware thường và tìm error handler bốn tham số. Sau khi gửi response không gọi next vô điều kiện vì handler tiếp theo có thể gửi lần hai. Với async handler Express 5 tự forward rejected Promise được trả về.",
-        "calloutType": "concept"
+        "title": "2. Phân biệt next() và next(error)",
+        "content": "- **`next()` (không đối số):** Chuyển request sang middleware hoặc route tiếp theo.\n- **`next(err)` (có đối số lỗi):** Express bỏ qua toàn bộ middleware thường và route còn lại, nhảy thẳng xuống error middleware 4 tham số `(err, req, res, next)`.\n\n**Lưu ý:** Không gọi `next()` sau khi đã gọi `res.json(...)` hoặc `res.end()`, nếu không bước sau chạy tiếp sẽ gây lỗi ghi response lần hai.",
+        "calloutType": "note"
       },
       {
         "id": "section-3",
-        "title": "Đặt middleware đúng chỗ",
-        "content": "Parser chạy trước route cần body; auth trước route riêng tư; 404 sau route; error handler sau cùng. Hạn chế side effect trong middleware toàn cục và giữ logging không lộ Authorization/body nhạy cảm.",
-        "calloutType": "concept"
+        "title": "3. Thứ tự vàng khi đăng ký middleware",
+        "content": "Một pipeline sạch thường xếp theo thứ tự:\n1. Request ID / Logger / Security headers.\n2. Body parser (`express.json()`).\n3. Auth / Routes nghiệp vụ.\n4. Middleware 404 catch-all.\n5. Error handler 4 tham số ở cuối cùng.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "app.use có thể đăng ký middleware mọi method và prefix path; app.get chỉ GET. next(\"route\") bỏ qua các handler còn lại của route hiện tại trong ngữ cảnh route callback, không giống next(error). Middleware có thể kết thúc response ngay mà không gọi next.",
+    "underTheHood": "`app.use()` khớp theo tiền tố đường dẫn (prefix) và mọi HTTP method, còn `app.get()` chỉ khớp đúng method `GET`. Ngoài `next()` và `next(err)`, Express còn có `next(\"route\")` để bỏ qua các callback còn lại của route hiện tại trong cùng một `app.get(path, mw1, mw2)`.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Gắn timestamp ở middleware và chuyển tiếp bằng next()",
         "language": "javascript",
-        "code": "app.use((req,res,next)=>{req.startedAt=Date.now();next()});app.get(\"/health\",(_req,res)=>res.json({ok:true}));",
-        "explanation": "Express chạy middleware đã đăng ký theo thứ tự khi path/method khớp. Mỗi middleware nhận req,res,next, có thể gắn dữ liệu vào req, gửi response hoặc gọi next() để chuyển tiếp. Nếu không làm gì trong hai việc cuối, request treo.",
+        "code": "app.use((req, _res, next) => {\n  req.startedAt = Date.now();\n  next();\n});\n\napp.get(\"/health\", (req, res) => {\n  res.json({ ok: true, startedAt: req.startedAt });\n});",
+        "explanation": "1. Middleware đầu tiên chạy cho mọi request, gán `req.startedAt` rồi gọi `next()`.\n2. Route `/health` chạy tiếp sau đó, đọc được `req.startedAt` và gửi JSON kết thúc vòng đời request.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Quên next trong middleware không trả response",
-        "explanation": "Express không tự tiếp tục; client sẽ chờ cho tới timeout."
+        "title": "Quên gọi next() trong middleware không trả response",
+        "wrongCode": "app.use((req, res, next) => {\n  console.log(req.method, req.url);\n  // Quên next() -> trình duyệt quay vòng mãi đến timeout!\n});",
+        "rightCode": "app.use((req, _res, next) => {\n  console.log(req.method, req.url);\n  next();\n});",
+        "explanation": "Express không tự đoán khi nào middleware xong; bạn phải gọi `next()` hoặc tự gửi response."
       }
     ]
   },
@@ -270,8 +272,9 @@
     }
   ],
   "summary": [
-    "Express chạy middleware đã đăng ký theo thứ tự khi path/method khớp.next() tiếp tục nhánh bình thường; next(error) bỏ qua middleware thường và tìm error handler bốn tham số.",
-    "Parser chạy trước route cần body; auth trước route riêng tư; 404 sau route; error handler sau cùng."
+    "Middleware chạy tuần tự theo thứ tự đăng ký; mỗi middleware phải gửi response hoặc gọi `next()`.",
+    "Truyền lỗi vào `next(err)` để nhảy qua các middleware thường tới thẳng error handler 4 tham số.",
+    "Đặt parser/logger ở đầu, routes ở giữa, 404 và error handler ở cuối cùng."
   ],
   "technologyVersions": {
     "node": "24+",

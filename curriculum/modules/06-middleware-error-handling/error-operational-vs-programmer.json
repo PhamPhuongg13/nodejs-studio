@@ -11,48 +11,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng lỗi dự kiến và lỗi lập trình trong Node.js.",
-    "Giải thích và áp dụng ẩn thông tin production trong Node.js.",
-    "Giải thích và áp dụng không nuốt lỗi trong Node.js."
+    "Phân biệt được lỗi vận hành dự kiến (Operational Error) với lỗi lập trình bất ngờ (Programmer Error).",
+    "Ẩn stack trace và chi tiết nội bộ ở môi trường production, trả mã `500` chung kèm `requestId`.",
+    "Kiểm tra `res.headersSent` trong error middleware để không ghi đè response đã gửi dở."
   ],
   "importanceReason": "Phân biệt lỗi vận hành với bug lập trình và ẩn stack trace ở production là yêu cầu bắt buộc để không lộ cấu trúc hệ thống.",
   "learnContent": {
-    "whyThisMatters": "Che giấu stack trace và chi tiết nội bộ ở môi trường production. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Nếu một lỗi bất ngờ xảy ra ở server production và bạn trả nguyên `err.stack` về cho trình duyệt, kẻ tấn công sẽ đọc được ngay đường dẫn thư mục, phiên bản thư viện và cả câu truy vấn SQL bên trong.\n\nNgược lại, nếu bạn biến mọi lỗi thành `500`, người dùng nhập sai email cũng không biết mình sai ở đâu.\n\nLàm sao phân loại rạch ròi giữa lỗi do người dùng/hệ thống ngoài với bug trong chính code của mình?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Lỗi dự kiến và lỗi lập trình",
-        "content": "Operational failure là tình huống ứng dụng đúng vẫn phải xử lý: input sai, resource mất, downstream timeout. Programmer error là bug như truy cập thuộc tính undefined hoặc invariant bị phá. Phân loại dựa trên nguyên nhân, không dựa trên cú pháp throw.",
+        "title": "1. Lỗi vận hành (Operational) vs Lỗi lập trình (Programmer)",
+        "content": "- **Operational Failure:** Tình huống hoàn toàn bình thường trong vận hành thực tế dù code viết đúng: user gửi JSON sai, không tìm thấy ID (`404`), hết giờ gọi API ngoài (`timeout`). Ta biết trước nên bọc thành `AppError` (`4xx`) để báo rõ cho client.\n- **Programmer Error:** Bug do lập trình viên viết sai như `undefined.id`, chia cho 0 hoặc phá vỡ giả định nội bộ.\n\nNgoài ra, lỗi parse JSON từ `express.json()` (`SyntaxError` có `err.status === 400`) cũng là lỗi đầu vào (`400`), không phải bug `500`.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Ẩn thông tin production",
-        "content": "Với lỗi dự kiến đã được định nghĩa, trả status/code/message phù hợp. Lỗi không xác định trả 500 với thông điệp chung, log stack/cause ở server và gắn request ID. Trong development có thể hiển thị chi tiết để debug nhưng tránh log secret.",
-        "calloutType": "concept"
+        "title": "2. Ẩn thông tin nội bộ ở Production",
+        "content": "Trong Global Error Handler:\n- Nếu là `AppError` (operational): trả đúng `err.statusCode` và `err.message`.\n- Nếu là lỗi lạ (`500`): ở `development` có thể in chi tiết để sửa nhanh, nhưng ở **`production`** chỉ trả về `{ error: \"Internal server error\", requestId }` và ghi stack trace vào log nội bộ phía server.",
+        "calloutType": "note"
       },
       {
         "id": "section-3",
-        "title": "Không nuốt lỗi",
-        "content": "Error middleware phải kiểm tra res.headersSent và next(err) nếu header đã gửi; không cố gửi JSON lần hai. Không biến mọi exception thành 400 vì che bug. Lỗi nghiêm trọng có thể cần dừng tiến trình có kiểm soát theo chính sách vận hành.",
-        "calloutType": "concept"
+        "title": "3. Luôn kiểm tra res.headersSent",
+        "content": "Nếu response đã bắt đầu gửi headers xuống client (ví dụ đang stream file nửa chừng thì đứt), bạn không thể gọi `res.status(500).json(...)` nữa.\n\nHãy đặt `if (res.headersSent) return next(err);` ở dòng đầu tiên của error handler để Express đóng kết nối an toàn.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "Express 5 chuyển rejection từ async handler được return vào error middleware. Handler production không trả stack hoặc query SQL. Log riêng cũng cần redaction và retention phù hợp; không dùng console.log(req) vì có credential/header.",
+    "underTheHood": "Ở production, không bao giờ dùng `console.log(req)` vì `req` chứa header `Authorization` và cookie phiên đăng nhập. Hãy log có chọn lọc (`requestId`, `method`, `path`, `err.stack`) để đội ngũ vận hành tra cứu mà không làm rò rỉ bí mật người dùng.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Global Error Handler phân biệt môi trường và kiểm tra headersSent",
         "language": "javascript",
-        "code": "function errorHandler(err,req,res,next){if(res.headersSent)return next(err);const known=err instanceof AppError;res.status(known?err.statusCode:500).json({error:known?err.message:\"Internal server error\"})}",
-        "explanation": "Operational failure là tình huống ứng dụng đúng vẫn phải xử lý: input sai, resource mất, downstream timeout. Programmer error là bug như truy cập thuộc tính undefined hoặc invariant bị phá. Phân loại dựa trên nguyên nhân, không dựa trên cú pháp throw.",
+        "code": "function globalErrorHandler(err, req, res, next) {\n  if (res.headersSent) {\n    return next(err);\n  }\n\n  const isProd = process.env.NODE_ENV === \"production\";\n  const isKnown = err instanceof AppError;\n  const status = isKnown ? err.statusCode : 500;\n\n  res.status(status).json({\n    error: status === 500 && isProd ? \"Internal server error\" : err.message,\n    requestId: req.id ?? null,\n  });\n}",
+        "explanation": "1. Kiểm tra `res.headersSent` trước tiên.\n2. Chỉ lỗi `AppError` mới giữ nguyên `statusCode` và `message` ở production; mọi lỗi 500 bất ngờ đều được ẩn thông điệp gốc.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Trả err.stack cho production client",
-        "explanation": "Stack tiết lộ code paths và dữ liệu; giữ trong log nội bộ có kiểm soát."
+        "title": "Trả err.stack trực tiếp ra HTTP response trên production",
+        "wrongCode": "res.status(500).json({ error: err.message, stack: err.stack });",
+        "rightCode": "// Log err.stack ở server nội bộ; chỉ trả { error: \"Internal server error\", requestId } cho client",
+        "explanation": "Stack trace tiết lộ cấu trúc file, tên hàm và chi tiết thư viện đang dùng."
       }
     ]
   },
@@ -270,9 +272,8 @@
     }
   ],
   "summary": [
-    "Operational failure là tình huống ứng dụng đúng vẫn phải xử lý: input sai, resource mất, downstream timeout.",
-    "Programmer error là bug như truy cập thuộc tính undefined hoặc invariant bị phá.",
-    "Phân loại dựa trên nguyên nhân, không dựa trên cú pháp throw."
+    "Operational error (input sai, không tìm thấy, timeout) trả `4xx` rõ ràng; Programmer error (bug code) trả `500` và ẩn stack trace ở production.",
+    "Luôn kiểm tra `if (res.headersSent) return next(err);` đầu error middleware và không log nguyên object `req` chứa credential."
   ],
   "technologyVersions": {
     "node": "24+",

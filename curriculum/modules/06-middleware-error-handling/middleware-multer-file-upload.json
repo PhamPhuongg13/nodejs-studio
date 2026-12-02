@@ -12,48 +12,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng multipart cần parser riêng trong Node.js.",
-    "Giải thích và áp dụng giới hạn tài nguyên trong Node.js.",
-    "Giải thích và áp dụng kiểm tra nội dung và truy cập trong Node.js."
+    "Hiểu lý do cần parser `multipart/form-data` riêng như `multer` thay cho `express.json()`, và chỉ gắn đúng endpoint upload.",
+    "Cấu hình chặt chẽ `limits` (`fileSize`, `files`, `fields`) để ngăn cạn RAM hoặc đầy ổ đĩa.",
+    "Áp dụng quy tắc an toàn khi lưu file: không tin `mimetype`/`originalname` của client, tự sinh tên file ngẫu nhiên và lưu ngoài thư mục public."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Upload file không kiểm soát dung lượng, định dạng thật và tên file là một trong những nguồn gây sập server và lỗ hổng bảo mật phổ biến nhất.",
   "learnContent": {
-    "whyThisMatters": "Upload file an toàn có kiểm tra MIME type và giới hạn dung lượng. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "`express.json()` chỉ đọc dữ liệu văn bản JSON. Khi người dùng chọn ảnh đại diện hay file PDF để tải lên, trình duyệt gửi dữ liệu dưới dạng `multipart/form-data`.\n\nNếu bạn mở chức năng upload mà quên giới hạn dung lượng, hoặc lưu thẳng file theo tên `file.originalname` do người dùng gửi lên vào thư mục `public/`, hệ thống có thể bị tràn ổ đĩa hoặc bị ghi đè file hệ thống.\n\nLàm sao để nhận file upload vừa gọn vừa an toàn?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Multipart cần parser riêng",
-        "content": "express.json không đọc multipart/form-data. Multer là middleware chuyên xử lý upload multipart, cung cấp req.file/req.files và body fields. Gắn Multer chỉ cho endpoint nhận upload, không dùng app.use toàn cục.",
+        "title": "1. Chỉ gắn Multer cho đúng route cần upload",
+        "content": "`multer` là middleware phổ biến để parse `multipart/form-data`, tách file vào `req.file`/`req.files` và các trường chữ vào `req.body`.\n\nTuyệt đối không gắn `multer` bằng `app.use(...)` toàn cục — chỉ gắn ở cấp route cần nhận file (ví dụ `app.post(\"/avatar\", upload.single(\"avatar\"), handler)`).",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Giới hạn tài nguyên",
-        "content": "Cấu hình limits.fileSize, files, fields và parts theo hợp đồng; memoryStorage phù hợp file nhỏ nhưng nhiều upload cùng lúc có thể cạn RAM. Disk storage cần thư mục riêng, tên tệp random, quyền file phù hợp và cleanup khi request lỗi.",
-        "calloutType": "concept"
+        "title": "2. Đặt limits rõ ràng ngay từ đầu",
+        "content": "Luôn cấu hình `limits: { fileSize, files, fields }`:\n- Giới hạn `fileSize` (ví dụ `2 * 1024 * 1024` cho 2MB).\n- Giới hạn số lượng file (`files: 1`) để tránh gửi hàng trăm file nhỏ cùng lúc.\n\nNếu dùng `memoryStorage`, file nằm trên RAM nên càng phải giữ `fileSize` nhỏ; nếu lưu đĩa (`diskStorage`), nhớ dọn file tạm nếu xử lý phía sau bị lỗi.",
+        "calloutType": "note"
       },
       {
         "id": "section-3",
-        "title": "Kiểm tra nội dung và truy cập",
-        "content": "file.mimetype là thông tin client khai, fileFilter chỉ lọc sớm, không xác nhận bytes thật. Sau khi nhận, kiểm tra magic bytes/decoder phù hợp, scan nếu quy trình yêu cầu, và lưu ngoài public root. Không dùng originalname làm đường dẫn; khi phục vụ file, kiểm tra quyền và đặt Content-Type an toàn.",
-        "calloutType": "concept"
+        "title": "3. Không tin mimetype và originalname từ client",
+        "content": "- `file.mimetype` trong `fileFilter` chỉ là thông tin client tự khai để lọc nhanh bước đầu, hoàn toàn có thể bị sửa giả.\n- Với file quan trọng, sau khi nhận hãy kiểm tra **magic bytes** (vài byte đầu của file) để xác nhận đúng định dạng ảnh/PDF thật.\n- Không bao giờ dùng `file.originalname` làm tên file lưu trên server — hãy tự sinh tên ngẫu nhiên bằng `randomUUID()` và lưu ở thư mục nằm ngoài `public/`.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "Multer báo LIMIT_FILE_SIZE và các lỗi giới hạn qua MulterError; error handler phải đổi sang response phù hợp. Việc kiểm MIME chỉ là lớp đầu, không chống tệp giả mạo. Trong Code Runner hiện tại không có Multer trong allowlist; bài thực hành chạy policy configuration thuần, app thật truyền object này vào multer(policy) trong local lab.",
+    "underTheHood": "Khi vượt quá `limits.fileSize`, `multer` ném ra `MulterError` với `err.code === \"LIMIT_FILE_SIZE\"` để Global Error Handler chuyển thành `413` hoặc `400`. (Lưu ý: trong sandbox bài tập hiện tại không cài sẵn gói `multer`, nên bạn sẽ viết hàm tạo policy cấu hình chuẩn để truyền vào `multer(policy)` trong dự án thật).",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Cấu hình Multer an toàn cho endpoint upload avatar",
         "language": "javascript",
-        "code": "import multer from \"multer\";const upload=multer({limits:{fileSize:2*1024*1024,files:1},fileFilter:(_req,file,cb)=>cb(null,[\"image/png\",\"image/jpeg\"].includes(file.mimetype))});app.post(\"/avatar\",upload.single(\"avatar\"),handler);",
-        "explanation": "express.json không đọc multipart/form-data. Multer là middleware chuyên xử lý upload multipart, cung cấp req.file/req.files và body fields. Gắn Multer chỉ cho endpoint nhận upload, không dùng app.use toàn cục.",
+        "code": "import multer from \"multer\";\n\nconst ALLOWED_MIME = new Set([\"image/png\", \"image/jpeg\"]);\n\nconst uploadAvatar = multer({\n  limits: { fileSize: 2 * 1024 * 1024, files: 1 },\n  fileFilter: (_req, file, cb) => {\n    cb(null, ALLOWED_MIME.has(file.mimetype));\n  },\n});\n\napp.post(\"/avatar\", uploadAvatar.single(\"avatar\"), (req, res) => {\n  res.status(201).json({ size: req.file?.size ?? 0 });\n});",
+        "explanation": "1. Giới hạn tối đa 2MB và chỉ 1 file mỗi request.\n2. `fileFilter` lọc sơ bộ MIME type trước khi lưu.\n3. Middleware chỉ gắn trên route `POST /avatar`.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Tin mimetype hoặc originalname của client",
-        "explanation": "Hai giá trị có thể bị giả; kiểm tra bytes và tự đặt tên lưu trữ."
+        "title": "Lưu file bằng chính file.originalname do người dùng gửi lên",
+        "wrongCode": "// Lưu thẳng vào path.join(uploadDir, file.originalname)\n// Dễ bị trùng tên ghi đè file người khác hoặc dính path traversal!",
+        "rightCode": "// Tự sinh tên mới bằng randomUUID() + phần mở rộng đã kiểm tra từ allowlist",
+        "explanation": "`originalname` là chuỗi từ máy người dùng, có thể chứa ký tự đặc biệt hoặc trùng lặp giữa nhiều người dùng."
       }
     ]
   },
@@ -243,7 +245,8 @@
     }
   ],
   "summary": [
-    "Cấu hình limits.file."
+    "Chỉ gắn `multer` cho đúng route upload và luôn cấu hình `limits` (`fileSize`, `files`) để chống tràn RAM/disk.",
+    "Không tin `mimetype` hay `originalname` của client: hãy kiểm tra nội dung thực, tự sinh tên ngẫu nhiên và lưu ngoài thư mục `public/`."
   ],
   "technologyVersions": {
     "node": "24+",

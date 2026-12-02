@@ -12,48 +12,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng factory từ schema trong Node.js.",
-    "Giải thích và áp dụng parse thay vì chỉ kiểm tra trong Node.js.",
-    "Giải thích và áp dụng phạm vi và lỗi trong Node.js."
+    "Áp dụng Closure để viết hàm factory `validate(schema, part)` tái sử dụng cho `body`, `query` và `params`.",
+    "Sử dụng `result.data` đã được parse/transform từ `safeParse` và lưu vào `res.locals` thay vì dùng lại `req.body` thô hoặc gán đè `req.query`.",
+    "Trả lỗi `400` gọn gàng khi input sai mà không làm lộ toàn bộ payload gốc."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Validation factory giúp tách sạch bước kiểm tra đầu vào ra khỏi controller và tái sử dụng nhất quán trên mọi route.",
   "learnContent": {
-    "whyThisMatters": "Viết closure middleware tái sử dụng validate body/query/params. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Nếu bạn có 20 endpoint và ở endpoint nào cũng tự viết tay 15 dòng `if (typeof req.body.email !== \"string\") ...` ngay đầu controller, code nghiệp vụ sẽ bị chôn vùi trong đống kiểm tra lặp đi lặp lại.\n\nNhờ **Closure**, ta có thể viết một hàm factory `validate(schema)` tạo ra middleware kiểm tra tự động cho từng route — nếu sai thì trả `400` ngay ở cửa, còn nếu đúng thì controller chỉ việc nhận dữ liệu sạch.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Factory từ schema",
-        "content": "Một hàm validate(schema,part) tạo middleware dùng lại cho body/query/params. Closure giữ schema và nơi đọc; với mỗi request gọi schema.safeParse và chỉ chuyển tiếp khi success. Như vậy validation ở ranh giới HTTP nhất quán và controller nhận input sạch.",
+        "title": "1. Tạo middleware factory bằng Closure",
+        "content": "Hàm `validateBody(schema)` nhận vào một schema (ví dụ Zod schema) và trả về một middleware `(req, res, next) => ...`.\n\nNhờ closure, middleware đó luôn nhớ đúng `schema` của route tương ứng. Khi request đi tới, nó gọi `schema.safeParse(req.body)` và chỉ gọi `next()` nếu `result.success === true`.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Parse thay vì chỉ kiểm tra",
-        "content": "Schema có thể coerce/transform; dùng result.data, không tiếp tục dùng req.body gốc. Với Express 5 req.query là getter read-only, lưu dữ liệu đã parse vào res.locals hoặc req.validated thay vì gán ngược req.query. Trả 400 với thông báo ngắn, không lộ toàn bộ payload.",
-        "calloutType": "concept"
+        "title": "2. Dùng dữ liệu đã parse (result.data) và lưu vào res.locals",
+        "content": "Schema hiện đại không chỉ kiểm tra đúng/sai mà còn có thể chuẩn hóa dữ liệu (như `.trim()`, ép kiểu số, bỏ bớt field thừa).\n\nVì vậy, sau khi `safeParse` thành công, hãy lưu `result.data` vào **`res.locals.validated`** để controller dùng dữ liệu sạch này, thay vì đọc lại `req.body` thô hay cố gán ngược vào `req.query` (vốn là read-only getter trong Express 5).",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Phạm vi và lỗi",
-        "content": "Chọn schema riêng cho từng route và part. Không bắt exception bất ngờ từ schema rồi gọi là validation failure. Dữ liệu sau validate vẫn cần kiểm tra quyền và quy tắc nghiệp vụ trong service.",
-        "calloutType": "concept"
+        "title": "3. Báo lỗi 400 rõ ràng nhưng an toàn",
+        "content": "Khi `result.success === false`, hãy trả `400 Bad Request` kèm danh sách trường bị lỗi ngắn gọn — không trả lại toàn bộ payload gốc của client.\n\nVà nhớ rằng: validation chỉ kiểm tra hình dạng dữ liệu; kiểm tra quyền sở hữu hay trạng thái tồn tại trong DB vẫn thuộc về Service.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "Factory tạo middleware một lần lúc boot, không compile schema lại mỗi request. `safeParse` trả discriminated result {success,data/error}; Zod không tự chuyển dữ liệu nếu không yêu cầu. `res.locals` là nơi chuẩn cho dữ liệu theo request giữa middleware.",
+    "underTheHood": "Factory chạy một lần lúc khởi động server để tạo middleware, chứ không biên dịch lại schema ở mỗi request. Phương thức `safeParse()` trả về `{ success: true, data }` hoặc `{ success: false, error }` nên không ném exception ngoài ý muốn.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Middleware factory kiểm tra body và lưu vào res.locals",
         "language": "javascript",
-        "code": "const validateBody=schema=>(req,res,next)=>{const result=schema.safeParse(req.body);if(!result.success)return res.status(400).json({error:\"Invalid input\"});res.locals.validated=result.data;next()};",
-        "explanation": "Một hàm validate(schema,part) tạo middleware dùng lại cho body/query/params. Closure giữ schema và nơi đọc; với mỗi request gọi schema.safeParse và chỉ chuyển tiếp khi success. Như vậy validation ở ranh giới HTTP nhất quán và controller nhận input sạch.",
+        "code": "function validateBody(schema) {\n  return (req, res, next) => {\n    const result = schema.safeParse(req.body);\n    if (!result.success) {\n      res.status(400).json({ error: \"Invalid request body\" });\n      return;\n    }\n    res.locals.body = result.data;\n    next();\n  };\n}\n\napp.post(\"/tasks\", validateBody(createTaskSchema), (req, res) => {\n  // Controller dùng dữ liệu đã làm sạch trong res.locals.body\n  res.status(201).json({ task: res.locals.body });\n});",
+        "explanation": "1. `validateBody(schema)` trả về middleware nhớ `schema` qua closure.\n2. Nếu dữ liệu sai, middleware short-circuit bằng `400`.\n3. Nếu hợp lệ, `result.data` được lưu vào `res.locals.body` cho handler phía sau.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Validate xong vẫn dùng req.body gốc",
-        "explanation": "Giá trị đã transform/strip trong result.data bị bỏ qua; controller nên dùng dữ liệu đã parse."
+        "title": "Validate xong nhưng controller vẫn đọc lại req.body thô chưa trim/ép kiểu",
+        "wrongCode": "// Middleware đã trim() title trong result.data, nhưng controller vẫn dùng req.body.title!",
+        "rightCode": "res.locals.validated = result.data; // Controller đọc từ res.locals.validated",
+        "explanation": "Nếu không lưu và dùng `result.data`, mọi bước chuẩn hóa (trim, default, strip unknown keys) của schema đều bị bỏ phí."
       }
     ]
   },
@@ -243,9 +245,8 @@
     }
   ],
   "summary": [
-    "Một hàm validate(schema,part) tạo middleware dùng lại cho body/query/params.",
-    "Schema có thể coerce/transform; dùng result.",
-    "Chọn schema riêng cho từng route và part."
+    "Dùng Closure viết factory `validate(schema)` để tái sử dụng kiểm tra `body`/`query`/`params` trên nhiều route.",
+    "Luôn lưu `result.data` đã được schema chuẩn hóa vào `res.locals` thay vì dùng lại dữ liệu thô hoặc gán đè `req.query`."
   ],
   "technologyVersions": {
     "node": "24+",

@@ -12,48 +12,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng correlation id trong Node.js.",
-    "Giải thích và áp dụng đo thời gian trong Node.js.",
-    "Giải thích và áp dụng middleware có dependency injection trong Node.js."
+    "Tạo hoặc kế thừa an toàn `X-Request-Id` bằng `crypto.randomUUID()` để truy vết log theo từng request.",
+    "Đo thời gian xử lý request chính xác bằng `performance.now()` và sự kiện `res.on(\"finish\", ...)`.",
+    "Ghi log metadata an toàn (method, path, status, duration, id) mà không làm lộ `Authorization` hay dữ liệu nhạy cảm."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Gắn Request ID và đo thời gian xử lý là nền tảng quan sát (observability) giúp truy vết lỗi nhanh chóng trong production.",
   "learnContent": {
-    "whyThisMatters": "Gắn X-Request-Id và đo thời gian xử lý từng request. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Khi server chạy thật và có hàng nghìn log đổ ra mỗi phút, nếu người dùng báo lỗi, làm sao bạn gom được tất cả dòng log của riêng request đó?\n\nCách làm chuẩn của mọi backend là gắn cho mỗi request một mã định danh duy nhất (**`X-Request-Id`**) ngay khi vừa bước vào cửa, trả mã đó về header để client đối chiếu, và ghi lại tổng thời gian xử lý khi response vừa gửi xong.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Correlation ID",
-        "content": "Mỗi request có ID duy nhất giúp nối log giữa middleware, service và response. Dùng randomUUID khi tự tạo; nếu nhận ID từ upstream proxy, kiểm tra độ dài/format và trust boundary trước khi dùng. Đưa X-Request-Id vào response để client báo lỗi dễ truy vết.",
+        "title": "1. Tạo Correlation ID với randomUUID()",
+        "content": "Ngay ở middleware đầu tiên, bạn tạo `const id = randomUUID()`, gắn vào `req.id = id` và đặt header `res.setHeader(\"X-Request-Id\", id)`.\n\nNếu nhận `x-request-id` từ reverse proxy phía trước, hãy kiểm tra độ dài và ký tự hợp lệ trước khi tái sử dụng để tránh log injection.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Đo thời gian",
-        "content": "Ghi mốc monotonic bằng performance.now khi request vào, nghe sự kiện finish trên res để biết response đã gửi. Có thể nghe close để nhận biết kết nối dừng sớm, tránh ghi hai lần. Log method, path, status, duration và ID; không log query/body/Authorization mặc định.",
-        "calloutType": "concept"
+        "title": "2. Đo thời gian bằng performance.now() và sự kiện finish",
+        "content": "Để đo thời gian trôi qua (elapsed time), hãy dùng `performance.now()` thay vì `Date.now()`, vì `Date.now()` có thể nhảy lùi khi hệ thống đồng bộ giờ.\n\nLắng nghe `res.on(\"finish\", ...)` để ghi nhận `statusCode` và tính `durationMs = performance.now() - start` ngay khi response đã gửi xong.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Middleware có dependency injection",
-        "content": "Truyền hàm tạo ID, clock, logger vào factory để test xác định. Gọi next sau khi gắn ID; logger phải không ném lỗi làm vỡ request. Với hệ thống nhiều dịch vụ, propagation ID cần quy ước nhất quán.",
-        "calloutType": "concept"
+        "title": "3. Ghi log sạch và hỗ trợ Dependency Injection",
+        "content": "Chỉ ghi các metadata cần thiết (`id`, `method`, `path`, `status`, `durationMs`). Tuyệt đối không log `req.headers.authorization` hay toàn bộ `req.body`.\n\nNgoài ra, viết logger dưới dạng factory nhận `{ generateId, now, log }` giúp bạn dễ dàng test thời gian và ID cố định trong unit test.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "Date.now là wall clock có thể nhảy khi đồng bộ thời gian; performance.now phù hợp đo elapsed duration. res.finish xảy ra sau khi response được handed off cho hệ thống, không chứng minh client đã nhận đủ. Header response phải set trước khi gửi body.",
+    "underTheHood": "`res.setHeader(\"X-Request-Id\", id)` phải được gọi trước khi route bắt đầu gửi body. Sự kiện `finish` trên `ServerResponse` báo hiệu dữ liệu đã được đẩy hết xuống tầng hệ điều hành, và đảm bảo logger không ném lỗi ngược làm vỡ request.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Middleware gắn X-Request-Id và log thời gian xử lý",
         "language": "javascript",
-        "code": "app.use((req,res,next)=>{const id=randomUUID();req.id=id;res.setHeader(\"X-Request-Id\",id);next()});",
-        "explanation": "Mỗi request có ID duy nhất giúp nối log giữa middleware, service và response. Dùng randomUUID khi tự tạo; nếu nhận ID từ upstream proxy, kiểm tra độ dài/format và trust boundary trước khi dùng. Đưa X-Request-Id vào response để client báo lỗi dễ truy vết.",
+        "code": "import { randomUUID } from \"node:crypto\";\n\nfunction createRequestLogger({ generateId = randomUUID, now = () => performance.now(), log = console.log } = {}) {\n  return (req, res, next) => {\n    const id = generateId();\n    const start = now();\n    req.id = id;\n    res.setHeader(\"X-Request-Id\", id);\n\n    res.on(\"finish\", () => {\n      const durationMs = Math.round((now() - start) * 100) / 100;\n      log({ id, method: req.method, path: req.path, status: res.statusCode, durationMs });\n    });\n\n    next();\n  };\n}",
+        "explanation": "1. Gắn `req.id` và header `X-Request-Id` ngay từ đầu trước khi gọi `next()`.\n2. Dùng `performance.now()` và `res.on(\"finish\")` để đo đúng thời gian thực thi của toàn bộ pipeline.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Log Authorization và body toàn bộ",
-        "explanation": "Dễ lộ token hoặc dữ liệu cá nhân; chỉ log metadata cần thiết."
+        "title": "Log toàn bộ req.headers hoặc req.body vào console",
+        "wrongCode": "console.log({ headers: req.headers, body: req.body }); // Lộ JWT token và mật khẩu!",
+        "rightCode": "log({ id: req.id, method: req.method, path: req.path, status: res.statusCode });",
+        "explanation": "File log thường được lưu tập trung; ghi `Authorization` hoặc mật khẩu vào log sẽ tạo rủi ro lộ thông tin nghiêm trọng."
       }
     ]
   },
@@ -250,9 +252,8 @@
     }
   ],
   "summary": [
-    "Mỗi request có ID duy nhất giúp nối log giữa middleware, service và response.",
-    "Ghi mốc monotonic bằng performance.",
-    "Truyền hàm tạo ID, clock, logger vào factory để test xác định."
+    "Gắn `X-Request-Id` bằng `randomUUID()` ở đầu pipeline giúp nối mọi dòng log của cùng một request.",
+    "Dùng `performance.now()` kết hợp `res.on(\"finish\")` để đo thời gian xử lý, và chỉ log metadata an toàn (không log `Authorization`/mật khẩu)."
   ],
   "technologyVersions": {
     "node": "24+",
