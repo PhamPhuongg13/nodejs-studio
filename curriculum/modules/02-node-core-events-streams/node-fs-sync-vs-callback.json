@@ -12,48 +12,70 @@
   "importance": "P1",
   "estimatedStudyMinutes": 20,
   "objectives": [
-    "Giải thích và áp dụng hai kiểu api trong Node.js.",
-    "Giải thích và áp dụng đúng ngữ cảnh trong Node.js.",
-    "Giải thích và áp dụng lỗi và encoding trong Node.js."
+    "Phân biệt khi nào hàm đồng bộ (`readFileSync`) làm đơ server và khi nào tạm chấp nhận được.",
+    "Đọc file bất đồng bộ bằng `fs.readFile` theo quy ước callback `(err, data)`.",
+    "Chọn đúng encoding `\"utf8\"` khi đọc chữ và bắt mã lỗi `err.code` như `ENOENT`."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Chọn sai API đọc file (dùng `readFileSync` trong HTTP handler) sẽ làm cả server phải đứng chờ từng lượt đĩa cứng, khiến mọi người dùng khác bị treo theo.",
   "learnContent": {
-    "whyThisMatters": "Phân biệt blocking sync I/O và non-blocking async I/O. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Bạn mở tài liệu `node:fs` và thấy cùng một việc đọc file mà Node.js lại có tới ba kiểu: `readFileSync`, `readFile(path, cb)` và `fs/promises.readFile`. Nếu chọn nhầm `readFileSync` trong API phục vụ hàng trăm người dùng, chuyện gì sẽ xảy ra?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Hai kiểu API",
-        "content": "readFileSync trả dữ liệu trực tiếp nhưng chặn event loop đến khi I/O xong. fs.readFile(path, callback) trả ngay và gọi callback sau; callback nhận err trước data.",
+        "title": "Mở đầu: tại sao đọc đồng bộ làm cả quán phải chờ?",
+        "content": "Hãy tưởng tượng quán ăn chỉ có một người phục vụ duy nhất (chính là main thread / Event Loop của Node.js). Nếu người đó tự đi vào bếp đứng chờ 2 giây để nấu xong một món rồi mới ra nhận bàn khác, cả quán sẽ ùn tắc.\n\n`fs.readFileSync('data.txt', 'utf8')` hoạt động đúng như vậy: nó đứng yên chờ ổ đĩa đọc xong rồi mới trả về kết quả và chạy dòng code tiếp theo. Còn `fs.readFile('data.txt', 'utf8', callback)` thì khác: Node giao việc đọc đĩa xuống nền rồi quay lại phục vụ các request khác ngay, khi nào đĩa đọc xong mới gọi hàm `callback` của bạn.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Đúng ngữ cảnh",
-        "content": "Sync có thể chấp nhận trong script khởi động ngắn hoặc CLI đơn giản. Trong request handler, sync I/O làm mọi request trên main thread chờ. Với ứng dụng hiện đại, fs/promises cho await dễ đọc hơn callback.",
+        "title": "Quy ước callback (err, data) và lỗi ENOENT",
+        "content": "Các hàm callback truyền thống của Node.js luôn đặt tham số lỗi `err` ở **vị trí đầu tiên**: `(err, data) => { ... }`.\n\n- Nếu đọc thành công: `err` là `null`, `data` chứa nội dung file.\n- Nếu file không tồn tại: `err` là một Error object có `err.code === 'ENOENT'`, còn `data` là `undefined`.\n\nVì vậy luôn kiểm tra `if (err)` trước khi chạm vào `data`, và đối chiếu theo `err.code` thay vì kiểm tra chuỗi `err.message` (vốn có thể thay đổi theo hệ điều hành).",
         "calloutType": "concept"
       },
       {
         "id": "section-3",
-        "title": "Lỗi và encoding",
-        "content": "Không truyền encoding thì fs.readFile trả Buffer; truyền \"utf8\" nhận string. Với callback phải kiểm tra err trước khi dùng data; lỗi thường có code như ENOENT, không nên dựa vào text message.",
-        "calloutType": "concept"
+        "title": "Không truyền encoding thì nhận được gì?",
+        "content": "Nếu bạn gọi `readFile('photo.png', cb)` mà không truyền `'utf8'`, Node.js không đoán bảng mã mà trả về một **Buffer** chứa các byte thô — rất hợp cho ảnh, PDF hoặc file nhị phân.\n\nNgược lại, khi đọc file chữ (`.txt`, `.json`, `.csv`), hãy truyền rõ `'utf8'` để nhận về chuỗi `string` sẵn sàng xử lý.",
+        "calloutType": "tip"
+      },
+      {
+        "id": "section-4",
+        "title": "Khi nào dùng Sync, Callback hay Promises?",
+        "content": "- **Sync (`readFileSync`)**: Chỉ nên dùng trong script CLI ngắn hoặc đọc file cấu hình một lần duy nhất lúc server vừa khởi động (trước khi mở cổng nhận traffic).\n- **Callback (`node:fs`)**: Vẫn gặp nhiều trong code cũ hoặc khi cần bọc thủ công thành `new Promise(...)`.\n- **Promises (`node:fs/promises`)**: Lựa chọn chuẩn mực trong code Node.js hiện đại (sẽ học kỹ ở bài tiếp theo) vì dùng `async/await` sạch và dễ bắt lỗi bằng `try/catch`.\n\nChốt lại câu hỏi ở bài tập: `async fs` không làm ổ đĩa quay nhanh hơn; nó chỉ giúp **main thread không bị chặn** trong lúc chờ đĩa!",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "Node chuyển nhiều tác vụ filesystem async sang libuv worker pool. Callback được xếp để chạy trên event loop khi I/O hoàn tất. Async không làm ổ đĩa nhanh hơn; lợi ích chính là main thread có thể tiếp tục xử lý công việc khác.",
+    "underTheHood": "Khi bạn gọi `fs.readFile`, Node.js đẩy tác vụ đọc đĩa sang **libuv thread pool** (nhóm luồng nền). Main thread tiếp tục chạy Event Loop bình thường; khi luồng nền đọc xong, callback của bạn được đưa vào hàng đợi để thực thi trên Event Loop.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Đọc file UTF-8 với callback và kiểm tra err.code",
         "language": "javascript",
-        "code": "import {readFile} from \"node:fs\";readFile(\"note.txt\",\"utf8\",(err,text)=>{if(err) console.error(err.code);else console.log(text);});",
-        "explanation": "readFileSync trả dữ liệu trực tiếp nhưng chặn event loop đến khi I/O xong. fs.readFile(path, callback) trả ngay và gọi callback sau; callback nhận err trước data.",
+        "code": "import { readFile } from 'node:fs';\n\nconsole.log('1. Bắt đầu gửi yêu cầu đọc file');\n\nreadFile('missing.txt', 'utf8', (err, text) => {\n  if (err) {\n    console.log('3. Lỗi đọc file:', err.code); // ENOENT\n    return;\n  }\n  console.log('3. Nội dung:', text);\n});\n\nconsole.log('2. Main thread chạy tiếp ngay không cần chờ!');",
+        "explanation": "1. Dòng log số 1 chạy trước. 2. `readFile` giao việc xuống nền rồi trả quyền điều khiển ngay, nên dòng số 2 in ra trước dòng số 3. 3. Khi hệ điều hành báo không thấy file, callback chạy với `err.code === 'ENOENT'`.",
+        "runnable": false
+      },
+      {
+        "id": "example-2",
+        "title": "Bọc hàm callback thành Promise để dùng với await",
+        "language": "javascript",
+        "code": "import { readFile } from 'node:fs';\n\nexport function readText(filePath) {\n  return new Promise((resolve, reject) => {\n    readFile(filePath, 'utf8', (err, text) => {\n      if (err) return reject(err);\n      resolve(text);\n    });\n  });\n}",
+        "explanation": "1. Tạo một `Promise` bao quanh `readFile`. 2. Nếu có `err`, gọi `reject(err)` để `await` bên ngoài ném lỗi vào `try/catch`. 3. Ngược lại gọi `resolve(text)` để trả chuỗi UTF-8.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
         "title": "Dùng readFileSync trong mỗi HTTP request",
-        "explanation": "Một thao tác đĩa chậm sẽ chặn toàn bộ event loop của tiến trình."
+        "wrongCode": "app.get('/terms', (_req, res) => {\n  const text = fs.readFileSync('terms.txt', 'utf8');\n  res.send(text);\n});",
+        "rightCode": "app.get('/terms', async (_req, res) => {\n  const text = await fsPromises.readFile('terms.txt', 'utf8');\n  res.send(text);\n});",
+        "explanation": "`readFileSync` chặn toàn bộ Event Loop trong suốt thời gian đọc đĩa; nhiều request đồng thời sẽ phải xếp hàng chờ tuần tự."
+      },
+      {
+        "title": "Quên kiểm tra err trước khi đọc data",
+        "wrongCode": "readFile('cfg.json', 'utf8', (_err, text) => {\n  console.log(text.length); // TypeError nếu file lỗi!\n});",
+        "rightCode": "readFile('cfg.json', 'utf8', (err, text) => {\n  if (err) return console.error(err.code);\n  console.log(text.length);\n});",
+        "explanation": "Khi đọc lỗi, `text` là `undefined`. Luôn kiểm tra `err` ở đầu callback trước khi chạm vào kết quả."
       }
     ]
   },
@@ -236,9 +258,9 @@
     }
   ],
   "summary": [
-    "Sync có thể chấp nhận trong script khởi động ngắn hoặc CLI đơn giản.",
-    "Trong request handler, sync I/O làm mọi request trên main thread chờ.",
-    "Với ứng dụng hiện đại, fs/promises cho await dễ đọc hơn callback."
+    "`readFileSync` chặn toàn bộ Event Loop nên chỉ hợp lúc khởi động hoặc script CLI ngắn.",
+    "`fs.readFile(path, 'utf8', (err, data) => ...)` luôn đặt `err` trước; kiểm tra `err.code` (như `ENOENT`) trước khi dùng `data`.",
+    "Không truyền encoding thì nhận `Buffer`; async I/O giúp main thread rảnh tay phục vụ request khác trong khi chờ đĩa."
   ],
   "technologyVersions": {
     "node": "24+",

@@ -11,48 +11,56 @@
   "importance": "P2",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng thư mục và metadata trong Node.js.",
-    "Giải thích và áp dụng ghi temp rồi rename trong Node.js.",
-    "Giải thích và áp dụng lỗi và cleanup trong Node.js."
+    "Tạo thư mục lồng nhau và kiểm tra metadata bằng `mkdir`, `readdir`, `stat` và `lstat`.",
+    "Áp dụng mẫu ghi tệp tạm rồi `rename` cùng thư mục để tránh người đọc thấy dữ liệu ghi dở.",
+    "Dọn tệp tạm an toàn khi ghi/đổi tên thất bại và hiểu giới hạn của `rename`."
   ],
-  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "importanceReason": "Hữu ích khi viết CLI tool, lưu trạng thái cục bộ hoặc cache file mà không muốn tiến trình khác đọc trúng file đang ghi nửa chừng.",
   "learnContent": {
-    "whyThisMatters": "Ghi file an toàn theo mô hình write-temp-then-rename. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Giả sử một tiến trình đang ghi đè file `state.json` (mất 50ms) đúng lúc một tiến trình khác mở file đó lên đọc. Người đọc rất dễ nhận được file rỗng hoặc JSON bị cắt nửa chừng! Làm sao thay toàn bộ nội dung file mà người đọc chỉ thấy bản cũ hoặc bản mới hoàn chỉnh?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Thư mục và metadata",
-        "content": "mkdir(path,{recursive:true}) tạo cây thư mục; readdir liệt kê entry; stat cho biết thông tin file hoặc thư mục. lstat không đi theo symlink, quan trọng khi kiểm tra một đường dẫn do người dùng kiểm soát.",
+        "title": "Mở đầu: làm việc với thư mục và metadata",
+        "content": "Trước khi ghi file vào thư mục con, hãy đảm bảo thư mục đã tồn tại bằng `await mkdir(dir, { recursive: true })` (tạo luôn cả thư mục cha nếu thiếu và không báo lỗi nếu đã có).\n\nĐể liệt kê thư mục, dùng `readdir(dir, { withFileTypes: true })`. Khi kiểm tra kích thước hoặc loại entry, `stat(path)` đi theo symlink tới file đích, còn **`lstat(path)`** kiểm tra chính symlink đó — rất quan trọng khi kiểm tra đường dẫn từ người dùng để tránh bị lừa đi ra ngoài thư mục cho phép.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Ghi temp rồi rename",
-        "content": "Để tránh người đọc thấy tệp mới ghi dở, ghi vào tệp tạm cùng thư mục rồi rename sang đích sau khi write hoàn tất. Rename thường atomic trên cùng filesystem, nhưng không tự bảo đảm dữ liệu đã bền sau mất điện.",
+        "title": "Mẫu write-temp-then-rename tránh đọc dở file",
+        "content": "Thay vì gọi `writeFile('state.json', ...)` trực tiếp lên file đích:\n1. Ghi dữ liệu mới vào một tệp tạm **nằm trong cùng thư mục** (ví dụ `state.json.tmp` hoặc kèm `randomUUID()`).\n2. Sau khi `writeFile` xong hoàn toàn, gọi `await rename(tempPath, targetPath)`.\n\nTrên cùng một filesystem, lệnh `rename` chỉ đổi con trỏ entry trong thư mục nên diễn ra như một bước gọn (atomic) — tiến trình đọc sẽ luôn thấy bản cũ trọn vẹn hoặc bản mới trọn vẹn.",
         "calloutType": "concept"
       },
       {
         "id": "section-3",
-        "title": "Lỗi và cleanup",
-        "content": "Dọn tệp tạm khi write/rename lỗi. Dùng tên tạm duy nhất để tránh hai writer giẫm nhau; không giả định rename thay thế đích giống nhau trên mọi hệ điều hành.",
-        "calloutType": "concept"
+        "title": "Dọn tệp tạm khi lỗi và giới hạn thực tế",
+        "content": "Nếu `writeFile` hoặc `rename` gặp lỗi (hết đĩa, thiếu quyền, thư mục cha chưa tồn tại), hãy bắt lỗi trong `try/catch` để thử `await unlink(tempPath)` dọn file tạm (bọc `try/catch` nhỏ quanh `unlink` vì file tạm có thể chưa kịp tạo), rồi ném lại lỗi gốc.\n\nLưu ý: `rename` không tự `fsync` xuống phần cứng khi mất điện đột ngột, và nếu hai tiến trình ghi cùng dùng một tên `.tmp` cố định thì có thể giẫm lên nhau — trong production nhiều writer hãy gắn thêm UUID/PID vào tên tệp tạm hoặc dùng database.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "Atomic rename đổi tên entry trong filesystem như một bước; để bảo đảm durability mạnh hơn cần fsync dữ liệu và thư mục theo hệ điều hành. Bài này dạy mẫu tránh partial-read cục bộ, không hứa transaction hay chống mọi tình huống crash.",
+    "underTheHood": "Hệ điều hành cập nhật bảng thư mục (directory entry) trong một thao tác nhân khi nguồn và đích nằm trên **cùng một filesystem/partition**. Nếu tệp tạm nằm ở `/tmp` (khác ổ/mount) còn tệp đích nằm ở `/app/data`, `rename()` sẽ thất bại với lỗi `EXDEV` hoặc buộc phải copy chậm chạp, làm mất tính atomic.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Tạo thư mục và ghi file an toàn qua tệp tạm",
         "language": "javascript",
-        "code": "import {writeFile,rename} from \"node:fs/promises\";await writeFile(\"state.tmp\",\"ready\");await rename(\"state.tmp\",\"state.txt\");",
-        "explanation": "mkdir(path,{recursive:true}) tạo cây thư mục; readdir liệt kê entry; stat cho biết thông tin file hoặc thư mục. lstat không đi theo symlink, quan trọng khi kiểm tra một đường dẫn do người dùng kiểm soát.",
+        "code": "import { mkdir, rename, unlink, writeFile } from 'node:fs/promises';\nimport path from 'node:path';\n\nexport async function replaceText(targetPath, text) {\n  await mkdir(path.dirname(targetPath), { recursive: true });\n  const tempPath = `${targetPath}.tmp`;\n  try {\n    await writeFile(tempPath, text, 'utf8');\n    await rename(tempPath, targetPath);\n  } catch (err) {\n    try { await unlink(tempPath); } catch {}\n    throw err;\n  }\n}",
+        "explanation": "1. `mkdir(..., { recursive: true })` đảm bảo thư mục cha tồn tại. 2. Ghi vào `.tmp` trong cùng thư mục rồi mới `rename`. 3. Nếu hỏng giữa chừng, dọn `.tmp` rồi ném lại lỗi gốc cho caller biết.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Gọi writeFile trực tiếp lên tệp đang được đọc",
-        "explanation": "Reader có thể nhìn thấy dữ liệu chưa hoàn tất; dùng tệp tạm và rename cùng thư mục."
+        "title": "Đặt file tạm ở /tmp rồi rename sang thư mục dự án",
+        "wrongCode": "await writeFile('/tmp/data.tmp', text);\nawait rename('/tmp/data.tmp', '/var/app/data.txt'); // Có thể dính EXDEV!",
+        "rightCode": "const tmp = `${targetPath}.tmp`; // Cùng thư mục -> cùng filesystem\nawait writeFile(tmp, text);\nawait rename(tmp, targetPath);",
+        "explanation": "Khác mount/filesystem có thể khiến `rename` báo lỗi `EXDEV` và mất tính atomic."
+      },
+      {
+        "title": "Quên xóa tệp tạm khi quá trình ghi thất bại",
+        "wrongCode": "await writeFile(temp, data);\nawait rename(temp, target); // Nếu rename lỗi, file .tmp mồ côi nằm mãi trên đĩa",
+        "rightCode": "try { await writeFile(temp, data); await rename(temp, target); } catch (e) { try { await unlink(temp); } catch {}; throw e; }",
+        "explanation": "Luôn dọn dẹp file tạm ở nhánh lỗi để tránh rác ổ đĩa."
       }
     ]
   },
@@ -208,9 +216,9 @@
     }
   ],
   "summary": [
-    "Để tránh người đọc thấy tệp mới ghi dở, ghi vào tệp tạm cùng thư mục rồi rename sang đích sau khi write hoàn tất.",
-    "Rename thường atomic trên cùng filesystem, nhưng không tự bảo đảm dữ liệu đã bền sau mất điện.",
-    "Dọn tệp tạm khi write/rename lỗi."
+    "`mkdir(dir, { recursive: true })` tạo cả thư mục cha; `lstat` kiểm tra symlink thay vì đi theo tới đích như `stat`.",
+    "Ghi vào tệp tạm trong **cùng thư mục** rồi `rename` sang đích giúp người đọc không thấy file ghi dở.",
+    "Luôn `unlink` tệp tạm trong khối `catch` khi ghi hoặc đổi tên lỗi, rồi ném lại lỗi gốc."
   ],
   "technologyVersions": {
     "node": "24+",

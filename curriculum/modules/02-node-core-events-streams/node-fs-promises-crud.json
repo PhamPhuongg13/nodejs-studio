@@ -11,48 +11,64 @@
   "importance": "P0",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng fs/promises với await trong Node.js.",
-    "Giải thích và áp dụng đường dẫn và encoding trong Node.js.",
-    "Giải thích và áp dụng filehandle và vòng đời trong Node.js."
+    "Đọc, ghi và nối file bằng `node:fs/promises` với `async/await`.",
+    "Xử lý đường dẫn và encoding `'utf8'` an toàn, tránh lỗ hổng ghi nhầm thư mục.",
+    "Hiểu vòng đời `FileHandle` và giới hạn của `writeFile` khi nhiều tác vụ ghi cùng lúc."
   ],
   "importanceReason": "Mọi backend thực tế đều cần đọc cấu hình, xử lý file và quản lý tài nguyên đĩa bất đồng bộ an toàn mà không làm block Event Loop.",
   "learnContent": {
-    "whyThisMatters": "Thao tác file sạch sẽ bằng async/await với node:fs/promises. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Viết `fs.readFile` theo kiểu callback dễ lồng nhau rối mắt khi bạn vừa đọc cấu hình, sửa JSON rồi lưu lại. `node:fs/promises` cho phép bạn viết tuần tự bằng `async/await` sạch sẽ như code đồng bộ mà vẫn không chặn Event Loop.",
     "sections": [
       {
         "id": "section-1",
-        "title": "fs/promises với await",
-        "content": "readFile, writeFile, appendFile và unlink trả Promise. await cho code tuần tự dễ đọc nhưng vẫn là I/O async; bọc hoạt động cần lỗi bằng try/catch ở ranh giới hợp lý.",
+        "title": "Mở đầu: từ callback sang async/await gọn gàng",
+        "content": "Thay vì bọc `new Promise` thủ công như bài trước, module `node:fs/promises` cung cấp sẵn `readFile`, `writeFile`, `appendFile`, `unlink` trả về Promise.\n\nBạn chỉ cần `await` từng bước và bọc trong `try/catch` để bắt lỗi file không tồn tại hoặc không có quyền ghi.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Đường dẫn và encoding",
-        "content": "Truyền \"utf8\" khi đọc text, nếu không kết quả là Buffer. Không ghép input người dùng trực tiếp thành đường dẫn ghi; kiểm tra root cho phép và quyền truy cập trước khi thao tác.",
-        "calloutType": "concept"
+        "title": "Truyền encoding và giữ đường dẫn trong phạm vi an toàn",
+        "content": "- Khi đọc text hoặc JSON, luôn truyền `'utf8'` (`await readFile(filePath, 'utf8')`), nếu quên bạn sẽ nhận về `Buffer`.\n- `writeFile` mặc định **ghi đè (truncate)** toàn bộ nội dung cũ nếu file đã có; muốn nối thêm dòng thì dùng `appendFile` hoặc `{ flag: 'wx' }` để báo lỗi nếu file đã tồn tại.\n- Tuyệt đối không nối thẳng chuỗi người dùng gửi lên (`req.body.filename`) vào đường dẫn ghi mà không kiểm tra `path.resolve(...)` nằm trong thư mục gốc cho phép.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "FileHandle và vòng đời",
-        "content": "open trả FileHandle, cần close trong finally để không rò file descriptor. writeFile mặc định thay nội dung cũ; dùng flag phù hợp nếu cần tránh ghi đè. Hai writeFile đồng thời lên cùng tệp không phải transaction.",
-        "calloutType": "concept"
+        "title": "FileHandle và giới hạn khi ghi đồng thời",
+        "content": "Khi cần đọc/ghi nhiều lần trên cùng một file đang mở, `await open(filePath, 'r+')` trả về một `FileHandle` — hãy nhớ gọi `await handle.close()` trong `finally` để không rò rỉ file descriptor của hệ điều hành.\n\nNgoài ra, hai lệnh `await writeFile(...)` chạy song song vào cùng một tệp **không phải là transaction**: dữ liệu có thể xen kẽ hoặc ghi đè nhau. Nếu cần cập nhật đồng thời an toàn, hãy dùng hàng đợi tuần tự, pattern ghi temp-then-rename, hoặc database.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "fs/promises chạy qua cơ chế I/O của Node/libuv và trả Promise giải quyết khi callback nội bộ hoàn tất. Một Promise không đảm bảo atomicity; nếu cần cập nhật an toàn trước crash, dùng temp file, flush phù hợp và rename trong cùng filesystem, hoặc database.",
+    "underTheHood": "Bên dưới `node:fs/promises`, Node.js vẫn giao việc I/O cho libuv worker pool rồi resolve Promise khi hệ điều hành hoàn tất. Một Promise chỉ giúp điều phối luồng code sạch hơn, chứ không biến thao tác ghi file thành giao dịch nguyên tử (atomic).",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Lưu và đọc lại object JSON bằng node:fs/promises",
         "language": "javascript",
-        "code": "import {readFile,writeFile} from \"node:fs/promises\";await writeFile(\"note.txt\",\"hello\",\"utf8\");console.log(await readFile(\"note.txt\",\"utf8\"));",
-        "explanation": "readFile, writeFile, appendFile và unlink trả Promise. await cho code tuần tự dễ đọc nhưng vẫn là I/O async; bọc hoạt động cần lỗi bằng try/catch ở ranh giới hợp lý.",
+        "code": "import { readFile, writeFile } from 'node:fs/promises';\n\nconst config = { port: 3000, env: 'production' };\nawait writeFile('config.json', JSON.stringify(config, null, 2), 'utf8');\n\nconst raw = await readFile('config.json', 'utf8');\nconst loaded = JSON.parse(raw);\nconsole.log(loaded.port); // 3000",
+        "explanation": "1. `JSON.stringify` chuyển object thành chuỗi JSON. 2. `await writeFile(..., 'utf8')` chờ ghi xong rồi mới đi tiếp. 3. `await readFile(..., 'utf8')` đọc chuỗi chữ để `JSON.parse` chuyển ngược thành object.",
+        "runnable": false
+      },
+      {
+        "id": "example-2",
+        "title": "Đóng FileHandle an toàn trong khối finally",
+        "language": "javascript",
+        "code": "import { open } from 'node:fs/promises';\n\nconst handle = await open('app.log', 'a');\ntry {\n  await handle.writeFile('server started\\n', 'utf8');\n} finally {\n  await handle.close();\n}",
+        "explanation": "Dù `handle.writeFile` thành công hay ném lỗi, khối `finally` luôn chạy để trả lại file descriptor cho hệ điều hành.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Quên await writeFile",
-        "explanation": "Code tiếp tục trước khi ghi hoàn tất và lỗi Promise có thể không được xử lý."
+        "title": "Quên await trước writeFile",
+        "wrongCode": "writeFile('state.json', JSON.stringify(data), 'utf8');\nconst text = await readFile('state.json', 'utf8'); // Đọc khi file chưa ghi xong!",
+        "rightCode": "await writeFile('state.json', JSON.stringify(data), 'utf8');\nconst text = await readFile('state.json', 'utf8');",
+        "explanation": "Thiếu `await` khiến `readFile` chạy ngay lúc `writeFile` mới bắt đầu và dễ tạo Unhandled Rejection nếu ghi lỗi."
+      },
+      {
+        "title": "Quên close() khi dùng open() lấy FileHandle",
+        "wrongCode": "const fh = await open('data.txt', 'r');\nconst content = await fh.readFile('utf8');",
+        "rightCode": "const fh = await open('data.txt', 'r');\ntry { return await fh.readFile('utf8'); } finally { await fh.close(); }",
+        "explanation": "Mỗi lần mở mà không đóng làm tăng số file descriptor mở cho tới khi OS báo lỗi `EMFILE: too many open files`."
       }
     ]
   },
@@ -262,9 +278,9 @@
     }
   ],
   "summary": [
-    "Truyền \"utf8\" khi đọc text, nếu không kết quả là Buffer.",
-    "Không ghép input người dùng trực tiếp thành đường dẫn ghi; kiểm tra root cho phép và quyền truy cập trước khi thao tác.",
-    "Hai writeFile đồng thời lên cùng tệp không phải transaction."
+    "`node:fs/promises` (`readFile`, `writeFile`, `appendFile`) dùng `async/await` sạch sẽ mà vẫn giữ Event Loop không bị chặn.",
+    "Truyền `'utf8'` khi đọc text; luôn kiểm tra đường dẫn nằm trong thư mục gốc hợp lệ trước khi thao tác.",
+    "`writeFile` mặc định ghi đè nội dung cũ và không tự đảm bảo an toàn khi nhiều ghi chạy song song; dùng `FileHandle` nhớ `close()` trong `finally`."
   ],
   "technologyVersions": {
     "node": "24+",

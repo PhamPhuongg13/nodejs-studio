@@ -12,48 +12,64 @@
   "importance": "P0",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng dữ liệu theo chunk trong Node.js.",
-    "Giải thích và áp dụng cách tiêu thụ readable trong Node.js.",
-    "Giải thích và áp dụng backpressure trong Node.js."
+    "Hiểu vì sao xử lý dữ liệu theo từng mảnh (`chunk`) giữ mức RAM ổn định khi file lớn.",
+    "Phân biệt ba vai trò cơ bản: `Readable`, `Writable` và `Duplex`.",
+    "Hiểu cơ chế **Backpressure** (`highWaterMark`, `write()` trả `false`, sự kiện `'drain'`) và cách dùng `for await...of` hoặc `pipeline()`."
   ],
   "importanceReason": "Streams quyết định khả năng xử lý dữ liệu lớn (upload/export/log) trong giới hạn RAM thấp của tiến trình Node.js.",
   "learnContent": {
-    "whyThisMatters": "Xử lý file lớn theo chunk để giữ mức RAM ổn định. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Giả sử backend cần đọc một file log 2 GB trên server chỉ có 512 MB RAM. Nếu dùng `readFile`, tiến trình sẽ nổ tung (Out Of Memory) ngay lập tức! Làm sao Node.js xử lý được file hàng chục GB mà RAM vẫn chỉ tốn vài chục MB?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Dữ liệu theo chunk",
-        "content": "Readable cung cấp chunk dần thay vì nạp toàn bộ tệp vào RAM; Writable nhận chunk và có thể ghi chậm hơn nguồn. Duplex vừa đọc vừa ghi, ví dụ socket. Chunk mặc định là Buffer hoặc string; object mode cho phép object.",
+        "title": "Mở đầu: chuyển nước bằng xô thay vì nhấc cả bể",
+        "content": "Thay vì đợi đọc hết cả file vào RAM rồi mới xử lý, **Stream** chia dữ liệu thành từng mảnh nhỏ gọi là **chunk** (ví dụ mỗi lần 16 KB hoặc 64 KB). Đọc xong chunk nào, xử lý và đẩy đi chunk đó rồi giải phóng ngay.\n\nNode.js chia Stream thành 3 họ chính (cộng thêm `Transform` sẽ học ở bài sau):\n- **Readable**: Nguồn phát dữ liệu từng phần (ví dụ đọc file, `Readable.from(['a', 'b'])`).\n- **Writable**: Đích nhận dữ liệu từng phần (ví dụ ghi file, HTTP response).\n- **Duplex**: Vừa đọc vừa ghi hai chiều độc lập (ví dụ TCP socket).",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Cách tiêu thụ Readable",
-        "content": "Có thể dùng for await...of để đọc tuần tự, hoặc sự kiện data/end. Chọn một kiểu đọc cho một stream; tránh trộn hai chế độ vì dữ liệu có thể bị tiêu thụ ngoài ý muốn.",
-        "calloutType": "concept"
+        "title": "Đọc Readable bằng for await...of (chọn một cách đọc)",
+        "content": "Bạn có thể đọc từng chunk từ một `Readable` rất tự nhiên bằng vòng lặp `for await (const chunk of readable) { ... }`, hoặc gắn listener `'data'`/`'end'`.\n\nLưu ý quan trọng: **chỉ chọn một kiểu đọc cho một stream**. Trộn lẫn `for await...of` và `.on('data')` trên cùng một stream có thể khiến chunk bị tiêu thụ mất hoặc sai thứ tự.\n\nNgoài ra, mỗi `chunk` được chia theo kích thước bộ đệm chứ **không chia theo dòng chữ**: một dòng log hoàn chỉnh có thể bị cắt làm đôi qua 2 chunks khác nhau.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Backpressure",
-        "content": "Writable.write trả false khi buffer nội bộ đầy; người sản xuất phải đợi drain trước khi ghi tiếp. pipe và pipeline nối luồng với backpressure tự động. highWaterMark là ngưỡng buffer, không phải giới hạn cứng cho toàn bộ dung lượng.",
+        "title": "Backpressure: phanh hãm khi bên đọc nhanh hơn bên ghi",
+        "content": "Nếu ổ SSD đọc vào 500 MB/s nhưng mạng chỉ gửi đi được 10 MB/s, chuyện gì xảy ra với 490 MB chênh lệch mỗi giây? Nếu không hãm lại, dữ liệu sẽ chất đống trong RAM cho tới khi tràn bộ nhớ.\n\nNode.js chống tràn bằng cơ chế **Backpressure**:\n- Mỗi stream có một ngưỡng đệm gọi là **`highWaterMark`** (ngưỡng cảnh báo đầy, không phải giới hạn dung lượng toàn file).\n- Khi gọi `writable.write(chunk)`, nếu bộ đệm nội bộ đã chạm `highWaterMark`, hàm trả về **`false`** để báo nguồn đọc tạm dừng.\n- Khi đích ghi xả bớt xuống đĩa/mạng, nó phát sự kiện **`'drain'`** báo nguồn đọc chạy tiếp.\n- Khi dùng **`pipeline(readable, writable)`** từ `node:stream/promises`, Node.js tự lo toàn bộ việc tạm dừng/tiếp tục và dọn lỗi giúp bạn!",
         "calloutType": "concept"
       }
     ],
-    "underTheHood": "Readable giữ hàng đợi chunk và chỉ kéo thêm khi consumer sẵn sàng. Writable báo backpressure để nguồn tạm dừng, giữ RAM hữu hạn khi dữ liệu lớn. Chunk boundaries không tương ứng với dòng hoặc ký tự; parser phải giữ phần dư giữa chunks.",
+    "underTheHood": "Mỗi `Readable` và `Writable` kế thừa `EventEmitter` và giữ một hàng đợi chunk nội bộ. `highWaterMark` giúp cân bằng thông lượng I/O với mức RAM tiêu thụ; riêng stream chạy ở `objectMode: true` đếm `highWaterMark` theo số lượng object (mặc định 16) thay vì số byte.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Đọc từng chunk bằng for await...of",
         "language": "javascript",
-        "code": "import {Readable} from \"node:stream\";for await(const chunk of Readable.from([\"a\",\"b\"])) console.log(chunk);",
-        "explanation": "Readable cung cấp chunk dần thay vì nạp toàn bộ tệp vào RAM; Writable nhận chunk và có thể ghi chậm hơn nguồn. Duplex vừa đọc vừa ghi, ví dụ socket. Chunk mặc định là Buffer hoặc string; object mode cho phép object.",
-        "runnable": false
+        "code": "import { Readable } from 'node:stream';\n\nconst stream = Readable.from(['xin ', 'chào ', 'Node.js']);\nfor await (const chunk of stream) {\n  console.log('Nhận chunk:', chunk);\n}\n// Nhận chunk: xin \n// Nhận chunk: chào \n// Nhận chunk: Node.js",
+        "explanation": "1. `Readable.from(...)` biến mảng hoặc iterable thành một Readable stream. 2. `for await...of` tự động kéo từng chunk theo tốc độ xử lý bên trong vòng lặp (tự tôn trọng backpressure).",
+        "runnable": true
+      },
+      {
+        "id": "example-2",
+        "title": "Nối Readable sang Writable bằng pipeline()",
+        "language": "javascript",
+        "code": "import { Readable, Writable } from 'node:stream';\nimport { pipeline } from 'node:stream/promises';\n\nconst parts = [];\nconst sink = new Writable({\n  write(chunk, _encoding, callback) {\n    parts.push(Buffer.from(chunk));\n    callback();\n  },\n});\n\nawait pipeline(Readable.from(['a', 'b']), sink);\nconsole.log(Buffer.concat(parts).toString('utf8')); // 'ab'",
+        "explanation": "1. `sink` định nghĩa hàm `write(chunk, encoding, callback)` — nhớ luôn gọi `callback()` khi xử lý xong chunk để stream biết nhận tiếp. 2. `await pipeline(...)` nối nguồn vào đích, tự quản lý backpressure và đợi tới khi ghi hết.",
+        "runnable": true
       }
     ],
     "commonMistakes": [
       {
-        "title": "Cho rằng một chunk là một dòng",
-        "explanation": "Chunk size phụ thuộc bộ đệm và I/O; một dòng có thể bị tách hoặc nhiều dòng cùng chunk."
+        "title": "Tưởng mỗi chunk luôn khớp đúng một dòng chữ",
+        "wrongCode": "readable.on('data', (chunk) => {\n  const obj = JSON.parse(chunk.toString()); // Vỡ nếu dòng JSON bị cắt đôi giữa 2 chunk!\n});",
+        "rightCode": "// Ghép phần dư (remainder) giữa các chunk hoặc dùng helper đọc theo dòng trước khi parse",
+        "explanation": "Kích thước chunk phụ thuộc `highWaterMark` và I/O hệ điều hành, không tự ngắt ở dấu xuống dòng `\\n`."
+      },
+      {
+        "title": "Quên gọi callback() trong Writable.write()",
+        "wrongCode": "new Writable({ write(chunk) { save(chunk); } }) // Thiếu callback() -> stream đứng im mãi!",
+        "rightCode": "new Writable({ write(chunk, _enc, cb) { save(chunk); cb(); } })",
+        "explanation": "Stream chờ lời gọi `cb()` (hoặc `cb(err)`) mới biết chunk hiện tại đã xử lý xong để tiếp tục."
       }
     ]
   },
@@ -263,8 +279,9 @@
     }
   ],
   "summary": [
-    "Readable cung cấp chunk dần thay vì nạp toàn bộ tệp vào RAM; Writable nhận chunk và có thể ghi chậm hơn nguồn.",
-    "Có thể dùng for await."
+    "Stream chia dữ liệu thành từng `chunk` nhỏ để xử lý file lớn mà vẫn giữ RAM ổn định.",
+    "`Readable` phát dữ liệu, `Writable` nhận dữ liệu, `Duplex` làm cả hai chiều; chọn một kiểu đọc (`for await...of` hoặc `'data'`) cho mỗi stream.",
+    "Backpressure (`write()` trả `false` -> đợi `'drain'`) ngăn tràn bộ nhớ khi nguồn nhanh hơn đích; ưu tiên `pipeline()` từ `node:stream/promises`."
   ],
   "technologyVersions": {
     "node": "24+",

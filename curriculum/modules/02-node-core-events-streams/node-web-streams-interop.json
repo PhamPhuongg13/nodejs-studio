@@ -11,48 +11,44 @@
   "importance": "P2",
   "estimatedStudyMinutes": 20,
   "objectives": [
-    "Giải thích và áp dụng hai hệ stream trong Node.js.",
-    "Giải thích và áp dụng chuyển đổi đúng kiểu chunk trong Node.js.",
-    "Giải thích và áp dụng khóa reader và hủy trong Node.js."
+    "Phân biệt Web Streams (`ReadableStream` từ `fetch()`) với Node.js Streams (`Readable`).",
+    "Chuyển đổi qua lại bằng `Readable.toWeb()` và `Readable.fromWeb()` mà không nạp hết vào RAM.",
+    "Tránh lỗi khóa stream (`locked`) khi dùng `getReader()` hoặc `for await...of`."
   ],
-  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "importanceReason": "Khi backend dùng `fetch()` tải file lớn từ dịch vụ khác rồi stream thẳng về cho client hoặc ra ổ đĩa, bạn cần nối liền Web Stream của `fetch()` với Node Stream.",
   "learnContent": {
-    "whyThisMatters": "Chuyển đổi qua lại giữa Web ReadableStream của fetch() và Node Streams. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Trong Node.js 24, hàm `fetch()` tích hợp sẵn trả `response.body` theo chuẩn **Web Streams (`ReadableStream`)**, trong khi `fs.createWriteStream()` và Express lại dùng **Node Streams**. Làm sao nối hai hệ thống này mà không phải tải hết file vào RAM?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Hai hệ stream",
-        "content": "Node stream và WHATWG ReadableStream có API tiêu thụ khác nhau. fetch().body là Web ReadableStream; createReadStream tạo Node Readable. Node cung cấp Readable.fromWeb và Readable.toWeb để nối hai hệ.",
+        "title": "Mở đầu: hai chuẩn Stream cùng sống trong Node.js",
+        "content": "- **Node Streams (`node:stream`)**: Xuất hiện từ đầu lịch sử Node.js, kế thừa `EventEmitter`, thường phát `Buffer`.\n- **Web Streams (`ReadableStream`, `WritableStream`)**: Chuẩn chung giữa trình duyệt và server hiện đại (`fetch().body`), thường phát `Uint8Array`.\n\nNode.js cung cấp cầu nối ngay trên class `Readable`: **`Readable.toWeb(nodeStream)`** (biến Node stream thành Web stream) và **`Readable.fromWeb(webStream)`** (chiều ngược lại).",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Chuyển đổi đúng kiểu chunk",
-        "content": "Web byte stream phát Uint8Array, Node Readable thường phát Buffer. Khi chuyển đổi, giữ encoding và không giả định một chunk là một ký tự hoặc dòng hoàn chỉnh.",
-        "calloutType": "concept"
-      },
-      {
-        "id": "section-3",
-        "title": "Khóa reader và hủy",
-        "content": "getReader() khóa Web stream đến khi releaseLock; nếu dùng async iteration hoặc pipeTo, không lấy reader thứ hai. Cancel/abort cần được truyền qua pipeline và dọn nguồn khi không dùng tiếp.",
-        "calloutType": "concept"
+        "title": "Kiểu chunk và khóa Reader (Stream Lock)",
+        "content": "- Web byte stream phát `Uint8Array`, còn Node `Readable` thường phát `Buffer` — khi thu thập hoặc chuyển đổi, hãy bọc `Buffer.from(chunk)` thay vì giả định kiểu cố định.\n- Một `ReadableStream` chỉ cho phép **một consumer tại một thời điểm**: khi bạn gọi `stream.getReader()`, stream bị **khóa (`locked === true`)** cho tới khi gọi `reader.releaseLock()`. Vì vậy không thể vừa giữ reader thứ nhất vừa gọi `getReader()` lần hai hoặc chạy `for await...of` song song.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "Readable.toWeb bọc cơ chế pull của Node thành Web Stream; fromWeb đi chiều ngược lại. Chuyển đổi không copy toàn bộ nội dung một lần, nhưng buffering và backpressure của hai phía có thể khác nhau; kiểm tra tài liệu về options khi cần điều chỉnh.",
+    "underTheHood": "`Readable.toWeb()` và `Readable.fromWeb()` bọc cơ chế kéo (pull) và backpressure giữa hai mô hình mà không copy toàn bộ dữ liệu vào bộ nhớ một lần. Tuy nhiên chiến lược `highWaterMark` của hai bên có thể khác nhau, nên khi cần tinh chỉnh hãy đọc thêm options trong tài liệu `node:stream`.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Chuyển đổi Node Readable -> Web ReadableStream -> Node Readable",
         "language": "javascript",
-        "code": "import {Readable} from \"node:stream\";const web=Readable.toWeb(Readable.from([Buffer.from(\"hi\")]));for await(const chunk of web) console.log(chunk);",
-        "explanation": "Node stream và WHATWG ReadableStream có API tiêu thụ khác nhau. fetch().body là Web ReadableStream; createReadStream tạo Node Readable. Node cung cấp Readable.fromWeb và Readable.toWeb để nối hai hệ.",
-        "runnable": false
+        "code": "import { Readable } from 'node:stream';\n\nconst nodeSrc = Readable.from([Buffer.from('xin '), Buffer.from('chào')]);\nconst webStream = Readable.toWeb(nodeSrc);\nconst backToNode = Readable.fromWeb(webStream);\n\nconst parts = [];\nfor await (const chunk of backToNode) {\n  parts.push(Buffer.from(chunk));\n}\nconsole.log(Buffer.concat(parts).toString('utf8')); // 'xin chào'",
+        "explanation": "1. `Readable.toWeb` chuyển nguồn Node sang Web `ReadableStream`. 2. `Readable.fromWeb` chuyển ngược lại để dùng với `pipeline()` hoặc `for await...of` phía Node.",
+        "runnable": true
       }
     ],
     "commonMistakes": [
       {
-        "title": "Dùng getReader hai lần cùng lúc",
-        "explanation": "Web stream bị khóa bởi reader đầu; releaseLock hoặc dùng một consumer duy nhất."
+        "title": "Gọi getReader() hai lần khi stream đang bị khóa",
+        "wrongCode": "const r1 = webStream.getReader();\nconst r2 = webStream.getReader(); // TypeError: ReadableStream is locked!",
+        "rightCode": "for await (const chunk of webStream) { /* đọc tuần tự một luồng duy nhất */ }",
+        "explanation": "Một Web `ReadableStream` chỉ cho phép một reader hoạt động tại một thời điểm; hoặc dùng `for await...of`, hoặc gọi `r1.releaseLock()` sau khi đọc xong."
       }
     ]
   },
@@ -216,8 +212,9 @@
     }
   ],
   "summary": [
-    "Node stream và WHATWG ReadableStream có API tiêu thụ khác nhau.",
-    "Web byte stream phát Uint8Array, Node Readable thường phát Buffer.getReader() khóa Web stream đến khi releaseLock; nếu dùng async iteration hoặc pipeTo, không lấy reader thứ hai."
+    "`fetch().body` là Web `ReadableStream` (phát `Uint8Array`), còn Node stream thường phát `Buffer`.",
+    "Dùng `Readable.fromWeb()` và `Readable.toWeb()` để nối hai chuẩn stream mà không tải hết vào RAM.",
+    "`getReader()` khóa Web stream cho tới khi `releaseLock()`; mỗi stream chỉ dùng một consumer tại một thời điểm."
   ],
   "technologyVersions": {
     "node": "24+",

@@ -12,48 +12,56 @@
   "importance": "P1",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng transform vừa nhận vừa phát trong Node.js.",
-    "Giải thích và áp dụng ranh giới chunk trong Node.js.",
-    "Giải thích và áp dụng pipeline và lỗi trong Node.js."
+    "Viết `Transform` stream nhận chunk đầu vào, biến đổi và phát chunk đầu ra qua `_transform`.",
+    "Dùng `StringDecoder` và biến `remainder` để không làm vỡ chữ UTF-8 hoặc cắt ngang dòng khi stream chia chunk.",
+    "Kết nối source -> transform -> sink bằng `pipeline()` để tự quản lý backpressure và dọn lỗi."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Trong backend thực tế, dữ liệu ít khi đọc vào rồi ghi ra nguyên xi — bạn thường phải lọc log, ẩn trường nhạy cảm hoặc đổi định dạng ngay trên đường chảy của stream.",
   "learnContent": {
-    "whyThisMatters": "Xây dựng pipeline biến đổi dữ liệu log, CSV và NDJSON theo từng chunk. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Ở bài trước bạn đã nối thẳng `Readable` sang `Writable`. Nhưng nếu muốn biến đổi dữ liệu ngay khi đang chảy — ví dụ lọc bỏ dòng log rác, chuyển chữ hoa hoặc chuẩn hóa CSV — mà vẫn giữ RAM thấp thì làm thế nào?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Transform vừa nhận vừa phát",
-        "content": "Transform là Duplex với đầu vào và đầu ra liên hệ qua _transform(chunk,encoding,callback). Gọi callback(null, output) để phát chunk đã biến đổi; gọi callback(err) để báo lỗi.",
+        "title": "Mở đầu: bộ lọc nằm giữa đường ống",
+        "content": "**Transform** là một dạng `Duplex` đặc biệt đóng vai trò 'trạm chế biến' ở giữa đường ống: nó nhận `chunk` từ đầu vào, biến đổi rồi đẩy ra đầu ra cho bước tiếp theo.\n\nBạn cài đặt hàm `transform(chunk, encoding, callback)` (hoặc `_transform` khi kế thừa class): xử lý xong thì gọi `callback(null, output)` (hoặc `this.push(output)` rồi `callback()`). Nếu gặp dữ liệu hỏng cần dừng ngay, gọi `callback(err)` để báo lỗi cho `pipeline()`.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Ranh giới chunk",
-        "content": "Không được giả định một chunk là một dòng CSV/NDJSON hoàn chỉnh. Khi parse theo dòng, giữ phần cuối chưa đủ rồi nối với chunk tiếp theo; xử lý phần dư trong _flush.",
-        "calloutType": "concept"
+        "title": "Giữ phần dư ở ranh giới chunk và _flush()",
+        "content": "Hai bẫy rất dễ gặp khi cắt nhỏ dữ liệu theo chunk:\n- **Cắt ngang ký tự UTF-8**: Một chữ tiếng Việt như `'á'` hay `'Đ'` tốn nhiều byte; nếu ranh giới chunk cắt đúng giữa các byte đó, `chunk.toString('utf8')` sẽ biến thành ký tự lỗi ``. Dùng **`new StringDecoder('utf8')`** (`decoder.write(chunk)` và `decoder.end()`) sẽ tự giữ lại các byte lẻ chờ chunk kế tiếp!\n- **Cắt ngang dòng**: Giữ phần dư chưa gặp `'\\n'` vào biến `remainder`, rồi đẩy nốt phần cuối trong hàm **`flush(callback)`** (`_flush`) khi nguồn kết thúc.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Pipeline và lỗi",
-        "content": "Dùng pipeline từ node:stream/promises để nối source, transform, sink. Pipeline chuyển lỗi thành Promise rejection và dọn các stream; test cả lỗi input để bảo đảm không treo.",
+        "title": "Nối với pipeline() để không rò rỉ tài nguyên",
+        "content": "Luôn dùng `await pipeline(source, myTransform, sink)` từ `node:stream/promises`. Nếu bất kỳ mắt xích nào gọi `callback(err)`, `pipeline()` tự động hủy các stream còn lại và chuyển lỗi thành Promise rejection sạch sẽ.",
         "calloutType": "concept"
       }
     ],
-    "underTheHood": "Transform có writable buffer và readable buffer riêng. Nếu output chậm, backpressure đi ngược qua pipeline. _flush được gọi khi input kết thúc; đây là lúc phát phần dữ liệu đang giữ, nhưng không phải nơi xử lý mọi lỗi bất thường.",
+    "underTheHood": "`Transform` có hai bộ đệm riêng cho đầu vào (writable) và đầu ra (readable). Nếu đích phía sau ghi chậm, backpressure tự động dội ngược qua `Transform` về nguồn đọc; `flush` chỉ chạy đúng một lần sau khi chunk cuối cùng đã qua `transform` xong.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Transform chuyển chữ hoa an toàn với StringDecoder",
         "language": "javascript",
-        "code": "import {Transform} from \"node:stream\";const upper=new Transform({transform(chunk,enc,cb){cb(null,chunk.toString().toUpperCase())}});",
-        "explanation": "Transform là Duplex với đầu vào và đầu ra liên hệ qua _transform(chunk,encoding,callback). Gọi callback(null, output) để phát chunk đã biến đổi; gọi callback(err) để báo lỗi.",
-        "runnable": false
+        "code": "import { Readable, Transform } from 'node:stream';\nimport { StringDecoder } from 'node:string_decoder';\n\nexport function createUppercaseTransform() {\n  const decoder = new StringDecoder('utf8');\n  return new Transform({\n    transform(chunk, _enc, callback) {\n      callback(null, decoder.write(chunk).toUpperCase());\n    },\n    flush(callback) {\n      callback(null, decoder.end().toUpperCase());\n    },\n  });\n}\n\nfor await (const out of Readable.from(['xin ', 'chào']).pipe(createUppercaseTransform())) {\n  console.log(out.toString()); // 'XIN ' rồi 'CHÀO'\n}",
+        "explanation": "1. `StringDecoder('utf8')` giữ lại các byte UTF-8 bị cắt lẻ giữa 2 chunk. 2. `decoder.end()` trong `flush` xả nốt ký tự còn lại khi hết input.",
+        "runnable": true
       }
     ],
     "commonMistakes": [
       {
-        "title": "Parse JSON cho từng chunk NDJSON",
-        "explanation": "Một JSON object có thể bị chia giữa chunks; ghép theo newline và giữ remainder."
+        "title": "Tự .toString('utf8') từng chunk nhị phân có ký tự tiếng Việt/emoji",
+        "wrongCode": "transform(chunk, _enc, cb) { cb(null, chunk.toString('utf8')); }",
+        "rightCode": "const decoder = new StringDecoder('utf8');\n// transform: decoder.write(chunk); flush: decoder.end()",
+        "explanation": "Nếu ranh giới chunk cắt đôi một ký tự UTF-8 3-byte, `.toString('utf8')` trực tiếp sẽ tạo ra ký tự lỗi."
+      },
+      {
+        "title": "Quên _flush() khi dòng cuối không có ký tự xuống dòng",
+        "wrongCode": "// Chỉ xử lý trong transform() -> dòng cuối không có '\\n' bị bỏ quên!",
+        "rightCode": "flush(cb) { if (remainder) this.push(remainder); cb(); }",
+        "explanation": "`flush` chạy ngay trước khi stream đóng để giải phóng phần dữ liệu còn nằm trong bộ đệm tạm."
       }
     ]
   },
@@ -241,9 +249,9 @@
     }
   ],
   "summary": [
-    "Transform là Duplex với đầu vào và đầu ra liên hệ qua _transform(chunk,encoding,callback).",
-    "Không được giả định một chunk là một dòng CSV/NDJSON hoàn chỉnh.",
-    "Dùng pipeline từ node:stream/promises để nối source, transform, sink."
+    "`Transform` vừa nhận chunk đầu vào vừa phát kết quả đầu ra qua `transform(chunk, enc, cb)`.",
+    "Dùng `StringDecoder('utf8')` để giữ byte UTF-8 bị cắt lẻ và `flush(cb)` để xả nốt phần dữ liệu cuối.",
+    "Nối chuỗi bằng `pipeline()` từ `node:stream/promises` để lỗi ở bất kỳ bước nào đều dọn sạch cả đường ống."
   ],
   "technologyVersions": {
     "node": "24+",

@@ -11,48 +11,50 @@
   "importance": "P2",
   "estimatedStudyMinutes": 20,
   "objectives": [
-    "Giải thích và áp dụng nén theo stream trong Node.js.",
-    "Giải thích và áp dụng chọn định dạng và giới hạn trong Node.js.",
-    "Giải thích và áp dụng giải nén an toàn trong Node.js."
+    "Nén và giải nén dữ liệu theo luồng bằng `createGzip`/`createGunzip` kết hợp `pipeline()`.",
+    "Biết khi nào nên dùng Gzip hay Brotli và khi nào dữ liệu đã nén sẵn không giảm thêm.",
+    "Đề phòng dữ liệu nén không tin cậy (zip bomb) bằng giới hạn kích thước giải nén."
   ],
-  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "importanceReason": "Giảm băng thông truyền tải API/file lớn và giải nén an toàn dữ liệu từ bên ngoài mà không làm phình RAM tiến trình Node.js.",
   "learnContent": {
-    "whyThisMatters": "Nén và giải nén stream bằng node:zlib qua pipeline(). Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Khi server cần nén file backup 500 MB trước khi lưu trữ hoặc trả JSON lớn qua HTTP, bạn không thể nén toàn bộ bằng `gzipSync` trong một lần vì sẽ chặn Event Loop và tốn RAM. Node.js tích hợp sẵn `node:zlib` hoạt động như các `Transform` stream!",
     "sections": [
       {
         "id": "section-1",
-        "title": "Nén theo stream",
-        "content": "node:zlib có createGzip/createGunzip và Brotli Transform. Ghép nguồn file, compressor và đích bằng pipeline để nén mà không đọc toàn bộ file vào RAM.",
+        "title": "Mở đầu: gắn bộ nén ngay vào pipeline()",
+        "content": "`createGzip()`, `createGunzip()` (hoặc `createBrotliCompress()`) đều là `Transform` stream: bạn chỉ cần đặt chúng vào giữa `pipeline(source, createGzip(), destination)`.\n\nDữ liệu đi qua từng chunk, nén dần và xả ngay ra đích mà không giữ toàn bộ tệp trong bộ nhớ.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Chọn định dạng và giới hạn",
-        "content": "Gzip phổ biến cho file và HTTP; Brotli thường tốt cho text web nhưng có chi phí CPU. Dữ liệu đã nén như JPEG thường không giảm nhiều. Không giả định nén luôn làm file nhỏ hơn.",
-        "calloutType": "concept"
+        "title": "Chọn Gzip hay Brotli? Và giới hạn cần biết",
+        "content": "- **Gzip**: Rất nhanh, phổ biến rộng rãi cho cả HTTP lẫn file `.gz`.\n- **Brotli**: Nén text/HTML/JSON nhỏ hơn Gzip khoảng 15–20% nhưng tốn CPU hơn nếu bật mức nén cao.\n- **Dữ liệu đã nén sẵn** (`.jpg`, `.png`, `.mp4`, `.zip`): Đừng cố nén lại vì gần như không nhỏ đi mà còn tốn CPU vô ích.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Giải nén an toàn",
-        "content": "Dữ liệu nén không tin cậy có thể nở rất lớn hoặc lỗi định dạng. Giới hạn số byte giải nén và xử lý lỗi pipeline; không dùng một nén stream cho nhiều tác vụ độc lập.",
-        "calloutType": "concept"
+        "title": "Giải nén dữ liệu từ người dùng cần đặt giới hạn",
+        "content": "Một file `.gz` chỉ nặng vài chục KB có thể chứa toàn số `0` lặp lại, khi giải nén ra phình thành nhiều GB (**Zip Bomb**) làm sập server! Khi giải nén dữ liệu không tin cậy, hãy đếm tổng số byte đầu ra và hủy stream ngay nếu vượt ngưỡng cho phép, đồng thời dùng một instance stream mới cho mỗi tác vụ độc lập.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "Gzip/Brotli Transform nhận chunk vào và phát chunk nén ra theo trạng thái nội bộ; ranh giới input và output không tương ứng. pipeline chuyển lỗi compressor/decompressor thành rejection và đóng luồng. Một tệp gzip có header và checksum nên output không phải text UTF-8.",
+    "underTheHood": "Bên dưới, `node:zlib` gọi thư viện C zlib/Brotli trên libuv thread pool. File Gzip là dữ liệu **nhị phân** (có header, luồng nén và checksum CRC32), vì vậy không bao giờ được gọi `.toString('utf8')` trực tiếp lên dữ liệu đang nén — phải giải nén qua `createGunzip()` trước rồi mới decode UTF-8.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Nén và giải nén chuỗi bằng pipeline() + node:zlib",
         "language": "javascript",
-        "code": "import {createGzip} from \"node:zlib\";import {pipeline} from \"node:stream/promises\";await pipeline(source,createGzip(),destination);",
-        "explanation": "node:zlib có createGzip/createGunzip và Brotli Transform. Ghép nguồn file, compressor và đích bằng pipeline để nén mà không đọc toàn bộ file vào RAM.",
-        "runnable": false
+        "code": "import { Readable, Writable } from 'node:stream';\nimport { pipeline } from 'node:stream/promises';\nimport { createGzip, createGunzip } from 'node:zlib';\n\nasync function runTransform(source, transform) {\n  const parts = [];\n  await pipeline(source, transform, new Writable({\n    write(chunk, _enc, cb) { parts.push(Buffer.from(chunk)); cb(); },\n  }));\n  return Buffer.concat(parts);\n}\n\nconst zipped = await runTransform(Readable.from([Buffer.from('Node.js Stream', 'utf8')]), createGzip());\nconst plain = await runTransform(Readable.from([zipped]), createGunzip());\nconsole.log(plain.toString('utf8')); // 'Node.js Stream'",
+        "explanation": "1. Đẩy `Buffer` gốc qua `createGzip()` thu về `Buffer` nhị phân đã nén. 2. Đẩy `zipped` qua `createGunzip()` thu lại dữ liệu gốc rồi mới `.toString('utf8')`.",
+        "runnable": true
       }
     ],
     "commonMistakes": [
       {
-        "title": "toString UTF-8 trên bytes gzip",
-        "explanation": "Output gzip là binary; lưu Buffer hoặc file, giải nén trước khi đọc text."
+        "title": "Chuyển output gzip thẳng sang chuỗi UTF-8 rồi truyền đi",
+        "wrongCode": "const text = zippedBuffer.toString('utf8'); // Làm hỏng byte nhị phân!",
+        "rightCode": "// Giữ dạng Buffer hoặc mã hóa base64 nếu cần truyền trong JSON, và giải nén bằng createGunzip() trước khi đọc text",
+        "explanation": "Byte nhị phân của Gzip chứa nhiều giá trị không hợp lệ trong UTF-8 nên chuyển sang string sẽ biến dạng dữ liệu."
       }
     ]
   },
@@ -235,9 +237,9 @@
     }
   ],
   "summary": [
-    "node:zlib có createGzip/createGunzip và Brotli Transform.",
-    "Gzip phổ biến cho file và HTTP; Brotli thường tốt cho text web nhưng có chi phí CPU.",
-    "Dữ liệu nén không tin cậy có thể nở rất lớn hoặc lỗi định dạng."
+    "`createGzip()` / `createGunzip()` từ `node:zlib` là `Transform` stream đặt trực tiếp vào `pipeline()` để nén mà không tốn RAM.",
+    "Gzip hợp cho file/HTTP tốc độ cao; Brotli nén text tốt hơn nhưng tốn CPU; dữ liệu nén là binary nên không `.toString('utf8')` trực tiếp.",
+    "Khi giải nén dữ liệu từ bên ngoài, luôn giới hạn tổng byte đầu ra để chống phình nổ bộ nhớ."
   ],
   "technologyVersions": {
     "node": "24+",

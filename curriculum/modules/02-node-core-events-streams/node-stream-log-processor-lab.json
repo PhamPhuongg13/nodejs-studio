@@ -11,48 +11,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 45,
   "objectives": [
-    "Giải thích và áp dụng ndjson và file lớn trong Node.js.",
-    "Giải thích và áp dụng ghép dòng đúng trong Node.js.",
-    "Giải thích và áp dụng tổng hợp và lỗi trong Node.js."
+    "Đọc file NDJSON lớn từng mảnh bằng `fs.createReadStream` mà giữ RAM ổn định.",
+    "Ghép đúng các ký tự UTF-8 và ranh giới dòng qua `StringDecoder` + `pending` buffer, không bỏ sót dòng cuối.",
+    "Thống kê bộ đếm theo `level` và xử lý dòng JSON lỗi rõ ràng thay vì nuốt lỗi."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Bài thực hành tổng hợp toàn bộ Module 02: xử lý file log lớn bằng Stream thực sự, tránh các lỗi cắt ngang UTF-8 và ranh giới dòng hay gặp nhất trong thực tế.",
   "learnContent": {
-    "whyThisMatters": "Ứng dụng createReadStream, Transform stream và pipeline() tổng hợp log lớn. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Đây là bài tổng hợp của cả Module 02! Giả sử bạn có một file `events.ndjson` nặng hàng trăm MB ghi log mỗi request của hệ thống. Làm sao đọc hết, đếm số lượng từng `level` (`info`, `warn`, `error`) ngay cả khi `highWaterMark` nhỏ tới mức cắt đôi cả chữ cái tiếng Việt lẫn dấu ngoặc nhọn JSON?",
     "sections": [
       {
         "id": "section-1",
-        "title": "NDJSON và file lớn",
-        "content": "Mỗi dòng NDJSON là một JSON object độc lập. createReadStream đọc file từng chunk nên lượng RAM phụ thuộc kích thước đệm và trạng thái thống kê, không phụ thuộc toàn bộ file.",
+        "title": "1. NDJSON là gì và tại sao Stream giữ được RAM?",
+        "content": "**NDJSON (Newline-Delimited JSON)** đơn giản là file văn bản trong đó **mỗi dòng là một object JSON hoàn chỉnh** ngăn cách bởi `\\n` (ví dụ `{\"level\":\"error\",\"msg\":\"timeout\"}\\n`).\n\nKhi đọc bằng `for await (const chunk of createReadStream(path))`, Node.js chỉ nạp từng mảnh nhỏ và cập nhật biến đếm `counts` nhỏ gọn — mức RAM giữ ổn định bất kể file dài 10.000 hay 10 triệu dòng.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Ghép dòng đúng",
-        "content": "Chunk có thể cắt giữa JSON object hoặc giữa bytes của ký tự UTF-8. StringDecoder giữ bytes chưa đủ; tích lũy phần dư đến newline và xử lý dòng cuối không có newline.",
-        "calloutType": "concept"
+        "title": "2. Hai bước ghép đúng từng dòng: StringDecoder + pending",
+        "content": "Trong bài lab, stream cố tình dùng `highWaterMark: 5` (mỗi chunk chỉ 5 bytes!) để ép tình huống cắt ngang xảy ra liên tục. Để không bao giờ gãy JSON hay hỏng dấu tiếng Việt:\n1. Đẩy `chunk` qua **`decoder.write(chunk)`** (`StringDecoder('utf8')`) và cộng dồn vào chuỗi `pending`.\n2. Dùng vòng lặp `while ((pos = pending.indexOf('\\n')) !== -1)` để cắt lấy từng dòng hoàn chỉnh trước `\\n`, bỏ qua dòng trống (`!line.trim()`), rồi gọi `JSON.parse(line)`.\n3. Khi vòng lặp `for await` kết thúc, nhớ cộng nốt `decoder.end()` vào `pending` và xử lý dòng cuối cùng nếu file không kết thúc bằng `\\n`!",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Tổng hợp và lỗi",
-        "content": "Parse từng dòng rồi tăng bộ đếm theo level; bỏ dòng trống theo quy ước. JSON lỗi phải làm bài lab reject với ngữ cảnh thay vì âm thầm bỏ qua. Với nguồn không tin cậy, đặt giới hạn kích thước dòng để tránh RAM tăng không giới hạn.",
-        "calloutType": "concept"
+        "title": "3. Xử lý JSON lỗi và bảo vệ giới hạn dòng",
+        "content": "Nếu một dòng không trống chứa JSON hỏng cú pháp, `JSON.parse` sẽ ném `SyntaxError` làm Promise của hàm `countLevels` reject rõ ràng thay vì im lặng bỏ qua sai lệch số liệu.\n\nNgoài ra, khi đọc từ nguồn bên ngoài không tin cậy, nên kiểm tra thêm độ dài `pending.length` để ngắt nếu một dòng dài bất thường (tránh kẻ xấu gửi một dòng 500 MB không có `\\n`).",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "Streaming chỉ giữ RAM ổn định nếu trạng thái tổng hợp hữu hạn và mỗi dòng có giới hạn. Một dòng NDJSON rất dài vẫn làm remainder tăng; ứng dụng thật cần giới hạn byte mỗi dòng và hủy stream khi vượt ngưỡng. Async iteration trên createReadStream tự chuyển lỗi đọc thành rejection.",
+    "underTheHood": "Vòng lặp `for await...of` trên `fs.createReadStream` tự động đăng ký đóng file descriptor khi stream đọc xong hoặc khi gặp lỗi (`JSON.parse` throw bên trong vòng lặp sẽ tự đóng stream trước khi reject Promise). Với bài tập, `highWaterMark: 5` chứng minh thuật toán ghép dòng của bạn hoạt động chính xác với mọi kích thước chunk.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Tách dòng an toàn từ pending buffer sau khi nhận chunk",
         "language": "javascript",
-        "code": "import {createReadStream} from \"node:fs\";for await(const chunk of createReadStream(\"events.ndjson\")) console.log(chunk.length);",
-        "explanation": "Mỗi dòng NDJSON là một JSON object độc lập. createReadStream đọc file từng chunk nên lượng RAM phụ thuộc kích thước đệm và trạng thái thống kê, không phụ thuộc toàn bộ file.",
-        "runnable": false
+        "code": "import { StringDecoder } from 'node:string_decoder';\n\nconst decoder = new StringDecoder('utf8');\nlet pending = '';\nfor (const chunk of [Buffer.from('{\"level\":\"info\"}\\n{\"lev'), Buffer.from('el\":\"warn\"}')]) {\n  pending += decoder.write(chunk);\n  let pos;\n  while ((pos = pending.indexOf('\\n')) !== -1) {\n    const line = pending.slice(0, pos);\n    pending = pending.slice(pos + 1);\n    if (line.trim()) console.log('Dòng xong:', JSON.parse(line).level);\n  }\n}\npending += decoder.end();\nif (pending.trim()) console.log('Dòng cuối:', JSON.parse(pending).level);",
+        "explanation": "1. Chunk 1 chỉ có nửa đầu dòng 2 (`{\"lev`), vòng `while` xử lý dòng 1 rồi dừng. 2. Chunk 2 ghép phần còn lại thành dòng 2 hoàn chỉnh và được xử lý ở phần cuối sau `decoder.end()`.",
+        "runnable": true
       }
     ],
     "commonMistakes": [
       {
-        "title": "JSON.parse từng chunk",
-        "explanation": "Chunk không trùng ranh giới dòng; cần giữ remainder và parse theo newline."
+        "title": "Quên xử lý dòng cuối khi file không kết thúc bằng ký tự xuống dòng",
+        "wrongCode": "// Chỉ parse bên trong while (indexOf('\\n') !== -1)\n// Nếu file kết thúc ngay sau '}' mà không có '\\n', dòng cuối biến mất!",
+        "rightCode": "pending += decoder.end();\nif (pending.trim()) processLine(pending);",
+        "explanation": "Rất nhiều file log/NDJSON thực tế không có dấu `\\n` ở cuối file — luôn kiểm tra `pending` sau khi stream kết thúc."
       }
     ]
   },
@@ -243,9 +245,9 @@
     }
   ],
   "summary": [
-    "Mỗi dòng NDJSON là một JSON object độc lập.",
-    "Chunk có thể cắt giữa JSON object hoặc giữa bytes của ký tự UTF-8.",
-    "Parse từng dòng rồi tăng bộ đếm theo level; bỏ dòng trống theo quy ước."
+    "NDJSON giúp xử lý file log lớn từng dòng qua `createReadStream` với mức RAM ổn định.",
+    "Kết hợp `StringDecoder('utf8')` và biến `pending` để cắt theo `\\n`, nhớ xử lý dòng cuối cùng sau `decoder.end()`.",
+    "Dòng trống bỏ qua, dòng JSON lỗi làm hàm reject rõ ràng; với dữ liệu bên ngoài cần giới hạn độ dài tối đa của mỗi dòng."
   ],
   "technologyVersions": {
     "node": "24+",

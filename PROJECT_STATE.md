@@ -1,8 +1,8 @@
 # PROJECT_STATE.md — Shared Source of Truth
 
-## V2 calibration revision — 2026-12-02
+## V2 continuous curriculum rewrite — 2026-12-02
 
-- **Status:** `READY_FOR_REVIEW`; ba bài mẫu đã sửa theo feedback, 215 bài còn lại chưa viết lại.
+- **Status:** `IN_PROGRESS` (**35 / 218 V2**): Module `00` (13/13 DONE), Module `01` (11/11 DONE), Module `02` (11/11 DONE; `verify-all-lessons` 46/46 tests pass). Next module: `03-async-libuv-internals`.
 - **Roadmap:** giữ năm chặng; tổng module/bài và tiến độ lấy từ curriculum/progress; prerequisite được mô tả là gợi ý.
 - **Production DB:** Vercel Production có cấu hình Neon/PostgreSQL; live health xác nhận PostgreSQL adapter `postgres-neon`. Kiểm tra count-only trong Neon còn cần Product Owner thực hiện theo `EDUCATIONAL_REVIEW.md`.
 
