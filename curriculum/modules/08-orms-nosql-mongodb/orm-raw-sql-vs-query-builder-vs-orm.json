@@ -12,48 +12,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng ba mức trừu tượng trong Node.js.",
-    "Giải thích và áp dụng chọn theo vấn đề trong Node.js.",
-    "Giải thích và áp dụng giữ service độc lập trong Node.js."
+    "So sánh được 3 mức trừu tượng truy cập dữ liệu: Raw SQL, Query Builder (như Drizzle) và ORM (như Prisma).",
+    "Chọn đúng công cụ theo bài toán (CRUD, migration, hay báo cáo phức tạp) dựa trên đo đạc query plan thay vì cảm tính.",
+    "Áp dụng Repository Pattern để giữ tầng Service độc lập, dễ đổi adapter và dễ test bằng fake in-memory."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Hiểu rõ đánh đổi giữa Raw SQL, Query Builder và ORM giúp bạn chọn đúng công cụ cho từng dự án mà không bị phụ thuộc mù quáng.",
   "learnContent": {
-    "whyThisMatters": "Đánh giá trade-off hiệu năng, độ kiểm soát SQL và type-safety. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Khi bắt đầu làm backend Node.js, câu hỏi kinh điển bạn sẽ gặp là: \"Nên viết SQL thuần, dùng Drizzle hay dùng Prisma?\"\n\nCó người nói ORM quá chậm, có người bảo viết SQL thuần quá dài dòng. Thực tế, không có công cụ nào thần kỳ tự giúp query nhanh hoặc tự chống mọi lỗi nếu bạn không hiểu câu SQL đang chạy bên dưới.\n\nLàm sao đánh giá công bằng và giữ code của bạn không bị trói chặt vào một thư viện?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Ba mức trừu tượng",
-        "content": "Raw SQL cho kiểm soát query/plan đầy đủ nhưng tự quản mapping; query builder ghép SQL bằng API có type support tùy thư viện; ORM ánh xạ model/relation và quản lý nhiều thao tác thường gặp. Không mức nào tự bảo đảm query nhanh hay an toàn nếu ghép raw string từ input.",
+        "title": "1. Ba mức trừu tượng từ gần tới xa SQL",
+        "content": "- **Raw SQL (`node:sqlite`, `pg`):** Kiểm soát 100% câu lệnh và query plan, không qua lớp trung gian, nhưng phải tự map kiểu dữ liệu.\n- **Query Builder (như Drizzle):** Viết hàm JS/TS có cấu trúc giống hệt câu SQL (`select().from().where()`), vừa có type-safety vừa giữ được tư duy SQL.\n- **ORM (như Prisma):** Định nghĩa model/relation ở mức cao, tự sinh client CRUD và migration tiện lợi.\n\nLưu ý: dù chọn mức nào, nối chuỗi trực tiếp input người dùng vào raw query vẫn gây SQL Injection.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Chọn theo vấn đề",
-        "content": "CRUD thông thường và migration có thể tiện với ORM; reporting/CTE/window hoặc tối ưu plan có thể cần SQL rõ. Query builder giúp giữ gần SQL và type safety. Đọc SQL được sinh, chạy EXPLAIN và đo latency khi quyết định, không dựa vào khẩu hiệu “ORM chậm”.",
-        "calloutType": "concept"
+        "title": "2. Chọn theo bài toán và luôn nhìn SQL thực tế",
+        "content": "ORM rất mạnh cho CRUD tiêu chuẩn và quản lý schema nhanh; nhưng khi cần CTE nhiều tầng, Window Function hay tối ưu index tinh vi, Query Builder hoặc Raw SQL lại sáng sủa hơn.\n\nĐừng tin khẩu hiệu \"ORM luôn chậm\" — hãy bật log câu SQL sinh ra và chạy `EXPLAIN` để đo trên workload thật.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Giữ service độc lập",
-        "content": "Định nghĩa repository contract theo nghiệp vụ: findById, insert, listForUser. Service nhận repo qua constructor/factory, test được bằng in-memory fake. Có thể thay adapter raw SQL/ORM mà không đưa Prisma hay Drizzle vào controller.",
-        "calloutType": "concept"
+        "title": "3. Giữ Service độc lập bằng Repository Contract",
+        "content": "Định nghĩa một giao diện Repository theo ngôn ngữ nghiệp vụ (ví dụ `findById`, `insert`, `listForUser`).\n\nService chỉ gọi qua giao diện đó chứ không import trực tiếp Prisma hay Drizzle. Nhờ vậy bạn có thể test Service bằng một `inMemoryRepo` cực nhanh.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "ORM có thể phát sinh N+1 nếu lazy/eager loading sai, và raw SQL có thể an toàn khi parameterized. Abstraction cost là độ khó quan sát và tối ưu query, không phải hằng số hiệu năng. Migration history phải đi cùng cách truy cập dữ liệu đã chọn.",
+    "underTheHood": "Chi phí lớn nhất của ORM thường không nằm ở vài micro-giây ánh xạ object trong JS, mà ở việc cấu hình sai `include`/lazy loading gây ra N+1 queries hoặc lấy thừa cột không cần thiết.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Service nhận repository contract độc lập với thư viện DB",
         "language": "javascript",
-        "code": "function makeTaskService(repo){return {async rename(id,title){const task=await repo.findById(id);if(!task)throw Error(\"Not found\");return repo.updateTitle(id,title)}}}",
-        "explanation": "Raw SQL cho kiểm soát query/plan đầy đủ nhưng tự quản mapping; query builder ghép SQL bằng API có type support tùy thư viện; ORM ánh xạ model/relation và quản lý nhiều thao tác thường gặp. Không mức nào tự bảo đảm query nhanh hay an toàn nếu ghép raw string từ input.",
+        "code": "function makeTaskService(taskRepo) {\n  return {\n    async rename(id, title) {\n      const task = await taskRepo.findById(id);\n      if (!task) throw new Error(\"Task not found\");\n      return taskRepo.updateTitle(id, title.trim());\n    },\n  };\n}",
+        "explanation": "1. `makeTaskService` chỉ biết `taskRepo` có hai hàm `findById` và `updateTitle`.\n2. Bên dưới `taskRepo` có thể dùng Raw SQL, Drizzle, Prisma hay fake object trong test mà không cần sửa một dòng nào ở Service.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Chọn ORM rồi bỏ đọc query plan",
-        "explanation": "ORM vẫn gửi SQL thật; cần quan sát khi endpoint chậm."
+        "title": "Dùng ORM rồi quên kiểm tra câu SQL thực tế gửi xuống DB",
+        "wrongCode": "// Gọi user.posts liên tiếp trong vòng lặp mà không kiểm tra log SQL",
+        "rightCode": "// Bật query logging khi phát triển và dùng EXPLAIN cho các endpoint chậm",
+        "explanation": "ORM chỉ là công cụ sinh SQL; nếu API chậm, bạn vẫn phải nhìn vào câu SQL và query plan để xử lý."
       }
     ]
   },
@@ -243,9 +245,8 @@
     }
   ],
   "summary": [
-    "Raw SQL cho kiểm soát query/plan đầy đủ nhưng tự quản mapping; query builder ghép SQL bằng API có type support tùy thư viện; ORM ánh xạ model/relation và quản lý nhiều thao tác thường gặp.",
-    "CRUD thông thường và migration có thể tiện với ORM; reporting/CTE/window hoặc tối ưu plan có thể cần SQL rõ.",
-    "Định nghĩa repository contract theo nghiệp vụ: findById, insert, listForUser."
+    "Raw SQL kiểm soát tối đa query plan, Query Builder giữ sát SQL kèm type-safety, còn ORM tăng tốc phát triển CRUD và migration.",
+    "Định nghĩa Repository contract (`findById`, `insert`) để giữ Service độc lập với thư viện DB và dễ kiểm thử."
   ],
   "technologyVersions": {
     "node": "24+",

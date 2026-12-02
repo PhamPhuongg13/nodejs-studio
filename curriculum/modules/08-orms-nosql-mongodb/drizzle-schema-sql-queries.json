@@ -11,48 +11,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 35,
   "objectives": [
-    "Giải thích và áp dụng schema trong typescript trong Node.js.",
-    "Giải thích và áp dụng query gần sql trong Node.js.",
-    "Giải thích và áp dụng dialects và version trong Node.js."
+    "Khai báo bảng trực tiếp bằng TypeScript/JavaScript với Drizzle (`sqliteTable` / `pgTable`) kèm ràng buộc DB (`notNull`, `unique`).",
+    "Viết truy vấn theo cú pháp gần SQL (`db.select().from().where(eq(...))`) an toàn khỏi SQL Injection.",
+    "Chọn đúng dialect (`sqlite-core` vs `pg-core`) khớp với database và driver thực tế."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Drizzle ORM mang lại trải nghiệm gần SQL nhất kèm type-safety mạnh mẽ, rất nhẹ và phù hợp với cả serverless lẫn backend truyền thống.",
   "learnContent": {
-    "whyThisMatters": "Định nghĩa bảng bằng TypeScript và viết query sát SQL với Drizzle ORM. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Nếu bạn thích viết câu lệnh có cấu trúc rõ ràng như SQL (`SELECT ... FROM ... WHERE ...`) thay vì học một ngôn ngữ DSL riêng như Prisma, **Drizzle ORM** là lựa chọn rất đáng giá.\n\nTrong Drizzle, schema bảng là code TypeScript bình thường, và mọi truy vấn đều ánh xạ gần như 1-1 với câu SQL thực tế.\n\nHãy xem cách khai báo bảng và viết query chuẩn trong Drizzle.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Schema trong TypeScript",
-        "content": "Drizzle khai báo bảng theo dialect như sqliteTable/pgTable với cột, primary key, notNull, unique. Export model để Drizzle Kit thấy schema khi tạo migration. Kiểu TypeScript giúp editor bắt mismatch, còn DB constraints vẫn là ranh giới cuối cùng.",
+        "title": "1. Khai báo Schema ngay trong code",
+        "content": "Bạn dùng `sqliteTable(...)` (cho SQLite) hoặc `pgTable(...)` (cho PostgreSQL) để định nghĩa từng cột cùng ràng buộc `.primaryKey()`, `.notNull()`, `.unique()`.\n\nNhớ `export` các bảng này để `drizzle-kit` nhận diện khi sinh file migration. Và đừng quên: type của TypeScript chỉ bảo vệ lúc viết code, còn `.notNull()`/`.unique()` mới bảo vệ dữ liệu thật trong DB.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Query gần SQL",
-        "content": "`db.select().from(tasks).where(eq(tasks.userId,userId))` mô tả SELECT/WHERE rõ. `db.insert(tasks).values(...)` và update/delete cũng phản ánh SQL. Xem SQL được sinh và EXPLAIN khi cần; không giả định “zero overhead” nghĩa không có chi phí runtime.",
-        "calloutType": "concept"
+        "title": "2. Viết Query gần như SQL thuần",
+        "content": "Cú pháp của Drizzle đọc rất tự nhiên: `db.select().from(tasks).where(eq(tasks.userId, userId))`.\n\nCác toán tử như `eq`, `and`, `gt` đều tự động tạo placeholder tham số (`?` hoặc `$1`) nên an toàn trước SQL Injection. Dù nhẹ, vẫn nên kiểm tra SQL sinh ra và `EXPLAIN` khi truy vấn phức tạp.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Dialects và version",
-        "content": "Chọn driver/dialect khớp DB và version package; SQLite khác PostgreSQL về kiểu, JSON, transaction và RETURNING. Giữ migration cùng schema, không dùng `push` tùy tiện trên production. Bài tập thực hành query builder API qua dependency injection vì runner hiện không có Drizzle package; integration cần local lab.",
-        "calloutType": "concept"
+        "title": "3. Chọn đúng Dialect theo Database",
+        "content": "SQLite và PostgreSQL khác nhau về kiểu dữ liệu, hỗ trợ JSON và `RETURNING`. Vì vậy, bảng định nghĩa bằng `drizzle-orm/pg-core` không thể dùng lẫn cho SQLite (`drizzle-orm/sqlite-core`).\n\n(Lưu ý: trong bài tập trên sandbox chưa cài sẵn gói `drizzle-orm`, nên bạn sẽ thực hành qua interface query builder được tiêm vào hàm).",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "Drizzle schema object đóng vai trò metadata cho query và migrations. `eq` tạo biểu thức điều kiện có parameterization ở adapter; không nối input thành SQL string. Drizzle Kit generate migration từ schema đã export, nhưng generated SQL phải review trước khi chạy.",
+    "underTheHood": "Schema object của Drizzle vừa cung cấp type suy luận cho TypeScript, vừa làm metadata cho Drizzle Kit sinh SQL migration. Các helper như `eq(col, val)` không bao giờ ghép chuỗi trực tiếp mà chuyển `val` vào mảng bind parameter của driver.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Định nghĩa bảng và truy vấn với Drizzle",
         "language": "javascript",
-        "code": "import {sqliteTable,integer,text} from \"drizzle-orm/sqlite-core\";import {eq} from \"drizzle-orm\";const tasks=sqliteTable(\"tasks\",{id:integer(\"id\").primaryKey(),title:text(\"title\").notNull()});const rows=await db.select().from(tasks).where(eq(tasks.id,1));",
-        "explanation": "Drizzle khai báo bảng theo dialect như sqliteTable/pgTable với cột, primary key, notNull, unique. Export model để Drizzle Kit thấy schema khi tạo migration. Kiểu TypeScript giúp editor bắt mismatch, còn DB constraints vẫn là ranh giới cuối cùng.",
+        "code": "import { sqliteTable, integer, text } from \"drizzle-orm/sqlite-core\";\nimport { eq } from \"drizzle-orm\";\n\nexport const tasks = sqliteTable(\"tasks\", {\n  id: integer(\"id\").primaryKey(),\n  title: text(\"title\").notNull(),\n});\n\nconst rows = await db.select().from(tasks).where(eq(tasks.id, 1));",
+        "explanation": "1. `sqliteTable` khai báo bảng `tasks` với 2 cột `id` và `title` (`NOT NULL`).\n2. `db.select().from(tasks).where(eq(tasks.id, 1))` dịch sát sang `SELECT id, title FROM tasks WHERE id = ?` với tham số `[1]`.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Tin TypeScript type thay DB constraint",
-        "explanation": "Runtime input và writer khác vẫn có thể ghi sai; giữ NOT NULL/UNIQUE/CHECK trong DB."
+        "title": "Ỷ lại vào TypeScript type mà bỏ qua ràng buộc .notNull() / .unique() trên bảng",
+        "wrongCode": "const users = pgTable(\"users\", { email: text(\"email\") }); // Cho phép NULL và trùng lặp ở DB!",
+        "rightCode": "const users = pgTable(\"users\", { email: text(\"email\").notNull().unique() });",
+        "explanation": "TypeScript biến mất sau khi biên dịch; ràng buộc ở tầng database mới chặn được dữ liệu sai lúc chạy thật."
       }
     ]
   },
@@ -242,7 +244,8 @@
     }
   ],
   "summary": [
-    "Drizzle khai báo bảng theo dialect như sqliteTable/pgTable với cột, primary key, notNull, unique.`db.Chọn driver/dialect khớp DB và version package; SQLite khác PostgreSQL về kiểu, JSON, transaction và RETURNING."
+    "Drizzle khai báo bảng theo đúng dialect (`sqliteTable` / `pgTable`) và luôn gắn `.notNull()`, `.unique()` ở tầng DB.",
+    "Truy vấn kiểu `db.select().from(...).where(eq(...))` sát với SQL thuần và tự động parameterize tham số."
   ],
   "technologyVersions": {
     "node": "24+",

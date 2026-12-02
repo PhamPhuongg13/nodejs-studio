@@ -11,48 +11,50 @@
   "importance": "P2",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng compound index theo workload trong Node.js.",
-    "Giải thích và áp dụng atlas kết nối an toàn trong Node.js.",
-    "Giải thích và áp dụng vòng đời và giới hạn trong Node.js."
+    "Thiết kế compound index trong MongoDB theo đúng thứ tự truy vấn (Equality -> Sort -> Range).",
+    "Hiểu nguyên tắc bảo mật khi kết nối MongoDB Atlas (biến môi trường, TLS, quyền tối thiểu, không log URI chứa password).",
+    "Quản lý vòng đời một `MongoClient` dùng chung cho toàn app thay vì kết nối lại ở mỗi request."
   ],
-  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "importanceReason": "Compound index đúng thứ tự và quản lý kết nối an toàn giúp MongoDB chạy nhanh và bảo mật khi đưa lên môi trường thật.",
   "learnContent": {
-    "whyThisMatters": "Tạo compound index và kết nối MongoDB Atlas qua TLS an toàn. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Khi collection MongoDB lớn lên vài trăm nghìn document, truy vấn không có index sẽ phải quét toàn bộ collection (`COLLSCAN`).\n\nVà khi triển khai với dịch vụ quản lý như MongoDB Atlas, việc tạo kết nối mới ở mỗi request hoặc vô tình in chuỗi `MONGODB_URI` ra log là những lỗi rất dễ gặp.\n\nHãy nắm cách đánh compound index và kết nối an toàn.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Compound index theo workload",
-        "content": "Index `{ownerId:1,createdAt:-1}` hỗ trợ lọc owner rồi sort theo createdAt giảm dần. Thứ tự field quan trọng: prefix ownerId dùng được; chỉ sort createdAt không nhất thiết dùng index hiệu quả. Dùng explain để kiểm keys/documents examined và latency trên data thật.",
+        "title": "1. Compound Index theo quy tắc Equality -> Sort -> Range",
+        "content": "Nếu bạn thường xuyên lọc theo `ownerId` rồi sắp xếp giảm dần theo `createdAt`, hãy tạo compound index `{ ownerId: 1, createdAt: -1 }`.\n\nĐặt trường lọc bằng (`ownerId`) lên trước trường sắp xếp (`createdAt`) giúp MongoDB nhảy thẳng tới đúng user và đọc theo thứ tự đã sắp sẵn.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Atlas kết nối an toàn",
-        "content": "Atlas là dịch vụ MongoDB được quản lý, nhưng bài học không yêu cầu tạo tài khoản/chi phí. Khi triển khai thật, dùng connection string trong secret store/env, TLS mặc định theo driver/URI phù hợp, user DB quyền tối thiểu, network access list giới hạn và không log URI chứa password.",
-        "calloutType": "concept"
+        "title": "2. Kết nối an toàn và không lộ URI",
+        "content": "Bài học này không yêu cầu bạn tạo tài khoản Atlas trả phí.\n\nKhi triển khai thật: luôn đọc URI từ biến môi trường (`process.env.MONGODB_URI`), dùng user DB có quyền tối thiểu, giới hạn IP truy cập và tuyệt đối không log URI chứa mật khẩu.",
+        "calloutType": "note"
       },
       {
         "id": "section-3",
-        "title": "Vòng đời và giới hạn",
-        "content": "Tạo một MongoClient dùng lại theo app, đóng khi shutdown; không kết nối mới mỗi request. Tạo index cần quyền và có thể tốn tài nguyên, nên quản lý trong migration/deploy. Theo dõi index usage và chi phí ghi/dung lượng trước khi thêm nhiều index.",
-        "calloutType": "concept"
+        "title": "3. Dùng chung một MongoClient cho cả ứng dụng",
+        "content": "`MongoClient` đã tích hợp sẵn connection pool bên trong. Hãy kết nối một lần lúc khởi động server và đóng lại (`client.close()`) khi shutdown — không bao giờ gọi `client.connect()` trong từng HTTP handler.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "Mongo compound index là ordered B-tree; equality-sort-range là heuristic hữu ích, nhưng plan phụ thuộc query và dữ liệu. `createIndex` trả tên index và thao tác idempotent khi cùng spec; thay option/spec có thể cần migration. Test bài tập chỉ kiểm lời gọi driver contract, không kết nối Atlas hoặc tạo chi phí.",
+    "underTheHood": "Lệnh `collection.createIndex(...)` mang tính idempotent nếu bạn truyền cùng spec và options. (Trong bài tập trên sandbox không có server MongoDB thật, code sẽ kiểm tra qua interface contract của driver).",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Tạo compound index cho truy vấn lọc ownerId và sắp xếp createdAt",
         "language": "javascript",
-        "code": "await collection.createIndex({ownerId:1,createdAt:-1},{name:\"owner_created_desc\"});",
-        "explanation": "Index `{ownerId:1,createdAt:-1}` hỗ trợ lọc owner rồi sort theo createdAt giảm dần. Thứ tự field quan trọng: prefix ownerId dùng được; chỉ sort createdAt không nhất thiết dùng index hiệu quả. Dùng explain để kiểm keys/documents examined và latency trên data thật.",
+        "code": "await tasksCollection.createIndex(\n  { ownerId: 1, createdAt: -1 },\n  { name: \"owner_created_desc\" },\n);",
+        "explanation": "1. `{ ownerId: 1, createdAt: -1 }` hỗ trợ lọc `ownerId` trước rồi đọc kết quả đã sắp sẵn theo `createdAt` giảm dần.\n2. Đặt tên index rõ ràng giúp dễ theo dõi trong `explain()`.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Đưa Atlas URI vào source hoặc log",
-        "explanation": "URI có credential; lưu secret và redact khỏi log/error."
+        "title": "Ghi log MONGODB_URI khi khởi động hoặc gặp lỗi kết nối",
+        "wrongCode": "console.log(\"Connecting to\", process.env.MONGODB_URI); // Lộ username & password!",
+        "rightCode": "console.log(\"Connecting to MongoDB...\");",
+        "explanation": "Chuỗi URI chứa mật khẩu; luôn che giấu hoặc không in ra log."
       }
     ]
   },
@@ -242,9 +244,8 @@
     }
   ],
   "summary": [
-    "Index `{ownerId:1,createdAt:-1}` hỗ trợ lọc owner rồi sort theo createdAt giảm dần.",
-    "Atlas là dịch vụ MongoDB được quản lý, nhưng bài học không yêu cầu tạo tài khoản/chi phí.",
-    "Tạo một MongoClient dùng lại theo app, đóng khi shutdown; không kết nối mới mỗi request."
+    "Compound index `{ ownerId: 1, createdAt: -1 }` giúp lọc `ownerId` và sắp xếp `createdAt` hiệu quả.",
+    "Dùng chung một `MongoClient` cho cả ứng dụng, đọc URI từ env và không log URI chứa mật khẩu."
   ],
   "technologyVersions": {
     "node": "24+",

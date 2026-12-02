@@ -11,48 +11,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng embed theo vòng đời trong Node.js.",
-    "Giải thích và áp dụng soft delete có chủ ý trong Node.js.",
-    "Giải thích và áp dụng consistency và truy cập trong Node.js."
+    "Áp dụng quy tắc chọn Embed (dữ liệu nhỏ, đọc chung) vs Reference (dữ liệu lớn, dùng chung) trong thực tế.",
+    "Triển khai cơ chế Soft Delete với trường `deletedAt` và luôn lọc `{ deletedAt: null }` ở mọi truy vấn đọc/sửa.",
+    "Hiểu rằng MongoDB không có Foreign Key tự động nên app phải tự bảo toàn liên kết khi dùng Reference."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Soft delete nhất quán và mô hình hóa embed/reference đúng giúp hệ thống giữ lại dấu vết audit mà không làm phình document hay lộ dữ liệu đã xóa.",
   "learnContent": {
-    "whyThisMatters": "Thiết kế document hiệu năng cao và cơ chế soft delete với deletedAt. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Trong nhiều hệ thống, khi người dùng bấm \"Xóa\" một công việc hay hóa đơn, ta không muốn xóa bay khỏi ổ đĩa ngay vì còn cần khôi phục hoặc đối soát lịch sử.\n\nThay vào đó, ta đánh dấu `deletedAt = new Date()` (gọi là **Soft Delete**).\n\nNhưng chỉ cần quên điều kiện `deletedAt: null` ở một endpoint thống kê hay chi tiết, dữ liệu \"đã xóa\" sẽ bất ngờ hiện lại!",
     "sections": [
       {
         "id": "section-1",
-        "title": "Embed theo vòng đời",
-        "content": "Embed child nhỏ/bounded thường đọc cùng parent, ví dụ địa chỉ giao hàng snapshot trong order. Nếu child lớn dần vô hạn hoặc được chia sẻ, reference bằng ID sang collection khác. Không embed toàn bộ lịch sử activity vào user document.",
+        "title": "1. Nhúng (Embed) vs Tham chiếu (Reference)",
+        "content": "- **Embed:** Nhúng thông tin ít thay đổi, kích thước nhỏ và đọc cùng nhau (như snapshot địa chỉ giao hàng trong đơn hàng).\n- **Reference:** Lưu ID trỏ sang collection khác khi dữ liệu con tăng vô hạn hoặc cần truy vấn độc lập.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Soft delete có chủ ý",
-        "content": "deletedAt:null nghĩa active; khi xóa, update deletedAt timestamp thay vì delete vật lý để audit/khôi phục. Mọi query thông thường phải lọc active, kể cả count/aggregation; unique index cần cân nhắc partial filter nếu muốn tái dùng key sau xóa.",
-        "calloutType": "concept"
+        "title": "2. Soft Delete với deletedAt nhất quán",
+        "content": "Quy ước `deletedAt: null` là bản ghi đang hoạt động (active).\n\nKhi xóa mềm, dùng `updateOne({ _id: id, ownerId, deletedAt: null }, { $set: { deletedAt: new Date() } })`.\n\nMọi câu truy vấn `find`, `countDocuments` hay `$match` trong aggregation đều phải gắn điều kiện `deletedAt: null` ở tầng repository để không bị sót.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Consistency và truy cập",
-        "content": "Reference không tự có FK như SQL; app phải xử lý orphan và cập nhật nhiều document bằng transaction khi invariant yêu cầu. Soft delete không phải bảo mật: vẫn kiểm quyền ở mọi read/write và có chính sách retention/xóa thật theo nhu cầu.",
-        "calloutType": "concept"
+        "title": "3. Lưu ý toàn vẹn và quyền truy cập",
+        "content": "Khác với SQL, MongoDB không có Foreign Key tự động kiểm tra bản ghi mồ côi khi dùng Reference — nếu cần đồng bộ nhiều document, phải dùng transaction.\n\nNgoài ra, soft delete không thay thế phân quyền: luôn lọc kèm `ownerId` ở mọi thao tác đọc/xóa.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "Trong MongoDB filter `{deletedAt:null}` khớp cả field null và field thiếu, hữu ích khi migrate dữ liệu cũ nhưng cần hiểu semantics. `$set:{deletedAt:date}` giữ document; `updateOne` có matchedCount để phân biệt không tìm thấy. Test dùng collection contract double vì MongoDB server không ở runner.",
+    "underTheHood": "Trong MongoDB, điều kiện `{ deletedAt: null }` khớp với cả document có `deletedAt: null` lẫn document chưa có trường `deletedAt`. Nếu muốn cho phép tạo lại email trùng với tài khoản đã xóa mềm, cần dùng *partial unique index* với `partialFilterExpression: { deletedAt: null }`.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Xóa mềm an toàn kèm kiểm tra ownerId và deletedAt: null",
         "language": "javascript",
-        "code": "await tasks.updateOne({_id:id,ownerId,deletedAt:null},{$set:{deletedAt:new Date()}});",
-        "explanation": "Embed child nhỏ/bounded thường đọc cùng parent, ví dụ địa chỉ giao hàng snapshot trong order. Nếu child lớn dần vô hạn hoặc được chia sẻ, reference bằng ID sang collection khác. Không embed toàn bộ lịch sử activity vào user document.",
+        "code": "const result = await tasks.updateOne(\n  { _id: taskId, ownerId, deletedAt: null },\n  { $set: { deletedAt: new Date() } },\n);\n\nif (result.matchedCount === 0) {\n  throw new Error(\"Task not found\");\n}",
+        "explanation": "1. Filter kiểm tra đồng thời `_id`, `ownerId` (phân quyền) và `deletedAt: null` (chưa bị xóa trước đó).\n2. Nếu `matchedCount === 0`, báo không tìm thấy để không xóa nhầm hoặc xóa lại bản ghi đã xóa.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Quên deletedAt trong một endpoint list",
-        "explanation": "Bản ghi đã xóa xuất hiện lại; gom active filter vào repository và test."
+        "title": "Quên điều kiện deletedAt: null ở một trong các endpoint đọc hoặc đếm",
+        "wrongCode": "const list = await tasks.find({ ownerId }).toArray(); // Lộ cả task đã xóa!",
+        "rightCode": "const list = await tasks.find({ ownerId, deletedAt: null }).toArray();",
+        "explanation": "Nên gom bộ lọc `{ deletedAt: null }` vào hàm helper trong Repository để mọi truy vấn đều tự động áp dụng."
       }
     ]
   },
@@ -249,8 +251,8 @@
     }
   ],
   "summary": [
-    "Embed child nhỏ/bounded thường đọc cùng parent, ví dụ địa chỉ giao hàng snapshot trong order.deletedAt:null nghĩa active; khi xóa, update deletedAt timestamp thay vì delete vật lý để audit/khôi phục.",
-    "Reference không tự có FK như SQL; app phải xử lý orphan và cập nhật nhiều document bằng transaction khi invariant yêu cầu."
+    "Embed dữ liệu nhỏ đọc cùng nhau; dùng Reference khi dữ liệu con tăng vô hạn hoặc cần truy vấn độc lập.",
+    "Với Soft Delete (`deletedAt`), mọi truy vấn đọc/đếm/sửa trong Repository đều phải lọc kèm `{ deletedAt: null }`."
   ],
   "technologyVersions": {
     "node": "24+",

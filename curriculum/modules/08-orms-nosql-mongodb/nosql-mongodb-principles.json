@@ -11,48 +11,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng document thay vì row trong Node.js.",
-    "Giải thích và áp dụng chọn theo access pattern trong Node.js.",
-    "Giải thích và áp dụng chi phí vận hành trong Node.js."
+    "Hiểu mô hình lưu trữ Document (BSON) trong MongoDB khác gì với bảng/dòng của cơ sở dữ liệu quan hệ.",
+    "Biết cách chọn khi nào nên nhúng (embed) dữ liệu vào trong document và khi nào nên tách collection để tham chiếu (reference).",
+    "Tránh nhìn nhận cứng nhắc SQL vs NoSQL: PostgreSQL cũng có `JSONB` và MongoDB cũng có `transactions`."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Hiểu đúng bản chất Document DB giúp bạn thiết kế dữ liệu MongoDB theo mẫu truy cập (access pattern) thay vì bê nguyên tư duy bảng SQL sang.",
   "learnContent": {
-    "whyThisMatters": "Phân tích trường hợp phù hợp của Document DB vs Relational DB. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Nhiều người chuyển sang dùng MongoDB với suy nghĩ \"không cần thiết kế schema, cứ ném JSON vào là xong\".\n\nNhưng vài tháng sau, khi một user có hàng chục nghìn đơn hàng bị nhét hết vào một mảng trong `user` document, document phình to vượt giới hạn và chậm đi trông thấy.\n\nVậy khi nào nên dùng MongoDB, và nên thiết kế cấu trúc document như thế nào?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Document thay vì row",
-        "content": "MongoDB lưu BSON documents trong collections; các document cùng collection có thể khác shape. Điều này thuận tiện khi dữ liệu thường được đọc cùng nhau và schema tiến hóa, nhưng không có nghĩa không cần schema: validation, index và migration dữ liệu vẫn quan trọng.",
+        "title": "1. Document thay vì Row — nhưng vẫn cần kỷ luật Schema",
+        "content": "MongoDB lưu các **BSON document** trong từng collection. Các document trong cùng collection không bắt buộc có số trường giống hệt nhau.\n\nTuy nhiên, \"linh hoạt\" không có nghĩa là bỏ qua cấu trúc: bạn vẫn cần kiểm tra dữ liệu đầu vào, đánh index và lên kế hoạch cập nhật dữ liệu cũ khi đổi shape.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Chọn theo access pattern",
-        "content": "Embed dữ liệu nhỏ, bounded và cùng vòng đời để lấy một document; reference khi dữ liệu tăng không giới hạn, dùng chung hoặc cần truy vấn độc lập. PostgreSQL phù hợp quan hệ/chính sách toàn vẹn và SQL phức tạp; MongoDB cũng có transactions và PostgreSQL cũng có JSONB, nên không chia đôi cứng nhắc SQL vs NoSQL.",
-        "calloutType": "concept"
+        "title": "2. Thiết kế theo Access Pattern: Embed vs Reference",
+        "content": "- **Embed (nhúng trực tiếp):** Hợp với dữ liệu nhỏ, có giới hạn rõ và luôn được đọc cùng nhau (ví dụ: danh sách 3–5 món hàng và địa chỉ giao hàng nằm trong một `order` document).\n- **Reference (tham chiếu ID):** Bắt buộc dùng khi dữ liệu con tăng vô hạn (hàng nghìn đơn hàng của một user) hoặc được dùng chung ở nhiều nơi.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Chi phí vận hành",
-        "content": "Đánh giá query, index, consistency, backup, kỹ năng nhóm và chi phí trước khi chọn. Không chuyển sang MongoDB chỉ vì thiếu JOIN; `$lookup` và nhiều query vẫn có chi phí. Với nền tảng cá nhân này, SQLite cục bộ đủ dùng, MongoDB là kiến thức học chứ không phải hạ tầng bắt buộc.",
-        "calloutType": "concept"
+        "title": "3. Chọn Database thực tế, không cực đoan",
+        "content": "Nếu hệ thống có nhiều quan hệ phức tạp, ràng buộc toàn vẹn chặt chẽ và báo cáo SQL, PostgreSQL (vốn hỗ trợ cả cột `JSONB`) thường là lựa chọn vững chắc.\n\nMongoDB cũng hỗ trợ multi-document transaction khi cần, nhưng `$lookup` (tương tự JOIN) vẫn có chi phí nên cần thiết kế document hợp lý ngay từ đầu.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "Một document có giới hạn kích thước và update atomic ở cấp document; multi-document workflows cần transaction nếu invariant liên quan. Embedding có thể giảm round trips nhưng làm document lớn và tăng write contention. Đổi schema linh hoạt không tự sửa dữ liệu cũ.",
+    "underTheHood": "Mỗi BSON document trong MongoDB có kích thước tối đa **16MB**, và thao tác ghi trên một document đơn lẻ luôn có tính nguyên tử (atomic). Đó là lý do mọi mảng dữ liệu tăng trưởng không giới hạn (unbounded arrays) đều phải tách ra collection riêng.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Embed danh sách items nhỏ vào trong Order document",
         "language": "javascript",
-        "code": "const order={_id:\"o1\",customerId:\"u1\",items:[{productId:\"p1\",qty:2,unitPrice:5000}]};",
-        "explanation": "MongoDB lưu BSON documents trong collections; các document cùng collection có thể khác shape. Điều này thuận tiện khi dữ liệu thường được đọc cùng nhau và schema tiến hóa, nhưng không có nghĩa không cần schema: validation, index và migration dữ liệu vẫn quan trọng.",
+        "code": "const orderDoc = {\n  _id: \"ord_001\",\n  customerId: \"usr_42\", // Reference tới collection users\n  items: [\n    { productId: \"prd_1\", qty: 2, unitPriceCents: 50000 },\n  ],\n  shippingAddress: { city: \"Ha Noi\", street: \"123 Nguyen Trai\" },\n};",
+        "explanation": "1. `items` và `shippingAddress` gắn chặt với vòng đời đơn hàng và số lượng có giới hạn nên được **embed**.\n2. `customerId` tham chiếu tới `users` để không nhồi nhét toàn bộ đơn hàng vào document của user.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Nhét toàn bộ lịch sử đơn hàng vào user document",
-        "explanation": "Mảng tăng không giới hạn làm document lớn và khó update; orders nên là collection riêng."
+        "title": "Nhúng mảng tăng trưởng vô hạn (lịch sử đơn hàng, bình luận) vào document cha",
+        "wrongCode": "// user = { _id: 'u1', orders: [ ...100.000 đơn hàng... ] }",
+        "rightCode": "// Tách collection orders riêng và lưu customerId: 'u1' trong từng order",
+        "explanation": "Mảng tăng vô hạn làm document phình quá 16MB, chậm index và gây nghẽn mỗi lần cập nhật."
       }
     ]
   },
@@ -242,9 +244,8 @@
     }
   ],
   "summary": [
-    "MongoDB lưu BSON documents trong collections; các document cùng collection có thể khác shape.",
-    "Embed dữ liệu nhỏ, bounded và cùng vòng đời để lấy một document; reference khi dữ liệu tăng không giới hạn, dùng chung hoặc cần truy vấn độc lập.",
-    "Đánh giá query, index, consistency, backup, kỹ năng nhóm và chi phí trước khi chọn."
+    "MongoDB lưu BSON document (tối đa 16MB/document); embed dữ liệu nhỏ có giới hạn đọc cùng nhau, còn dữ liệu tăng vô hạn phải tách collection và reference.",
+    "PostgreSQL hỗ trợ `JSONB` còn MongoDB hỗ trợ transactions — hãy chọn dựa trên access pattern và bài toán toàn vẹn."
   ],
   "technologyVersions": {
     "node": "24+",

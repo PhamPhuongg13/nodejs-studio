@@ -12,48 +12,50 @@
   "importance": "P2",
   "estimatedStudyMinutes": 45,
   "objectives": [
-    "Giải thích và áp dụng contract trước adapter trong Node.js.",
-    "Giải thích và áp dụng giới hạn của swap trong Node.js.",
-    "Giải thích và áp dụng lab thực tế trong Node.js."
+    "Thiết kế được một Repository contract thống nhất (`listByOwner`, `add`) để Service không phụ thuộc vào SQLite hay ORM.",
+    "Cài đặt hai adapter khác nhau (Raw SQLite và ORM client) tuân thủ cùng định dạng dữ liệu và thứ tự sắp xếp trả về.",
+    "Nhận diện được giới hạn của việc hoán đổi DB: transaction, concurrency và mã lỗi vẫn cần kiểm thử riêng theo từng engine."
   ],
-  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "importanceReason": "Bài lab tổng hợp giúp bạn thấy rõ cách Repository Pattern giữ logic nghiệp vụ sạch sẽ khi đứng trước nhiều công nghệ lưu trữ khác nhau.",
   "learnContent": {
-    "whyThisMatters": "Tách rời business service khỏi chi tiết DB bằng Repository Pattern. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Trong thực tế, một dự án có thể bắt đầu với SQLite hoặc Raw SQL, rồi sau này chuyển sang Prisma/PostgreSQL.\n\nNếu bạn tách tầng nghiệp vụ (Service) giao tiếp qua một giao diện Repository chung, bạn có thể viết cùng một bộ test hành vi để kiểm chứng cả hai adapter mà không phải sửa Service.\n\nTuy nhiên, hoán đổi adapter có thật sự \"trong suốt\" 100% không?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Contract trước adapter",
-        "content": "Service chỉ cần listByOwner(ownerId) và add(task), không cần biết SQLite, Prisma hay Drizzle. Adapter SQLite viết SQL parameterized; adapter ORM chuyển cùng contract sang client API. Test cùng bộ tình huống cho hai adapter để phát hiện khác nhau về return shape/null/order.",
+        "title": "1. Chốt Contract trước khi viết Adapter",
+        "content": "Service chỉ cần gọi `repo.listByOwner(ownerId)` và `repo.add({ ownerId, title })`.\n\nCả adapter `node:sqlite` lẫn adapter ORM đều phải trả về cùng cấu trúc object thuần (`{ id, ownerId, title }`) và sắp xếp theo cùng một thứ tự (ví dụ `ORDER BY id ASC`).",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Giới hạn của swap",
-        "content": "Đổi DB không chỉ thay một file nếu semantics khác: transaction, JSON, concurrency, migration, ID và error codes cần kiểm. Repository giữ business logic khỏi chi tiết query, nhưng không che mọi capability đặc thù hay tạo abstraction chung giả tạo.",
-        "calloutType": "concept"
+        "title": "2. Giới hạn thực tế khi đổi Database",
+        "content": "Repository giúp che giấu cú pháp SQL/ORM khỏi Service, nhưng hai hệ DB khác nhau vẫn có khác biệt về transaction, cơ chế khóa, kiểu dữ liệu JSON và mã lỗi trùng khóa.\n\nVì vậy, luôn chạy cùng bộ test hợp đồng (contract test) cho cả hai adapter để phát hiện sai lệch về `null`, thứ tự hay lỗi.",
+        "calloutType": "note"
       },
       {
         "id": "section-3",
-        "title": "Lab thực tế",
-        "content": "Dùng node:sqlite memory để chạy adapter SQL thật và client double để xác nhận adapter ORM contract. Service có thể chạy với cả hai; local integration với Prisma/Drizzle cần package và DB tương ứng. Giữ mỗi test xác nhận behavior, không chỉ spy vào phương thức.",
-        "calloutType": "concept"
+        "title": "3. Chuẩn hóa dữ liệu trả về từ node:sqlite",
+        "content": "Các dòng trả về từ `node:sqlite` là object có null-prototype. Adapter SQLite nên chuyển nhẹ sang plain object `{ ...row }` và luôn dùng placeholder `?` để bind `ownerId`.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "SQLite rows có null prototype; adapter chuyển sang plain object cho API contract ổn định. Sort theo id để hai adapter trả cùng thứ tự; ORM adapter phải yêu cầu orderBy tương ứng. Bind ownerId, không nối vào SQL.",
+    "underTheHood": "Trong bài lab này, bạn dùng `node:sqlite` `:memory:` để chạy adapter SQL thật và một ORM client double để kiểm chứng adapter thứ hai chạy cùng Service.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Hai adapter khác công nghệ nhưng cùng tuân thủ một Contract",
         "language": "javascript",
-        "code": "const sqliteRepo={listByOwner:async ownerId=>db.prepare(\"SELECT id,title FROM tasks WHERE owner_id=? ORDER BY id\").all(ownerId)};",
-        "explanation": "Service chỉ cần listByOwner(ownerId) và add(task), không cần biết SQLite, Prisma hay Drizzle. Adapter SQLite viết SQL parameterized; adapter ORM chuyển cùng contract sang client API. Test cùng bộ tình huống cho hai adapter để phát hiện khác nhau về return shape/null/order.",
+        "code": "const sqliteTaskRepo = (db) => ({\n  async listByOwner(ownerId) {\n    const rows = db\n      .prepare(\"SELECT id, owner_id AS ownerId, title FROM tasks WHERE owner_id = ? ORDER BY id ASC\")\n      .all(ownerId);\n    return rows.map((r) => ({ id: r.id, ownerId: r.ownerId, title: r.title }));\n  },\n});",
+        "explanation": "1. Dùng alias `owner_id AS ownerId` để khớp tên trường JS của adapter ORM.\n2. Đặt `ORDER BY id ASC` rõ ràng để thứ tự trả về giữa các adapter luôn giống nhau.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Giả định hai adapter có semantics y hệt",
-        "explanation": "Null/order/transaction có thể khác; test contract với dữ liệu và lỗi thực tế."
+        "title": "Quên đồng bộ thứ tự sắp xếp hoặc tên trường giữa hai adapter",
+        "wrongCode": "// Adapter A trả snake_case { owner_id }, Adapter B trả camelCase { ownerId }",
+        "rightCode": "// Thống nhất một contract trả về { id, ownerId, title } ở cả hai adapter",
+        "explanation": "Nếu mỗi adapter trả một kiểu tên trường hoặc thứ tự khác nhau, Service sẽ vỡ ngay khi đổi adapter."
       }
     ]
   },
@@ -243,9 +245,8 @@
     }
   ],
   "summary": [
-    "Service chỉ cần listByOwner(ownerId) và add(task), không cần biết SQLite, Prisma hay Drizzle.",
-    "Đổi DB không chỉ thay một file nếu semantics khác: transaction, JSON, concurrency, migration, ID và error codes cần kiểm.",
-    "Dùng node:sqlite memory để chạy adapter SQL thật và client double để xác nhận adapter ORM contract."
+    "Repository contract thống nhất giúp Service chạy độc lập với SQLite, Prisma hay Drizzle.",
+    "Luôn test cả hai adapter trên cùng một contract (shape, thứ tự `ORDER BY`, xử lý `null` và lỗi)."
   ],
   "technologyVersions": {
     "node": "24+",

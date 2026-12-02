@@ -11,48 +11,50 @@
   "importance": "P2",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng drizzle kit migration trong Node.js.",
-    "Giải thích và áp dụng relations và foreign keys trong Node.js.",
-    "Giải thích và áp dụng thay schema an toàn trong Node.js."
+    "Áp dụng đúng quy trình migration của Drizzle Kit (`generate` -> review SQL -> `migrate`) thay cho `push` ở production.",
+    "Phân biệt được `relations()` (metadata giúp truy vấn lồng nhau trong Drizzle) với `references()` (khóa ngoại thật trong database).",
+    "Lên kế hoạch thay đổi schema an toàn (thêm cột `NOT NULL` qua default/backfill) trên bảng đang có dữ liệu."
   ],
-  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "importanceReason": "Giúp bạn quản lý thay đổi schema có kiểm soát với Drizzle Kit và tránh nhầm lẫn giữa relation metadata với khóa ngoại DB.",
   "learnContent": {
-    "whyThisMatters": "Quản lý schema migrations với drizzle-kit và truy vấn quan hệ. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Khi sửa schema trong Drizzle, bạn có hai lựa chọn: chạy `drizzle-kit push` cho nhanh hoặc dùng `drizzle-kit generate` rồi `migrate`.\n\nNếu quen tay gõ `push` lên thẳng database production mà không xem trước SQL, một thay đổi nhỏ có thể âm thầm xóa cột dữ liệu thật.\n\nHãy nắm quy trình migration an toàn và cách khai báo quan hệ đúng trong Drizzle.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Drizzle Kit migration",
-        "content": "Khi sửa schema, Drizzle Kit generate migration SQL rồi áp qua migrate; review SQL và commit cùng code. `push` đồng bộ trực tiếp tiện thử nghiệm nhưng không thay lịch sử migration cho deploy có kiểm soát. Cấu hình dialect và schema path phải khớp môi trường.",
+        "title": "1. Quy trình Drizzle Kit: generate -> review -> migrate",
+        "content": "Sau khi cập nhật file schema và lưu lại:\n1. Chạy `npx drizzle-kit generate` để sinh ra file `.sql` migration.\n2. Mở file `.sql` kiểm tra kỹ xem có lệnh phá hủy dữ liệu không rồi commit vào Git.\n3. Chạy `npx drizzle-kit migrate` khi deploy để áp dụng theo đúng thứ tự phiên bản.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Relations và foreign keys",
-        "content": "Relation helpers cho phép truy vấn dữ liệu liên quan bằng API typed; foreign key constraint ở DB là một cơ chế khác, cần khai báo/enforce để giữ toàn vẹn. Đừng nghĩ relation metadata tự tạo mọi FK. Chọn include/with có chủ ý để tránh overfetch hoặc N+1.",
-        "calloutType": "concept"
+        "title": "2. Phân biệt relations() với khóa ngoại references()",
+        "content": "Trong Drizzle, `.references(() => users.id)` trên cột mới tạo **Foreign Key thật** ở database.\n\nCòn `relations(users, ({ many }) => ...)` chỉ là metadata ở tầng ứng dụng để bạn dùng `db.query.users.findMany({ with: { tasks: true } })`. Thiếu `.references(...)` thì DB không tự bảo vệ liên kết cha-con.",
+        "calloutType": "note"
       },
       {
         "id": "section-3",
-        "title": "Thay schema an toàn",
-        "content": "Thêm cột không null cho bảng có dữ liệu cần default/backfill hoặc nhiều bước. Migration có thể thất bại nửa chừng tùy DB/DDL transaction support; chạy trên bản sao/backup, theo dõi version đã áp dụng. Bài code thực hành migration nguyên tử trên SQLite để thấy invariant; Drizzle Kit CLI không có trong runner.",
-        "calloutType": "concept"
+        "title": "3. Thêm cột NOT NULL an toàn khi bảng đã có dữ liệu",
+        "content": "Bạn không thể thêm thẳng một cột `NOT NULL` không có giá trị mặc định vào bảng đang chứa 10.000 dòng.\n\nHãy đi từng bước: thêm cột cho phép `NULL` (hoặc có `DEFAULT`), backfill dữ liệu cho các dòng cũ, rồi mới thêm ràng buộc `NOT NULL`.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "Drizzle Kit tạo SQL từ diff schema; migration file là artifact review được. Application phải dùng schema code tương ứng version DB, vì deploy app trước migration hoặc ngược lại có thể lỗi. Expand/contract giúp hai version cùng chạy trong giai đoạn chuyển đổi.",
+    "underTheHood": "Drizzle Kit so sánh snapshot schema hiện tại với snapshot lần trước để sinh ra file SQL diff. Vì app code và DB schema phải khớp nhau lúc chạy, các hệ thống không downtime thường chạy migration mở rộng trước rồi mới deploy code mới.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Quy trình sinh và chạy migration với Drizzle Kit",
         "language": "javascript",
-        "code": "// drizzle.config.ts trỏ schema và dialect; sau khi sửa schema:\n// npx drizzle-kit generate\n// npx drizzle-kit migrate",
-        "explanation": "Khi sửa schema, Drizzle Kit generate migration SQL rồi áp qua migrate; review SQL và commit cùng code. `push` đồng bộ trực tiếp tiện thử nghiệm nhưng không thay lịch sử migration cho deploy có kiểm soát. Cấu hình dialect và schema path phải khớp môi trường.",
+        "code": "// 1. Sửa schema trong src/db/schema.ts (dùng .references() cho FK thật)\n// 2. Sinh file SQL migration để review:\n//    npx drizzle-kit generate\n// 3. Áp dụng migration theo version:\n//    npx drizzle-kit migrate",
+        "explanation": "1. Luôn review file SQL sinh ra trước khi chạy.\n2. Commit cả file schema lẫn thư mục migration vào Git để mọi môi trường đồng bộ.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Chạy push thẳng vào production không review",
-        "explanation": "Schema đổi ngoài migration history và khó rollback/kiểm soát deploy."
+        "title": "Chạy drizzle-kit push trực tiếp lên production mà không có lịch sử migration",
+        "wrongCode": "npx drizzle-kit push --force // Trên DB production!",
+        "rightCode": "npx drizzle-kit generate && npx drizzle-kit migrate",
+        "explanation": "`push` bỏ qua file migration nên không thể kiểm soát, review trước hoặc đồng bộ lịch sử schema giữa các môi trường."
       }
     ]
   },
@@ -242,9 +244,8 @@
     }
   ],
   "summary": [
-    "Khi sửa schema, Drizzle Kit generate migration SQL rồi áp qua migrate; review SQL và commit cùng code.",
-    "Relation helpers cho phép truy vấn dữ liệu liên quan bằng API typed; foreign key constraint ở DB là một cơ chế khác, cần khai báo/enforce để giữ toàn vẹn.",
-    "Thêm cột không null cho bảng có dữ liệu cần default/backfill hoặc nhiều bước."
+    "Dùng `drizzle-kit generate` để sinh và review SQL trước khi chạy `drizzle-kit migrate`; không dùng `push` trên production.",
+    "`.references()` tạo khóa ngoại thật trong DB, còn `relations()` chỉ là metadata cho phép query với `with`."
   ],
   "technologyVersions": {
     "node": "24+",

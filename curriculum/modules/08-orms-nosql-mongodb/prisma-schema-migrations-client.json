@@ -11,48 +11,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 35,
   "objectives": [
-    "Giải thích và áp dụng model và schema trong Node.js.",
-    "Giải thích và áp dụng migration workflow trong Node.js.",
-    "Giải thích và áp dụng client crud trong Node.js."
+    "Hiểu quy trình cốt lõi của Prisma ORM: khai báo `schema.prisma`, sinh Prisma Client và chạy migration.",
+    "Phân biệt được `prisma migrate dev` (tạo lịch sử migration), `prisma migrate deploy` (chạy ở production) và `db push`.",
+    "Khởi tạo và tái sử dụng một instance `PrismaClient` theo vòng đời app thay vì tạo mới ở mỗi request."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Prisma là một trong những ORM phổ biến nhất trong hệ sinh thái Node.js/TypeScript giúp đồng bộ schema, migration và type-safe client.",
   "learnContent": {
-    "whyThisMatters": "Định nghĩa model với Prisma DSL, chạy migrations và gọi Prisma Client. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Nếu bạn muốn mô tả cấu trúc bảng ở một file trung tâm duy nhất, rồi công cụ tự sinh ra cả file SQL migration lẫn các hàm CRUD có sẵn gợi ý kiểu dữ liệu trong IDE, đó chính là lý do **Prisma** rất được ưa chuộng.\n\nTuy nhiên, dùng Prisma sai cách — như chạy `db push` lên production hay tạo `new PrismaClient()` trong từng route — sẽ gây lệch schema hoặc cạn kết nối DB.\n\nHãy nắm quy trình làm việc chuẩn với Prisma.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Model và schema",
-        "content": "Prisma ORM 7 dùng schema.prisma để định nghĩa model User với id, email, relation và datasource/generator; Prisma Client được generate từ model. Prisma 8 đang đổi cách tổ chức sang contract/emit, nên khóa major version và dùng docs đúng version, không trộn lệnh CLI giữa v7/v8.",
+        "title": "1. Schema và Prisma Client (lưu ý phiên bản major)",
+        "content": "Trong Prisma ORM v7, bạn định nghĩa các `model` (như `User`, `Task`) trong file `schema.prisma`, sau đó chạy `prisma generate` để sinh ra `PrismaClient`.\n\n**Lưu ý:** Các phiên bản major mới (như Prisma v7 so với v8) có thể thay đổi cấu trúc thư mục hoặc lệnh CLI — hãy luôn khóa version trong `package.json` và đọc đúng tài liệu theo major version dự án đang dùng.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Migration workflow",
-        "content": "Với Prisma 7: sửa schema, chạy `prisma migrate dev` ở dev để tạo SQL migration, xem nội dung, commit migration; production dùng `prisma migrate deploy`. `db push` phù hợp prototype nhưng không thay migration history. Dữ liệu quan trọng cần backup và quy trình thay đổi tương thích.",
-        "calloutType": "concept"
+        "title": "2. Quy trình Migration chuẩn (Dev vs Production)",
+        "content": "- **Ở máy Dev:** Sửa `schema.prisma` rồi chạy `prisma migrate dev` để Prisma tạo file SQL migration và lưu vào Git.\n- **Ở Production:** Chạy `prisma migrate deploy` để chỉ áp dụng các file migration đã được kiểm duyệt.\n- **`prisma db push`:** Chỉ dùng để thử nghiệm nhanh lúc prototype trên máy cá nhân, không dùng trên production vì nó bỏ qua lịch sử migration.",
+        "calloutType": "note"
       },
       {
         "id": "section-3",
-        "title": "Client CRUD",
-        "content": "`prisma.user.create({data:{email}})` tạo record; `findUnique({where:{id}})` tìm theo unique key. Client giúp type checking nhưng vẫn cần validate input từ HTTP và xử lý unique conflict. Kết nối/đóng client theo vòng đời app, không tạo một client mới cho mọi request.",
-        "calloutType": "concept"
+        "title": "3. Dùng Prisma Client và vòng đời kết nối",
+        "content": "Tạo một instance `PrismaClient` dùng chung ở cấp ứng dụng và đóng lại khi shutdown (`prisma.$disconnect()`), không tạo `new PrismaClient()` bên trong từng request handler.\n\nDù Prisma hỗ trợ type-safe, bạn vẫn phải validate input từ HTTP (tránh tin req.body thô) và bắt lỗi trùng khóa (như mã `P2002` cho `UNIQUE`).",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "Generated Prisma Client ánh xạ model sang query; migration tạo SQL cần review. Major version 8 thay đổi contract/CLI nên bài tập dùng API client CRUD tương thích v7 đã khóa. Sandbox không cài Prisma hoặc database service; exercise chạy service function với injected Prisma-compatible client, còn migration/DB integration cần local lab riêng.",
+    "underTheHood": "Prisma Client nhận tham số dạng object (`create({ data: { email } })`, `findUnique({ where: { id } })`) và biên dịch thành câu SQL có bind tham số an toàn. (Trong sandbox hiện tại không cài sẵn Prisma CLI/DB thật, nên bài thực hành sẽ test service qua client double tương thích chuẩn Prisma).",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Tạo và tìm bản ghi với Prisma Client",
         "language": "javascript",
-        "code": "// Prisma ORM 7 schema.prisma: model User { id Int @id @default(autoincrement()) email String @unique }\nconst user=await prisma.user.create({data:{email:\"a@example.com\"}});",
-        "explanation": "Prisma ORM 7 dùng schema.prisma để định nghĩa model User với id, email, relation và datasource/generator; Prisma Client được generate từ model. Prisma 8 đang đổi cách tổ chức sang contract/emit, nên khóa major version và dùng docs đúng version, không trộn lệnh CLI giữa v7/v8.",
+        "code": "// schema.prisma: model User { id Int @id @default(autoincrement()) email String @unique }\nconst user = await prisma.user.create({\n  data: { email: \"an@example.com\" },\n});\n\nconst found = await prisma.user.findUnique({\n  where: { id: user.id },\n});",
+        "explanation": "1. `prisma.user.create({ data })` chèn bản ghi mới và trả về object vừa tạo.\n2. `findUnique({ where })` tìm theo khóa chính hoặc cột `UNIQUE`.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Chạy db push trên production thay migration",
-        "explanation": "Schema có thể drift và thiếu lịch sử thay đổi review được."
+        "title": "Dùng prisma db push trên production hoặc tạo new PrismaClient() mỗi request",
+        "wrongCode": "app.get(\"/users\", async (_req, res) => {\n  const prisma = new PrismaClient(); // Mở connection pool mới liên tục!\n  res.json(await prisma.user.findMany());\n});",
+        "rightCode": "// Khởi tạo một instance prisma dùng chung ở module riêng và import vào service/repo",
+        "explanation": "Mỗi `new PrismaClient()` tạo một connection pool mới, rất nhanh làm cạn giới hạn kết nối của database."
       }
     ]
   },
@@ -249,8 +251,8 @@
     }
   ],
   "summary": [
-    "Prisma ORM 7 dùng schema.",
-    "Với Prisma 7: sửa schema, chạy `prisma migrate dev` ở dev để tạo SQL migration, xem nội dung, commit migration; production dùng `prisma migrate deploy`.`prisma."
+    "Khóa major version Prisma, định nghĩa model trong `schema.prisma`, dùng `migrate dev` ở local và `migrate deploy` ở production (không dùng `db push` trên production).",
+    "Tạo một `PrismaClient` dùng chung theo vòng đời ứng dụng và luôn validate input từ HTTP trước khi ghi DB."
   ],
   "technologyVersions": {
     "node": "24+",

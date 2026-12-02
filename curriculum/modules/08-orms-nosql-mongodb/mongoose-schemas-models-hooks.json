@@ -11,48 +11,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng schema và model trong Node.js.",
-    "Giải thích và áp dụng validation và cập nhật trong Node.js.",
-    "Giải thích và áp dụng hooks có mục đích hẹp trong Node.js."
+    "Định nghĩa Mongoose `Schema` với kiểu dữ liệu, giá trị mặc định và validator (`required`, `minlength`, `enum`).",
+    "Biết sự khác biệt giữa `doc.save()` và `updateOne`/`findOneAndUpdate` (cần bật `runValidators: true` khi update).",
+    "Viết `pre(\"save\")` hook bằng `function` thường (không dùng arrow function) để giữ đúng ngữ cảnh `this`."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Mongoose là ODM phổ biến nhất cho MongoDB trong Node.js, giúp áp đặt cấu trúc schema và chuẩn hóa dữ liệu ngay ở tầng Model.",
   "learnContent": {
-    "whyThisMatters": "Áp đặt schema và pre/post middleware hooks cho MongoDB. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "MongoDB rất linh hoạt, nhưng trong một ứng dụng thực tế bạn vẫn cần đảm bảo mỗi `User` đều có `email`, `role` nằm trong danh sách cho phép và email luôn được viết thường trước khi lưu.\n\n**Mongoose** giúp bạn khai báo cấu trúc đó qua `Schema` và `Model`.\n\nTuy nhiên, có hai cái bẫy rất hay gặp với Mongoose: quên bật validator khi chạy `findOneAndUpdate` và viết hook `pre(\"save\")` bằng arrow function làm mất `this`!",
     "sections": [
       {
         "id": "section-1",
-        "title": "Schema và Model",
-        "content": "Mongoose Schema mô tả fields, defaults, validators và middleware; Model cung cấp các thao tác collection. Mongoose validation bổ sung cho app nhưng DB có thể vẫn nhận dữ liệu từ writer khác, nên không coi schema JS là ràng buộc DB duy nhất.",
+        "title": "1. Schema, Model và giới hạn của Mongoose validation",
+        "content": "Mongoose `Schema` định nghĩa các trường, giá trị mặc định và bộ kiểm tra (`required`, `minlength`, `enum`).\n\nLưu ý rằng các kiểm tra này chạy ở **tầng JavaScript** trước khi gửi sang MongoDB — nếu có một công cụ khác ghi thẳng vào MongoDB không qua Mongoose, dữ liệu vẫn có thể khác shape (riêng `unique: true` tạo index duy nhất ở DB và trả lỗi duplicate key).",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Validation và cập nhật",
-        "content": "required/minlength/enum áp trên document validation. Một số update operations không chạy mọi validator/hook giống save(); dùng runValidators và hiểu context khi cần. Unique là index, không phải validator đồng bộ; bắt duplicate key error.",
-        "calloutType": "concept"
+        "title": "2. Validation khi Update: save() vs findOneAndUpdate()",
+        "content": "Khi gọi `doc.save()`, toàn bộ validator và `pre(\"save\")` hook đều chạy.\n\nNgược lại, các lệnh cập nhật trực tiếp như `updateOne()` hay `findOneAndUpdate()` mặc định **không chạy** `pre(\"save\")` và không tự bật lại validator trừ khi bạn truyền tùy chọn `{ runValidators: true }`.",
+        "calloutType": "note"
       },
       {
         "id": "section-3",
-        "title": "Hooks có mục đích hẹp",
-        "content": "pre(\"save\") có thể normalize field, nhưng không làm I/O chậm hoặc gửi response HTTP từ hook. Đăng ký hook trước khi compile model, tránh arrow function nếu cần this document. Bài tập viết normalize hook function và đăng ký trên schema-compatible object; Mongoose/MongoDB integration chưa có trong runner.",
-        "calloutType": "concept"
+        "title": "3. Dùng hook gọn nhẹ và đúng hàm function()",
+        "content": "`pre(\"save\")` rất thích hợp cho các việc nhẹ như chuẩn hóa dữ liệu (`trim`, `toLowerCase`). Tuyệt đối không gọi API mạng chậm hay gửi HTTP response từ bên trong hook.\n\nVà luôn viết bằng **`function () { ... }`** chứ không dùng arrow function `() => { ... }` nếu bạn cần truy cập `this` để sửa document.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "Mongoose đăng ký validation như một pre-save hook; thứ tự hook và thao tác (save vs updateOne/findOneAndUpdate) ảnh hưởng hành vi. Hook có thể async và lỗi được propagate. Nếu dùng this trong hook cần function thường, không dùng arrow lexical this.",
+    "underTheHood": "Mongoose đăng ký bước kiểm tra validator như một hook nội bộ trước khi lưu. Nếu bạn viết `schema.pre(\"save\", () => { this.email = ... })`, `this` trong arrow function là scope bên ngoài (hoặc `undefined` trong ESM), khiến hook không sửa được trường trên document.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Đăng ký pre-save hook đúng cách để chuẩn hóa email",
         "language": "javascript",
-        "code": "const userSchema=new Schema({email:{type:String,required:true,lowercase:true}});userSchema.pre(\"save\",function(){this.email=this.email.trim().toLowerCase()});",
-        "explanation": "Mongoose Schema mô tả fields, defaults, validators và middleware; Model cung cấp các thao tác collection. Mongoose validation bổ sung cho app nhưng DB có thể vẫn nhận dữ liệu từ writer khác, nên không coi schema JS là ràng buộc DB duy nhất.",
+        "code": "userSchema.pre(\"save\", function () {\n  if (typeof this.email === \"string\") {\n    this.email = this.email.trim().toLowerCase();\n  }\n});",
+        "explanation": "1. Dùng `function ()` thường để `this` trỏ đúng vào document đang chuẩn bị lưu.\n2. Làm sạch khoảng trắng và chuyển email về chữ thường nhất quán.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Dùng arrow function cho pre save cần this",
-        "explanation": "Arrow giữ lexical this, không trỏ document; dùng function thường."
+        "title": "Dùng arrow function trong schema.pre(\"save\") khi cần truy cập this",
+        "wrongCode": "userSchema.pre(\"save\", () => {\n  this.email = this.email.toLowerCase(); // this là undefined!\n});",
+        "rightCode": "userSchema.pre(\"save\", function () {\n  this.email = this.email.toLowerCase();\n});",
+        "explanation": "Arrow function giữ `this` theo lexical scope nên không trỏ tới document của Mongoose."
       }
     ]
   },
@@ -249,7 +251,8 @@
     }
   ],
   "summary": [
-    "Mongoose Schema mô tả fields, defaults, validators và middleware; Model cung cấp các thao tác collection.required/minlength/enum áp trên document validation.pre(\"save\") có thể normalize field, nhưng không làm I/O chậm hoặc gửi response HTTP từ hook."
+    "Mongoose Schema áp dụng validator ở tầng app; khi dùng `updateOne`/`findOneAndUpdate` nhớ truyền `{ runValidators: true }`.",
+    "Dùng `function ()` thường (không dùng arrow function) trong `pre(\"save\")` để `this` trỏ đúng document và giữ hook thật gọn nhẹ."
   ],
   "technologyVersions": {
     "node": "24+",

@@ -11,48 +11,50 @@
   "importance": "P2",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng crud document trong Node.js.",
-    "Giải thích và áp dụng aggregation pipeline trong Node.js.",
-    "Giải thích và áp dụng đầu vào và tài nguyên trong Node.js."
+    "Thực hiện được các thao tác CRUD document an toàn trong MongoDB (`insertOne`, `findOne`, `updateOne` với `$set`, `deleteOne`).",
+    "Xây dựng được Aggregation Pipeline gồm các bước `$match` -> `$group` -> `$project` chạy trực tiếp ở database.",
+    "Phòng chống lỗ hổng NoSQL Injection bằng cách không truyền trực tiếp object từ `req.query` hay `req.body` vào filter."
   ],
-  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "importanceReason": "Nắm vững CRUD và Aggregation Pipeline giúp bạn tổng hợp dữ liệu trực tiếp trên MongoDB mà không kéo toàn bộ collection về RAM.",
   "learnContent": {
-    "whyThisMatters": "Thao tác document và aggregation stages $match, $group, $project. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Trong MongoDB, thay vì `SELECT`/`WHERE` như SQL, bạn truyền các object điều kiện (filter) vào `find()`, `updateOne()` hoặc `aggregate()`.\n\nNhưng nếu bạn lấy nguyên object `req.body` của người dùng đưa vào filter, kẻ tấn công có thể gửi `{ \"password\": { \"$ne\": \"\" } }` để vượt qua kiểm tra (NoSQL Injection) hoặc gửi filter rỗng `{}` làm xóa nhầm dữ liệu.\n\nHãy xem cách thao tác CRUD và tổng hợp dữ liệu an toàn trong MongoDB.",
     "sections": [
       {
         "id": "section-1",
-        "title": "CRUD document",
-        "content": "insertOne thêm document; find/findOne lọc; updateOne dùng operators như $set để đổi field; deleteOne xóa. Luôn đặt filter đủ hẹp và kiểm matchedCount/deletedCount; không để filter {} từ request xóa toàn bộ collection.",
+        "title": "1. CRUD Document và kiểm tra matchedCount/deletedCount",
+        "content": "Các thao tác cơ bản trên collection gồm: `insertOne`, `find`/`findOne`, `updateOne(..., { $set: ... })` và `deleteOne`.\n\nLuôn đảm bảo điều kiện lọc (`filter`) đủ chặt (ví dụ `{ _id: id, ownerId }`) và kiểm tra `matchedCount` hoặc `deletedCount` để biết bản ghi có tồn tại hay không.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Aggregation pipeline",
-        "content": "Pipeline là array stages chạy theo thứ tự: $match lọc sớm, $group tổng hợp theo key, $project chọn/đổi shape. `$match` trước `$group` có thể giảm dữ liệu xử lý và tận dụng index khi phù hợp. `$sum` cần hiểu field thiếu/null và kiểu dữ liệu.",
-        "calloutType": "concept"
+        "title": "2. Aggregation Pipeline: $match -> $group -> $project",
+        "content": "Thay vì kéo cả nghìn document về Node.js rồi dùng `.reduce()`, hãy dùng **Aggregation Pipeline** — một mảng các bước chạy trực tiếp trong MongoDB:\n- **`$match`:** Lọc dữ liệu sớm (đặt ở đầu pipeline để tận dụng index).\n- **`$group`:** Gom nhóm theo `_id` và tính `$sum`, `$avg`, `$count`.\n- **`$project`:** Chọn và đổi tên các trường trả về.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Đầu vào và tài nguyên",
-        "content": "Không truyền operator object tùy ý từ user vào filter vì NoSQL injection; tạo filter từ field allowlist và validate kiểu. Giới hạn result size/time, tạo index cho pattern tìm kiếm, kiểm plan khi query chậm. Bài tập xây pipeline rồi chạy qua collection contract test double; MongoDB server không có trong sandbox.",
-        "calloutType": "concept"
+        "title": "3. Chống NoSQL Injection và giới hạn RAM",
+        "content": "Không bao giờ truyền thẳng `req.query` hay `req.body` vào filter của MongoDB.\n\nHãy validate đầu vào thành giá trị nguyên thủy (`string`, `number`) rồi tự dựng filter `{ status: cleanStatus }`. Đồng thời, đặt `limit()` cho `find()` để không đọc toàn bộ collection vào RAM khi gọi `.toArray()`.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "Aggregation chạy phía database, không phải Array.map trên mọi document ở Node. $group đổi số row, $project định hình output. `collection.aggregate(pipeline).toArray()` lấy toàn bộ kết quả vào RAM; phân trang hoặc cursor khi dữ liệu lớn.",
+    "underTheHood": "Pipeline chạy ở tầng engine của MongoDB nên giảm hẳn dữ liệu truyền qua mạng. (Lưu ý: trong sandbox hiện tại chưa có MongoDB server, nên bài tập kiểm tra pipeline qua collection double đúng hợp đồng của driver).",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Tổng hợp doanh thu theo khách hàng bằng Aggregation Pipeline",
         "language": "javascript",
-        "code": "const rows=await collection.aggregate([{$match:{status:\"paid\"}},{$group:{_id:\"$customerId\",total:{$sum:\"$amount\"}}}]).toArray();",
-        "explanation": "insertOne thêm document; find/findOne lọc; updateOne dùng operators như $set để đổi field; deleteOne xóa. Luôn đặt filter đủ hẹp và kiểm matchedCount/deletedCount; không để filter {} từ request xóa toàn bộ collection.",
+        "code": "const rows = await orders.aggregate([\n  { $match: { status: \"paid\" } },\n  { $group: { _id: \"$customerId\", totalCents: { $sum: \"$amountCents\" } } },\n  { $project: { _id: 0, customerId: \"$_id\", totalCents: 1 } },\n]).toArray();",
+        "explanation": "1. `$match` lọc các đơn đã thanh toán ngay đầu pipeline.\n2. `$group` gom theo `customerId` và cộng dồn `amountCents`.\n3. `$project` định hình lại output gọn đẹp với `customerId` thay cho `_id`.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Đưa req.query thẳng vào Mongo filter",
-        "explanation": "Client có thể đưa operators không mong muốn; dựng filter rõ từ schema hợp lệ."
+        "title": "Truyền thẳng req.query hoặc req.body vào filter của MongoDB",
+        "wrongCode": "const user = await users.findOne(req.body); // Có thể chứa { $ne: null }!",
+        "rightCode": "const email = String(req.body?.email ?? \"\");\nconst user = await users.findOne({ email });",
+        "explanation": "Nếu client gửi object chứa toán tử `$gt` hoặc `$ne`, filter sẽ bị bẻ cong logic (NoSQL Injection)."
       }
     ]
   },
@@ -242,9 +244,8 @@
     }
   ],
   "summary": [
-    "Luôn đặt filter đủ hẹp và kiểm matchedCount/deletedCount; không để filter {} từ request xóa toàn bộ collection.",
-    "Pipeline là array stages chạy theo thứ tự: $match lọc sớm, $group tổng hợp theo key, $project chọn/đổi shape.",
-    "`$match` trước `$group` có thể giảm dữ liệu xử lý và tận dụng index khi phù hợp."
+    "Đặt filter hẹp khi `updateOne`/`deleteOne` và kiểm tra `matchedCount`/`deletedCount`; tuyệt đối không đưa `req.body`/`req.query` thô vào filter.",
+    "Dùng Aggregation Pipeline (`$match` đầu tiên -> `$group` -> `$project`) để lọc và tổng hợp trực tiếp trên MongoDB."
   ],
   "technologyVersions": {
     "node": "24+",

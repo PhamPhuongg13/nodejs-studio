@@ -11,48 +11,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng relations trong model trong Node.js.",
-    "Giải thích và áp dụng nested write và transaction trong Node.js.",
-    "Giải thích và áp dụng kiểm tra invariant trong Node.js."
+    "Khai báo và truy vấn quan hệ 1-N, N-N trong Prisma có chọn lọc `select`/`include` tránh tải dư dữ liệu.",
+    "Sử dụng interactive `$transaction(async (tx) => ...)` đúng cách — luôn dùng `tx` chứ không dùng `prisma` gốc bên trong callback.",
+    "Áp dụng cập nhật có điều kiện (`updateMany` với `stock: { gte: qty }`) trong transaction để kiểm tra bất biến tồn kho."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Nắm vững interactive transaction và cách dùng `tx` scoped client trong Prisma giúp tránh lỗi rò rỉ transaction hoặc mất toàn vẹn dữ liệu.",
   "learnContent": {
-    "whyThisMatters": "Xử lý quan hệ 1-N, N-N và interactive transactions trong Prisma. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Trong Prisma, nếu bạn viết `await prisma.$transaction(async (tx) => { ... })` để trừ tồn kho và tạo đơn hàng, nhưng bên trong lại lỡ tay gõ `prisma.order.create(...)` thay vì `tx.order.create(...)`, chuyện gì xảy ra?\n\nLệnh tạo đơn hàng đó sẽ chạy **nằm ngoài transaction** — nếu bước sau bị lỗi, tồn kho được rollback còn đơn hàng vẫn bị tạo ra!\n\nHãy xem cách làm việc an toàn với quan hệ và transaction trong Prisma.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Relations trong model",
-        "content": "Quan hệ một-nhiều dùng foreign key ở model phía nhiều; nhiều-nhiều có thể implicit hoặc explicit join model khi cần metadata. Prisma relation field mô tả navigation trong Client, còn DB foreign key/constraint giữ toàn vẹn theo relation mode. Khi đọc, chọn include/select có chủ ý để tránh tải quá nhiều dữ liệu.",
+        "title": "1. Quan hệ và chọn trường hợp lý (select / include)",
+        "content": "Trong `schema.prisma`, quan hệ 1-N đặt khóa ngoại ở bảng phía nhiều, còn N-N có thể dùng bảng nối tường minh khi cần lưu thêm cột (như `qty`, `unitPrice`).\n\nKhi truy vấn, chỉ `include` hoặc `select` những trường thực sự cần trả về API để tránh kéo toàn bộ bảng hoặc lộ cột nhạy cảm (như `passwordHash`).",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Nested write và transaction",
-        "content": "Nested create có thể tạo parent/child trong một thao tác atomic. Interactive `$transaction(async tx=>...)` phù hợp logic phụ thuộc nhiều bước, nhưng callback cần ngắn và chỉ dùng tx, không gọi prisma ngoài transaction. Không gọi network chậm bên trong transaction nếu tránh được.",
-        "calloutType": "concept"
+        "title": "2. Interactive Transaction và quy tắc chỉ dùng tx",
+        "content": "Với nghiệp vụ nhiều bước phụ thuộc nhau, dùng `prisma.$transaction(async (tx) => { ... })`.\n\nMọi truy vấn bên trong callback **bắt buộc phải gọi qua `tx`** (như `tx.product`, `tx.order`). Nếu callback ném lỗi, Prisma tự động `ROLLBACK` toàn bộ; giữ callback ngắn gọn và tránh gọi API mạng bên trong.",
+        "calloutType": "note"
       },
       {
         "id": "section-3",
-        "title": "Kiểm tra invariant",
-        "content": "Để trừ stock an toàn, dùng updateMany với WHERE stock >= qty và xem count; nếu count=0 ném lỗi khiến transaction rollback. Sau đó tạo order bằng tx.order.create. Unique order ID/idempotency key tránh tạo trùng khi request retry.",
-        "calloutType": "concept"
+        "title": "3. Kiểm tra điều kiện tồn kho trong Prisma",
+        "content": "Để trừ kho an toàn không bị race condition, dùng `tx.product.updateMany({ where: { id, stock: { gte: qty } }, data: { stock: { decrement: qty } } })`.\n\nKiểm tra `result.count !== 1` để ném lỗi kích hoạt rollback ngay lập tức nếu hết hàng.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "`$transaction` với callback cung cấp transaction-scoped client. Throw trong callback sẽ rollback theo DB; catch ngoài để map lỗi. Transaction isolation/timeout có option tùy connector và version, cần cấu hình dựa trên DB. Exercise chạy với Prisma-compatible transaction double vì sandbox không cài Prisma; DB rollback cần integration test trong local lab.",
+    "underTheHood": "`$transaction` cấp riêng một kết nối DB gắn với `tx` và bọc trong `BEGIN ... COMMIT/ROLLBACK`. Khi có bất kỳ Promise reject nào thoát ra khỏi callback, transaction lập tức rollback toàn bộ thay đổi đã thực hiện qua `tx`.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Trừ kho và tạo đơn hàng nguyên tử với Prisma $transaction",
         "language": "javascript",
-        "code": "await prisma.$transaction(async tx=>{const r=await tx.product.updateMany({where:{id,stock:{gte:qty}},data:{stock:{decrement:qty}}});if(r.count!==1)throw Error(\"Out of stock\");return tx.order.create({data:{productId:id,qty}})});",
-        "explanation": "Quan hệ một-nhiều dùng foreign key ở model phía nhiều; nhiều-nhiều có thể implicit hoặc explicit join model khi cần metadata. Prisma relation field mô tả navigation trong Client, còn DB foreign key/constraint giữ toàn vẹn theo relation mode. Khi đọc, chọn include/select có chủ ý để tránh tải quá nhiều dữ liệu.",
+        "code": "const order = await prisma.$transaction(async (tx) => {\n  const updated = await tx.product.updateMany({\n    where: { id: productId, stock: { gte: qty } },\n    data: { stock: { decrement: qty } },\n  });\n  if (updated.count !== 1) {\n    throw new Error(\"Out of stock\");\n  }\n  return tx.order.create({\n    data: { productId, qty },\n  });\n});",
+        "explanation": "1. Dùng `tx.product.updateMany` với điều kiện `stock: { gte: qty }` để trừ kho nguyên tử.\n2. Nếu `updated.count !== 1`, hàm ném lỗi khiến Prisma rollback.\n3. Nếu đủ kho, `tx.order.create` chạy trên cùng `tx` và commit cùng lúc.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Dùng prisma.product trong callback tx",
-        "explanation": "Truy vấn nằm ngoài transaction; dùng tx.product cho mọi bước liên quan."
+        "title": "Gọi prisma.* thay vì tx.* bên trong callback $transaction",
+        "wrongCode": "await prisma.$transaction(async (tx) => {\n  await tx.product.updateMany(...);\n  await prisma.order.create(...); // Nằm ngoài transaction!\n});",
+        "rightCode": "await prisma.$transaction(async (tx) => {\n  await tx.product.updateMany(...);\n  await tx.order.create(...);\n});",
+        "explanation": "Gọi `prisma` gốc sẽ mở một kết nối khác ngoài transaction hiện tại, không được rollback cùng nhau khi có lỗi."
       }
     ]
   },
@@ -242,9 +244,8 @@
     }
   ],
   "summary": [
-    "Quan hệ một-nhiều dùng foreign key ở model phía nhiều; nhiều-nhiều có thể implicit hoặc explicit join model khi cần metadata.",
-    "Nested create có thể tạo parent/child trong một thao tác atomic.",
-    "Để trừ stock an toàn, dùng updateMany với WHERE stock >= qty và xem count; nếu count=0 ném lỗi khiến transaction rollback."
+    "Chọn `select`/`include` có chủ đích để tránh tải dư hoặc lộ cột nhạy cảm.",
+    "Trong `$transaction(async (tx) => ...)`, mọi thao tác bắt buộc phải gọi qua `tx` và có thể dùng `updateMany` kèm điều kiện `stock: { gte: qty }` để trừ kho nguyên tử."
   ],
   "technologyVersions": {
     "node": "24+",
