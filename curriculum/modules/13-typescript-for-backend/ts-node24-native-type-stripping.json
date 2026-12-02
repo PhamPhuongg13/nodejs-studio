@@ -11,48 +11,56 @@
   "importance": "P0",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng node 24 chạy typescript erasable trực tiếp trong Node.js.",
-    "Giải thích và áp dụng runtime vẫn cần validation trong Node.js.",
-    "Giải thích và áp dụng module resolution thật trong Node.js."
+    "Hiểu cách Node.js 24 chạy trực tiếp file `.ts` nhờ native type stripping mà không cần bước build phức tạp.",
+    "Phân biệt được cú pháp 'erasable' (chỉ xóa type) với cú pháp sinh mã JS (như `enum`, parameter properties) không chạy trực tiếp được.",
+    "Hiểu rằng TypeScript biến mất hoàn toàn lúc chạy nên vẫn cần runtime validation (Zod) và chạy `tsc --noEmit` trong CI."
   ],
-  "importanceReason": "Type-stripping tích hợp trên Node 24 cho phép chạy TypeScript trực tiếp nhanh gọn nhưng đòi hỏi nắm rõ quy tắc erasable syntax.",
+  "importanceReason": "Node 24 cho phép chạy file `.ts` trực tiếp ngay lập tức, giúp đơn giản hóa quy trình phát triển backend nếu bạn nắm đúng quy tắc erasable syntax và ranh giới runtime.",
   "learnContent": {
-    "whyThisMatters": "Chạy trực tiếp file .ts trên Node 24 và giới hạn của erasable syntax. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Trước đây, muốn chạy một file `.ts` trên Node.js, bạn phải cài thêm công cụ biên dịch sang `.js` rồi mới chạy được. Từ Node.js 24+, bạn có thể gõ thẳng `node server.ts` và nó chạy luôn!\n\nBí mật nằm ở cơ chế **Type Stripping**: Node chỉ việc xóa sạch các chú thích kiểu (`: string`, `interface`, `type`, `import type`) bằng khoảng trắng rồi chạy phần JavaScript còn lại.\n\nNhưng chính vì Node **chỉ xóa chứ không kiểm tra kiểu và không biên dịch cú pháp đặc biệt**, bạn cần hiểu rõ 2 giới hạn cực kỳ quan trọng để không bị vấp lỗi lúc chạy.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Node 24 chạy TypeScript erasable trực tiếp",
-        "content": "Node.js 24.12+ type stripping ổn định cho cú pháp TypeScript có thể xóa mà không sinh JS mới: annotations, type aliases, interfaces, import type. Node thay phần type bằng whitespace và chạy JS còn lại; không type-check. `node file.ts` chạy được với ESM/extension đúng. Với enum, parameter properties hoặc namespace runtime cần transform riêng; nên tránh khi dùng native stripping.",
-        "calloutType": "concept"
+        "title": "1. Cú pháp nào chạy được trực tiếp trên Node 24?",
+        "content": "Node.js 24 hỗ trợ ổn định các cú pháp **erasable** — tức là những gì có thể xóa đi mà không làm thay đổi logic JavaScript bên dưới:\n- Type annotations (`x: number`, `: Promise<void>`)\n- `type` aliases, `interface`, `import type` / `export type`\n\nNgược lại, các cú pháp TypeScript **tạo ra code JavaScript thật** như `enum`, `namespace`, hay parameter properties (`constructor(private db: DB)`) sẽ bị Node từ chối (trừ khi bạn dùng compiler riêng). Thay vì `enum`, hãy dùng `as const` object hoặc union type (`type Role = 'admin' | 'user'`), vừa nhẹ vừa tương thích 100%.",
+        "calloutType": "modern-update"
       },
       {
         "id": "section-2",
-        "title": "Runtime vẫn cần validation",
-        "content": "`type Task={title:string}` không kiểm dữ liệu từ JSON; TypeScript biến mất trước runtime. Dùng Zod/manual guard tại biên. Tách `import type` khỏi value import để Node không cố tìm export type ở runtime. Compiler `tsc --noEmit` vẫn cần trong CI để bắt lỗi type.",
+        "title": "2. Type bị xóa sạch -> Runtime vẫn cần validation!",
+        "content": "Đây là hiểu lầm số 1 của người mới học TypeScript: viết `const body = req.body as CreateUserDto` **không hề kiểm tra dữ liệu thật** lúc chạy! Khi Node strip type xong, dòng đó chỉ còn lại `const body = req.body`.\n\nVì vậy:\n- Ở ranh giới đầu vào (JSON request, `process.env`), luôn nhận là `unknown` và kiểm tra thật bằng Zod hoặc `typeof`.\n- Tách `import type { Task }` khỏi value import để Node không đi tìm biểu tượng kiểu dữ liệu ở runtime.\n- Node không chạy type-check khi khởi động, nên vẫn cần chạy `tsc --noEmit` khi code hoặc trong CI để bắt lỗi sai kiểu.",
         "calloutType": "concept"
       },
       {
         "id": "section-3",
-        "title": "Module resolution thật",
-        "content": "ESM import relative phải ghi extension như `./task.ts` khi chạy trực tiếp Node và cấu hình TypeScript phù hợp (allowImportingTsExtensions/noEmit hoặc rewriteRelativeImportExtensions khi build). `tsconfig` không được Node đọc để thay path alias; package exports/import maps hoặc build tool cần xử lý. Lab chạy `.ts` thật bằng runner Node 24, không gọi tsc trong sandbox.",
-        "calloutType": "concept"
+        "title": "3. Import file `.ts` trong ESM",
+        "content": "Khi chạy trực tiếp bằng `node server.ts`, đường dẫn import tương đối cần ghi rõ đuôi file (ví dụ `import { sum } from \"./math.ts\"`), và bật `allowImportingTsExtensions: true` + `noEmit: true` trong `tsconfig.json`.\n\nLưu ý: Node.js không đọc `tsconfig.json` nên không tự hiểu path alias kiểu `@/utils/...`. Bài lab của bài này chạy file `.ts` trực tiếp trên sandbox Node 24.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "Node type stripping không đọc tsconfig và không transform decorator/JSX. Nền tảng runner dùng Node 24, nên `.ts` erasable được chạy trực tiếp. Mandatory tests chứng minh runtime behavior; static type quality cần `tsc` riêng, không được suy từ test runtime.",
+    "underTheHood": "Tại sao Node thay type bằng khoảng trắng (whitespace) thay vì xóa hẳn ký tự? Vì giữ nguyên số dòng và vị trí cột giúp stack trace khi có lỗi runtime vẫn trỏ đúng số dòng trong file `.ts` gốc mà không cần tạo source map!",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Code TypeScript erasable chạy thẳng trên Node 24 và kiểm tra runtime",
         "language": "typescript",
-        "code": "export type Task={title:string};export function titleOf(input:unknown):string{if(typeof input!==\"object\"||input===null)throw TypeError(\"task\");return String((input as Task).title);}",
-        "explanation": "Node.js 24.12+ type stripping ổn định cho cú pháp TypeScript có thể xóa mà không sinh JS mới: annotations, type aliases, interfaces, import type. Node thay phần type bằng whitespace và chạy JS còn lại; không type-check. `node file.ts` chạy được với ESM/extension đúng. Với enum, parameter properties hoặc namespace runtime cần transform riêng; nên tránh khi dùng native stripping.",
+        "code": "export type Task = { id: number; title: string };\n\nconst ROLES = { ADMIN: \"admin\", USER: \"user\" } as const;\ntype Role = (typeof ROLES)[keyof typeof ROLES];\n\nexport function parseTaskTitle(input: unknown): string {\n  if (typeof input !== \"object\" || input === null || !(\"title\" in input)) {\n    throw new TypeError(\"Invalid task payload\");\n  }\n  const title = (input as { title: unknown }).title;\n  if (typeof title !== \"string\" || !title.trim()) {\n    throw new TypeError(\"Task title must be a non-empty string\");\n  }\n  return title.trim();\n}\n\nconsole.log(parseTaskTitle({ id: 1, title: \"  Học Node 24  \" }));\n// Output: Học Node 24",
+        "explanation": "1. Dùng `type Task` và `as const` thay vì `enum` giúp file chạy thẳng bằng `node file.ts`.\n2. Tham số `input: unknown` được kiểm tra thật lúc chạy bằng `typeof`, không tin mù quáng vào ép kiểu `as Task`.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Nghĩ type annotation bảo vệ JSON runtime",
-        "explanation": "Type bị xóa; validate unknown trước khi dùng."
+        "title": "Nghĩ rằng `req.body as User` sẽ tự động kiểm tra kiểu dữ liệu JSON",
+        "wrongCode": "const user = req.body as { email: string };\nconsole.log(user.email.toLowerCase()); // Crash nếu email là undefined!",
+        "rightCode": "const parsed = userSchema.parse(req.body); // Validate thật lúc chạy\nconsole.log(parsed.email.toLowerCase());",
+        "explanation": "Từ khóa `as` biến mất hoàn toàn khi Node strip type; nó không sinh ra bất kỳ câu lệnh `if` nào để bảo vệ bạn ở runtime."
+      },
+      {
+        "title": "Dùng `enum` hoặc `constructor(private x: number)` khi chạy native type-stripping",
+        "wrongCode": "enum Status { Open, Closed }",
+        "rightCode": "const Status = { Open: \"open\", Closed: \"closed\" } as const;\ntype Status = (typeof Status)[keyof typeof Status];",
+        "explanation": "`enum` tạo ra object JavaScript mới lúc biên dịch nên không tương thích với chế độ xóa type thuần của Node 24."
       }
     ]
   },
@@ -270,9 +278,9 @@
     }
   ],
   "summary": [
-    "Node.js 24.12+ type stripping ổn định cho cú pháp TypeScript có thể xóa mà không sinh JS mới: annotations, type aliases, interfaces, import type.",
-    "Node thay phần type bằng whitespace và chạy JS còn lại; không type-check.",
-    "`node file.ts` chạy được với ESM/extension đúng."
+    "Node.js 24 chạy trực tiếp file `.ts` bằng cơ chế type stripping (thay phần type bằng khoảng trắng), nhưng không thực hiện type-check.",
+    "Chỉ dùng cú pháp erasable (annotations, `type`, `interface`, `import type`); tránh `enum`, `namespace` và parameter properties.",
+    "Type biến mất hoàn toàn lúc chạy nên vẫn bắt buộc validate dữ liệu đầu vào (`unknown`) bằng Zod/guard và chạy `tsc --noEmit` trong CI."
   ],
   "technologyVersions": {
     "node": "24+",

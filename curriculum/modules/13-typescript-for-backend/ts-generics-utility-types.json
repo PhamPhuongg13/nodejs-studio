@@ -11,48 +11,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng generic giữ quan hệ giữa input/output trong Node.js.",
-    "Giải thích và áp dụng utility types mô tả biến thể trong Node.js.",
-    "Giải thích và áp dụng đừng lạm dụng type-level magic trong Node.js."
+    "Hiểu cách dùng Generics (`<T>`, `<K extends keyof T>`) để giữ nguyên mối liên hệ kiểu giữa đầu vào và đầu ra.",
+    "Biết áp dụng các Utility Types phổ biến (`Pick`, `Omit`, `Partial`, `Readonly`, `Record`) vào DTO và phân trang API.",
+    "Nhận thức rõ Utility Types chỉ tồn tại lúc compile-time; ở runtime vẫn phải lọc field thật để tránh lộ dữ liệu nhạy cảm."
   ],
-  "importanceReason": "Generics và Utility Types giúp xây dựng chuẩn DTO, phản hồi phân trang và tầng repository dùng lại sạch sẽ trên toàn dự án.",
+  "importanceReason": "Generics và Utility Types giúp chuẩn hóa cấu trúc `Paginated<T>`, DTO cập nhật (`Partial`) hay phản hồi an toàn (`Pick`) mà không phải viết đi viết lại nhiều interface trùng lặp.",
   "learnContent": {
-    "whyThisMatters": "Tái sử dụng DTOs, Paginated<T> và Repository interfaces với Generics. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Trong backend, bạn sẽ gặp nhiều cấu trúc lặp lại: ví dụ phản hồi phân trang cho User, Product, Order đều có `{ items: T[], total: number, page: number }`. Hoặc khi tạo DTO trả về từ `UserRow`, bạn muốn bỏ trường `passwordHash`.\n\nNếu viết tay từng interface riêng hoặc dùng `any`, bạn sẽ mất gợi ý code hoặc lặp code khắp nơi. **Generics** và **Utility Types** giúp bạn tái sử dụng khuôn mẫu kiểu dữ liệu một cách gọn gàng mà vẫn giữ chặt an toàn kiểu.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Generic giữ quan hệ giữa input/output",
-        "content": "`function first<T>(items:T[]):T|undefined` giữ kiểu phần tử, khác `any` làm mất thông tin. Generic hữu ích khi một operation áp dụng cho nhiều kiểu nhưng vẫn giữ quan hệ; không cần generic khi chỉ một kiểu cụ thể. Constraint `K extends keyof T` buộc key hợp lệ khi pick property.",
+        "title": "1. Generics: Giữ mối liên hệ giữa đầu vào và đầu ra",
+        "content": "Hãy xem sự khác nhau:\n- `function first(items: any[]): any` -> mất sạch kiểu của phần tử.\n- `function first<T>(items: T[]): T | undefined` -> nếu truyền `User[]`, kết quả tự động là `User | undefined`!\n\nKhi viết hàm thao tác trên thuộc tính object như `pick(obj, keys)`, ràng buộc **`K extends keyof T`** đảm bảo bạn chỉ được truyền tên key thực sự tồn tại trên `obj` (gõ sai tên cột là `tsc` báo đỏ ngay).",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Utility types mô tả biến thể",
-        "content": "`Pick<User,\"id\"|\"name\">` tạo DTO chọn field; `Omit<User,\"passwordHash\">` tiện nhưng output runtime vẫn phải chọn field thật, không cast raw DB row. `Partial<T>` cho PATCH input nhưng không tự validate fields hay ràng buộc ít nhất một field. `Readonly` chỉ compile-time, không freeze object runtime.",
+        "title": "2. Utility Types hay dùng trong Backend",
+        "content": "- **`Pick<User, \"id\" | \"name\">`**: Tạo kiểu chỉ giữ lại các trường công khai.\n- **`Omit<User, \"passwordHash\">`**: Tạo kiểu loại bỏ trường nhạy cảm.\n- **`Partial<UpdateUserInput>`**: Biến các trường thành optional cho endpoint `PATCH` (nhưng nhớ ở runtime vẫn phải validate xem ít nhất có 1 trường được gửi lên không).\n- **`Readonly<T>` / `Record<K, V>`**: Bảo vệ không gán đè ở compile-time và mô tả dictionary rõ ràng.",
         "calloutType": "concept"
       },
       {
         "id": "section-3",
-        "title": "Đừng lạm dụng type-level magic",
-        "content": "Record, ReturnType, Awaited hữu ích khi giảm lặp; conditional/mapped type phức tạp có thể làm API khó đọc. Type output phải đúng dữ liệu runtime, đặc biệt ở backend boundary. Lab viết generic pick trong `.ts`, dùng `Object.hasOwn` để tránh inherited key và test runtime.",
-        "calloutType": "concept"
+        "title": "3. Cảnh giác: Utility Types không tự lọc dữ liệu lúc chạy!",
+        "content": "Một cái bẫy bảo mật cực kỳ nguy hiểm: viết `return row as Omit<UserRow, \"passwordHash\">`. Từ khóa `as` và `Omit<>` biến mất khi chạy! Nếu `row` lấy từ DB vẫn còn `passwordHash`, `res.json(row)` sẽ gửi thẳng `passwordHash` về cho client!\n\nLuôn tạo object DTO mới tường minh (hoặc dùng hàm `pick` kiểm tra `Object.hasOwn`), và tránh viết các conditional/mapped types quá lắt léo làm đồng đội khó đọc.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "TypeScript erased ở runtime, `Pick` không xóa field trên object thật. Trong `pick`, generic `K extends keyof T` kiểm key tại compile time, nhưng nếu caller từ JSON thì vẫn phải validate runtime. Constructor object dùng Object.create(null) hoặc own-key check giảm prototype surprises.",
+    "underTheHood": "TypeScript dùng hệ thống kiểu cấu trúc (structural typing) và xóa sạch type khi chạy. Vì vậy `Pick<T, K>` chỉ giúp trình soạn thảo ẩn các trường không chọn, còn để thực sự loại bỏ field khỏi JSON response, hàm `pick(obj, keys)` phải tạo object mới và chỉ copy các key hợp lệ với `Object.hasOwn(obj, k)`.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
-        "language": "javascript",
-        "code": "function pick<T extends object,K extends keyof T>(obj:T,keys:K[]):Pick<T,K>{const out={} as Pick<T,K>;for(const k of keys)out[k]=obj[k];return out;}",
-        "explanation": "`function first<T>(items:T[]):T|undefined` giữ kiểu phần tử, khác `any` làm mất thông tin. Generic hữu ích khi một operation áp dụng cho nhiều kiểu nhưng vẫn giữ quan hệ; không cần generic khi chỉ một kiểu cụ thể. Constraint `K extends keyof T` buộc key hợp lệ khi pick property.",
+        "title": "Hàm pick an toàn với Generic constraint và Paginated<T>",
+        "language": "typescript",
+        "code": "export type Paginated<T> = {\n  items: T[];\n  total: number;\n  page: number;\n};\n\nexport function pick<T extends object, K extends keyof T>(obj: T, keys: readonly K[]): Pick<T, K> {\n  const out = {} as Pick<T, K>;\n  for (const key of keys) {\n    if (Object.hasOwn(obj, key)) {\n      out[key] = obj[key];\n    }\n  }\n  return out;\n}\n\nconst dbUser = { id: 1, name: \"An\", passwordHash: \"secret-hash\" };\nconst publicUser = pick(dbUser, [\"id\", \"name\"]);\nconsole.log(publicUser); // Output: { id: 1, name: 'An' }",
+        "explanation": "1. `Paginated<T>` dùng lại được cho mọi tài nguyên mà vẫn giữ nguyên kiểu của `items`.\n2. `K extends keyof T` ép danh sách `keys` phải là key hợp lệ của `dbUser`.\n3. Hàm `pick` tạo object mới và kiểm tra `Object.hasOwn` để thực sự loại bỏ `passwordHash` cả ở compile-time lẫn runtime.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Cast DB row as Omit<User,\"passwordHash\"> rồi trả JSON",
-        "explanation": "Cast không xóa field; map output thực để tránh lộ passwordHash."
+        "title": "Dùng `row as Omit<User, 'passwordHash'>` thay vì tạo object mới",
+        "wrongCode": "function toPublicUser(row: UserRow): Omit<UserRow, 'passwordHash'> {\n  return row as Omit<UserRow, 'passwordHash'>;\n}",
+        "rightCode": "function toPublicUser(row: UserRow) {\n  return { id: row.id, email: row.email, name: row.name };\n}",
+        "explanation": "`as Omit<...>` chỉ đánh lừa TypeScript lúc biên dịch, còn dữ liệu `passwordHash` vẫn nằm nguyên trong object trả về cho client."
       }
     ]
   },
@@ -270,9 +272,9 @@
     }
   ],
   "summary": [
-    "`function first<T>(items:T[]):T|undefined` giữ kiểu phần tử, khác `any` làm mất thông tin.",
-    "`Pick<User,\"id\"|\"name\">` tạo DTO chọn field; `Omit<User,\"passwordHash\">` tiện nhưng output runtime vẫn phải chọn field thật, không cast raw DB row.",
-    "Record, ReturnType, Awaited hữu ích khi giảm lặp; conditional/mapped type phức tạp có thể làm API khó đọc."
+    "Generics (`<T>`, `<K extends keyof T>`) giữ nguyên mối liên hệ kiểu giữa đầu vào và đầu ra thay vì mất thông tin như `any`.",
+    "`Pick`, `Omit`, `Partial`, `Readonly` giúp tạo biến thể DTO nhanh chóng nhưng chỉ tồn tại lúc compile-time.",
+    "Luôn lọc/tạo object mới ở runtime (như hàm `pick` với `Object.hasOwn`) để tránh lộ trường nhạy cảm như `passwordHash`."
   ],
   "technologyVersions": {
     "node": "24+",

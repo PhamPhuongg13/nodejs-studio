@@ -4,7 +4,7 @@
 
 | Task | Status | Evidence |
 | --- | --- | --- |
-| Rewrite remaining 215 lessons | IN_PROGRESS (140/218 V2) | Educational Director conditionally approved V2 method; Closure lesson is reference |
+| Rewrite remaining 215 lessons | IN_PROGRESS (150/218 V2) | Educational Director conditionally approved V2 method; Closure lesson is reference |
 | Module 00-js-backend-foundations (13 lessons) | DONE | `97fa0c5`; verify-all-lessons 93 tests, 0 failed |
 | Module 01-web-node-runtime (11 lessons) | DONE | `ce4b86b`; verify-all-lessons 48 tests, 0 failed |
 | Module 02-node-core-events-streams (11 lessons) | DONE | `1b80b3a`; verify-all-lessons 46 tests, 0 failed |
@@ -17,7 +17,8 @@
 | Module 09-rest-api-validation (10 lessons) | DONE | `a9765ff`; verify-all-lessons 41 tests, 0 failed |
 | Module 10-authentication-authorization (12 lessons) | DONE | `5f745dd`; verify-all-lessons 48 tests, 0 failed |
 | Module 11-realtime-integrations (9 lessons) | DONE | `23cb6fe`; verify-all-lessons 36 tests, 0 failed |
-| Module 12-owasp-backend-security (11 lessons) | DONE | `verify-all-lessons` 11/11 lessons, 44 tests, 0 failed. NEXT MODULE: `13-typescript-for-backend` |
+| Module 12-owasp-backend-security (11 lessons) | DONE | `a10bebf`; verify-all-lessons 44 tests, 0 failed |
+| Module 13-typescript-for-backend (10 lessons) | DONE | `verify-all-lessons` 10/10 lessons, 38 tests, 0 failed. NEXT MODULE: `14-automated-testing` |
 
 ## V2 calibration revision — 2026-12-02
 

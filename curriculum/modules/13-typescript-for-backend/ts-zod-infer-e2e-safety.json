@@ -12,48 +12,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng một schema cho runtime và static trong Node.js.",
-    "Giải thích và áp dụng end-to-end không có nghĩa client đáng tin trong Node.js.",
-    "Giải thích và áp dụng lỗi cần shape ổn định trong Node.js."
+    "Hiểu cách dùng `z.infer<typeof schema>` làm nguồn chân lý duy nhất (Single Source of Truth) cho cả runtime validation và TypeScript type.",
+    "Phân biệt được `z.input` và `z.output` (`z.infer`) khi schema có `.default()` hoặc `.transform()`.",
+    "Luôn dùng `result.data` sau `safeParse` và kiểm tra phân quyền độc lập với schema."
   ],
-  "importanceReason": "Kết hợp Zod v4 với `z.infer` tạo nguồn chân lý duy nhất cho cả kiểm tra runtime lẫn static type, triệt tiêu sai lệch giữa code và dữ liệu.",
+  "importanceReason": "Viết riêng một interface TypeScript và một Zod schema rất dễ dẫn đến lệch nhau khi sửa code; `z.infer` hợp nhất hai thứ làm một và bảo vệ biên API triệt để.",
   "learnContent": {
-    "whyThisMatters": "Đồng bộ runtime validation và TypeScript types từ một schema duy nhất. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Hãy tưởng tượng bạn vừa viết `interface CreateOrderDto { title: string; qty: number }` bằng TypeScript, rồi lại viết thêm một `const CreateOrderSchema = z.object({ title: z.string(), qty: z.number() })` bằng Zod.\n\nHai tháng sau, đồng đội thêm trường `note` vào interface nhưng quên sửa Zod schema (hoặc ngược lại) — thế là code và validation vênh nhau! Với **`z.infer<typeof CreateOrderSchema>`**, bạn chỉ định nghĩa **một lần duy nhất** ở Zod, và TypeScript tự suy ra toàn bộ kiểu dữ liệu từ đó.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Một schema cho runtime và static",
-        "content": "Zod v4 schema định nghĩa payload; z.infer<typeof schema> lấy output type để controller không viết interface trùng. `safeParse` kiểm unknown và trả `result.data` đã trim/coerce/default. `z.input` và `z.output` khác nhau khi transform/coerce; dùng đúng phía form và service.",
+        "title": "1. Một Schema cho cả Runtime lẫn Compile-time",
+        "content": "Khi viết `type CreateTaskInput = z.infer<typeof CreateTaskSchema>;`, mọi thay đổi ở schema (thêm field, đổi optional, thêm `.trim()`) tự động cập nhật ngay vào type của controller.\n\nLưu ý nhỏ: nếu schema có `.default(...)` hoặc `.transform(...)`, kiểu dữ liệu **trước khi parse** (`z.input<typeof schema>`) và **sau khi parse** (`z.output<typeof schema>`, chính là `z.infer`) sẽ khác nhau — hãy dùng `z.input` ở form client và `z.infer` ở service backend.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "End-to-end không có nghĩa client đáng tin",
-        "content": "Có thể share schema giữa frontend/backend để UX và types đồng nhất, nhưng backend luôn parse request lại. Authorization không được suy từ schema: user có thể gửi ownerId/role nếu schema vô tình nhận. Strict object hoặc allowlist fields, validate param/query riêng.",
+        "title": "2. Luôn dùng `result.data` và không tin client dù dùng chung schema",
+        "content": "Dù bạn có chia sẻ file Zod schema giữa frontend và backend để có trải nghiệm End-to-End mượt mà, **backend vẫn luôn phải tự gọi `safeParse(req.body)` lại** vì hacker có thể gọi thẳng API bằng `curl`.\n\nVà sau khi `parsed.success === true`, **luôn truyền `parsed.data`** vào service — tuyệt đối không dùng lại `req.body` gốc, vì chỉ `parsed.data` mới chứa các giá trị đã được `.trim()`, `.default()` hoặc loại bỏ field lạ (`.strict()`).",
         "calloutType": "concept"
       },
       {
         "id": "section-3",
-        "title": "Lỗi cần shape ổn định",
-        "content": "Map Zod issues thành field/path/message phù hợp API, không trả stack, không log PII. Schema versioning và test với optional/default/null/empty string. Bài lab `.ts` import Zod thực, infer output type và parse input; runtime tests chạy package thật.",
-        "calloutType": "concept"
+        "title": "3. Chuẩn hóa lỗi validation trả về API",
+        "content": "Khi `safeParse` thất bại, hãy map `parsed.error.issues` thành danh sách `{ path, message }` gọn gàng cho mã `400 Bad Request`. Không trả stack trace và không log dữ liệu nhạy cảm như mật khẩu trong payload lỗi.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "`z.infer` thường alias `z.output`; với transform, input/output khác. Type-level inference biến mất khi Node strip, Zod runtime vẫn chạy. `safeParseAsync` cần cho async refinements. Schema nên được tạo một lần ngoài handler.",
+    "underTheHood": "Hãy khai báo Zod schema ở cấp module (bên ngoài route handler) để tái sử dụng một lần duy nhất thay vì khởi tạo lại object schema trong mỗi HTTP request.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
-        "language": "javascript",
-        "code": "const schema=z.object({title:z.string().trim().min(1)}).strict();type TaskInput=z.infer<typeof schema>;const parsed=schema.safeParse(req.body);",
-        "explanation": "Zod v4 schema định nghĩa payload; z.infer<typeof schema> lấy output type để controller không viết interface trùng. `safeParse` kiểm unknown và trả `result.data` đã trim/coerce/default. `z.input` và `z.output` khác nhau khi transform/coerce; dùng đúng phía form và service.",
+        "title": "Single Source of Truth với Zod safeParse và z.infer",
+        "language": "typescript",
+        "code": "import { z } from \"zod\";\n\nconst CreateTaskSchema = z.object({\n  title: z.string().trim().min(1, \"Tiêu đề không được rỗng\"),\n  priority: z.enum([\"low\", \"high\"]).default(\"low\"),\n}).strict();\n\ntype CreateTaskDto = z.infer<typeof CreateTaskSchema>;\n\nfunction parseCreateTask(rawBody: unknown): { ok: true; data: CreateTaskDto } | { ok: false; issues: string[] } {\n  const parsed = CreateTaskSchema.safeParse(rawBody);\n  if (!parsed.success) {\n    return { ok: false, issues: parsed.error.issues.map((i) => i.message) };\n  }\n  return { ok: true, data: parsed.data };\n}\n\nconsole.log(parseCreateTask({ title: \"  Viết test  \" }));\n// Output: { ok: true, data: { title: 'Viết test', priority: 'low' } }",
+        "explanation": "1. `CreateTaskDto` được suy trực tiếp từ `CreateTaskSchema` qua `z.infer`.\n2. `parsed.data` tự động được `.trim()` tiêu đề và điền `priority: 'low'` mặc định, còn `.strict()` chặn mọi field lạ.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Dùng req.body sau safeParse thành công",
-        "explanation": "Dùng result.data vì đã transform/strip/default."
+        "title": "Vẫn dùng `req.body` thay vì `parsed.data` sau khi `safeParse` thành công",
+        "wrongCode": "const parsed = schema.safeParse(req.body);\nif (!parsed.success) return res.status(400).end();\nawait createTask(req.body); // Mất sạch trim/default và có thể còn field thừa!",
+        "rightCode": "const parsed = schema.safeParse(req.body);\nif (!parsed.success) return res.status(400).end();\nawait createTask(parsed.data);",
+        "explanation": "`req.body` vẫn là dữ liệu thô chưa qua biến đổi/lọc của Zod; chỉ `parsed.data` mới thực sự khớp với kiểu `z.infer`."
       }
     ]
   },
@@ -278,8 +280,9 @@
     }
   ],
   "summary": [
-    "Zod v4 schema định nghĩa payload; z.Có thể share schema giữa frontend/backend để UX và types đồng nhất, nhưng backend luôn parse request lại.",
-    "Map Zod issues thành field/path/message phù hợp API, không trả stack, không log PII."
+    "`z.infer<typeof schema>` tạo nguồn chân lý duy nhất cho cả kiểm tra runtime (Zod) và static type (TypeScript).",
+    "Luôn dùng `parsed.data` thay cho `req.body` sau khi `safeParse` thành công, và phân biệt `z.input` với `z.output` khi có `.default()`/`.transform()`.",
+    "Dù chia sẻ schema với frontend, backend luôn phải tự parse lại và kiểm tra phân quyền độc lập."
   ],
   "technologyVersions": {
     "node": "24+",

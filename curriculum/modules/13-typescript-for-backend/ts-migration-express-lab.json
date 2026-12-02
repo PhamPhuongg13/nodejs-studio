@@ -12,52 +12,56 @@
   "importance": "P1",
   "estimatedStudyMinutes": 50,
   "objectives": [
-    "Chuyển handler Express sang TypeScript với kiểu dữ liệu đầu vào chưa tin cậy.",
-    "Dùng Zod parse request body và trả lỗi 400 có cấu trúc.",
-    "Tách chức năng tạo app khỏi lệnh listen để integration test không chiếm cổng."
+    "Chuyển đổi dần một Express 5 route từ JavaScript sang strict TypeScript mà vẫn giữ an toàn runtime bằng Zod.",
+    "Tách hàm tạo app (`createApp()`) khỏi `app.listen()` để dễ viết test tích hợp mà không chiếm cổng cố định.",
+    "Phân tách rõ lỗi nhập liệu của client (`400`) với lỗi hệ thống bất ngờ do error middleware xử lý (`500`)."
   ],
-  "importanceReason": "P1 vì chuyển Express JavaScript sang TypeScript theo từng route giúp giảm lỗi hợp đồng dữ liệu khi mở rộng backend; bài lab kết nối types, runtime validation và test trước khi áp dụng trên codebase lớn.",
+  "importanceReason": "Trong thực tế, bạn hiếm khi viết mới từ đầu mà thường phải nâng cấp từng route JavaScript cũ sang TypeScript an toàn mà không làm gãy tính năng đang chạy.",
   "learnContent": {
-    "whyThisMatters": "P1 vì chuyển Express JavaScript sang TypeScript theo từng route giúp giảm lỗi hợp đồng dữ liệu khi mở rộng backend; bài lab kết nối types, runtime validation và test trước khi áp dụng trên codebase lớn.",
+    "whyThisMatters": "Chuyển một dự án Express từ JavaScript sang TypeScript không có nghĩa là bật hết lỗi đỏ lên rồi sửa mù suốt một tuần! Cách làm thực tế là nâng cấp **từng route một**, bắt đầu từ biên tiếp nhận dữ liệu.\n\nTrong bài lab tổng kết module TypeScript này, bạn sẽ thực hành chuyển một route tạo Task sang strict TypeScript: tách `createApp()` để test dễ, dùng Zod `safeParse` để kiểm `req.body` chưa đáng tin cậy, và trả về mã lỗi đúng chuẩn Express 5.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Ranh giới request vẫn là unknown",
-        "content": "TypeScript không thể bảo đảm client gửi đúng JSON. Khai báo schema Zod, gọi `safeParse(req.body)`, dùng `result.data` đã validate. Đừng cast `req.body as Task` rồi tin rằng runtime đã an toàn.",
+        "title": "1. Đổi đuôi `.ts` chưa đủ — biên `req.body` vẫn là `unknown`",
+        "content": "Khi đổi file sang `.ts`, đừng vội viết `const body = req.body as CreateTaskDto`. Hãy coi `req.body` luôn là `unknown`, dùng `taskSchema.safeParse(req.body)` để kiểm tra thật lúc chạy, rồi dùng `result.data` đã được xác thực và làm sạch.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Tách app và server",
-        "content": "Export `createApp()` để bài test tạo instance và gửi request vào cổng tạm. Chỉ gọi `listen()` ở entrypoint production. Cách này cho phép migration từng route và tránh test treo do server mở mãi.",
-        "calloutType": "concept"
+        "title": "2. Tách `createApp()` khỏi `listen()`",
+        "content": "Nếu bạn gọi `app.listen(3000)` ngay trong file định nghĩa route, mỗi lần import app vào file test là server lại mở cổng 3000 và gây đụng cổng hoặc treo tiến trình test.\n\nHãy export hàm `createApp()` riêng (chứa middleware và routes), còn lệnh `app.listen(...)` chỉ đặt ở entrypoint chạy server thật (hoặc `listen(0)` trong integration test để hệ điều hành tự cấp cổng tạm).",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Cập nhật hiện đại (Node 24+ / Express 5)",
-        "content": "Express 5 chuyển Promise rejection từ async handler sang error middleware. Dù vậy lỗi validation dự kiến nên được xử lý thành 400 ngay tại ranh giới request; đừng để nó đi thành 500. Node 24 strip TypeScript types trong file `.ts`, còn Zod vẫn parse ở runtime.",
+        "title": "3. Phân biệt lỗi validation (`400`) và lỗi async trong Express 5",
+        "content": "Express 5 tự động chuyển Promise bị reject trong async handler sang Global Error Middleware (thường trả `500`). Nhưng lỗi validation đầu vào dự kiến phải được bắt ngay bằng `safeParse` để trả `400 Bad Request` có cấu trúc rõ ràng, không để rơi xuống thành `500`.",
         "calloutType": "modern-update"
       }
     ],
-    "underTheHood": "Express nhận bytes từ HTTP, JSON middleware tạo object có kiểu runtime tùy client. Type annotation bị xóa trước khi chạy; chỉ `safeParse` kiểm giá trị và cung cấp `data` để handler sử dụng.",
+    "underTheHood": "Khi Express nhận request JSON, middleware `express.json()` parse bytes thành JavaScript object bất kỳ theo dữ liệu client gửi lên. Vì TypeScript type bị xóa sạch trước khi chạy, chỉ `safeParse` mới kiểm tra được giá trị thật và thu hẹp `result.data` cho toàn bộ phần code phía sau.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Route tạo task có validation",
+        "title": "Tách createApp() với route POST /tasks dùng Zod + strict TypeScript",
         "language": "typescript",
-        "code": "const result = taskSchema.safeParse(req.body); if (!result.success) return res.status(400).json({ error: \"INVALID_TASK\" }); return res.status(201).json(result.data);",
-        "explanation": "`safeParse` phân tách lỗi dữ liệu người dùng khỏi lỗi server; response 201 chỉ dùng dữ liệu đã parse.",
+        "code": "import express, { type Request, type Response } from \"express\";\nimport { z } from \"zod\";\n\nconst createTaskSchema = z.object({\n  title: z.string().trim().min(1),\n}).strict();\n\nexport function createApp() {\n  const app = express();\n  app.use(express.json());\n\n  app.post(\"/tasks\", (req: Request, res: Response) => {\n    const parsed = createTaskSchema.safeParse(req.body);\n    if (!parsed.success) {\n      return res.status(400).json({ error: \"INVALID_TASK\" });\n    }\n    return res.status(201).json({ id: 1, title: parsed.data.title });\n  });\n\n  return app;\n}",
+        "explanation": "1. `createApp()` trả về Express app độc lập, không gọi `listen()`, sẵn sàng cho test.\n2. `createTaskSchema.safeParse(req.body)` trả `400` khi dữ liệu sai và `201` với `parsed.data.title` đã được kiểm tra và `.trim()`.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Ép kiểu request body thành domain type",
-        "explanation": "Cast chỉ làm compiler im lặng; body giả mạo vẫn đi vào business logic."
+        "title": "Ép kiểu `req.body as Task` khi chuyển từ JS sang TS",
+        "wrongCode": "const task = req.body as { title: string };\nawait saveTask(task);",
+        "rightCode": "const parsed = createTaskSchema.safeParse(req.body);\nif (!parsed.success) return res.status(400).json({ error: \"INVALID_TASK\" });\nawait saveTask(parsed.data);",
+        "explanation": "Ép kiểu `as` chỉ làm `tsc` im lặng, còn dữ liệu rác hoặc trường cấm từ client vẫn đi thẳng vào logic nghiệp vụ."
       },
       {
-        "title": "Bắt mọi lỗi thành 400",
-        "explanation": "Lỗi lập trình hoặc DB không phải lỗi nhập liệu; chỉ validation failure được trả 400."
+        "title": "Gọi `app.listen(3000)` ngay trong file `app.ts`",
+        "wrongCode": "export const app = express();\napp.listen(3000);",
+        "rightCode": "export function createApp() { /* setup routes */ return app; }\n// Chỉ gọi listen() ở server.ts",
+        "explanation": "Gọi `listen` ngay khi import khiến bài test không thể chạy độc lập nhiều lần hoặc bị đụng cổng `EADDRINUSE`."
       }
     ]
   },
@@ -249,9 +253,9 @@
     }
   ],
   "summary": [
-    "Kiểu TypeScript không thay runtime validation: parse request bằng Zod.",
-    "Export app factory để integration test route với cổng tạm.",
-    "Trả 400 cho body sai; trả 201 với dữ liệu đã parse."
+    "TypeScript không thay thế runtime validation: luôn dùng Zod `safeParse(req.body)` và xử lý tiếp trên `result.data`.",
+    "Tách `createApp()` khỏi `listen()` để dễ viết integration test và nâng cấp dần từng route.",
+    "Trả `400` cho lỗi validation đầu vào, để Express 5 error middleware xử lý các lỗi bất ngờ (`500`)."
   ],
   "technologyVersions": {
     "node": "24+",

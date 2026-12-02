@@ -11,48 +11,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng tsconfig là hợp đồng compiler trong Node.js.",
-    "Giải thích và áp dụng nodenext mô phỏng node esm trong Node.js.",
-    "Giải thích và áp dụng erasable syntax và types trong Node.js."
+    "Hiểu ý nghĩa của các cờ kiểm tra nghiêm ngặt trong `tsconfig.json`: `strict`, `noUncheckedIndexedAccess` và `exactOptionalPropertyTypes`.",
+    "Biết cách cấu hình `module: \"NodeNext\"` và `moduleResolution: \"NodeNext\"` để khớp với quy tắc ESM của Node.js.",
+    "Biết phối hợp `noEmit`, `allowImportingTsExtensions` và `erasableSyntaxOnly` cho workflow chạy `.ts` trực tiếp trên Node 24."
   ],
-  "importanceReason": "Cấu hình strict và NodeNext ngăn hàng loạt lỗi null/undefined ngầm ẩn và lỗi import ESM trước khi code kịp lên staging.",
+  "importanceReason": "Một `tsconfig.json` lỏng lẻo khiến TypeScript bỏ sót lỗi `undefined` khi truy cập mảng/object và cho phép kiểu import mà Node.js thật không chạy được.",
   "learnContent": {
-    "whyThisMatters": "Thiết lập strict, noUncheckedIndexedAccess và module resolution chuẩn Node. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Nhiều bạn mới dùng TypeScript hay gặp cảnh: trình soạn thảo không báo lỗi đỏ nào, nhưng khi chạy lên server lại văng `TypeError: Cannot read properties of undefined` hoặc `ERR_MODULE_NOT_FOUND`!\n\nNguyên nhân thường nằm ở file `tsconfig.json` chưa đủ chặt: mặc định TypeScript vẫn cho rằng `arr[0]` luôn có giá trị (dù mảng rỗng!), hoặc đang dùng chế độ phân giải module của bundler thay vì của Node.js.\n\nThiết lập `tsconfig.json` chuẩn ngay từ đầu giống như cài bộ phanh an toàn tốt nhất cho toàn bộ dự án backend.",
     "sections": [
       {
         "id": "section-1",
-        "title": "tsconfig là hợp đồng compiler",
-        "content": "`strict:true` bật nhiều kiểm tra, giảm implicit any/null errors; `noUncheckedIndexedAccess` khiến arr[i] có thể undefined; `exactOptionalPropertyTypes` phân biệt optional vắng mặt với gán undefined. `noEmit:true` hợp khi Node chạy `.ts` trực tiếp hoặc bundler lo emit. Type checking ở CI cần `tsc --noEmit`.",
+        "title": "1. Các cờ bảo vệ cốt lõi trong `tsconfig.json`",
+        "content": "- **`strict: true`**: Bật toàn bộ nhóm kiểm tra nền tảng (`strictNullChecks`, `noImplicitAny`, ...), giúp phát hiện sớm biến có thể là `null`/`undefined` hoặc bị ngầm định là `any`.\n- **`noUncheckedIndexedAccess: true`**: Cực kỳ hữu ích cho backend! Khi bật cờ này, `arr[0]` hoặc `dict[key]` sẽ có kiểu `T | undefined`, ép bạn phải kiểm tra `if (!item)` trước khi truy cập thuộc tính.\n- **`exactOptionalPropertyTypes: true`**: Phân biệt rõ thuộc tính không tồn tại (`{}`) với thuộc tính được gán tường minh `undefined` (`{ name: undefined }`).",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "NodeNext mô phỏng Node ESM",
-        "content": "module và moduleResolution đều NodeNext để TypeScript theo package.json type, exports/imports và extension rules của Node. Relative imports cần extension runtime; với Node native TS, import `.ts` và `allowImportingTsExtensions:true` khi noEmit. Với build JS, dùng `rewriteRelativeImportExtensions` hoặc import `.js` theo source/build strategy; không trộn tùy tiện.",
-        "calloutType": "concept"
+        "title": "2. Dùng `NodeNext` để khớp với Node.js ESM",
+        "content": "Đặt cả **`\"module\": \"NodeNext\"`** và **`\"moduleResolution\": \"NodeNext\"`** để TypeScript tuân thủ đúng luật của Node.js (`package.json` `\"type\": \"module\"`, `exports`, bắt buộc ghi đuôi file khi import).\n\nTùy theo cách bạn chạy code:\n- **Chạy trực tiếp `.ts` trên Node 24** (không emit JS): bật `noEmit: true`, `allowImportingTsExtensions: true` và `erasableSyntaxOnly: true` để import `./user.ts` trực tiếp.\n- **Biên dịch ra thư mục `dist/*.js`**: dùng `tsc` emit hoặc `rewriteRelativeImportExtensions` theo chuẩn build của dự án.",
+        "calloutType": "modern-update"
       },
       {
         "id": "section-3",
-        "title": "Erasable syntax và types",
-        "content": "`erasableSyntaxOnly:true` giúp phát hiện enum/parameter property không chạy native stripping; `types:[\"node\"]` và @types/node phù hợp runtime. `skipLibCheck` có thể tiết kiệm thời gian nhưng không thay kiểm code của mình. Lab tạo config cho Node-native TS và test các lựa chọn; không tự chạy tsc trong editor sandbox.",
-        "calloutType": "concept"
+        "title": "3. Ghi nhớ ranh giới: `tsconfig.json` chỉ dành cho compiler",
+        "content": "Node.js 24 khi chạy `node app.ts` **không đọc file `tsconfig.json`**. Vì vậy, đừng dùng `tsconfig` để tạo các alias đường dẫn ảo nếu không có công cụ build hỗ trợ, và nhớ thêm `@types/node` cùng `types: [\"node\"]` để có gợi ý đầy đủ cho các module `node:fs`, `node:crypto`.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "tsconfig chỉ hướng dẫn TypeScript compiler/editor. Node 24 khi chạy file.ts không đọc tsconfig, nên config đúng không tự sửa lỗi import/runtime. `noEmit`+`allowImportingTsExtensions` phối hợp cho workflow native; `moduleResolution:bundler` không phản ánh Node ESM extension rules.",
+    "underTheHood": "Tại sao không nên dùng `moduleResolution: \"bundler\"` cho backend Node.js? Chế độ `bundler` cho phép import không cần đuôi file (như `import './db'`) vì Vite/Webpack tự tìm giúp bạn; nhưng Node.js thuần đòi hỏi phải có đuôi file rõ ràng, dẫn đến việc `tsc` báo xanh còn `node` chạy lại lỗi.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
-        "language": "javascript",
-        "code": "{\"compilerOptions\":{\"module\":\"NodeNext\",\"moduleResolution\":\"NodeNext\",\"strict\":true,\"noEmit\":true,\"allowImportingTsExtensions\":true,\"erasableSyntaxOnly\":true}}",
-        "explanation": "`strict:true` bật nhiều kiểm tra, giảm implicit any/null errors; `noUncheckedIndexedAccess` khiến arr[i] có thể undefined; `exactOptionalPropertyTypes` phân biệt optional vắng mặt với gán undefined. `noEmit:true` hợp khi Node chạy `.ts` trực tiếp hoặc bundler lo emit. Type checking ở CI cần `tsc --noEmit`.",
+        "title": "Mẫu tsconfig.json chuẩn cho Node 24 chạy trực tiếp file .ts",
+        "language": "json",
+        "code": "{\n  \"compilerOptions\": {\n    \"target\": \"ES2024\",\n    \"module\": \"NodeNext\",\n    \"moduleResolution\": \"NodeNext\",\n    \"strict\": true,\n    \"noUncheckedIndexedAccess\": true,\n    \"exactOptionalPropertyTypes\": true,\n    \"noEmit\": true,\n    \"allowImportingTsExtensions\": true,\n    \"erasableSyntaxOnly\": true,\n    \"types\": [\"node\"]\n  }\n}",
+        "explanation": "1. `NodeNext` + `allowImportingTsExtensions` + `noEmit` cho phép import `./file.ts` và type-check bằng `tsc --noEmit`.\n2. `strict` + `noUncheckedIndexedAccess` chặn phần lớn lỗi `undefined` ở runtime.\n3. `erasableSyntaxOnly` cảnh báo ngay nếu bạn lỡ viết `enum` hay parameter properties không tương thích Node 24.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Dùng moduleResolution bundler rồi chạy bằng Node trực tiếp",
-        "explanation": "Type check có thể chấp nhận import mà Node không resolve được; dùng NodeNext."
+        "title": "Dùng `moduleResolution: \"bundler\"` cho dự án Node.js thuần",
+        "wrongCode": "\"moduleResolution\": \"bundler\"",
+        "rightCode": "\"module\": \"NodeNext\",\n\"moduleResolution\": \"NodeNext\"",
+        "explanation": "`bundler` bỏ qua việc bắt buộc đuôi file trong ESM import, khiến `tsc` không báo lỗi nhưng chạy bằng `node` sẽ gặp `ERR_MODULE_NOT_FOUND`."
       }
     ]
   },
@@ -277,7 +279,9 @@
     }
   ],
   "summary": [
-    "`strict:true` bật nhiều kiểm tra, giảm implicit any/null errors; `noUncheckedIndexedAccess` khiến arr[i] có thể undefined; `exactOptionalPropertyTypes` phân biệt optional vắng mặt với gán undefined.module và moduleResolution đều NodeNext để TypeScript theo package.`erasableSyntaxOnly:true` giúp phát hiện enum/parameter property không chạy native stripping; `types:[\"node\"]` và @types/node phù hợp runtime."
+    "Bật `strict: true` và `noUncheckedIndexedAccess: true` để bắt sớm lỗi `undefined` khi truy cập mảng/object.",
+    "Dùng `module: \"NodeNext\"` và `moduleResolution: \"NodeNext\"` để TypeScript kiểm tra import theo đúng quy tắc ESM của Node.js.",
+    "Khi chạy trực tiếp `.ts` trên Node 24, kết hợp `noEmit`, `allowImportingTsExtensions` và `erasableSyntaxOnly`, đồng thời chạy `tsc --noEmit` trong CI."
   ],
   "technologyVersions": {
     "node": "24+",

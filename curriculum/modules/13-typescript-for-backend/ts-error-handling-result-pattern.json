@@ -12,48 +12,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng result làm lỗi domain hiển thị trong type trong Node.js.",
-    "Giải thích và áp dụng phân biệt domain error với lỗi hệ thống trong Node.js.",
-    "Giải thích và áp dụng compose và test trong Node.js."
+    "Hiểu cách dùng kiểu `Result<T, E>` (Discriminated Union) để biểu diễn các lỗi nghiệp vụ dự kiến ngay trong chữ ký hàm.",
+    "Phân biệt rõ khi nào nên trả `Result` (lỗi domain: validation, not-found, conflict) và khi nào nên throw/catch lỗi hệ thống (DB sập, mất mạng).",
+    "Biết cách ánh xạ `Result` sang HTTP status code rõ ràng mà không nuốt lỗi hạ tầng."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Kết hợp `Result<T, E>` cho lỗi nghiệp vụ và exception cho lỗi hạ tầng giúp code TypeScript minh bạch, ép người gọi xử lý nhánh lỗi và tránh che giấu sự cố hệ thống.",
   "learnContent": {
-    "whyThisMatters": "Xử lý unknown error an toàn và áp dụng Result pattern. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Trong JavaScript/TypeScript, khi gọi một hàm `createOrder()`, bạn nhìn chữ ký hàm `Promise<Order>` sẽ không thể biết hàm này có thể ném ra những lỗi nghiệp vụ gì (`OUT_OF_STOCK`? `INVALID_COUPON`?) — vì `throw` không hiện lên trong kiểu trả về!\n\nNếu bạn bọc kết quả vào kiểu **`Result<T, E>`**, mọi lỗi nghiệp vụ dự kiến đều hiện rõ ràng trong type, buộc người gọi phải xử lý nhánh `if (!res.ok)` trước khi chạm vào dữ liệu.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Result làm lỗi domain hiển thị trong type",
-        "content": "`Result<T,E>={ok:true,value:T}|{ok:false,error:E}` buộc caller xử lý cả thành công và thất bại khi bật strict/exhaustive checks. Phù hợp validation, not-found, conflict dự kiến; exception vẫn hợp cho lỗi không mong đợi/infrastructure, nhưng phải map ở HTTP boundary và log có context an toàn.",
+        "title": "1. Result Pattern: Đưa lỗi nghiệp vụ vào hệ thống kiểu",
+        "content": "Khuôn mẫu phổ biến nhất là một Discriminated Union:\n`type Result<T, E> = { ok: true; value: T } | { ok: false; error: E };`\n\nƯu điểm:\n- Nhìn vào chữ ký hàm `Result<Order, 'NOT_FOUND' | 'OUT_OF_STOCK'>`, bạn biết ngay mọi kịch bản thất bại có thể xảy ra.\n- Khi kiểm tra `if (!res.ok)`, TypeScript tự thu hẹp để bạn xử lý lỗi; nếu quên kiểm tra mà truy cập `res.value`, compiler báo lỗi ngay.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Phân biệt domain error với lỗi hệ thống",
-        "content": "`INVALID_INPUT` thường 400, `NOT_FOUND` 404, `CONFLICT` 409; DB down là 500/503, không biến thành 404. Không catch mọi exception rồi trả `{ok:false,error:\"NOT_FOUND\"}` vì che bug. Error body ổn định, không lộ stack/SQL. Discriminated union giúp switch exhaustiveness khi thêm error code.",
+        "title": "2. Ranh giới giữa Domain Error và Lỗi hệ thống",
+        "content": "Đừng biến mọi thứ thành `Result` một cách máy móc:\n- **Dùng `Result`** cho lỗi nghiệp vụ dự kiến: `INVALID_INPUT` (400), `NOT_FOUND` (404), `CONFLICT` (409).\n- **Giữ Exception (`throw`)** cho lỗi hạ tầng bất ngờ (đứt kết nối DB, hết RAM, bug code) và xử lý tập trung ở Global Error Middleware (`500`/`503`), log chi tiết an toàn ở server.\n\nTuyệt đối không `catch (err)` mọi lỗi hệ thống rồi trả về `{ ok: false, error: 'NOT_FOUND' }` vì làm vậy sẽ che giấu bug DB chết thật!",
         "calloutType": "concept"
       },
       {
         "id": "section-3",
-        "title": "Compose và test",
-        "content": "Khi gọi nhiều bước Result, return early ở nhánh !ok; dùng generic helper nếu thật cần, không dựng framework. Test từng variant và mapping HTTP. Bài lab `.ts` triển khai parse ID và map Result sang response DTO, runtime tests chạy thật; `tsc` kiểm type riêng.",
-        "calloutType": "concept"
+        "title": "3. Xử lý `err: unknown` và ghép nhiều bước",
+        "content": "Trong khối `catch (err)`, TypeScript mặc định `err` là `unknown` — hãy kiểm tra `err instanceof Error` trước khi đọc `err.message`.\n\nKhi nối nhiều hàm trả `Result`, chỉ cần `if (!step1.ok) return step1;` (early return) là code đã rất sạch sẽ mà không cần dựng framework phức tạp.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "TypeScript control flow narrow theo `if (!result.ok)`. `never` trong default branch có thể buộc compiler báo khi union thêm case. Runtime vẫn có thể nhận object sai nếu trust boundary không validate.",
+    "underTheHood": "Khi ánh xạ mã lỗi `E` sang HTTP status code bằng `switch (error)`, đặt `const _exhaustive: never = error;` ở nhánh `default` sẽ giúp `tsc` báo lỗi ngay nếu sau này bạn thêm mã lỗi mới vào union `E` mà quên map status HTTP tương ứng.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
-        "language": "javascript",
-        "code": "type Result<T,E>={ok:true,value:T}|{ok:false,error:E};function toStatus(e:\"NOT_FOUND\"|\"CONFLICT\"){switch(e){case \"NOT_FOUND\":return 404;case \"CONFLICT\":return 409;}}",
-        "explanation": "`Result<T,E>={ok:true,value:T}|{ok:false,error:E}` buộc caller xử lý cả thành công và thất bại khi bật strict/exhaustive checks. Phù hợp validation, not-found, conflict dự kiến; exception vẫn hợp cho lỗi không mong đợi/infrastructure, nhưng phải map ở HTTP boundary và log có context an toàn.",
+        "title": "Dùng Result<T, E> và ánh xạ sang HTTP status code",
+        "language": "typescript",
+        "code": "type DomainError = \"INVALID_ID\" | \"NOT_FOUND\" | \"CONFLICT\";\ntype Result<T, E> = { ok: true; value: T } | { ok: false; error: E };\n\nfunction parsePositiveId(raw: string): Result<number, \"INVALID_ID\"> {\n  const id = Number(raw);\n  if (!Number.isInteger(id) || id <= 0) {\n    return { ok: false, error: \"INVALID_ID\" };\n  }\n  return { ok: true, value: id };\n}\n\nfunction toHttpStatus(error: DomainError): number {\n  switch (error) {\n    case \"INVALID_ID\": return 400;\n    case \"NOT_FOUND\": return 404;\n    case \"CONFLICT\": return 409;\n  }\n}\n\nconst parsed = parsePositiveId(\"abc\");\nif (!parsed.ok) console.log(toHttpStatus(parsed.error), parsed.error);\n// Output: 400 INVALID_ID",
+        "explanation": "1. `parsePositiveId` trả `Result<number, 'INVALID_ID'>` thay vì ném exception cho một lỗi nhập liệu thông thường.\n2. `toHttpStatus` xử lý đầy đủ mọi nhánh của `DomainError`; nếu thiếu một case, TypeScript sẽ cảnh báo khi biên dịch.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Catch mọi lỗi rồi trả domain error",
-        "explanation": "DB/network failure bị che và client hiểu sai; chỉ convert lỗi dự kiến."
+        "title": "Dùng `try/catch` nuốt sạch lỗi DB rồi trả về `Result` lỗi `NOT_FOUND`",
+        "wrongCode": "try { return { ok: true, value: await db.find(id) }; }\ncatch { return { ok: false, error: 'NOT_FOUND' }; }",
+        "rightCode": "const row = await db.find(id); // Lỗi kết nối DB sẽ throw lên error middleware (500)\nif (!row) return { ok: false, error: 'NOT_FOUND' };\nreturn { ok: true, value: row };",
+        "explanation": "Nuốt lỗi kết nối DB thành `NOT_FOUND` (404) khiến client hiểu nhầm dữ liệu không tồn tại và đội vận hành không biết DB đang sập."
       }
     ]
   },
@@ -243,9 +245,9 @@
     }
   ],
   "summary": [
-    "`Result<T,E>={ok:true,value:T}|{ok:false,error:E}` buộc caller xử lý cả thành công và thất bại khi bật strict/exhaustive checks.",
-    "`INVALID_INPUT` thường 400, `NOT_FOUND` 404, `CONFLICT` 409; DB down là 500/503, không biến thành 404.",
-    "Khi gọi nhiều bước Result, return early ở nhánh !ok; dùng generic helper nếu thật cần, không dựng framework."
+    "`Result<T, E>` đưa các lỗi nghiệp vụ dự kiến vào hệ thống kiểu, buộc người gọi xử lý rõ nhánh `!ok`.",
+    "Dùng `Result` cho domain error (`400/404/409`) và giữ exception cho lỗi hạ tầng (`500/503`) để không che giấu sự cố hệ thống.",
+    "Kết hợp `switch` + `never` để đảm bảo mọi mã lỗi mới đều được ánh xạ HTTP status đầy đủ."
   ],
   "technologyVersions": {
     "node": "24+",

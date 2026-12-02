@@ -11,52 +11,56 @@
   "importance": "P1",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Phân biệt chạy TypeScript khi phát triển với build JavaScript cho production.",
-    "Thiết kế scripts typecheck, build và start không phụ thuộc tsx trong runtime production.",
-    "Kiểm tra đường dẫn output và thứ tự build giữa các package trong monorepo."
+    "Phân biệt rõ mục đích của 4 script vòng đời dự án TypeScript: `dev`, `typecheck`, `build` và `start`.",
+    "Biết cách cấu hình production chạy `node dist/index.js` thay vì phụ thuộc vào `tsx` trên server thật.",
+    "Hiểu thứ tự build giữa các package trong monorepo (`packages/shared` phải build xong trước `apps/api`)."
   ],
-  "importanceReason": "P1 vì cấu hình script sai có thể khiến bản deploy chạy file .ts bằng công cụ chỉ nên dùng lúc phát triển, hoặc thiếu dist của package phụ thuộc; hiểu pipeline build giúp phát hiện lỗi trước khi đưa lên máy chủ.",
+  "importanceReason": "Cấu hình script sai dễ khiến server production chạy nhầm công cụ dev hoặc lỗi thiếu file `dist/` khi một package phụ thuộc chưa được biên dịch.",
   "learnContent": {
-    "whyThisMatters": "P1 vì cấu hình script sai có thể khiến bản deploy chạy file .ts bằng công cụ chỉ nên dùng lúc phát triển, hoặc thiếu dist của package phụ thuộc; hiểu pipeline build giúp phát hiện lỗi trước khi đưa lên máy chủ.",
+    "whyThisMatters": "Khi code TypeScript trên máy cá nhân, bạn gõ `tsx watch src/index.ts` là server tự chạy và tự reload mỗi khi lưu file — rất tiện! Nhưng khi đưa lên server thật (production), nhiều bạn bê nguyên lệnh `tsx src/index.ts` lên chạy, hoặc quên chạy `tsc --noEmit` trước khi deploy.\n\nHậu quả là hoặc lỗi sai kiểu lọt thẳng lên production, hoặc app vừa khởi động đã crash vì `packages/shared/dist/index.js` chưa được build trước khi `apps/api` import nó.\n\nTách bạch rõ 4 bước `dev` / `typecheck` / `build` / `start` giúp pipeline dự án sạch sẽ và ổn định.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Ba bước có mục đích khác nhau",
-        "content": "`tsx watch` giúp vòng lặp phát triển nhanh; `tsc --noEmit` kiểm kiểu mà không tạo file; `tsc -p tsconfig.build.json` phát hành JavaScript. Script production chạy `node dist/index.js`. Node 24 có type stripping nhưng không thực hiện typecheck và không biến đổi mọi cú pháp TypeScript.",
+        "title": "1. Bốn lệnh chuẩn trong `package.json`",
+        "content": "Mỗi script đảm nhận một việc riêng biệt:\n- **`dev`**: `tsx watch src/index.ts` — chạy nhanh và tự khởi động lại khi sửa code ở máy dev.\n- **`typecheck`**: `tsc --noEmit` — kiểm tra toàn bộ lỗi kiểu trong CI/trước khi commit mà không sinh file rác.\n- **`build`**: `tsc -p tsconfig.build.json` — biên dịch ra mã JavaScript chuẩn trong thư mục `dist/`.\n- **`start`**: `node dist/index.js` — chạy trực tiếp file JS đã build trên production, khởi động nhanh và không cần công cụ dev.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Monorepo cần thứ tự phụ thuộc",
-        "content": "Nếu `apps/api` import `packages/shared`, build shared trước api. Các script ở root nên gọi từng workspace theo thứ tự hoặc dùng TypeScript project references. `dist` là kết quả build, không phải nguồn để chỉnh tay. Khi có `exports`, chỉ trỏ tới artifact thực sự được sinh ra. Trong terminal hoặc CI thật, chạy `npm run typecheck && npm run build`, rồi kiểm tra artifact và `npm run start`; SandboxRunner ở bài này chỉ đánh giá hợp đồng cấu hình vì không cho thực thi binary bên ngoài.",
+        "title": "2. Monorepo: Build theo thứ tự phụ thuộc",
+        "content": "Nếu bạn có cấu trúc monorepo gồm `packages/shared` (chứa Zod schema, types dùng chung) và `apps/api` (import từ `@app/shared`), thì **bắt buộc phải build `packages/shared` trước `apps/api`**.\n\nHãy dùng npm workspaces script theo thứ tự (`npm run build -w packages/shared && npm run build -w apps/api`) hoặc dùng **TypeScript Project References** (`tsc -b`). Và nhớ: thư mục `dist/` là sản phẩm build (đưa vào `.gitignore`), không bao giờ sửa tay file trong `dist/`, và trường `exports` trong `package.json` phải trỏ đúng tới file thực sự được sinh ra.",
         "calloutType": "concept"
       },
       {
         "id": "section-3",
-        "title": "Cập nhật hiện đại (Node 24+ / Express 5)",
-        "content": "Node 24 chạy trực tiếp nhiều file `.ts` có cú pháp được strip, nhưng ESM resolution vẫn cần đường dẫn và package exports hợp lệ. `tsx` vẫn tiện cho watch/dev; production nên kiểm kiểu rồi chạy JavaScript đã build để có artifact tái lập. Express 5 không thay đổi nguyên tắc build này.",
+        "title": "3. Node 24+ trong bức tranh này",
+        "content": "Dù Node 24 chạy được trực tiếp nhiều file `.ts` nhờ type stripping, quy trình chuẩn cho dự án lớn/monorepo vẫn là chạy `typecheck` trong CI rồi `build` ra artifact JS cố định (hoặc dùng đúng chuẩn ESM path nếu chạy native). Trong bài lab, bạn sẽ kiểm tra hợp đồng scripts và thứ tự build giữa các workspace.",
         "calloutType": "modern-update"
       }
     ],
-    "underTheHood": "TypeScript compiler chỉ kiểm kiểu và emit theo tsconfig; Node runtime không đọc type annotation. Trong monorepo, package `shared` phải xuất `dist/index.js` trước khi api resolve import tới nó.",
+    "underTheHood": "Tại sao `tsx` không thay thế được `tsc --noEmit`? Vì `tsx` dùng `esbuild` bên dưới để xóa type cực nhanh nhằm khởi động code, nó **không thực hiện type-checking**! Code sai kiểu hoàn toàn vẫn chạy qua `tsx` bình thường cho đến khi gặp lỗi runtime.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Các scripts cho vòng đời dự án",
-        "language": "typescript",
-        "code": "{\"dev\":\"tsx watch src/index.ts\",\"typecheck\":\"tsc --noEmit\",\"build\":\"tsc -p tsconfig.build.json\",\"start\":\"node dist/index.js\"}",
-        "explanation": "Mỗi script có một trách nhiệm: phát triển, kiểm kiểu, tạo artifact, và chạy artifact.",
+        "title": "Bộ scripts chuẩn cho API và Monorepo",
+        "language": "json",
+        "code": "{\n  \"scripts\": {\n    \"dev\": \"tsx watch src/index.ts\",\n    \"typecheck\": \"tsc --noEmit\",\n    \"build\": \"tsc -p tsconfig.build.json\",\n    \"start\": \"node dist/index.js\"\n  }\n}",
+        "explanation": "1. `dev` phục vụ lập trình viên với watch mode.\n2. `typecheck` chạy trong CI để bắt lỗi kiểu.\n3. `build` tạo `dist/index.js` và `start` chạy file JS thuần bằng `node`.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Dùng tsx làm lệnh production mặc định",
-        "explanation": "tsx là công cụ hữu ích khi phát triển, nhưng bản phát hành cần đường dẫn artifact đã build và kiểm kiểu trong CI."
+        "title": "Dùng `tsx` làm lệnh `start` ở production và bỏ qua `tsc --noEmit`",
+        "wrongCode": "\"start\": \"tsx src/index.ts\"",
+        "rightCode": "\"typecheck\": \"tsc --noEmit\",\n\"build\": \"tsc -p tsconfig.build.json\",\n\"start\": \"node dist/index.js\"",
+        "explanation": "`tsx` không kiểm tra kiểu dữ liệu; chạy `typecheck` + `build` trước khi `start` bằng `node dist/index.js` giúp bắt lỗi sớm và khởi động nhẹ nhàng hơn."
       },
       {
-        "title": "Trỏ start vào file không được emit",
-        "explanation": "`outDir` và entry phải khớp; hãy kiểm chứng `dist/index.js` tồn tại sau build."
+        "title": "Trỏ `main`/`exports` tới `dist/index.js` nhưng `outDir` lại nằm ở thư mục khác",
+        "wrongCode": "\"main\": \"dist/index.js\" // trong khi tsconfig outDir là \"build/\"",
+        "rightCode": "// Khớp chính xác tsconfig outDir: \"dist\" với package.json main/exports: \"./dist/index.js\"",
+        "explanation": "Lệch đường dẫn giữa `outDir` và `package.json` khiến `node` báo `ERR_MODULE_NOT_FOUND` ngay lúc khởi động."
       }
     ]
   },
@@ -241,8 +245,9 @@
     }
   ],
   "summary": [
-    "Dev dùng tsx watch; CI kiểm kiểu bằng tsc --noEmit; release build bằng tsc rồi chạy node trên dist.",
-    "Trong monorepo, build package phụ thuộc trước package sử dụng nó."
+    "Tách 4 script rõ ràng: `dev` (`tsx watch`), `typecheck` (`tsc --noEmit`), `build` (`tsc` ra `dist/`), `start` (`node dist/index.js`).",
+    "Không dùng `tsx` làm công cụ kiểm kiểu vì nó chỉ strip type chứ không type-check như `tsc`.",
+    "Trong monorepo, luôn build các package dùng chung (`packages/shared`) trước các ứng dụng phụ thuộc (`apps/api`)."
   ],
   "technologyVersions": {
     "node": "24+",

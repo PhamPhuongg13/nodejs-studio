@@ -12,48 +12,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng request có nhiều nguồn input trong Node.js.",
-    "Giải thích và áp dụng middleware chia sẻ identity trong Node.js.",
-    "Giải thích và áp dụng tách handler cho test trong Node.js."
+    "Hiểu cách dùng Generics của Express 5 `Request<Params, ResBody, ReqBody, Query, Locals>` và `Response` để mô tả đúng hợp đồng route.",
+    "Biết cách truyền thông tin người dùng đã xác thực qua `res.locals` hoặc module augmentation thay vì ép kiểu `as any`.",
+    "Biết cách tách factory handler nhận repository để unit test dễ dàng không cần mở cổng HTTP."
   ],
-  "importanceReason": "Định kiểu chặt cho Request/Response/Locals của Express 5 tránh việc lạm dụng `any` làm mất toàn bộ giá trị bảo vệ của TypeScript.",
+  "importanceReason": "Định kiểu đúng cho Express 5 giúp IDE gợi ý chính xác `req.params`, `req.body` và `res.locals`, đồng thời tránh bẫy ép kiểu `as number` cho tham số URL vốn luôn là chuỗi ở runtime.",
   "learnContent": {
-    "whyThisMatters": "Khai báo type cho req.user, req.params, req.body và error handlers. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Khi chuyển một route Express sang TypeScript, người mới hay gặp 2 vấn đề:\n1. Muốn gắn `req.user` ở auth middleware nhưng TypeScript báo đỏ `Property 'user' does not exist on type 'Request'`, thế là tặc lưỡi viết `(req as any).user`.\n2. Thấy `req.params.id` là `string`, liền viết `req.params.id as unknown as number` — để rồi lúc chạy `id + 1` cho ra `\"51\"` thay vì `6`!\n\nBài học này giúp bạn định kiểu Express 5 sạch sẽ, đúng chuẩn mà vẫn giữ an toàn lúc chạy.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Request có nhiều nguồn input",
-        "content": "Express Request generics mô tả params, res body, req body, query, nhưng không biến URL/body thành dữ liệu hợp lệ. `req.params.id` là string, cần parse positive integer; body từ network vẫn phải qua runtime schema. Response type giúp controller trả đúng shape, không thay output allowlist và authorization.",
+        "title": "1. Request Generics và quy tắc vàng với `req.params`",
+        "content": "Express cung cấp 5 tham số generic cho `Request<P, ResBody, ReqBody, ReqQuery, Locals>`.\n\nTuy nhiên, hãy nhớ: **generics chỉ mô tả kỳ vọng của bạn, không tự biến đổi dữ liệu**. Mọi tham số đường dẫn `req.params.id` từ URL luôn là `string` ở runtime. Bạn phải tự parse và kiểm tra số nguyên dương (ví dụ bằng regex `/^[1-9]\\d*$/` hoặc Zod `z.coerce.number().int().positive()`), chứ không bao giờ ép kiểu `as number`.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Middleware chia sẻ identity",
-        "content": "Auth middleware đặt user đã verify vào req hoặc res.locals; khai báo type augmentation hoặc typed locals thay `as any` lặp. Không tin `req.body.userId`. Express 5 tự chuyển rejected Promise của async handler vào error middleware; xử lý domain error thành status và không trả stack.",
-        "calloutType": "concept"
+        "title": "2. Chia sẻ thông tin `actor` qua `res.locals` có kiểu",
+        "content": "Sau khi auth middleware xác thực token/session:\n- Cách gọn nhẹ nhất trong Express 5 là gắn vào **`res.locals`** với kiểu `Response<ResBody, { actor: Actor }>` (hoặc khai báo `declare global { namespace Express { interface Request { user?: Actor } } }`).\n- Tuyệt đối không đọc `req.body.userId` làm danh tính.\n- Với Express 5, nếu async handler bị rejected Promise, Express tự đẩy lỗi xuống error middleware; tuy nhiên khi gọi trực tiếp handler trong unit test, bạn vẫn cần `await`.",
+        "calloutType": "modern-update"
       },
       {
         "id": "section-3",
-        "title": "Tách handler cho test",
-        "content": "Factory nhận repository hoặc db cho phép test route logic với fake req/res mà không bind port. Test id sai 400, không thấy 404, đúng trả DTO. Bài lab `.ts` export typed Express handler function, test direct invocation với response stub; network HTTP integration nằm ở bài testing sau.",
-        "calloutType": "concept"
+        "title": "3. Tách handler thành factory để test không cần mở port",
+        "content": "Thay vì viết logic dính cứng vào DB global, hãy viết `createGetTaskHandler(repo)` nhận repository vào. Nhờ vậy bài unit test có thể gọi thẳng handler với `req` và `res` stub để kiểm tra các nhánh `400`, `404`, `200` cực nhanh.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "Express 5 typings có Request<P,ResBody,ReqBody,ReqQuery,Locals> và Response<ResBody,Locals>. TS type không validate runtime; `Number(\"1x\")` NaN, Number(\"\")=0, nên parse bằng regex rồi safe integer. Handler async rejected Promise được Express 5 bắt khi route thật, nhưng direct test cần await.",
+    "underTheHood": "Tại sao không nên dùng `Number(req.params.id)` một mình? Vì trong JavaScript, `Number(\"\")` trả về `0`, còn `Number(\" 5 \")` trả về `5`! Kiểm tra bằng regex `/^[1-9]\\d*$/` trước khi gọi `Number()` (và kiểm `Number.isSafeInteger`) giúp loại bỏ mọi chuỗi rỗng hoặc ký tự lạ.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
-        "language": "javascript",
-        "code": "import type {Request,Response} from \"express\";type Params={id:string};async function handler(req:Request<Params>,res:Response){/* parse id */}",
-        "explanation": "Express Request generics mô tả params, res body, req body, query, nhưng không biến URL/body thành dữ liệu hợp lệ. `req.params.id` là string, cần parse positive integer; body từ network vẫn phải qua runtime schema. Response type giúp controller trả đúng shape, không thay output allowlist và authorization.",
+        "title": "Typed Express 5 handler tách factory và parse param an toàn",
+        "language": "typescript",
+        "code": "import type { Request, Response } from \"express\";\n\ntype Actor = { id: string };\ntype TaskLocals = { actor: Actor };\n\nfunction parsePositiveInt(raw: string): number | null {\n  if (!/^[1-9]\\d*$/.test(raw)) return null;\n  const n = Number(raw);\n  return Number.isSafeInteger(n) ? n : null;\n}\n\nexport function createGetTaskHandler(findTask: (id: number, ownerId: string) => Promise<unknown>) {\n  return async (req: Request<{ id: string }>, res: Response<unknown, TaskLocals>) => {\n    const id = parsePositiveInt(req.params.id);\n    if (id === null) return res.status(400).json({ error: \"INVALID_ID\" });\n\n    const task = await findTask(id, res.locals.actor.id);\n    if (!task) return res.status(404).json({ error: \"NOT_FOUND\" });\n    return res.status(200).json(task);\n  };\n}",
+        "explanation": "1. `Request<{ id: string }>` và `Response<unknown, TaskLocals>` giúp truy cập `req.params.id` và `res.locals.actor.id` có gợi ý kiểu đầy đủ.\n2. `parsePositiveInt` kiểm tra regex trước khi chuyển sang số, tránh bẫy `as number` hoặc `Number('') === 0`.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Dùng `req.params.id as number`",
-        "explanation": "Cast không chuyển string thành number; parse/validate."
+        "title": "Ép kiểu `req.params.id as unknown as number`",
+        "wrongCode": "const id = req.params.id as unknown as number;\nconst nextId = id + 1; // \"51\" nếu id là \"5\"!",
+        "rightCode": "const id = parsePositiveInt(req.params.id);\nif (id === null) return res.status(400).json({ error: \"INVALID_ID\" });",
+        "explanation": "`as number` không hề chuyển đổi chuỗi thành số lúc chạy; mọi path param của Express luôn là `string`."
       }
     ]
   },
@@ -278,8 +280,9 @@
     }
   ],
   "summary": [
-    "Express Request generics mô tả params, res body, req body, query, nhưng không biến URL/body thành dữ liệu hợp lệ.",
-    "Auth middleware đặt user đã verify vào req hoặc res.Factory nhận repository hoặc db cho phép test route logic với fake req/res mà không bind port."
+    "Express 5 `Request<...>` và `Response<..., Locals>` giúp định kiểu rõ ràng nhưng không tự validate dữ liệu lúc chạy.",
+    "Luôn parse và kiểm tra số nguyên cho `req.params.id` thay vì ép kiểu `as number`, và chia sẻ user đã xác thực qua typed `res.locals`.",
+    "Tách handler thành factory nhận repository giúp unit test các nhánh `400`/`404`/`200` nhanh mà không cần bind port."
   ],
   "technologyVersions": {
     "node": "24+",

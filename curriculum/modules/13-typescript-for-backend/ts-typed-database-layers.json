@@ -12,48 +12,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng type ở repository không thay db schema trong Node.js.",
-    "Giải thích và áp dụng ranh giới transaction trong Node.js.",
-    "Giải thích và áp dụng kiểm owner ở truy vấn trong Node.js."
+    "Thiết kế tầng Repository có kiểu đầu vào/đầu ra rõ ràng (`Task | undefined`) mà không để lộ `any` hoặc SQL chi tiết lên tầng service.",
+    "Hiểu vì sao phải truyền chung database/transaction handle vào repository để giữ tính nguyên tử (atomicity).",
+    "Luôn dùng prepared statements và lọc `owner_id = ?` ngay trong truy vấn repository để chặn SQLi và BOLA."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Tầng truy vấn database là nơi rất dễ lọt `any` từ các hàm `.get()`/`.all()`; đóng gói nó sau một Repository có kiểm tra kiểu và phạm vi quyền sở hữu giúp toàn bộ service phía trên sạch và an toàn.",
   "learnContent": {
-    "whyThisMatters": "Loại bỏ any ở tầng truy vấn cơ sở dữ liệu. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Khi gọi `db.prepare(\"SELECT ...\").get(id)` trong Node.js SQLite, dữ liệu trả về từ database ở runtime là một bản ghi động (`unknown` hoặc `Record<string, SQLOutputValue>`).\n\nNhiều bạn tiện tay viết `return row as Task;`. Làm vậy rất nguy hiểm: nếu câu SQL chọn `SELECT *` có cả cột bí mật, hoặc tên cột trong DB là `created_at` (snake_case) trong khi `Task` dùng `createdAt` (camelCase), lỗi sẽ âm thầm xảy ra lúc chạy!\n\nThay vào đó, hãy để **Repository** chịu trách nhiệm map từng cột tường minh sang domain DTO, đồng thời giữ chặt prepared statement và điều kiện `owner_id`.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Type ở repository không thay DB schema",
-        "content": "Repository API có thể trả `Task | undefined` và nhận `CreateTaskInput`, giúp service không biết SQL chi tiết. Nhưng SQLite row là runtime unknown; map/validate numeric/string fields thay vì cast row as Task. Prepared statements vẫn bắt buộc để chống SQL injection.",
+        "title": "1. Repository làm người gác cổng giữa DB và Service",
+        "content": "Tầng Service chỉ cần gọi `taskRepo.findByIdForUser(id, userId)` và nhận về `TaskDto | undefined`.\n- Bên trong Repository, luôn dùng **prepared statements** (`?`) — TypeScript không chống được SQL injection nếu bạn nối chuỗi!\n- Chọn đúng các cột cần thiết (`SELECT id, title, status`) và **map từng trường tường minh** sang `TaskDto` thay vì ép kiểu `row as TaskDto`.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Ranh giới transaction",
-        "content": "Các operation liên quan phải dùng cùng DB/transaction handle; nếu repo tự mở connection khác hoặc commit riêng, atomicity bị phá. Service điều phối transaction; repo chỉ thực hiện truy vấn. TypeScript không ngăn race condition, cần SQL constraints và điều kiện UPDATE.",
+        "title": "2. Truyền handle kết nối để giữ ranh giới Transaction",
+        "content": "Khi một nghiệp vụ cần cập nhật 2 bảng cùng lúc (ví dụ trừ tồn kho và tạo đơn hàng), Service phải điều phối transaction và truyền **cùng một connection/transaction handle** vào các hàm Repository. Nếu Repository tự mở kết nối riêng, tính toàn vẹn dữ liệu (`ROLLBACK` khi lỗi) sẽ bị phá vỡ.\n\nVà nhớ: TypeScript chỉ kiểm tra kiểu tĩnh, không ngăn được race condition — vẫn phải dùng SQL constraints và điều kiện `UPDATE ... WHERE stock >= ?`.",
         "calloutType": "concept"
       },
       {
         "id": "section-3",
-        "title": "Kiểm owner ở truy vấn",
-        "content": "Repository `getTaskForUser(db,id,userId)` dùng WHERE id=? AND owner_id=? để tránh BOLA; trả DTO không có internal fields. Query list có index phù hợp (owner_id,id). Lab `.ts` chạy SQLite thật trong sandbox, type interface nhỏ cho prepared statement và test cross-user.",
-        "calloutType": "concept"
+        "title": "3. Khóa quyền sở hữu ngay trong câu SQL",
+        "content": "Thiết kế hàm repository nhận cả `userId` (`WHERE id = ? AND owner_id = ?`) giúp chặn lỗ hổng BOLA ngay từ gốc. Với truy vấn danh sách theo user, nhớ tạo index `(owner_id, id)` để query luôn nhanh.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "`DatabaseSync.prepare().get()` trả row có values tùy driver; số lớn có thể cần BigInt policy. `Number(row.id)` có thể mất precision ngoài safe range; kiểm schema và domain. Cấu trúc TypeScript giúp caller nhưng DB constraint là runtime source of truth.",
+    "underTheHood": "Trong `node:sqlite`, `DatabaseSync.prepare().get()` trả về `undefined` nếu không tìm thấy dòng nào. Khi chuyển đổi `row.id` sang `number`, lưu ý với các hệ thống ID cực lớn vượt quá `Number.MAX_SAFE_INTEGER` (2^53 - 1) cần dùng `BigInt` hoặc chuỗi.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
-        "language": "javascript",
-        "code": "const row=db.prepare(\"SELECT id,title FROM tasks WHERE id=? AND owner_id=?\").get(id,userId);",
-        "explanation": "Repository API có thể trả `Task | undefined` và nhận `CreateTaskInput`, giúp service không biết SQL chi tiết. Nhưng SQLite row là runtime unknown; map/validate numeric/string fields thay vì cast row as Task. Prepared statements vẫn bắt buộc để chống SQL injection.",
+        "title": "Repository có kiểu rõ ràng với Prepared Statement và DTO mapping",
+        "language": "typescript",
+        "code": "import type { DatabaseSync } from \"node:sqlite\";\n\nexport type TaskDto = { id: number; title: string; status: string };\n\nexport function getTaskForUser(\n  db: DatabaseSync,\n  taskId: number,\n  userId: number\n): TaskDto | undefined {\n  const row = db\n    .prepare(\"SELECT id, title, status FROM tasks WHERE id = ? AND owner_id = ?\")\n    .get(taskId, userId);\n\n  if (!row) return undefined;\n\n  return {\n    id: Number(row.id),\n    title: String(row.title),\n    status: String(row.status),\n  };\n}",
+        "explanation": "1. Hàm nhận `db: DatabaseSync` từ bên ngoài nên dễ dùng chung trong transaction.\n2. Câu SQL chỉ lấy đúng 3 cột công khai và lọc `AND owner_id = ?` để chống BOLA.\n3. Kết quả được map tường minh sang `TaskDto` thay vì ép kiểu `as TaskDto`.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Dùng `as Task` rồi trả toàn bộ SELECT *",
-        "explanation": "Cast không lọc field/kiểm row; map rõ DTO và scope owner."
+        "title": "Dùng `SELECT *` rồi ép kiểu `row as TaskDto`",
+        "wrongCode": "return db.prepare('SELECT * FROM users WHERE id = ?').get(id) as UserDto;",
+        "rightCode": "const row = db.prepare('SELECT id, email, name FROM users WHERE id = ?').get(id);\nreturn row ? { id: Number(row.id), email: String(row.email), name: String(row.name) } : undefined;",
+        "explanation": "`SELECT *` dễ kéo theo `password_hash` hoặc cột nội bộ, và ép kiểu `as UserDto` không hề loại bỏ các cột đó ở runtime."
       }
     ]
   },
@@ -250,9 +252,9 @@
     }
   ],
   "summary": [
-    "Repository API có thể trả `Task | undefined` và nhận `CreateTaskInput`, giúp service không biết SQL chi tiết.",
-    "Các operation liên quan phải dùng cùng DB/transaction handle; nếu repo tự mở connection khác hoặc commit riêng, atomicity bị phá.",
-    "Repository `getTaskForUser(db,id,userId)` dùng WHERE id=? AND owner_id=? để tránh BOLA; trả DTO không có internal fields."
+    "Repository đóng gói SQL và trả về domain DTO rõ ràng (`TaskDto | undefined`), map tường minh từng cột thay vì ép kiểu `row as TaskDto`.",
+    "Luôn dùng prepared statements và lọc `owner_id = ?` ngay trong truy vấn để ngăn SQLi và BOLA.",
+    "Truyền chung connection/transaction handle từ Service vào Repository để đảm bảo tính nguyên tử."
   ],
   "technologyVersions": {
     "node": "24+",
