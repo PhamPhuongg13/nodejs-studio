@@ -4,55 +4,92 @@
   "order": 2,
   "slug": "node-buffers-binary-encoding",
   "title": "Dữ liệu nhị phân và Buffer",
-  "description": "Thao tác dữ liệu nhị phân qua Buffer và Uint8Array.",
+  "description": "Buffer là 'hộp chứa byte' của Node.js — cầu nối giữa string Unicode và dữ liệu nhị phân qua fs/network.",
   "prerequisites": [
     "node-cjs-vs-esm-interop"
   ],
   "importance": "P1",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng buffer là bytes trong Node.js.",
-    "Giải thích và áp dụng encoding là biểu diễn trong Node.js.",
-    "Giải thích và áp dụng memory và slice trong Node.js."
+    "Giải thích Buffer là dãy byte và string JS là ký tự Unicode.",
+    "Dùng Buffer.from/toString với encoding utf8/hex/base64 đúng cách.",
+    "Biết alloc vs allocUnsafe, subarray chia sẻ memory vs Buffer.from copy."
   ],
   "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
   "learnContent": {
-    "whyThisMatters": "Thao tác dữ liệu nhị phân qua Buffer và Uint8Array. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "File ảnh, request body, dữ liệu mạng — tất cả đều là BYTES, không phải string. Khi đọc file ảnh hay nhận packet mạng, Node đưa bạn Buffer. Hiểu Buffer = hiểu cách Node biểu diễn dữ liệu nhị phân, và tránh các lỗi kinh điển: cắt giữa ký tự UTF-8, nhầm base64 là mã hóa, đọc memory chưa khởi tạo.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Buffer là bytes",
-        "content": "Buffer là subclass của Uint8Array dùng để giữ bytes. String JavaScript là ký tự; Buffer.from(text,\"utf8\") mã hóa thành bytes. Số byte có thể lớn hơn số ký tự, đặc biệt với tiếng Việt và emoji.",
-        "calloutType": "concept"
+        "title": "Vấn đề: string ≠ byte",
+        "content": "String JavaScript là dãy KÝ TỰ Unicode: `'Xin chào'` có 8 ký tự. Nhưng file/mạng lưu BYTES — số 0-255. `Buffer` là lớp của Node bọc Uint8Array để chứa bytes.\n\n```javascript\nimport { Buffer } from 'node:buffer';\n\nconst s = 'Xin chào';\nconsole.log(s.length);                    // 8 ký tự\nconst buf = Buffer.from(s, 'utf8');\nconsole.log(buf.length);                  // 9 bytes! 'à' = 2 bytes UTF-8\n```\n\nBẫy số 1: **độ dài byte ≠ độ dài ký tự**. Tiếng Việt nhiều dấu, emoji tới 4 byte/ký tự. Giới hạn '10KB' theo bytes không phải 10.000 ký tự."
       },
       {
         "id": "section-2",
-        "title": "Encoding là biểu diễn",
-        "content": "toString(\"hex\") hoặc \"base64\" biến bytes thành chuỗi biểu diễn. Base64 không mã hóa bí mật; bất kỳ ai cũng decode. Khi decode input không hợp lệ, Node có thể chấp nhận một số dạng lỏng, nên validate giao thức riêng nếu cần chặt.",
-        "calloutType": "concept"
+        "title": "Encoding: đổi cách biểu diễn cùng bytes",
+        "content": "Cùng một dãy bytes, 'nhìn' theo encoding khác nhau ra string khác nhau:\n\n```javascript\nconst buf = Buffer.from('Xin chào', 'utf8');\nbuf.toString('utf8');   // 'Xin chào' — giải mã UTF-8\nbuf.toString('hex');    // '58696e206368c3a020' — mỗi byte = 2 ký tự hex\nbuf.toString('base64');// 'WGluIGNow6Bv' — 4 ký tự base64 / 3 bytes\n\nBuffer.from('58696e206368c3a020', 'hex')   // bytes → Buffer\nBuffer.from('WGluIGNow6Bv', 'base64')       // decode base64 → bytes\n```\n\n- `utf8`: text thật — dùng khi dữ liệu là chuỗi.\n- `hex`: debug/log — 1 byte = 2 hex chars, dễ đọc.\n- `base64`: truyền qua kênh chỉ nhận text (JSON, email, URL) — ảnh/file nhỏ thường đi dạng này.\n\n**Base64 KHÔNG phải mã hóa** — ai cũng decode ngược được. Nó chỉ là 'đóng gói' bytes thành text an toàn truyền."
       },
       {
         "id": "section-3",
-        "title": "Memory và slice",
-        "content": "Buffer.alloc tạo vùng nhớ zero-filled; allocUnsafe không zero và cần ghi đè toàn bộ trước khi đọc. subarray chia sẻ bộ nhớ với Buffer gốc, sửa bên này ảnh hưởng bên kia; Buffer.from(buf) tạo bản sao.",
-        "calloutType": "concept"
+        "title": "Vấn đề: cắt bytes giữa chừng = vỡ ký tự",
+        "content": "UTF-8 mã hóa ký tự thành 1-4 bytes LIÊN TIẾP. Nếu stream/network đưa bytes theo chunk, cắt ở ranh giới chunk có thể xẻ đôi một ký tự:\n\n```\nchunk1: ... 0xC3   ← nửa đầu của 'à' (0xC3 0xA0)\nchunk2: 0xA0 ...   ← nửa sau\n```\n\nNếu `chunk.toString('utf8')` từng chunk riêng → ký tự `à` bị vỡ thành `�`.\n\nGiải pháp: **StringDecoder** — buffer phần byte chưa hoàn chỉnh, ghép với chunk sau:\n\n```javascript\nimport { StringDecoder } from 'node:string_decoder';\nconst decoder = new StringDecoder('utf8');\ndecoder.write(chunk1); // giữ 0xC3 lại, không vỡ\ndecoder.write(chunk2); // ghép → 'à' đúng\ndecoder.end();         // flush phần còn lại\n```\n\nĐây là lý do fs.readFile (đọc hết rồi decode) an toàn, còn xử lý stream thủ công phải nhớ StringDecoder."
+      },
+      {
+        "id": "section-4",
+        "title": "alloc vs allocUnsafe, subarray vs copy",
+        "content": "Tạo Buffer có sẵn:\n\n```javascript\nBuffer.alloc(10);        // 10 bytes = 0 — an toàn, dùng luôn được\nBuffer.allocUnsafe(10);  // 10 bytes RÁC cũ trong RAM — phải ghi đè trước khi đọc!\nBuffer.from([72, 105]);  // từ mảng byte → 'Hi'\nBuffer.from('Hi');      // từ string (utf8 mặc định)\n```\n\n`allocUnsafe` nhanh hơn (không zero-fill) nhưng chứa dữ liệu cũ — rủi ro lộ memory nếu đọc trước khi ghi. Chỉ dùng khi biết chắc sẽ overwrite toàn bộ (crypto internals dùng nó).\n\n**subarray chia sẻ memory** — nhìn y hệt slice nhưng KHÔNG copy:\n\n```javascript\nconst buf = Buffer.from('hello world');\nconst view = buf.subarray(0, 5);   // 'hello' — CÙNG memory với buf\nview[0] = 72;                      // 'H'\nconsole.log(buf.toString());       // 'Hello world' — buf ĐỔI theo!\n\nconst copy = Buffer.from(buf.subarray(0,5)); // copy thật — độc lập\n```\n\n`subarray` tiết kiệm RAM cho file lớn nhưng sửa chỗ này ảnh hưởng chỗ kia — cẩn thận."
+      },
+      {
+        "id": "section-5",
+        "title": "Chốt kiến thức – Ghi vào vở",
+        "content": "- String = ký tự Unicode; Buffer = bytes. `Buffer.from(str,'utf8')` encode, `buf.toString(enc)` decode.\n- utf8 cho text, hex cho debug, base64 cho truyền qua text-only — base64 KHÔNG phải mã hóa.\n- Byte ≠ ký tự: tiếng Việt/emoji nhiều byte — đừng giới hạn theo length string.\n- Stream bytes → StringDecoder để không vỡ ký tự đa byte ở ranh giới chunk.\n- alloc zero-fill an toàn; allocUnsafe phải ghi đè; subarray chia sẻ memory, Buffer.from mới copy."
       }
     ],
-    "underTheHood": "UTF-8 mã hóa Unicode thành chuỗi byte độ dài biến thiên. Không cắt Buffer ở vị trí bất kỳ rồi toString từng phần vì một ký tự đa byte có thể bị chia giữa chunks; dùng StringDecoder hoặc TextDecoder streaming khi xử lý stream.",
+    "underTheHood": "Buffer trong Node kế thừa Uint8Array — nghĩa là buffer[i] đọc/ghi byte trực tiếp, và Buffer có thể truyền qua web streams / fetch / WebCrypto mà không convert. Buffer pool: allocUnsafe nhỏ (<4KB) dùng chung pool 8KB nội bộ để giảm allocation — vì vậy allocUnsafe đọc trước ghi có thể lộ data của process khác trong cùng pool. Khi cần bytes cho crypto.subtle hay Web API, Buffer.buffer (ArrayBuffer) đôi khi cần slice đúng byteOffset/byteLength.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "String ↔ bytes ↔ base64",
         "language": "javascript",
-        "code": "import {Buffer} from \"node:buffer\";const bytes=Buffer.from(\"Xin chào\",\"utf8\");console.log(bytes.length,bytes.toString(\"base64\"));",
-        "explanation": "Buffer là subclass của Uint8Array dùng để giữ bytes. String JavaScript là ký tự; Buffer.from(text,\"utf8\") mã hóa thành bytes. Số byte có thể lớn hơn số ký tự, đặc biệt với tiếng Việt và emoji.",
-        "runnable": false
+        "code": "import { Buffer } from 'node:buffer';\n\nconst text = 'Xin chào';\nconst buf = Buffer.from(text, 'utf8');\nconsole.log('bytes:', buf.length);           // 9 — 'à' chiếm 2\nconsole.log('hex:', buf.toString('hex'));\nconsole.log('b64:', buf.toString('base64'));\nconsole.log('back:', Buffer.from(buf.toString('base64'), 'base64').toString());",
+        "explanation": "1. Buffer.from(str) encode utf8 → bytes. 2. toString(enc) decode theo encoding. 3. Vòng hex/base64 → utf8 cho lại đúng chuỗi gốc — chứng tỏ đây là BIỂU DIỄN, không phải biến đổi.",
+        "runnable": true
+      },
+      {
+        "id": "example-2",
+        "title": "StringDecoder cho stream",
+        "language": "javascript",
+        "code": "import { StringDecoder } from 'node:string_decoder';\nconst decoder = new StringDecoder('utf8');\n\n// Giả lập chunk cắt giữa ký tự 'à' (0xC3 0xA0)\nconst c1 = Buffer.from([0x58, 0x69, 0x6e, 0x20, 0xc3]);      // 'Xin ' + nửa 'à'\nconst c2 = Buffer.from([0xa0, 0x20, 0x61]);                 // nửa sau + ' a'\nconsole.log(decoder.write(c1)); // 'Xin ' — 0xC3 được giữ lại\nconsole.log(decoder.write(c2)); // 'à a' — ghép đúng\nconsole.log(decoder.end());     // ''",
+        "explanation": "1. write() trả phần decode được, giữ byte dở dang. 2. Chunk sau ghép lại → 'à' không vỡ thành �. 3. Bắt buộc dùng khi xử lý stream/network — toString() từng chunk sẽ vỡ.",
+        "runnable": true
+      },
+      {
+        "id": "example-3",
+        "title": "subarray chia sẻ vs copy",
+        "language": "javascript",
+        "code": "const buf = Buffer.from('hello');\nconst view = buf.subarray(0, 3);\nview[0] = 74; // 'J'\nconsole.log(buf.toString());           // 'Jello' — buf đổi theo!\nconst copy = Buffer.from(buf.subarray(0,3));\ncopy[0] = 75;\nconsole.log(buf.toString());           // vẫn 'Jello' — copy độc lập",
+        "explanation": "1. subarray = view cùng memory → sửa view sửa cả buf. 2. Buffer.from(subarray) copy → độc lập. 3. Cần copy khi muốn 'đóng băng' một phần hoặc truyền đi mà không sợ bị đổi sau.",
+        "runnable": true
       }
     ],
     "commonMistakes": [
       {
-        "title": "Xem base64 là encryption",
-        "explanation": "Base64 chỉ đổi biểu diễn, decode được không cần khóa."
+        "title": "Nhầm base64 là mã hóa",
+        "wrongCode": "const secret = buf.toString('base64'); // tưởng đã 'mã hóa'",
+        "rightCode": "// base64 chỉ đổi biểu diễn — decode('...','base64') ai cũng được\n// Muốn bảo mật: mã hóa (AES) hoặc hash tuỳ mục đích",
+        "explanation": "Base64 là encoding để truyền qua kênh text-only, không có khóa, không bí mật."
+      },
+      {
+        "title": "toString từng chunk stream",
+        "wrongCode": "socket.on('data', c => console.log(c.toString('utf8'))); // vỡ ký tự",
+        "rightCode": "const dec = new StringDecoder('utf8');\nsocket.on('data', c => console.log(dec.write(c)));\nsocket.on('end', () => console.log(dec.end()));",
+        "explanation": "Chunk có thể cắt giữa ký tự đa byte — StringDecoder giữ phần dở cho chunk sau."
+      },
+      {
+        "title": "Đọc allocUnsafe trước khi ghi",
+        "wrongCode": "const b = Buffer.allocUnsafe(16);\nconsole.log(b.toString('hex')); // rác memory cũ — có thể lộ data!",
+        "rightCode": "const b = Buffer.alloc(16); // zero-filled an toàn\n// hoặc allocUnsafe + ghi đè TOÀN BỘ trước khi đọc",
+        "explanation": "allocUnsafe không zero — chứa data cũ trong pool. Chỉ đọc sau khi ghi đè hết."
       }
     ]
   },
@@ -235,13 +272,15 @@
     }
   ],
   "summary": [
-    "Buffer là subclass của Uint8Array dùng để giữ bytes.toString(\"hex\") hoặc \"base64\" biến bytes thành chuỗi biểu diễn."
+    "Buffer = bytes (Uint8Array); string = ký tự — Buffer.from/toString với utf8/hex/base64 để chuyển.",
+    "Byte ≠ ký tự (tiếng Việt/emoji nhiều byte); stream bytes cần StringDecoder tránh vỡ ký tự.",
+    "base64 là biểu diễn không phải mã hóa; alloc an toàn, allocUnsafe phải ghi đè; subarray chia sẻ memory."
   ],
   "technologyVersions": {
     "node": "24+",
     "ecmascript": "ES2025"
   },
-  "verificationStatus": "METADATA_ONLY",
+  "verificationStatus": "CONTENT_REVIEWED",
   "lastVerifiedAt": "2026-12-02",
   "contentVersion": "1.0.0"
 }

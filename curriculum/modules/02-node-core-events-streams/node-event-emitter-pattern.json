@@ -12,48 +12,85 @@
   "importance": "P0",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng phát và nhận sự kiện trong Node.js.",
-    "Giải thích và áp dụng lỗi và cleanup trong Node.js.",
-    "Giải thích và áp dụng observer pattern thực tế trong Node.js."
+    "Đăng ký listener bằng on/once và phát sự kiện bằng emit.",
+    "Tháo listener bằng off/removeListener đúng vòng đời.",
+    "Giải thích vì sao emit('error') không có listener sẽ crash process."
   ],
   "importanceReason": "EventEmitter là lõi kiến trúc của HTTP server, Stream và nhiều SDK Node.js nên nắm vững pattern này là bắt buộc để tránh memory leak và bug listener.",
   "learnContent": {
-    "whyThisMatters": "Hiểu nền tảng EventEmitter của HTTP servers/Streams và cách tránh listener leak. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Bạn sẽ thấy khắp Node.js những đoạn code kiểu `server.on('request', ...)` hay `stream.on('data', ...)`. Đó là **EventEmitter** — cơ chế 'đăng ký – phát sự kiện' mà HTTP server, Stream, process signal đều dùng. Hiểu nó = hiểu cách Node 'nói chuyện' với bạn.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Phát và nhận sự kiện",
-        "content": "EventEmitter dùng on để đăng ký listener và emit để gọi các listener theo thứ tự đăng ký, đồng bộ tại thời điểm emit. Dùng once cho sự kiện chỉ cần xử lý một lần; off để tháo listener khi vòng đời kết thúc.",
-        "calloutType": "concept"
+        "title": "Vấn đề: ai báo cho ai khi có việc xảy ra?",
+        "content": "Hãy tưởng tượng quán cà phê: khách (subscriber) đăng ký 'gọi tôi khi có đơn mới' (listener), nhân viên (publisher) 'phát' thông báo (emit) khi đơn về. Ai đăng ký được gọi, theo thứ tự đăng ký.\n\nEventEmitter trong Node làm đúng việc đó:\n\n```javascript\nimport { EventEmitter } from 'node:events';\n\nconst bus = new EventEmitter();\n\nbus.on('order', (orderId) => console.log('Xử lý đơn', orderId));\nbus.on('order', (orderId) => console.log('Log đơn', orderId));\n\nbus.emit('order', 42);\n// 'Xử lý đơn 42'\n// 'Log đơn 42' — cả hai listener đều chạy, theo thứ tự đăng ký\n```\n\n- `on(event, fn)` — đăng ký listener, chạy MỌI lần event phát.\n- `emit(event, ...args)` — phát sự kiện, gọi tất cả listener ĐỒNG BỘ ngay tại chỗ.\n- `once(event, fn)` — chỉ chạy lần đầu rồi tự tháo.\n- `off(event, fn)` — tháo listener (cần cùng tham chiếu hàm)."
       },
       {
         "id": "section-2",
-        "title": "Lỗi và cleanup",
-        "content": "emit(\"error\", err) khi không có error listener sẽ ném lỗi. Listener giữ tham chiếu đến closure nên đăng ký lặp mà không tháo có thể làm tăng bộ nhớ; cảnh báo max listeners là dấu hiệu cần điều tra, không nên chỉ tăng giới hạn.",
-        "calloutType": "concept"
+        "title": "Sự kiện 'error' đặc biệt nguy hiểm",
+        "content": "Có MỘT tên event được Node đối xử riêng: **`'error'`**.\n\n```javascript\nconst bus = new EventEmitter();\nbus.emit('error', new Error('boom'));\n// → process CRASH ngay! Uncaught 'error' event\n```\n\nQuy tắc: `emit('error', err)` mà không có listener `on('error')` → Node coi là lỗi nghiêm trọng, ném exception làm crash process. Đây là thiết kế cố ý: lỗi không ai xử lý = nên chết to thay vì chết lặng.\n\nVới mọi EventEmitter bạn tạo (hoặc stream/server nhận được), LUÔN đăng ký error listener:\n\n```javascript\nstream.on('error', (err) => {\n  console.error('Stream lỗi:', err.message);\n  // cleanup, đóng connection...\n});\n```"
       },
       {
         "id": "section-3",
-        "title": "Observer pattern thực tế",
-        "content": "HTTP server và Node streams phát sự kiện trong vòng đời. Tách publisher và subscriber giúp mở rộng hành vi, nhưng luồng điều khiển phân tán hơn callback trực tiếp; đặt tên event và payload rõ ràng.",
-        "calloutType": "concept"
+        "title": "Listener leak: đăng ký mà không tháo",
+        "content": "Mỗi `on()` giữ một tham chiếu tới hàm listener (và closure của nó). Đăng ký lặp trong vòng lặp/request mà không `off()` → listener tích lũy → tốn RAM + Node cảnh báo:\n\n```\nMaxListenersExceededWarning: Possible EventEmitter memory leak detected.\n11 error listeners added.\n```\n\nCảnh báo này là TRIỆU CHỨNG — đừng 'chữa' bằng `setMaxListeners(100)`. Hãy hỏi: listener này cần sống bao lâu?\n\n```javascript\n// SAI: đăng ký trong mỗi request, không bao giờ tháo\napp.get('/data', (req, res) => {\n  someEmitter.on('update', handler); // tích lũy theo số request!\n});\n\n// ĐÚNG: đăng ký ở vòng đời phù hợp, hoặc off sau khi xong\nconst handler = () => {...};\nemitter.on('update', handler);\n// ... khi xong việc:\nemitter.off('update', handler);\n```"
+      },
+      {
+        "id": "section-4",
+        "title": "emit chạy ĐỒNG BỘ — thứ tự và lỗi",
+        "content": "`emit` gọi listener ngay lập tức, theo thứ tự đăng ký, trên cùng call stack. Hệ quả:\n\n- Listener ném lỗi → exception bay ra khỏi `emit` → caller phải try/catch.\n- Listener async trả Promise → Promise rejection KHÔNG được emit bắt — phải tự `.catch` hoặc unhandled rejection sẽ crash (Node 15+).\n- `once` tự tháo sau lần gọi đầu — tiện cho 'chờ một lần' như `once(emitter, 'ready')`.\n\nNode có `events.once(emitter, 'event')` helper trả Promise — cú pháp hiện đại hơn callback:"
+      },
+      {
+        "id": "section-5",
+        "title": "Chốt kiến thức – Ghi vào vở",
+        "content": "- `on` đăng ký, `emit` phát đồng bộ theo thứ tự đăng ký; `once` tự tháo sau 1 lần; `off` tháo thủ công.\n- `emit('error')` không listener → crash process — luôn gắn error handler.\n- Listener giữ closure → đăng ký lặp không tháo = memory leak; MaxListeners warning là triệu chứng cần sửa gốc.\n- emit đồng bộ: lỗi listener ném ra ngoài emit; async listener phải tự catch."
       }
     ],
-    "underTheHood": "EventEmitter gọi listener đồng bộ trong emit; nếu listener ném lỗi thường, exception đi ra khỏi emit. Async listener trả Promise mà không được xử lý có thể tạo unhandled rejection; dùng try/catch trong listener hoặc cơ chế captureRejections khi phù hợp. once tự tháo sau lần gọi đầu.",
+    "underTheHood": "underTheHood: nhiều class Node kế thừa EventEmitter: http.Server, net.Socket, fs.ReadStream, process. Đó là lý do 'mọi thứ trong Node đều event-driven'. Khi subclass EventEmitter, cẩn thận override emit/on — và cân nhắc `captureRejections: true` trong constructor để Promise rejection trong listener 'error' async không bị mất. EventEmitter cũng là nền của `events.on()`/`events.once()` async iterator (for await...of trên emitter) — sẽ gặp ở module streams.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "on / once / emit / off",
         "language": "javascript",
-        "code": "import {EventEmitter} from \"node:events\";const bus=new EventEmitter();bus.once(\"ready\",id=>console.log(id));bus.emit(\"ready\",1);",
-        "explanation": "EventEmitter dùng on để đăng ký listener và emit để gọi các listener theo thứ tự đăng ký, đồng bộ tại thời điểm emit. Dùng once cho sự kiện chỉ cần xử lý một lần; off để tháo listener khi vòng đời kết thúc.",
-        "runnable": false
+        "code": "import { EventEmitter } from 'node:events';\n\nconst bus = new EventEmitter();\n\nconst handler = (msg) => console.log('nhận:', msg);\nbus.on('msg', handler);\nbus.on('msg', (msg) => console.log('lần hai cũng chạy:', msg));\n\nbus.emit('msg', 'xin chào');   // cả hai listener chạy\nbus.emit('msg', 'lại nữa');    // vẫn chạy — on không tự tháo\n\nbus.once('ready', () => console.log('ready lần 1'));\nbus.emit('ready');\nbus.emit('ready');             // lần này KHÔNG in gì\n\nbus.off('msg', handler);       // tháo handler đầu\nbus.emit('msg', 'sau off');    // chỉ listener còn lại chạy",
+        "explanation": "1. on đăng ký vĩnh viễn cho tới khi off. 2. once tự gỡ sau lần đầu — emit('ready') lần 2 không in. 3. off cần đúng tham chiếu hàm — anonymous function không tháo được!",
+        "runnable": true
+      },
+      {
+        "id": "example-2",
+        "title": "error event không listener = crash",
+        "language": "javascript",
+        "code": "const { EventEmitter } = await import('node:events');\nconst bus = new EventEmitter();\ntry {\n  bus.emit('error', new Error('có lỗi'));\n} catch (e) {\n  console.log('bị ném ra:', e.message);\n}\n// emit('error') ném exception ĐỒNG BỘ ra ngoài nếu không ai nghe\n// → luôn gắn: bus.on('error', err => ...)",
+        "explanation": "1. 'error' là event đặc biệt: không listener → Node ném exception. 2. try/catch bắt được vì emit đồng bộ. 3. Trong app thật, gắn error listener để xử lý thay vì crash.",
+        "runnable": true
+      },
+      {
+        "id": "example-3",
+        "title": "events.once: Promise-based",
+        "language": "javascript",
+        "code": "import { EventEmitter, once } from 'node:events';\n\nconst bus = new EventEmitter();\nsetTimeout(() => bus.emit('data', 42), 100);\n\nconst [value] = await once(bus, 'data'); // chờ đến khi 'data' phát\nconsole.log('nhận được:', value);        // 42",
+        "explanation": "1. once(emitter, 'event') trả Promise resolve với args của emit. 2. Tiện cho 'chờ một sự kiện' mà không cần callback lồng. 3. events.on(emitter, 'event') trả async iterator cho stream nhiều lần.",
+        "runnable": true
       }
     ],
     "commonMistakes": [
       {
-        "title": "Đăng ký listener trong mỗi request rồi không tháo",
-        "explanation": "Listener tích lũy theo số request; đăng ký ở vòng đời phù hợp hoặc off sau khi dùng."
+        "title": "Đăng ký listener trong mỗi request",
+        "wrongCode": "app.get('/x', () => emitter.on('update', handler)); // ×1000 request",
+        "rightCode": "emitter.on('update', handler); // một lần ở setup\n// hoặc trong request: emitter.once('update', handler) nếu chỉ cần 1 lần",
+        "explanation": "Mỗi on() giữ closure → tích lũy theo request = memory leak + MaxListeners warning."
+      },
+      {
+        "title": "Quên error listener",
+        "wrongCode": "const stream = fs.createReadStream('missing.txt');\nstream.on('data', d => ...); // không on('error')",
+        "rightCode": "stream.on('data', d => ...);\nstream.on('error', err => console.error('đọc lỗi:', err.message));",
+        "explanation": "Stream/file lỗi mà không có error listener → 'error' event không ai nghe → crash process."
+      },
+      {
+        "title": "Nghĩ emit là async",
+        "wrongCode": "emitter.emit('go');\nconsole.log('chắc listener chạy xong rồi'); // SAI — listener đã chạy ĐỒNG BỘ",
+        "rightCode": "// emit chạy listener ĐỒNG BỘ ngay — log trên chạy SAU listener\n// Listener async (Promise) thì rejection không được emit bắt — tự .catch",
+        "explanation": "emit gọi listener sync tại chỗ; chỉ tác vụ I/O bên trong listener mới async."
       }
     ]
   },
@@ -263,14 +300,15 @@
     }
   ],
   "summary": [
-    "EventEmitter dùng on để đăng ký listener và emit để gọi các listener theo thứ tự đăng ký, đồng bộ tại thời điểm emit.emit(\"error\", err) khi không có error listener sẽ ném lỗi.",
-    "HTTP server và Node streams phát sự kiện trong vòng đời."
+    "on đăng ký / emit phát đồng bộ / once tự tháo / off gỡ thủ công (cần cùng tham chiếu).",
+    "emit('error') không listener → crash; luôn gắn error handler cho emitter/stream/server.",
+    "Listener giữ closure → leak nếu đăng ký lặp không tháo; MaxListeners warning là triệu chứng, sửa gốc đừng tăng limit."
   ],
   "technologyVersions": {
     "node": "24+",
     "ecmascript": "ES2025"
   },
-  "verificationStatus": "METADATA_ONLY",
+  "verificationStatus": "CONTENT_REVIEWED",
   "lastVerifiedAt": "2026-12-02",
   "contentVersion": "1.0.0"
 }
