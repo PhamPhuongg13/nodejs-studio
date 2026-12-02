@@ -9,7 +9,7 @@
 | Add dedicated Roadmap | DONE, QA pending | Top nav and `RoadmapView` use existing curriculum/progress |
 | Verify Neon deployment | SOURCE AUDIT DONE, live status unknown | Conditional PostgreSQL adapter; production environment/health unavailable |
 | Independent QA | REVIEW PENDING | Agent E: curriculum pass; 18/24 tests pass, six local HTTP bind failures in restricted sandbox; desktop browser check unavailable |
-| Educational Director review | PENDING | `EDUCATIONAL_REVIEW.md` lists paths and decisions |
+| Educational Director review | CHANGES REQUESTED | Ba bài mẫu chưa đạt cổng duyệt; sửa Learn/Code/Quiz theo `EDUCATIONAL_REVIEW.md` rồi duyệt lại trước khi viết 215 bài |
 
 
 | Task ID | Owner | Description | Dependencies | Deliverables | Acceptance Criteria | Status | Evidence |
