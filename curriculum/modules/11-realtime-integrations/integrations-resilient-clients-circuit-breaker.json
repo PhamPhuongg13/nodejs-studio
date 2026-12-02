@@ -12,48 +12,56 @@
   "importance": "P1",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng timeout, retry, circuit breaker có vai trò khác trong Node.js.",
-    "Giải thích và áp dụng state machine closed/open/half-open trong Node.js.",
-    "Giải thích và áp dụng quan sát và giới hạn trong Node.js."
+    "Phân biệt rõ vai trò của Timeout, Retry và Circuit Breaker khi gọi dịch vụ bên ngoài.",
+    "Hiểu và cài đặt được state machine 3 trạng thái: Closed, Open và Half-Open.",
+    "Biết cách dùng `AbortSignal.timeout`, chọn lỗi được phép retry và tránh cascading failure."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Trong hệ thống phân tán, một dịch vụ đối tác bị chậm hoặc sập có thể làm cạn kiệt kết nối và kéo sập luôn server Node.js của bạn nếu không có timeout và circuit breaker.",
   "learnContent": {
-    "whyThisMatters": "Ngăn cascading failure bằng Circuit Breaker pattern khi dịch vụ ngoài lỗi. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Giả sử API của bạn cần gọi sang dịch vụ thanh toán đối tác. Bỗng nhiên dịch vụ đối tác gặp sự cố và mỗi request bị treo 30 giây trước khi báo lỗi.\n\nNếu không có cơ chế bảo vệ, hàng trăm request từ người dùng sẽ ùn tắc lại trên server Node.js của bạn để chờ 30 giây vô ích, làm cạn kiệt connection pool và khiến toàn bộ các chức năng khác của web cũng đứng hình theo. Hiện tượng sập dây chuyền này gọi là **cascading failure**.\n\n**Circuit Breaker** (cầu dao tự ngắt) ra đời giống như cầu dao điện trong nhà: khi thấy đối tác liên tục hỏng, nó tự ngắt mạch để trả lỗi nhanh, bảo vệ hệ thống của bạn không bị chết chùm.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Timeout, retry, circuit breaker có vai trò khác",
-        "content": "Timeout giới hạn thời gian một attempt; retry thử lại lỗi tạm thời với backoff+jitter; circuit breaker dừng gọi khi dependency liên tục lỗi để tránh dồn tải. Chỉ retry thao tác idempotent hoặc có idempotency key. Tổng deadline của request phải bao gồm mọi attempt.",
+        "title": "1. Phân biệt Timeout, Retry và Circuit Breaker",
+        "content": "Ba cơ chế này phối hợp với nhau nhưng làm những việc hoàn toàn khác nhau:\n- **Timeout**: Giới hạn thời gian tối đa cho *một lần gọi* (ví dụ 2 giây). Trong Node.js hiện đại, dùng `AbortSignal.timeout(2000)` để hủy request đang treo.\n- **Retry**: Thử lại khi gặp lỗi tạm thời (như mất gói mạng hoặc `503`), dùng **exponential backoff + jitter** để không tạo bão retry dồn vào cùng một giây. **Chỉ retry thao tác idempotent** (như `GET`) hoặc `POST` có `idempotencyKey`.\n- **Circuit Breaker**: Theo dõi tỷ lệ lỗi qua nhiều request. Nếu đối tác đang chết hẳn, thay vì cố gọi rồi chờ timeout, cầu dao sẽ **ngắt mạch** và từ chối nhanh ngay lập tức.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "State machine closed/open/half-open",
-        "content": "Closed cho request đi, ghi failure; qua threshold mở circuit. Open từ chối nhanh đến reset timeout. Half-open cho số probe giới hạn; thành công đóng và reset, thất bại mở lại. Đếm theo rolling window trong production để lỗi cũ không tồn tại mãi; fallback không được che lỗi dữ liệu quan trọng.",
+        "title": "2. State machine: Closed → Open → Half-Open",
+        "content": "Một Circuit Breaker chuẩn hoạt động như máy trạng thái gồm 3 trạng thái:\n1. **Closed (Đóng mạch - bình thường)**: Mọi request đều được đi qua. Mỗi lần lỗi được đếm lại; nếu số lỗi liên tiếp (hoặc tỷ lệ lỗi trong rolling window) vượt ngưỡng `failureThreshold`, cầu dao chuyển sang **Open**.\n2. **Open (Ngắt mạch)**: Mọi request mới bị từ chối ngay lập tức (fail-fast) mà không gọi sang đối tác. Sau một khoảng thời gian nghỉ (`cooldownMs` / `resetTimeout`), cầu dao chuyển sang **Half-Open**.\n3. **Half-Open (Thử nghiệm)**: Cho phép một số lượng nhỏ request thăm dò (probe) đi qua. Nếu thành công, đóng mạch trở lại (**Closed**) và reset bộ đếm. Nếu vẫn lỗi, mở mạch lại (**Open**) thêm một chu kỳ nữa.",
         "calloutType": "concept"
       },
       {
         "id": "section-3",
-        "title": "Quan sát và giới hạn",
-        "content": "Log/metric state transition và latency nhưng không log secret. Timeout bằng AbortSignal, hủy request đang chạy; breaker không thay pool/concurrency limit. Bài lab triển khai state machine deterministic với now truyền vào để test không sleep; không giả mạng.",
-        "calloutType": "concept"
+        "title": "3. Quan sát, deadline tổng và giới hạn thực tế",
+        "content": "Khi dùng Circuit Breaker trong backend thực tế:\n- Luôn đặt **deadline tổng** cho cả request (bao gồm mọi lần retry), tránh cộng dồn timeout thành 10-20 giây.\n- Log sự kiện chuyển trạng thái (`closed -> open`) kèm tên dependency và latency để cảnh báo vận hành, nhưng không log secret hoặc token.\n- Circuit Breaker bảo vệ khỏi downstream hỏng, nhưng không thay thế được `concurrency limit` hay `connection pool`.\n\nTrong bài lab, chúng ta cài đặt state machine **deterministic** bằng cách truyền tham số `now` vào hàm, giúp viết unit test kiểm tra chuyển trạng thái ngay lập tức mà không cần `sleep`.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "Circuit breaker ngăn cascading failure khi downstream bệnh; nó không sửa được dependency. Nếu nhiều process, breaker local từng process có thể đủ cho bảo vệ cục bộ; shared breaker có trade-off coordination. Retry storm khi mọi client cùng retry cần exponential backoff+jitter.",
+    "underTheHood": "Khi nhiều client cùng gặp lỗi và retry đúng sau 1s, 2s, 4s giống hệt nhau, chúng tạo ra các đợt sóng traffic dội thẳng vào server vừa mới hồi phục — gọi là **Retry Storm**. Thêm một khoảng ngẫu nhiên (**jitter**) vào thời gian chờ giúp dàn đều lượng retry và giúp hệ thống đối tác kịp hồi sức.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "State machine Circuit Breaker đơn giản (Closed / Open / Half-Open)",
         "language": "javascript",
-        "code": "const state={mode:\"open\",openedAt:now};if(now-openedAt>=cooldown)state.mode=\"half-open\";",
-        "explanation": "Timeout giới hạn thời gian một attempt; retry thử lại lỗi tạm thời với backoff+jitter; circuit breaker dừng gọi khi dependency liên tục lỗi để tránh dồn tải. Chỉ retry thao tác idempotent hoặc có idempotency key. Tổng deadline của request phải bao gồm mọi attempt.",
+        "code": "function createCircuitBreaker({ failureThreshold = 3, cooldownMs = 5000 } = {}) {\n  let state = \"closed\";\n  let failures = 0;\n  let openedAt = 0;\n\n  return {\n    canRequest(now) {\n      if (state === \"open\") {\n        if (now - openedAt >= cooldownMs) {\n          state = \"half-open\";\n          return true;\n        }\n        return false;\n      }\n      return true;\n    },\n    onSuccess() {\n      state = \"closed\";\n      failures = 0;\n    },\n    onFailure(now) {\n      failures += 1;\n      if (state === \"half-open\" || failures >= failureThreshold) {\n        state = \"open\";\n        openedAt = now;\n      }\n    },\n    getState: () => state,\n  };\n}\n\nconst cb = createCircuitBreaker({ failureThreshold: 2, cooldownMs: 5000 });\ncb.onFailure(1000);\ncb.onFailure(1200);\nconsole.log(cb.getState(), cb.canRequest(3000)); // Output: open false\nconsole.log(cb.canRequest(7000), cb.getState()); // Output: true half-open",
+        "explanation": "1. Khi lỗi đạt `failureThreshold` (2 lần), cầu dao chuyển sang `open` và ghi nhớ mốc `openedAt = 1200`.\n2. Ở thời điểm `3000` (chưa hết `5000ms` cooldown), `canRequest(3000)` trả về `false` để từ chối nhanh.\n3. Đến thời điểm `7000` (đã qua `5000ms`), `canRequest(7000)` chuyển cầu dao sang `half-open` và cho phép thử 1 request thăm dò.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Retry mọi POST không có idempotency key",
-        "explanation": "Có thể tạo đơn/gửi tiền hai lần; phân loại lỗi và tính idempotency trước retry."
+        "title": "Retry mù quáng mọi request `POST` không có idempotency key",
+        "wrongCode": "await retry(() => fetch('/payments', { method: 'POST', body }));",
+        "rightCode": "await retry(() => fetch('/payments', {\n  method: 'POST',\n  headers: { 'Idempotency-Key': orderId },\n  body,\n}));",
+        "explanation": "Nếu lần gọi đầu tiên đã trừ tiền thành công nhưng bị timeout lúc trả response, việc retry không có idempotency key sẽ làm khách hàng bị trừ tiền hai lần."
+      },
+      {
+        "title": "Gọi `fetch` ra ngoài mà không đặt timeout",
+        "wrongCode": "const res = await fetch('https://partner.example/api');",
+        "rightCode": "const res = await fetch('https://partner.example/api', {\n  signal: AbortSignal.timeout(2000),\n});",
+        "explanation": "Không có timeout khiến kết nối có thể treo hàng phút khi đối tác mất phản hồi, làm cạn tài nguyên server."
       }
     ]
   },
@@ -250,9 +258,9 @@
     }
   ],
   "summary": [
-    "Timeout giới hạn thời gian một attempt; retry thử lại lỗi tạm thời với backoff+jitter; circuit breaker dừng gọi khi dependency liên tục lỗi để tránh dồn tải.",
-    "Closed cho request đi, ghi failure; qua threshold mở circuit.",
-    "Log/metric state transition và latency nhưng không log secret."
+    "Timeout giới hạn một lần gọi (`AbortSignal.timeout`), Retry thử lại lỗi tạm thời với backoff + jitter, còn Circuit Breaker ngắt mạch để tránh cascading failure.",
+    "Circuit Breaker chuyển qua 3 trạng thái: `closed` (bình thường) -> `open` (từ chối nhanh) -> `half-open` (cho request thăm dò).",
+    "Chỉ retry các thao tác idempotent hoặc có `idempotencyKey`, và luôn đặt tổng deadline cho cả request."
   ],
   "technologyVersions": {
     "node": "24+",

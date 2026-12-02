@@ -11,48 +11,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng websocket giữ connection hai chiều trong Node.js.",
-    "Giải thích và áp dụng heartbeat phát hiện half-open trong Node.js.",
-    "Giải thích và áp dụng fanout và backpressure trong Node.js."
+    "Hiểu quy trình HTTP `101 Upgrade` sang WebSocket, xác thực lúc kết nối và giới hạn kích thước message.",
+    "Cài đặt cơ chế heartbeat `ping`/`pong` (`isAlive`) để phát hiện và đóng (`terminate`) các kết nối chết âm thầm (half-open).",
+    "Kiểm tra `readyState === OPEN` và `bufferedAmount` trước khi gửi để tránh client chậm làm tràn RAM server."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Heartbeat ping/pong và kiểm soát backpressure là bắt buộc để WebSocket server không tích tụ hàng nghìn zombie connection gây rò rỉ RAM.",
   "learnContent": {
-    "whyThisMatters": "Hiểu HTTP 101 Upgrade và dọn zombie connections bằng ping/pong. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Khi người dùng đi vào thang máy mất sóng 4G hoặc gập nắp laptop đột ngột, trình duyệt không kịp gửi tín hiệu đóng kết nối.\n\nServer WebSocket của bạn vẫn giữ socket đó trong RAM và tiếp tục đẩy tin nhắn vào một đầu dây đã chết — gọi là kết nối **half-open (zombie)**.\n\nLàm sao để chủ động phát hiện và dọn sạch các kết nối zombie này?",
     "sections": [
       {
         "id": "section-1",
-        "title": "WebSocket giữ connection hai chiều",
-        "content": "HTTP Upgrade chuyển sang WebSocket; ws library cung cấp WebSocketServer, `message`, `close`, `ping`, `pong`. Xác thực lúc upgrade/connection; không tin userId trong message. Kiểm Origin với browser client phù hợp và giới hạn payload size để tránh DoS.",
+        "title": "1. Xác thực lúc Upgrade và Giới hạn Message",
+        "content": "Kết nối WebSocket bắt đầu từ một HTTP `Upgrade` request. Hãy kiểm tra xác thực (session/token) và `Origin` ngay tại bước handshake này, đồng thời đặt `maxPayload` để chống gửi gói tin khổng lồ.\n\nĐừng bao giờ tin `userId` tự khai trong nội dung tin nhắn JSON do client gửi tới.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Heartbeat phát hiện half-open",
-        "content": "Server định kỳ ping từng socket, đánh dấu isAlive=false trước ping; pong đặt true. Ở chu kỳ kế, socket chưa pong thì terminate để dọn tài nguyên. Dọn interval khi server đóng. TCP có thể half-open nên chỉ `close` event không đủ phát hiện kịp.",
-        "calloutType": "concept"
+        "title": "2. Cơ chế Heartbeat Ping / Pong",
+        "content": "Theo mẫu chuẩn của thư viện `ws`:\n1. Khi socket mới kết nối, gán `socket.isAlive = true` và lắng nghe sự kiện `\"pong\"` để đặt lại `socket.isAlive = true`.\n2. Định kỳ (ví dụ mỗi 30 giây), duyệt toàn bộ socket: nếu `isAlive === false` (không trả lời từ nhịp trước), gọi **`socket.terminate()`** để đóng cưỡng bức; nếu còn sống, đặt `isAlive = false` rồi gọi `socket.ping()`.\n\nNhớ `clearInterval` khi server đóng.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Fanout và backpressure",
-        "content": "Trước send kiểm readyState OPEN và bufferedAmount, giới hạn queue/đóng client chậm. Multi-instance cần broker cho fanout; không dùng mảng sockets local rồi tưởng toàn bộ hệ thống nhận. Bài lab cài state machine heartbeat với fake socket vì local-lab không bind network; logic chạy thực và test ping/terminate.",
-        "calloutType": "concept"
+        "title": "3. Kiểm tra bufferedAmount và Multi-instance",
+        "content": "Trước khi gọi `socket.send()`, kiểm tra `socket.readyState === OPEN` và theo dõi `socket.bufferedAmount` — nếu một client mạng quá chậm làm hàng đợi gửi phình to, hãy ngắt kết nối client đó.\n\nNgoài ra, nếu chạy nhiều server WebSocket, mỗi server chỉ giữ socket của riêng mình nên cần Redis Pub/Sub để phát tin nhắn giữa các server.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "ws README minh họa isAlive+pong+ping. Ping là control frame; browser WebSocket API tự trả pong ở mức protocol, ứng dụng không cần gửi JSON pong. Timer nên có interval phù hợp latency mạng và tránh kill client chỉ vì một lần chậm ngắn.",
+    "underTheHood": "Khung `ping` của WebSocket là một *control frame* ở tầng giao thức: trình duyệt tự động trả lại `pong` ngay ở tầng mạng mà code JavaScript phía frontend không cần viết gì thêm.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Vòng lặp heartbeat phát hiện và đóng kết nối zombie",
         "language": "javascript",
-        "code": "socket.on(\"pong\",()=>{socket.isAlive=true});if(!socket.isAlive)socket.terminate();else {socket.isAlive=false;socket.ping();}",
-        "explanation": "HTTP Upgrade chuyển sang WebSocket; ws library cung cấp WebSocketServer, `message`, `close`, `ping`, `pong`. Xác thực lúc upgrade/connection; không tin userId trong message. Kiểm Origin với browser client phù hợp và giới hạn payload size để tránh DoS.",
+        "code": "function setupHeartbeat(socket) {\n  socket.isAlive = true;\n  socket.on(\"pong\", () => {\n    socket.isAlive = true;\n  });\n}\n\nfunction sweepSockets(sockets) {\n  for (const ws of sockets) {\n    if (ws.isAlive === false) {\n      ws.terminate();\n      continue;\n    }\n    ws.isAlive = false;\n    ws.ping();\n  }\n}",
+        "explanation": "1. Mỗi khi nhận được `pong`, cờ `isAlive` bật lại thành `true`.\n2. Ở chu kỳ quét tiếp theo, socket nào vẫn `isAlive === false` sẽ bị `terminate()` ngay.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Gửi mọi message không xét bufferedAmount",
-        "explanation": "Client chậm có thể làm queue tăng vô hạn; dùng giới hạn và ngắt kết nối."
+        "title": "Gửi broadcast liên tục mà không kiểm tra readyState và bufferedAmount",
+        "wrongCode": "for (const ws of wss.clients) ws.send(bigPayload);",
+        "rightCode": "if (ws.readyState === OPEN && ws.bufferedAmount < MAX_BUFFERED) ws.send(bigPayload);",
+        "explanation": "Client có mạng chậm không đọc kịp sẽ làm `bufferedAmount` tích tụ trong RAM server cho tới khi crash."
       }
     ]
   },
@@ -242,9 +244,8 @@
     }
   ],
   "summary": [
-    "Xác thực lúc upgrade/connection; không tin userId trong message.",
-    "Kiểm Origin với browser client phù hợp và giới hạn payload size để tránh DoS.",
-    "Server định kỳ ping từng socket, đánh dấu isAlive=false trước ping; pong đặt true."
+    "Xác thực và kiểm `Origin`/`maxPayload` ngay lúc HTTP Upgrade; không tin `userId` tự khai trong tin nhắn.",
+    "Dùng heartbeat `ping`/`pong` (`isAlive`) để `terminate()` các kết nối zombie và kiểm `bufferedAmount` trước khi gửi."
   ],
   "technologyVersions": {
     "node": "24+",

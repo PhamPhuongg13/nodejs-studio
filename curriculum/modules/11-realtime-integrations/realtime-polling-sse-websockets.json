@@ -12,48 +12,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng polling đơn giản nhưng có độ trễ trong Node.js.",
-    "Giải thích và áp dụng sse cho luồng server → client trong Node.js.",
-    "Giải thích và áp dụng websocket cho hai chiều trong Node.js."
+    "So sánh được ưu nhược điểm của Polling, Server-Sent Events (SSE) và WebSocket theo nhu cầu giao tiếp thực tế.",
+    "Chọn đúng giao thức: Polling khi đơn giản chấp nhận trễ, SSE khi chỉ cần server đẩy một chiều, WebSocket khi cần hai chiều độ trễ thấp.",
+    "Nhận diện được chi phí kết nối dài (auth khi handshake, heartbeat, backpressure, pub/sub khi chạy nhiều instance)."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Chọn đúng công nghệ realtime giúp bạn tránh over-engineering WebSocket cho những màn hình chỉ cần SSE hoặc Polling đơn giản.",
   "learnContent": {
-    "whyThisMatters": "So sánh ưu nhược điểm và chọn giao thức realtime phù hợp bài toán. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Khi sếp yêu cầu \"hiển thị thông báo mới ngay lập tức\" hoặc \"làm khung chat\", phản xạ của nhiều người là cài ngay WebSocket cho mọi thứ.\n\nNhưng WebSocket đòi hỏi giữ kết nối hai chiều, tự xử lý mất mạng, heartbeat và đồng bộ giữa nhiều server.\n\nNếu bạn chỉ cần đẩy tiến trình xuất file hay thông báo từ server xuống trình duyệt, có cách nào nhẹ hơn hẳn không?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Polling đơn giản nhưng có độ trễ",
-        "content": "Client GET định kỳ; dễ cache, retry và triển khai trên HTTP thường. Interval nhỏ tăng request rỗng và tải, interval lớn tăng latency. Long polling giữ request đến khi có thay đổi hoặc timeout, rồi client mở lại; phải giới hạn số kết nối đồng thời.",
+        "title": "1. Polling: Đơn giản nhất nhưng có độ trễ",
+        "content": "Client gọi `GET` định kỳ (ví dụ mỗi 5 giây) để hỏi server có dữ liệu mới chưa.\n\n- **Ưu điểm:** Dùng HTTP chuẩn, dễ cache, dễ mở rộng nhiều server.\n- **Nhược điểm:** Hỏi quá nhanh thì tốn tải cho các request rỗng; hỏi thưa thì độ trễ cao (gần bằng khoảng lặp `interval`).",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "SSE cho luồng server → client",
-        "content": "Server trả Content-Type: text/event-stream, giữ kết nối HTTP mở và đẩy event dạng text. EventSource của browser tự reconnect, có Last-Event-ID để resume nếu server lưu lịch sử; không đảm bảo replay nếu không có store. Phù hợp thông báo, progress, feed một chiều; client vẫn dùng POST thường để gửi lệnh.",
-        "calloutType": "concept"
+        "title": "2. Server-Sent Events (SSE): Đẩy một chiều gọn nhẹ",
+        "content": "SSE giữ một kết nối HTTP mở với `Content-Type: text/event-stream` để server đẩy sự kiện liên tục xuống trình duyệt.\n\n- Chạy trên HTTP thuần, `EventSource` ở trình duyệt tự động kết nối lại kèm header `Last-Event-ID`.\n- Rất hợp cho thông báo, thanh tiến trình, bảng giá; còn khi client gửi lệnh lên server thì vẫn dùng `POST` bình thường.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "WebSocket cho hai chiều",
-        "content": "Sau HTTP Upgrade, hai bên gửi frame thời gian thực; phù hợp chat/collaboration. Cần auth ở handshake, heartbeat, giới hạn message size, backpressure và cleanup. Qua nhiều instance cần pub/sub hoặc sticky routing tùy mô hình. Chọn kỹ thuật theo nhu cầu, không mặc định WebSocket cho mọi màn hình.",
-        "calloutType": "concept"
+        "title": "3. WebSocket: Giao tiếp hai chiều thực sự",
+        "content": "Sau bước HTTP `101 Upgrade`, client và server gửi frame qua lại tự do theo thời gian thực — lý tưởng cho chat, game, chỉnh sửa tài liệu chung.\n\nTuy nhiên, bạn phải tự lo xác thực lúc handshake, ping/pong dọn kết nối chết, giới hạn kích thước tin nhắn và cần Redis Pub/Sub nếu chạy nhiều server.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "Polling 5 giây có worst-case update latency gần 5 giây và trung bình khoảng nửa interval nếu biến cố phân bố đều. SSE/WebSocket giữ kết nối lâu, nên proxy timeout, cleanup và resource limit khác request ngắn. SSE là UTF-8 text; event ID và retry có cú pháp riêng.",
+    "underTheHood": "Nếu polling mỗi 5 giây và sự kiện xảy ra ngẫu nhiên, độ trễ trung bình là ~2.5 giây và tệ nhất là 5 giây. Còn SSE và WebSocket đẩy ngay lập tức nhưng giữ mở socket lâu dài nên cần chú ý timeout của reverse proxy.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Hàm quyết định chọn giao thức realtime theo yêu cầu bài toán",
         "language": "javascript",
-        "code": "const transport=needsClientToServerLowLatency?\"websocket\":serverPush?\"sse\":\"polling\";",
-        "explanation": "Client GET định kỳ; dễ cache, retry và triển khai trên HTTP thường. Interval nhỏ tăng request rỗng và tải, interval lớn tăng latency. Long polling giữ request đến khi có thay đổi hoặc timeout, rồi client mở lại; phải giới hạn số kết nối đồng thời.",
+        "code": "function pickRealtimeTransport({ twoWayLowLatency, serverPush, tolerateDelay }) {\n  if (twoWayLowLatency) return \"websocket\";\n  if (serverPush && !tolerateDelay) return \"sse\";\n  return \"polling\";\n}",
+        "explanation": "1. Chỉ chọn `websocket` khi thực sự cần hai chiều độ trễ thấp.\n2. Chọn `sse` cho luồng đẩy một chiều từ server.\n3. Nếu chấp nhận trễ vài giây và muốn đơn giản nhất, `polling` là đủ.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Dùng WebSocket chỉ để cập nhật một số nhỏ mỗi phút",
-        "explanation": "Polling/SSE có thể đơn giản hơn, giảm state và vận hành."
+        "title": "Dùng WebSocket chỉ để cập nhật một con số mỗi 30 giây",
+        "wrongCode": "// Dựng cả WebSocketServer + Redis Pub/Sub chỉ để cập nhật badge thông báo",
+        "rightCode": "// Dùng Polling hoặc SSE (Server-Sent Events) cho luồng cập nhật một chiều",
+        "explanation": "Polling hoặc SSE đơn giản hơn nhiều về vận hành và tự tương thích với hạ tầng HTTP chuẩn."
       }
     ]
   },
@@ -250,9 +252,8 @@
     }
   ],
   "summary": [
-    "Client GET định kỳ; dễ cache, retry và triển khai trên HTTP thường.",
-    "Server trả Content-Type: text/event-stream, giữ kết nối HTTP mở và đẩy event dạng text.",
-    "Sau HTTP Upgrade, hai bên gửi frame thời gian thực; phù hợp chat/collaboration."
+    "Polling đơn giản trên HTTP chuẩn nhưng có độ trễ; SSE tối ưu cho đẩy sự kiện một chiều từ server; WebSocket dành cho giao tiếp hai chiều độ trễ thấp.",
+    "Chỉ nâng cấp lên WebSocket khi thực sự cần client gửi liên tục theo thời gian thực."
   ],
   "technologyVersions": {
     "node": "24+",

@@ -12,48 +12,50 @@
   "importance": "P3",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng rest resource, graphql field selection trong Node.js.",
-    "Giải thích và áp dụng graphql có rủi ro riêng trong Node.js.",
-    "Giải thích và áp dụng chọn theo workflow trong Node.js."
+    "Hiểu rõ sự khác biệt về thiết kế giữa REST (resource-based) và GraphQL (client-selected fields).",
+    "Nhận diện được bài toán overfetching, underfetching và lỗi hiệu năng N+1 queries trong GraphQL.",
+    "Biết tiêu chí thực tế để chọn REST hoặc GraphQL phù hợp với từng loại sản phẩm."
   ],
-  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "importanceReason": "Giúp bạn có cái nhìn khách quan về ưu nhược điểm của GraphQL và REST, tránh chạy theo xu hướng mà tự tăng độ phức tạp không cần thiết cho dự án.",
   "learnContent": {
-    "whyThisMatters": "So sánh mô hình API và cách DataLoader giải quyết N+1 trong GraphQL. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Giả sử bạn làm app bán hàng: màn hình danh sách chỉ cần `id` và `title` của sản phẩm, nhưng endpoint `GET /products` của REST lại trả về cả mô tả dài 500 chữ, 10 ảnh và danh sách đánh giá (**overfetching**). Ngược lại, ở màn hình chi tiết, bạn phải gọi `GET /users/1` rồi lại gọi thêm `GET /users/1/orders` (**underfetching**).\n\n**GraphQL** ra đời để giải quyết đúng nỗi đau này: client tự gửi query nói rõ mình cần đúng những trường nào. Nhưng cái giá phải trả là gì, và khi nào REST vẫn tốt hơn? Hãy cùng phân tích công bằng.",
     "sections": [
       {
         "id": "section-1",
-        "title": "REST resource, GraphQL field selection",
-        "content": "REST thường nhiều endpoint đại diện resource, dùng HTTP semantics và cache dễ hiểu. GraphQL thường một endpoint với schema và client chọn fields/nested relationships; giảm overfetching nhưng query tùy ý tăng chi phí và complexity. Không có lựa chọn luôn đúng; app nhỏ có REST rõ ràng thường dễ hơn.",
+        "title": "1. REST theo Resource vs GraphQL theo Field Selection",
+        "content": "- **REST**: Tổ chức xoay quanh các tài nguyên (ví dụ `/users`, `/orders`) và tận dụng chuẩn HTTP (`GET/POST/PUT/DELETE`, status codes, HTTP caching qua `ETag`/`Cache-Control`). Rất dễ debug, dễ cache ở CDN và quen thuộc.\n- **GraphQL**: Thường dùng một endpoint duy nhất (`POST /graphql`) với một **Schema** định nghĩa kiểu dữ liệu. Client chủ động chọn các trường cần lấy, giảm overfetching và gộp nhiều quan hệ lồng nhau trong 1 request. Tuy nhiên, việc cho client tự ghép query cũng làm tăng chi phí bảo vệ và độ phức tạp ở backend.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "GraphQL có rủi ro riêng",
-        "content": "Resolver từng field có thể gây N+1 DB queries; dùng batch loader. Depth/complexity limits, pagination và auth từng field/resource là bắt buộc. Không dựa vào việc chỉ có một endpoint để cho phép mọi query; introspection và persisted queries là lựa chọn vận hành có điều kiện.",
+        "title": "2. Những rủi ro đặc thù của GraphQL",
+        "content": "GraphQL không phải phép màu; nếu thiếu kiểm soát, nó dễ gặp 3 vấn đề lớn:\n- **N+1 Queries**: Khi query lấy 20 bài viết kèm tên tác giả, resolver của từng bài viết có thể chạy 1 câu SQL riêng để tìm tác giả -> tổng cộng 21 câu SQL! Cách khắc phục chuẩn là dùng **DataLoader** để gom (batch) nhiều ID thành 1 câu `WHERE id IN (...)`.\n- **Query quá sâu/nặng**: Kẻ xấu có thể gửi query lồng 10 cấp (`user -> friends -> friends -> ...`) làm treo DB. Bắt buộc phải giới hạn **depth/complexity** và phân trang.\n- **Auth & Caching**: Vì mọi request đều đi qua `POST /graphql` và thường trả `200 OK` (kể cả khi có mảng `errors`), bạn không thể cache đơn giản theo URL hay dựa vào HTTP status code như REST; phân quyền phải kiểm tra ở từng resolver.",
         "calloutType": "concept"
       },
       {
         "id": "section-3",
-        "title": "Chọn theo workflow",
-        "content": "Nếu UI có nhiều view cần tập field khác nhau và schema ổn định, GraphQL đáng cân nhắc. Nếu API CRUD đơn giản, HTTP cache, file upload hoặc public integration theo resource, REST dễ vận hành. Bài lab tính overfetch/underfetch từ field requirements; không tuyên bố chạy GraphQL server.",
-        "calloutType": "concept"
+        "title": "3. Chọn REST hay GraphQL theo bài toán thực tế",
+        "content": "- **Chọn REST** khi: API là CRUD rõ ràng, cần upload file, cần tận dụng HTTP/CDN cache mạnh, hoặc làm public API cho bên thứ ba tích hợp nhanh.\n- **Chọn GraphQL** khi: Nhiều client khác nhau (Web, iOS, Android) cần các tập field rất khác nhau trên cùng một đồ thị dữ liệu phức tạp, và team đủ nhân lực quản lý schema + DataLoader.\n\nTrong bài lab, chúng ta sẽ viết hàm phân tích các field thừa (**overfetch**) và thiếu (**underfetch**) từ yêu cầu dữ liệu thực tế thay vì dựng một GraphQL server.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "GraphQL POST thường trả 200 cả khi `errors` có giá trị nên client phải đọc body. Mutation không tự idempotent. REST có thể cũng cung cấp sparse fieldsets; GraphQL có thể cache nhưng cần chiến lược khác. N+1 là do resolver/data access, không do ngôn ngữ query đơn thuần.",
+    "underTheHood": "Lưu ý rằng REST không hề bất lực trước overfetching: nhiều REST API hỗ trợ sparse fieldsets (ví dụ `GET /products?fields=id,title`) hoặc tạo endpoint BFF (Backend for Frontend) riêng cho từng màn hình mà vẫn giữ được HTTP caching.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Đo lường overfetch và underfetch giữa REST payload và nhu cầu UI",
         "language": "javascript",
-        "code": "const selected=[\"id\",\"title\"];const overfetch=restFields.filter(f=>!selected.includes(f));",
-        "explanation": "REST thường nhiều endpoint đại diện resource, dùng HTTP semantics và cache dễ hiểu. GraphQL thường một endpoint với schema và client chọn fields/nested relationships; giảm overfetching nhưng query tùy ý tăng chi phí và complexity. Không có lựa chọn luôn đúng; app nhỏ có REST rõ ràng thường dễ hơn.",
+        "code": "function analyzeFieldFetch(neededFields, returnedFields) {\n  const neededSet = new Set(neededFields);\n  const returnedSet = new Set(returnedFields);\n\n  const overfetched = returnedFields.filter((f) => !neededSet.has(f));\n  const underfetched = neededFields.filter((f) => !returnedSet.has(f));\n\n  return { overfetched, underfetched };\n}\n\nconst result = analyzeFieldFetch(\n  [\"id\", \"title\", \"authorName\"],\n  [\"id\", \"title\", \"body\", \"tags\", \"createdAt\"]\n);\nconsole.log(result);\n// Output: { overfetched: [ 'body', 'tags', 'createdAt' ], underfetched: [ 'authorName' ] }",
+        "explanation": "1. `overfetched` là những trường server trả về nhưng UI không dùng (`body`, `tags`, `createdAt`), gây lãng phí băng thông.\n2. `underfetched` là trường UI cần nhưng endpoint này chưa có (`authorName`), buộc client phải gọi thêm request thứ hai.\n3. GraphQL giải quyết cặp vấn đề này bằng cách để client khai báo đúng `neededFields`, đổi lại backend phải kiểm soát N+1 và độ phức tạp query.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Chọn GraphQL chỉ để tránh viết nhiều endpoints",
-        "explanation": "Chi phí schema/resolver/auth/complexity có thể lớn hơn lợi ích trong app nhỏ."
+        "title": "Chọn GraphQL chỉ để 'đỡ phải viết nhiều endpoint'",
+        "wrongCode": "// Mở thẳng GraphQL server không có depth limit và DataLoader",
+        "rightCode": "// Bắt đầu với REST rõ ràng; nếu dùng GraphQL phải có DataLoader + depth/complexity limit",
+        "explanation": "Chi phí thiết kế schema, giải quyết N+1 bằng DataLoader, phân quyền theo field và giới hạn độ sâu query có thể lớn hơn nhiều so với việc viết vài endpoint REST."
       }
     ]
   },
@@ -250,9 +252,9 @@
     }
   ],
   "summary": [
-    "REST thường nhiều endpoint đại diện resource, dùng HTTP semantics và cache dễ hiểu.",
-    "Resolver từng field có thể gây N+1 DB queries; dùng batch loader.",
-    "Nếu UI có nhiều view cần tập field khác nhau và schema ổn định, GraphQL đáng cân nhắc."
+    "REST tổ chức theo resource và tận dụng tốt HTTP caching/status codes; GraphQL cho client tự chọn field để giảm overfetching và underfetching.",
+    "GraphQL đòi hỏi xử lý bài toán N+1 queries bằng DataLoader, giới hạn depth/complexity và phân quyền ở từng resolver.",
+    "Với CRUD thông thường hoặc API cần cache HTTP mạnh, REST thường đơn giản và hiệu quả hơn."
   ],
   "technologyVersions": {
     "node": "24+",

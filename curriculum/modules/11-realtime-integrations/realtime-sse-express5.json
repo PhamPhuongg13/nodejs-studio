@@ -12,48 +12,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng format sse cần đúng byte trong Node.js.",
-    "Giải thích và áp dụng connection lifecycle trong Node.js.",
-    "Giải thích và áp dụng auth và scale trong Node.js."
+    "Định dạng chuẩn gói tin SSE (`id:`, `event:`, `data:`, kết thúc bằng `\\n\\n`) với header `Content-Type: text/event-stream` và `Cache-Control: no-cache`.",
+    "Gửi heartbeat định kỳ (`: ping\\n\\n`), xử lý backpressure khi `res.write()` trả `false` và dọn timer khi `req` đóng.",
+    "Hiểu giới hạn của `EventSource` trên trình duyệt (không tự gắn `Authorization` header, ưu tiên cookie/session)."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "SSE trên Express 5 cực kỳ nhẹ và tự nhiên cho luồng thông báo/tiến trình một chiều nếu bạn xử lý đúng format và dọn dẹp kết nối.",
   "learnContent": {
-    "whyThisMatters": "Triển khai SSE stream trong Express 5 và dọn dẹp timer khi client ngắt kết nối. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Cài đặt SSE trên Express rất gọn vì nó chạy ngay trên kết nối HTTP bình thường.\n\nNhưng nếu bạn quên dấu xuống dòng kép `\\n\\n` ở cuối mỗi event, trình duyệt sẽ im lặng không nhận được gì. Hoặc nếu quên `clearInterval` khi người dùng đóng tab, server sẽ rò rỉ bộ nhớ dần theo thời gian.\n\nHãy nắm chuẩn từng byte của SSE và cách dọn dẹp vòng đời kết nối.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Format SSE cần đúng byte",
-        "content": "Response HTTP đặt Content-Type: text/event-stream, Cache-Control: no-cache và giữ kết nối. Mỗi event có thể gồm id:, event:, data: rồi dòng trống; nhiều dòng data: được ghép bằng newline. Encode dữ liệu JSON vào một data line để tránh newline injection từ input.",
+        "title": "1. Định dạng chuẩn của một gói tin SSE",
+        "content": "Response bắt buộc phải có `Content-Type: text/event-stream` và `Cache-Control: no-cache`.\n\nMỗi sự kiện gồm các dòng `id:`, `event:`, `data:` và **bắt buộc kết thúc bằng một dòng trống (`\\n\\n`)**.\n\nMẹo an toàn: luôn dùng `JSON.stringify(payload)` cho dòng `data:` để mọi ký tự xuống dòng bên trong dữ liệu người dùng đều được escape thành `\\n`, tránh bị chèn giả event mới.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Connection lifecycle",
-        "content": "Gửi comment heartbeat `: ping\\n\\n` để proxy không đóng vì idle; dọn timer/listener khi req đóng. res.write trả false nghĩa buffer đầy, cần ngừng/đợi drain hoặc giới hạn queue để tránh RAM tăng. Khi reconnect, Last-Event-ID chỉ có ý nghĩa nếu server có log sự kiện để replay.",
-        "calloutType": "concept"
+        "title": "2. Heartbeat, Backpressure và Dọn dẹp khi ngắt kết nối",
+        "content": "- **Heartbeat:** Gửi dòng comment `: ping\\n\\n` mỗi 15–30 giây để reverse proxy không cắt kết nối vì tưởng rảnh.\n- **Cleanup:** Lắng nghe `req.on(\"close\", () => clearInterval(timer))` để giải phóng ngay tài nguyên khi client đóng tab.\n- **Backpressure:** Nếu `res.write(...)` trả về `false`, bộ đệm gửi đang đầy — cần dừng gửi hoặc đợi sự kiện `drain`.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Auth và scale",
-        "content": "Endpoint SSE đọc cookie/session hoặc auth được hỗ trợ; EventSource browser không cho set Authorization header tùy ý. CORS/credentials phải cấu hình đúng nếu khác origin. Nhiều worker cần broker để phát event, nhưng lab chỉ tạo frame SSE và test format; không bind socket trong sandbox.",
-        "calloutType": "concept"
+        "title": "3. Xác thực với EventSource",
+        "content": "`EventSource` mặc định của trình duyệt không hỗ trợ gắn tùy ý header `Authorization: Bearer ...`, nên SSE thường đi kèm session cookie (`withCredentials: true` + CORS hợp lệ).",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "EventStream là UTF-8 và ranh giới event là dòng trống. Dòng bắt đầu dấu : là comment. id không chứa NUL; event name không nên nhận tùy ý từ client. JSON.stringify giúp đặt data trên một dòng (newline trong string được escape).",
+    "underTheHood": "Theo chuẩn EventStream UTF-8, bất kỳ dòng nào bắt đầu bằng dấu hai chấm (`:`) đều được trình duyệt bỏ qua như một comment — rất tiện để làm heartbeat giữ kết nối sống.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Đẩy sự kiện SSE và dọn timer khi client đóng kết nối",
         "language": "javascript",
-        "code": "res.set({\"Content-Type\":\"text/event-stream\",\"Cache-Control\":\"no-cache\"});res.write(`id: ${id}\\nevent: update\\ndata: ${JSON.stringify(payload)}\\n\\n`);",
-        "explanation": "Response HTTP đặt Content-Type: text/event-stream, Cache-Control: no-cache và giữ kết nối. Mỗi event có thể gồm id:, event:, data: rồi dòng trống; nhiều dòng data: được ghép bằng newline. Encode dữ liệu JSON vào một data line để tránh newline injection từ input.",
+        "code": "app.get(\"/events\", (req, res) => {\n  res.setHeader(\"Content-Type\", \"text/event-stream\");\n  res.setHeader(\"Cache-Control\", \"no-cache\");\n\n  const timer = setInterval(() => {\n    res.write(`id: ${Date.now()}\\nevent: ping\\ndata: ${JSON.stringify({ ok: true })}\\n\\n`);\n  }, 15000);\n\n  req.on(\"close\", () => {\n    clearInterval(timer);\n    res.end();\n  });\n});",
+        "explanation": "1. Đặt đúng header `text/event-stream` và `no-cache`.\n2. Mỗi gói tin kết thúc bằng `\\n\\n` và encode JSON trên 1 dòng `data:`.\n3. Khi client đóng tab (`req.on(\"close\")`), `clearInterval` dọn sạch timer.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Không cleanup listener/timer khi client đóng",
-        "explanation": "Connection dài tồn tại sẽ rò tài nguyên nếu cleanup bị bỏ quên."
+        "title": "Quên clearInterval / gỡ listener khi client đóng kết nối SSE",
+        "wrongCode": "setInterval(() => res.write(\": ping\\n\\n\"), 15000); // Chạy mãi dù user đã tắt tab!",
+        "rightCode": "const timer = setInterval(() => res.write(\": ping\\n\\n\"), 15000);\nreq.on(\"close\", () => clearInterval(timer));",
+        "explanation": "Kết nối SSE giữ mở lâu dài; quên dọn timer và listener sẽ gây rò rỉ bộ nhớ và CPU."
       }
     ]
   },
@@ -243,9 +245,8 @@
     }
   ],
   "summary": [
-    "Response HTTP đặt Content-Type: text/event-stream, Cache-Control: no-cache và giữ kết nối.",
-    "Gửi comment heartbeat `: ping\\n\\n` để proxy không đóng vì idle; dọn timer/listener khi req đóng.",
-    "Endpoint SSE đọc cookie/session hoặc auth được hỗ trợ; EventSource browser không cho set Authorization header tùy ý."
+    "SSE dùng `Content-Type: text/event-stream`, kết thúc mỗi event bằng `\\n\\n` và encode JSON trên 1 dòng `data:`.",
+    "Luôn gửi heartbeat `: ping\\n\\n`, xử lý khi `res.write()` trả `false` và dọn timer trong `req.on(\"close\")`."
   ],
   "technologyVersions": {
     "node": "24+",

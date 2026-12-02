@@ -11,48 +11,56 @@
   "importance": "P2",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng gửi email ngoài request path trong Node.js.",
-    "Giải thích và áp dụng template cần escape và phiên bản trong Node.js.",
-    "Giải thích và áp dụng deliverability và secrets trong Node.js."
+    "Hiểu vì sao không nên gọi SMTP/API gửi email trực tiếp trong luồng xử lý HTTP request.",
+    "Biết cách đẩy việc gửi email ra background queue/outbox với retry, backoff và idempotency.",
+    "Biết cách escape dữ liệu người dùng khi dựng HTML email template để tránh lỗi hiển thị và XSS/phishing."
   ],
-  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "importanceReason": "Gửi email xác nhận, đặt lại mật khẩu hay thông báo hóa đơn là tác vụ xuất hiện ở hầu hết mọi ứng dụng web; tách nó ra khỏi luồng HTTP giúp API phản hồi nhanh và không bị sập dây chuyền khi dịch vụ mail chậm.",
   "learnContent": {
-    "whyThisMatters": "Tách gửi email bất đồng bộ khỏi luồng HTTP để giữ response nhanh. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Hãy tưởng tượng người dùng bấm nút 'Đăng ký tài khoản'. Server của bạn lưu user vào database mất 15ms, rồi gọi sang nhà cung cấp SMTP để gửi email chào mừng — bỗng nhiên mạng chập chờn khiến cuộc gọi SMTP treo 8 giây hoặc báo timeout.\n\nNếu bạn bắt người dùng ngồi nhìn vòng xoay loading suốt 8 giây chỉ vì một email, trải nghiệm sẽ rất tệ. Tệ hơn, nếu SMTP lỗi, chẳng lẽ bạn hủy luôn tài khoản vừa tạo?\n\nĐó là lý do các backend thực tế luôn tách việc gửi email ra khỏi request path bằng queue hoặc outbox, đồng thời bảo vệ HTML template bằng escaping chặt chẽ.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Gửi email ngoài request path",
-        "content": "SMTP/API gửi chậm hoặc lỗi; sau khi ghi domain event, đưa job vào queue/outbox để HTTP response không chờ email. Worker retry theo exponential backoff, giới hạn attempts và đưa vào dead-letter để điều tra. Job phải idempotent vì queue thường at-least-once.",
+        "title": "1. Tách việc gửi email ra khỏi request path",
+        "content": "Khi user đăng ký hoặc yêu cầu đặt lại mật khẩu, HTTP handler chỉ cần làm đúng hai việc: ghi trạng thái vào database (kèm bản ghi outbox hoặc đẩy job vào queue) và trả về `202 Accepted` hoặc `201 Created` ngay lập tức.\n\nMột worker chạy nền sẽ lấy job từ queue và gọi SMTP/API gửi email. Nếu nhà cung cấp mail đang quá tải hoặc chập chờn:\n- Worker tự **retry** theo **exponential backoff** (ví dụ: chờ 2s, rồi 4s, rồi 8s) kèm một chút jitter ngẫu nhiên.\n- Sau số lần thử tối đa (ví dụ 5 lần), job được chuyển vào **Dead-Letter Queue (DLQ)** để kỹ sư kiểm tra, thay vì lặp vô tận làm nghẽn hệ thống.\n- Vì đa số queue đảm bảo **at-least-once** (có thể giao job trùng nếu worker crash giữa chừng), job gửi email cần có **idempotency key** (như `notificationId`) để tránh gửi 2 email giống hệt nhau cho cùng một sự kiện.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Template cần escape và phiên bản",
-        "content": "HTML email dùng template với escaping text động; không nhúng raw user input vào HTML. Có text/plain fallback, subject rõ, absolute HTTPS links, không để reset token trong log. Thay đổi template ảnh hưởng job cũ, nên lưu template version hoặc dữ liệu cần thiết trong job.",
-        "calloutType": "concept"
+        "title": "2. Dựng HTML email template an toàn: Escape & Version",
+        "content": "Email hiện đại thường có cả bản HTML đẹp mắt và bản `text/plain` dự phòng cho trình đọc mail cũ hoặc màn hình thông báo.\n\nQuy tắc sống còn khi chèn tên người dùng, tiêu đề đơn hàng hay link vào HTML email là **phải escape HTML** (chuyển `&`, `<`, `>`, `\"`, `'` thành HTML entities). Nếu bỏ qua bước này, kẻ xấu có thể đặt tên tài khoản là `<a href=\"https://evil.example\">Nhấn vào đây</a>` và gửi email giả mạo từ chính domain của bạn!\n\nNgoài ra, hãy nhớ 3 nguyên tắc nhỏ:\n- **Validate URL riêng**: HTML escaping không chặn được link `javascript:...`; luôn kiểm tra link phải là `https://` hợp lệ trước khi đưa vào `href`.\n- **Không log dữ liệu nhạy cảm**: Tuyệt đối không in token đặt lại mật khẩu hay link kích hoạt ra log của queue/worker.\n- **Quản lý phiên bản template**: Nếu bạn sửa template, các job cũ đang nằm chờ trong queue có thể thiếu biến mới; nên lưu `templateVersion` hoặc snapshot dữ liệu cần thiết ngay trong payload của job.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Deliverability và secrets",
-        "content": "Nodemailer là client SMTP; cấu hình credential server-side, TLS đúng, from domain được xác thực SPF/DKIM/DMARC nếu gửi thật. Bài lab tạo message object an toàn và test escaping, không gửi email hay tạo paid service. Module queue sau sẽ vận hành BullMQ/Redis.",
-        "calloutType": "concept"
+        "title": "3. Deliverability và bảo mật thông tin gửi mail",
+        "content": "Trong Node.js, `nodemailer` là thư viện phổ biến để kết nối SMTP. Khi triển khai thật:\n- Lưu SMTP credentials hoặc API key ở biến môi trường phía server, bật kết nối TLS.\n- Cấu hình xác thực domain gửi (`SPF`, `DKIM`, `DMARC`) để email không bị rơi thẳng vào hộp thư Spam.\n\nTrong bài lab của bài này, bạn sẽ thực hành dựng message object an toàn và escape HTML đúng chuẩn trong bộ nhớ mà không cần kết nối SMTP thật hay tạo tài khoản trả phí. Ở module sau về Redis & BullMQ, chúng ta sẽ gắn worker thật để xử lý các job này.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "Escape tối thiểu cho HTML text gồm &,<,>,\",'. Link user-supplied cần validate URL/protocol riêng, không chỉ HTML escape. Retry email sau timeout có thể gửi trùng; dùng notification ID/idempotency key ở worker/provider khi có. Outbox giúp không mất việc sau DB commit.",
+    "underTheHood": "Tại sao dùng Outbox pattern khi cần độ tin cậy cao? Nếu bạn commit DB xong rồi mới đẩy job vào Redis queue, lỡ server sập đúng khoảnh khắc giữa hai bước thì user đã tạo xong nhưng không bao giờ nhận được email. Ghi cả user và bản ghi `email_outbox` trong cùng một database transaction đảm bảo không bao giờ mất việc.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Escape HTML và tạo payload email an toàn trước khi đưa vào queue",
         "language": "javascript",
-        "code": "const html=`<p>Chào ${escapeHtml(name)}</p><a href=\"${safeUrl}\">Xác minh</a>`;",
-        "explanation": "SMTP/API gửi chậm hoặc lỗi; sau khi ghi domain event, đưa job vào queue/outbox để HTTP response không chờ email. Worker retry theo exponential backoff, giới hạn attempts và đưa vào dead-letter để điều tra. Job phải idempotent vì queue thường at-least-once.",
+        "code": "function escapeHtml(text) {\n  return String(text)\n    .replace(/&/g, \"&amp;\")\n    .replace(/</g, \"&lt;\")\n    .replace(/>/g, \"&gt;\")\n    .replace(/\"/g, \"&quot;\")\n    .replace(/'/g, \"&#39;\");\n}\n\nfunction buildWelcomeEmailJob({ userId, email, name, verifyUrl }) {\n  if (!verifyUrl.startsWith(\"https://\")) {\n    throw new Error(\"verifyUrl phải dùng HTTPS\");\n  }\n  const safeName = escapeHtml(name);\n  const safeUrl = escapeHtml(verifyUrl);\n\n  return {\n    idempotencyKey: `welcome:${userId}`,\n    templateVersion: 1,\n    to: email,\n    subject: \"Chào mừng bạn đến với Node.js Studio\",\n    text: `Chào ${name}, xác minh tài khoản tại: ${verifyUrl}`,\n    html: `<p>Chào ${safeName},</p><p><a href=\"${safeUrl}\">Xác minh tài khoản</a></p>`,\n  };\n}\n\nconst job = buildWelcomeEmailJob({\n  userId: 42,\n  email: \"an@example.com\",\n  name: \"An <script>alert(1)</script>\",\n  verifyUrl: \"https://app.example.com/verify?token=abc\",\n});\nconsole.log(job.html);\n// Output: <p>Chào An &lt;script&gt;alert(1)&lt;/script&gt;,</p><p><a href=\"https://app.example.com/verify?token=abc\">Xác minh tài khoản</a></p>",
+        "explanation": "1. Hàm `escapeHtml` chuyển toàn bộ ký tự đặc biệt HTML thành entity an toàn.\n2. Kiểm tra `verifyUrl.startsWith(\"https://\")` đảm bảo không có link `javascript:` lọt vào thẻ `<a>`.\n3. Payload job chứa cả bản `html` lẫn `text` fallback, kèm `idempotencyKey` và `templateVersion` để worker chạy nền xử lý an toàn.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Chèn tên người dùng trực tiếp vào HTML email",
-        "explanation": "Input có thể phá markup/phishing; escape text và validate links."
+        "title": "Nối trực tiếp tên người dùng vào chuỗi HTML",
+        "wrongCode": "const html = `<p>Chào ${user.name}</p>`;",
+        "rightCode": "const html = `<p>Chào ${escapeHtml(user.name)}</p>`;",
+        "explanation": "Chèn raw input vào HTML email khiến kẻ xấu có thể chèn thẻ HTML/link giả mạo (HTML injection / phishing) vào chính email mang thương hiệu của bạn."
+      },
+      {
+        "title": "Chờ `await mailer.sendMail(...)` ngay trong route handler",
+        "wrongCode": "app.post('/register', async (req, res) => {\n  const user = await createUser(req.body);\n  await mailer.sendMail({ to: user.email, ... });\n  res.status(201).json(user);\n});",
+        "rightCode": "app.post('/register', async (req, res) => {\n  const user = await createUser(req.body);\n  await emailQueue.add('welcome', buildWelcomeEmailJob(user));\n  res.status(201).json(user);\n});",
+        "explanation": "Chờ SMTP trực tiếp làm chậm HTTP response và biến sự cố mạng của nhà cung cấp mail thành lỗi 500 trên API đăng ký."
       }
     ]
   },
@@ -249,9 +257,9 @@
     }
   ],
   "summary": [
-    "SMTP/API gửi chậm hoặc lỗi; sau khi ghi domain event, đưa job vào queue/outbox để HTTP response không chờ email.",
-    "HTML email dùng template với escaping text động; không nhúng raw user input vào HTML.",
-    "Nodemailer là client SMTP; cấu hình credential server-side, TLS đúng, from domain được xác thực SPF/DKIM/DMARC nếu gửi thật."
+    "Luôn tách việc gửi email ra khỏi HTTP request path bằng queue hoặc outbox; trả response nhanh và để worker retry theo exponential backoff.",
+    "Job gửi email cần idempotency key và templateVersion vì queue thường hoạt động theo cơ chế at-least-once.",
+    "Luôn escape HTML cho mọi dữ liệu động và kiểm tra giao thức `https://` cho link trước khi đưa vào template email."
   ],
   "technologyVersions": {
     "node": "24+",

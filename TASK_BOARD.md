@@ -4,7 +4,7 @@
 
 | Task | Status | Evidence |
 | --- | --- | --- |
-| Rewrite remaining 215 lessons | IN_PROGRESS (120/218 V2) | Educational Director conditionally approved V2 method; Closure lesson is reference |
+| Rewrite remaining 215 lessons | IN_PROGRESS (129/218 V2) | Educational Director conditionally approved V2 method; Closure lesson is reference |
 | Module 00-js-backend-foundations (13 lessons) | DONE | `97fa0c5`; verify-all-lessons 93 tests, 0 failed |
 | Module 01-web-node-runtime (11 lessons) | DONE | `ce4b86b`; verify-all-lessons 48 tests, 0 failed |
 | Module 02-node-core-events-streams (11 lessons) | DONE | `1b80b3a`; verify-all-lessons 46 tests, 0 failed |
@@ -15,7 +15,8 @@
 | Module 07-relational-databases-sql (13 lessons) | DONE | `4a1df21`; verify-all-lessons 52 tests, 0 failed |
 | Module 08-orms-nosql-mongodb (11 lessons) | DONE | `1f37f18`; verify-all-lessons 44 tests, 0 failed |
 | Module 09-rest-api-validation (10 lessons) | DONE | `a9765ff`; verify-all-lessons 41 tests, 0 failed |
-| Module 10-authentication-authorization (12 lessons) | DONE | `verify-all-lessons` 12/12 lessons, 48 tests, 0 failed. NEXT MODULE: `11-realtime-integrations` |
+| Module 10-authentication-authorization (12 lessons) | DONE | `5f745dd`; verify-all-lessons 48 tests, 0 failed |
+| Module 11-realtime-integrations (9 lessons) | DONE | `verify-all-lessons` 9/9 lessons, 36 tests, 0 failed. NEXT MODULE: `12-owasp-backend-security` |
 
 ## V2 calibration revision — 2026-12-02
 

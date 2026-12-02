@@ -12,48 +12,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 35,
   "objectives": [
-    "Giải thích và áp dụng webhook là request không tin cậy trong Node.js.",
-    "Giải thích và áp dụng idempotency theo event id trong Node.js.",
-    "Giải thích và áp dụng raw body và giới hạn trong Node.js."
+    "Xác minh chữ ký HMAC của webhook trên **raw body bytes** nguyên bản bằng `crypto.timingSafeEqual` trước khi parse JSON.",
+    "Kiểm tra cửa sổ thời gian (`timestamp`) hợp lệ để hạn chế tấn công phát lại (replay attack).",
+    "Chống xử lý trùng lặp bằng bảng lưu `event_id` duy nhất (`UNIQUE`) trong cùng transaction khi đối tác retry."
   ],
   "importanceReason": "Webhook cổng thanh toán luôn có nguy cơ giả mạo và gửi lặp; verify HMAC trên raw body kết hợp idempotency key là bắt buộc để không cấp nhầm đơn.",
   "learnContent": {
-    "whyThisMatters": "Xác thực chữ ký webhook trên raw body bằng timingSafeEqual và chống xử lý trùng. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Khi tích hợp cổng thanh toán (Stripe, MoMo, ZaloPay) hay GitHub, đối tác sẽ bắn một HTTP `POST` về endpoint webhook của bạn để báo \"đã thanh toán thành công\".\n\nNhưng endpoint đó mở công khai trên Internet — bất kỳ ai cũng có thể gửi giả một gói JSON báo \"đã trả tiền\". Và kể cả đối tác thật, nếu mạng chập chờn họ sẽ gửi lại cùng một sự kiện 3–4 lần!\n\nLàm sao vừa xác minh chắc chắn webhook đến từ đối tác thật, vừa không xử lý trùng đơn hàng?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Webhook là request không tin cậy",
-        "content": "Provider gọi endpoint của bạn khi có sự kiện; internet cũng có thể gọi endpoint đó. Verify HMAC signature trên raw request body bytes trước JSON.parse, dùng secret riêng và timing-safe comparison. Nếu provider có timestamp, kiểm cửa sổ thời gian để giảm replay; format ký phải theo đúng provider, không tự đoán.",
-        "calloutType": "concept"
+        "title": "1. Xác minh HMAC trên Raw Body (không dùng JSON.stringify)",
+        "content": "Chữ ký HMAC được tính từ **từng byte thô ban đầu** của request body trên đường truyền.\n\nNếu bạn gắn `express.json()` toàn cục rồi gọi `JSON.stringify(req.body)`, thứ tự key hoặc khoảng trắng bị đổi sẽ làm sai lệch chữ ký! Hãy dùng `express.raw({ type: \"application/json\" })` riêng cho route webhook để giữ nguyên `Buffer` gốc, rồi so sánh chữ ký bằng `timingSafeEqual` và kiểm tra `timestamp` trong cửa sổ cho phép (ví dụ 5 phút).",
+        "calloutType": "note"
       },
       {
         "id": "section-2",
-        "title": "Idempotency theo event ID",
-        "content": "Provider retry khi timeout/5xx, nên một event có thể tới nhiều lần hoặc sai thứ tự. Lưu unique event ID và trạng thái xử lý trong DB; side effect như tạo order, gửi email phải được bảo vệ khỏi lặp. Trả 2xx cho event đã xử lý; queue hóa công việc dài sau khi ghi nhận bền. Cân nhắc outbox để DB commit và publish không lệch.",
-        "calloutType": "concept"
+        "title": "2. Chống xử lý trùng bằng Event ID duy nhất",
+        "content": "Đối tác có thể gửi lặp cùng một `event_id` nếu lần trước server bạn trả chậm.\n\nTrong một transaction database:\n1. Chèn `event_id` vào bảng `webhook_events` có ràng buộc `UNIQUE(event_id)`.\n2. Nếu bị trùng (`UNIQUE` conflict), bỏ qua nghiệp vụ và trả `200 OK` báo đã nhận.\n3. Nếu mới, thực hiện cập nhật đơn hàng ngay trong transaction rồi `COMMIT`.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Raw body và giới hạn",
-        "content": "Express JSON middleware có thể biến đổi body nên route webhook cần raw body hoặc verify hook phù hợp. Giới hạn kích thước request, không log payload nhạy cảm, rotate secret an toàn. Test chữ ký sai, timestamp cũ, duplicate, và crash sau ghi nhận. Lab kiểm HMAC thật và dedup SQLite; không nhận network webhook trong sandbox.",
+        "title": "3. Giới hạn kích thước và phản hồi nhanh",
+        "content": "Đặt giới hạn kích thước body cho route webhook, không ghi payload nhạy cảm vào log, và đẩy các việc nặng (như gửi email hóa đơn) sang hàng đợi nền để trả `2xx` thật nhanh cho đối tác.",
         "calloutType": "concept"
       }
     ],
-    "underTheHood": "HMAC-SHA256 tính trên `${timestamp}.${rawBody}` là hợp đồng lab; provider thực có format khác, phải theo tài liệu provider. Bảng UNIQUE(event_id) chặn duplicate ở tầng DB. Ghi event và side effect trong cùng transaction nếu side effect cùng DB; external side effect cần outbox/idempotency key.",
+    "underTheHood": "Mỗi nhà cung cấp có định dạng chuỗi ký khác nhau (ví dụ `${timestamp}.${rawBody}` hoặc chỉ `rawBody` với tiền tố `sha256=`) — luôn đối chiếu đúng tài liệu của provider đó thay vì tự đoán.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Tính và so sánh chữ ký HMAC trên raw body bytes",
         "language": "javascript",
-        "code": "const payload=`${timestamp}.${rawBody}`;const sig=createHmac(\"sha256\",secret).update(payload).digest(\"hex\");",
-        "explanation": "Provider gọi endpoint của bạn khi có sự kiện; internet cũng có thể gọi endpoint đó. Verify HMAC signature trên raw request body bytes trước JSON.parse, dùng secret riêng và timing-safe comparison. Nếu provider có timestamp, kiểm cửa sổ thời gian để giảm replay; format ký phải theo đúng provider, không tự đoán.",
+        "code": "import { createHmac, timingSafeEqual } from \"node:crypto\";\n\nfunction verifyWebhookSignature(rawBody, timestamp, signatureHex, secret) {\n  const expected = createHmac(\"sha256\", secret)\n    .update(`${timestamp}.${rawBody}`)\n    .digest();\n  const actual = Buffer.from(signatureHex, \"hex\");\n  return expected.length === actual.length && timingSafeEqual(expected, actual);\n}",
+        "explanation": "1. Tính HMAC trên đúng `${timestamp}.${rawBody}` chưa qua `JSON.parse`.\n2. Chuyển chữ ký nhận được sang `Buffer` và đối chiếu bằng `timingSafeEqual`.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Ký JSON.stringify(req.body) sau parse",
-        "explanation": "Whitespace/key order có thể đổi so với raw bytes và làm sai signature; xác minh raw body."
+        "title": "Verify chữ ký webhook bằng JSON.stringify(req.body) sau khi express.json() đã chạy",
+        "wrongCode": "app.post(\"/webhook\", express.json(), (req, res) => {\n  const raw = JSON.stringify(req.body); // Sai lệch byte so với gói tin gốc!\n});",
+        "rightCode": "app.post(\"/webhook\", express.raw({ type: \"application/json\" }), (req, res) => {\n  // Verify HMAC trên req.body (Buffer) rồi mới JSON.parse(req.body.toString(\"utf8\"))\n});",
+        "explanation": "Chỉ cần khác 1 khoảng trắng hay xuống dòng so với payload gốc của provider là chữ ký HMAC sẽ không khớp."
       }
     ]
   },
@@ -278,9 +280,8 @@
     }
   ],
   "summary": [
-    "Provider gọi endpoint của bạn khi có sự kiện; internet cũng có thể gọi endpoint đó.",
-    "Provider retry khi timeout/5xx, nên một event có thể tới nhiều lần hoặc sai thứ tự.",
-    "Express JSON middleware có thể biến đổi body nên route webhook cần raw body hoặc verify hook phù hợp."
+    "Dùng `express.raw()` để verify chữ ký HMAC trên raw body bytes bằng `timingSafeEqual` và kiểm tra `timestamp` trước khi parse JSON.",
+    "Lưu `UNIQUE(event_id)` trong transaction để chống xử lý trùng lặp khi đối tác retry."
   ],
   "technologyVersions": {
     "node": "24+",

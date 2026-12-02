@@ -12,48 +12,56 @@
   "importance": "P2",
   "estimatedStudyMinutes": 45,
   "objectives": [
-    "Giải thích và áp dụng thông báo cần state và delivery trong Node.js.",
-    "Giải thích và áp dụng sse event và replay trong Node.js.",
-    "Giải thích và áp dụng quy mô và giới hạn trong Node.js."
+    "Hiểu vì sao hệ thống thông báo realtime phải lưu state xuống database trước khi đẩy qua SSE/WebSocket.",
+    "Biết cách dùng cursor (`id > lastEventId`) để replay thông báo bị lỡ khi client reconnect.",
+    "Áp dụng được kiểm tra quyền sở hữu (`user_id = ?`) khi liệt kê và đánh dấu đã đọc thông báo."
   ],
-  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "importanceReason": "Bài lab tổng hợp kiến thức database, phân quyền và cơ chế giao nhận realtime để xây dựng một hệ thống thông báo không bị mất tin khi người dùng mất mạng.",
   "learnContent": {
-    "whyThisMatters": "Thực hành đẩy thông báo realtime và dọn kết nối sạch khi client đóng tab. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Nhiều bạn mới làm chức năng thông báo thường làm như sau: có đơn hàng mới -> bắn thẳng một sự kiện WebSocket/SSE tới trình duyệt.\n\nNhưng điều gì xảy ra nếu ngay lúc đó người dùng đang đi vào thang máy (mất mạng 10 giây) hoặc vừa bấm F5 tải lại trang? Sự kiện kia bay vào hư không, và người dùng mất thông báo vĩnh viễn!\n\nTrong bài lab này, chúng ta sẽ giải quyết bài toán đó theo đúng chuẩn production: **Database là nguồn chân lý (source of truth)**, còn SSE/WebSocket chỉ là đường truyền tăng tốc.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Thông báo cần state và delivery",
-        "content": "SSE/WebSocket chỉ là đường truyền; thông báo cần lưu bền với ID, recipient, payload và thời điểm, để client lấy lại khi reconnect. User A không được subscribe hay đọc notification của user B. API GET list dùng cursor theo ID; đánh dấu read là hành động có quyền.",
+        "title": "1. Lưu state trước, đẩy realtime sau",
+        "content": "Mỗi thông báo cần được lưu bền vững vào bảng `notifications` (gồm `id`, `user_id`, `message`, `read_at`, `created_at`) **trước** khi phát sự kiện qua SSE/WebSocket.\n\nLàm vậy mang lại 2 lợi ích lớn:\n- Nếu đường truyền realtime đang đứt hoặc user offline, thông báo vẫn nằm an toàn trong database.\n- Khi user mở lại app, giao diện vẫn lấy được danh sách thông báo và số lượng chưa đọc chính xác.\n\nVà nhớ nguyên tắc phân quyền: mọi thao tác đọc danh sách hoặc đánh dấu đã đọc (`markRead`) đều phải lọc theo `user_id` của người dùng đang đăng nhập.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "SSE event và replay",
-        "content": "Khi tạo notification, ghi DB trước rồi phát event `id:` cho sockets của recipient. EventSource reconnect gửi Last-Event-ID; server truy vấn notification id>cursor và user_id=? theo thứ tự. Nếu stream đứt hoặc fanout thất bại, DB vẫn là source of truth. Bài lab chạy real SQLite cho create/list/markRead; không bind SSE server.",
+        "title": "2. Replay thông báo bị lỡ bằng Cursor (`Last-Event-ID`)",
+        "content": "Khi dùng SSE, mỗi thông báo phát xuống client nên gắn kèm dòng `id: <notification_id>`.\n\nNếu kết nối bị rớt rồi tự nối lại, trình duyệt sẽ tự động gửi header `Last-Event-ID` chứa ID cuối cùng mà nó nhận được. Lúc này server chỉ cần truy vấn:\n`WHERE user_id = ? AND id > ? ORDER BY id ASC LIMIT ?`\nđể gửi bù (replay) toàn bộ các thông báo phát sinh trong lúc client mất mạng.\n\nTrong bài lab, bạn sẽ viết các hàm thao tác trên **SQLite thật** (`createNotification`, `listNotificationsAfterCursor`, `markAsRead`) mà không cần mở HTTP server.",
         "calloutType": "concept"
       },
       {
         "id": "section-3",
-        "title": "Quy mô và giới hạn",
-        "content": "Số kết nối dài cần cleanup, heartbeat và backpressure; nhiều instances cần broker nhưng database replay vẫn đảm bảo không mất. Payload không chứa secret và giới hạn size. Cursor phải thuộc user scope; không tin ID từ client là quyền. Tách UI badge count khỏi giao thức truyền.",
-        "calloutType": "concept"
+        "title": "3. Kiểm soát quy mô và bảo mật",
+        "content": "Khi mở rộng hệ thống:\n- Giới hạn kích thước payload thông báo và tuyệt đối không nhét secret vào đó.\n- Nếu chạy nhiều instance server, bạn có thể dùng Pub/Sub (như Redis) để báo hiệu, nhưng database replay theo cursor vẫn là lớp bảo hiểm cuối cùng đảm bảo không sót tin.\n- Không bao giờ tin `userId` gửi từ body/query của client; luôn lấy `userId` từ phiên đăng nhập đã xác thực.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "INSERT rồi đọc lastInsertRowid tạo monotonic ID trong một SQLite DB. Query WHERE user_id=? AND id>? ORDER BY id LIMIT ? có index (user_id,id) hỗ trợ replay. UPDATE ... WHERE user_id=? AND id=? bảo vệ cross-user mark read.",
+    "underTheHood": "Trong SQLite, `INSERT INTO notifications ...` trả về `lastInsertRowid` tăng dần đơn điệu. Khi đánh index composite `(user_id, id)`, câu truy vấn replay `WHERE user_id = ? AND id > ? ORDER BY id ASC LIMIT ?` chạy cực nhanh mà không phải quét toàn bảng.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Lưu thông báo và replay các thông báo sau cursor trong SQLite",
         "language": "javascript",
-        "code": "const rows=db.prepare(\"SELECT id,message FROM notifications WHERE user_id=? AND id>? ORDER BY id LIMIT ?\").all(userId,cursor,limit);",
-        "explanation": "SSE/WebSocket chỉ là đường truyền; thông báo cần lưu bền với ID, recipient, payload và thời điểm, để client lấy lại khi reconnect. User A không được subscribe hay đọc notification của user B. API GET list dùng cursor theo ID; đánh dấu read là hành động có quyền.",
+        "code": "function createNotification(db, userId, message) {\n  const info = db\n    .prepare(\"INSERT INTO notifications (user_id, message) VALUES (?, ?)\")\n    .run(userId, message);\n  return { id: Number(info.lastInsertRowid), userId, message };\n}\n\nfunction replayAfterCursor(db, userId, lastEventId = 0, limit = 50) {\n  return db\n    .prepare(\n      \"SELECT id, message, read_at FROM notifications WHERE user_id = ? AND id > ? ORDER BY id ASC LIMIT ?\"\n    )\n    .all(userId, lastEventId, limit);\n}\n\nfunction markAsRead(db, userId, notificationId) {\n  const res = db\n    .prepare(\"UPDATE notifications SET read_at = COALESCE(read_at, datetime('now')) WHERE id = ? AND user_id = ?\")\n    .run(notificationId, userId);\n  return res.changes > 0;\n}",
+        "explanation": "1. `createNotification` ghi bản ghi mới vào SQLite trước và lấy `id` vừa sinh.\n2. `replayAfterCursor` dùng `user_id = ? AND id > ?` để trả đúng những thông báo mới hơn `lastEventId` của riêng user đó.\n3. `markAsRead` luôn kèm `AND user_id = ?` để ngăn user A đánh dấu đã đọc thông báo của user B.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Chỉ emit rồi không lưu notification",
-        "explanation": "Client offline/mất kết nối sẽ bỏ lỡ vĩnh viễn; lưu trước và replay theo cursor."
+        "title": "Chỉ emit qua SSE/WebSocket mà không lưu vào database",
+        "wrongCode": "sseClients.get(userId)?.write(`data: ${JSON.stringify(msg)}\\n\\n`);",
+        "rightCode": "const saved = createNotification(db, userId, msg.text);\nsseClients.get(userId)?.write(`id: ${saved.id}\\ndata: ${JSON.stringify(saved)}\\n\\n`);",
+        "explanation": "Nếu client đang offline hoặc F5 đúng lúc server emit, thông báo sẽ mất vĩnh viễn. Phải lưu DB trước rồi gắn `id:` để client có thể replay khi reconnect."
+      },
+      {
+        "title": "Đánh dấu đã đọc chỉ lọc theo `id` mà quên `user_id`",
+        "wrongCode": "db.prepare(\"UPDATE notifications SET read_at = datetime('now') WHERE id = ?\").run(id);",
+        "rightCode": "db.prepare(\"UPDATE notifications SET read_at = datetime('now') WHERE id = ? AND user_id = ?\").run(id, userId);",
+        "explanation": "Quên `user_id = ?` tạo ra lỗ hổng IDOR, cho phép user khác sửa trạng thái thông báo của nạn nhân chỉ bằng cách đoán ID."
       }
     ]
   },
@@ -250,9 +258,9 @@
     }
   ],
   "summary": [
-    "SSE/WebSocket chỉ là đường truyền; thông báo cần lưu bền với ID, recipient, payload và thời điểm, để client lấy lại khi reconnect.",
-    "Khi tạo notification, ghi DB trước rồi phát event `id:` cho sockets của recipient.",
-    "Số kết nối dài cần cleanup, heartbeat và backpressure; nhiều instances cần broker nhưng database replay vẫn đảm bảo không mất."
+    "Database là nguồn chân lý (source of truth): luôn lưu thông báo vào DB trước rồi mới đẩy sự kiện qua SSE/WebSocket.",
+    "Dùng cursor (`id > lastEventId`) kết hợp index `(user_id, id)` để replay chính xác các thông báo bị lỡ khi client reconnect.",
+    "Mọi truy vấn đọc và đánh dấu đã đọc (`markAsRead`) đều phải ràng buộc `user_id` của người dùng đã xác thực."
   ],
   "technologyVersions": {
     "node": "24+",
