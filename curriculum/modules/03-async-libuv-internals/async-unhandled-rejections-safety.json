@@ -12,48 +12,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng unhandled rejection trong Node.js.",
-    "Giải thích và áp dụng uncaught exception trong Node.js.",
-    "Giải thích và áp dụng bắt lỗi ở nơi sở hữu tác vụ trong Node.js."
+    "Hiểu điều gì xảy ra khi một Promise bị reject mà không có `.catch()` hoặc `try/catch` xử lý.",
+    "Biết cách gắn người sở hữu lỗi (error handler) ngay tại thời điểm khởi chạy các tác vụ nền (fire-and-forget).",
+    "Nắm nguyên tắc fail-fast khi gặp `uncaughtException`: log, đóng tài nguyên an toàn và để supervisor khởi động lại tiến trình."
   ],
   "importanceReason": "Xử lý đúng promise bị từ chối và lỗi chưa bắt giúp dịch vụ không rơi vào trạng thái zombie gây rò rỉ dữ liệu hay treo tiến trình.",
   "learnContent": {
-    "whyThisMatters": "Xử lý lỗi chưa bắt và fail-fast an toàn trước khi restart process. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Giả sử sau khi người dùng đăng ký tài khoản, bạn gọi hàm `sendWelcomeEmail()` chạy ngầm mà không `await` để trả response nhanh.\n\nNếu server gửi mail bị lỗi mà bạn quên gắn `.catch()`, Promise đó sẽ bị từ chối mà không có ai đỡ (`unhandledRejection`). Trong Node.js hiện đại, chỉ một lỗi nhỏ như vậy có thể làm sập toàn bộ tiến trình server.\n\nLàm sao để không bỏ sót lỗi ở các tác vụ nền, và nên làm gì khi thực sự có lỗi thoát ra ngoài cùng?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Unhandled rejection",
-        "content": "Promise bị reject mà không có handler kịp thời tạo unhandledRejection. Trong Node hiện đại, mặc định unhandled rejection có thể thành uncaught exception và kết thúc tiến trình; hành vi chịu ảnh hưởng cấu hình runtime.",
+        "title": "1. Unhandled Rejection là gì và vì sao nguy hiểm?",
+        "content": "Khi một Promise chuyển sang trạng thái rejected mà không có `.catch()` hoặc `try/catch` quanh `await` trong lượt Event Loop đó, Node.js phát hiện đây là `unhandledRejection`.\n\nỞ Node.js hiện đại (từ Node 15+ trở đi), mặc định một `unhandledRejection` sẽ làm tiến trình crash và thoát với exit code khác 0, thay vì âm thầm nuốt lỗi như trước.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Uncaught exception",
-        "content": "Sau lỗi không bắt ở ranh giới tiến trình, trạng thái ứng dụng có thể không còn đáng tin. Log tối thiểu, ngừng nhận việc, đóng tài nguyên có timeout rồi để supervisor khởi động lại; không tiếp tục phục vụ như không có gì.",
-        "calloutType": "concept"
+        "title": "2. Luôn gắn chủ sở hữu lỗi cho tác vụ nền",
+        "content": "Mỗi Promise bạn tạo ra phải có một nơi chịu trách nhiệm xử lý lỗi:\n\n- Trong Express 5, lỗi trong `async` route handler được tự động chuyển tới error middleware.\n- Nhưng với các tác vụ **fire-and-forget** chạy ngầm ngoài luồng request (gửi email, ghi log bất đồng bộ), không có middleware nào tự bắt lỗi giúp bạn.\n\nHãy luôn gắn `.catch((err) => onError(err))` ngay tại lúc khởi tạo tác vụ nền để lỗi được ghi nhận an toàn.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Bắt lỗi ở nơi sở hữu tác vụ",
-        "content": "Mỗi tác vụ fire-and-forget phải có .catch xử lý, hoặc được await trong scope quản lý. Express 5 chuyển rejection của async route sang error middleware, nhưng background tasks vẫn cần owner riêng.",
-        "calloutType": "concept"
+        "title": "3. Nguyên tắc Fail-Fast với Uncaught Exception",
+        "content": "Nếu một lỗi thoát ra tận `process.on(\"uncaughtException\")`, điều đó có nghĩa trạng thái bộ nhớ hoặc kết nối của ứng dụng có thể đã bị hỏng nửa chừng.\n\nĐừng bao giờ bắt `uncaughtException` rồi cho server chạy tiếp như chưa có chuyện gì xảy ra (dễ thành tiến trình zombie rò rỉ dữ liệu).\n\nCách làm đúng là: ghi log lỗi tối thiểu, ngừng nhận request mới, đóng DB/server trong một khoảng timeout ngắn rồi thoát tiến trình để Docker/PM2/Kubernetes khởi động lại bản sạch.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "Unhandled rejection được phát hiện sau khi một lượt event loop trôi qua mà Promise chưa có handler. Thêm .catch quá muộn không đảo ngược side effect đã xảy ra. process.on(\"uncaughtException\") chỉ là cơ hội cleanup đồng bộ/giới hạn, không phải cơ chế phục hồi trạng thái.",
+    "underTheHood": "Node.js kiểm tra các Promise bị reject sau khi xả hàng đợi microtask của lượt Event Loop hiện tại. Nếu bạn gắn `.catch()` quá muộn ở lượt Event Loop sau, `unhandledRejection` đã kịp kích hoạt trước đó. Vì vậy, handler lỗi phải được gắn đồng bộ ngay khi Promise vừa được tạo ra.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Gắn handler ngay khi khởi chạy tác vụ nền",
         "language": "javascript",
-        "code": "void sendEmail().catch(err=>logger.error(err)); // task nền có owner xử lý lỗi",
-        "explanation": "Promise bị reject mà không có handler kịp thời tạo unhandledRejection. Trong Node hiện đại, mặc định unhandled rejection có thể thành uncaught exception và kết thúc tiến trình; hành vi chịu ảnh hưởng cấu hình runtime.",
-        "runnable": false
+        "code": "function startBackground(task, onError) {\n  return Promise.resolve()\n    .then(task)\n    .catch((error) => {\n      onError(error);\n      return undefined;\n    });\n}\n\nawait startBackground(\n  async () => { throw new Error(\"SMTP timeout\"); },\n  (err) => console.log(\"Đã bắt lỗi nền:\", err.message),\n);",
+        "explanation": "1. `Promise.resolve().then(task)` đảm bảo kể cả `task()` ném lỗi đồng bộ hay trả về Promise reject, chuỗi Promise đều gom về một chỗ.\n2. `.catch(...)` được gắn ngay lập tức nên không bao giờ phát sinh `unhandledRejection`.",
+        "runnable": true
       }
     ],
     "commonMistakes": [
       {
-        "title": "Gắn uncaughtException rồi tiếp tục phục vụ mãi",
-        "explanation": "Sau lỗi không bắt, trạng thái có thể hỏng; cần shutdown có kiểm soát và restart bên ngoài."
+        "title": "Bắt uncaughtException rồi cố chạy tiếp vô thời hạn",
+        "wrongCode": "process.on(\"uncaughtException\", (err) => {\n  console.error(\"Lỗi:\", err);\n  // Không thoát tiến trình, tiếp tục phục vụ user!\n});",
+        "rightCode": "process.on(\"uncaughtException\", (err) => {\n  console.error(\"Fatal error, shutting down:\", err);\n  process.exitCode = 1;\n  // Đóng server có timeout rồi thoát để supervisor restart\n});",
+        "explanation": "Sau một ngoại lệ không kiểm soát, các lock, biến chia sẻ hoặc stream có thể đang dở dang. Tiếp tục phục vụ có thể gây sai lệch dữ liệu."
       }
     ]
   },
@@ -263,9 +265,9 @@
     }
   ],
   "summary": [
-    "Promise bị reject mà không có handler kịp thời tạo unhandledRejection.",
-    "Sau lỗi không bắt ở ranh giới tiến trình, trạng thái ứng dụng có thể không còn đáng tin.",
-    "Mỗi tác vụ fire-and-forget phải có ."
+    "Mọi Promise bị reject không có handler kịp thời đều tạo `unhandledRejection` và mặc định làm sập tiến trình Node.js hiện đại.",
+    "Các tác vụ nền (fire-and-forget) phải gắn `.catch()` ngay khi khởi tạo để có nơi chịu trách nhiệm xử lý lỗi.",
+    "Khi gặp `uncaughtException`, hãy log, đóng tài nguyên an toàn và để supervisor khởi động lại thay vì cố chạy tiếp."
   ],
   "technologyVersions": {
     "node": "24+",

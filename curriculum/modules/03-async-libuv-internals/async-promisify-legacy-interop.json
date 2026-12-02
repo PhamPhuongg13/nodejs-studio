@@ -12,48 +12,50 @@
   "importance": "P2",
   "estimatedStudyMinutes": 20,
   "objectives": [
-    "Giải thích và áp dụng callback error-first trong Node.js.",
-    "Giải thích và áp dụng ràng buộc chữ ký trong Node.js.",
-    "Giải thích và áp dụng ưu tiên api hiện đại trong Node.js."
+    "Chuyển đổi được hàm callback chuẩn error-first (`(err, value)`) sang Promise bằng `util.promisify`.",
+    "Nhận biết được điều kiện chữ ký hàm và cách giữ ngữ cảnh `this` khi promisify method của object.",
+    "Biết ưu tiên API Promise có sẵn của Node.js (như `node:fs/promises`) trước khi dùng `promisify`."
   ],
-  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "importanceReason": "Hữu ích khi cần tích hợp thư viện Node.js cũ dùng callback vào codebase async/await hiện đại.",
   "learnContent": {
-    "whyThisMatters": "Chuyển đổi legacy callback APIs sang Promise bằng util.promisify. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Trong các dự án thực tế, đôi khi bạn phải làm việc với một thư viện cũ viết theo kiểu callback lồng nhau: `legacyFn(input, (err, result) => { ... })`.\n\nViết tiếp theo kiểu callback thì code khó đọc và khó dùng `try/catch`, nhưng viết lại cả thư viện cũ thì không khả thi.\n\nNode.js có sẵn `util.promisify` để bắc cầu sang `async/await` chỉ trong một dòng.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Callback error-first",
-        "content": "Node callback truyền err ở tham số đầu, value ở sau. util.promisify đổi hàm callback-last thành hàm trả Promise để dùng await; khi err khác null, Promise reject.",
+        "title": "1. Quy ước callback error-first và util.promisify",
+        "content": "Các hàm callback truyền thống trong Node.js tuân theo quy ước:\n\n- Callback luôn là **tham số cuối cùng**.\n- Tham số đầu tiên của callback là `err` (bằng `null` hoặc `undefined` nếu thành công), tham số thứ hai là kết quả `value`.\n\n`util.promisify(fn)` bọc hàm đó thành một hàm mới trả về Promise: nếu `err` khác `null`, Promise tự reject; ngược lại Promise resolve với `value`.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Ràng buộc chữ ký",
-        "content": "promisify giả định callback là tham số cuối và chỉ một success value. Với method phụ thuộc this, cần bind đúng receiver trước khi promisify. Nếu API có nhiều callback hoặc callback khác chuẩn, viết adapter rõ ràng.",
-        "calloutType": "concept"
+        "title": "2. Những ràng buộc cần nhớ (tham số cuối và từ khóa this)",
+        "content": "`util.promisify` chỉ hoạt động trơn tru khi hàm gốc đúng chuẩn error-first và chỉ trả về một giá trị thành công.\n\nĐặc biệt, nếu bạn truyền vào một method của object (ví dụ `client.query`), tách rời nó khỏi `client` sẽ làm mất giá trị `this`. Hãy dùng `promisify(client.query).bind(client)` hoặc `promisify(client.query.bind(client))`.\n\nNếu API cũ có chữ ký khác chuẩn (nhiều giá trị trả về hoặc callback nằm giữa), hãy tự viết một wrapper `new Promise(...)` rõ ràng.",
+        "calloutType": "note"
       },
       {
         "id": "section-3",
-        "title": "Ưu tiên API hiện đại",
-        "content": "Nhiều module đã có bản Promise riêng như fs/promises; dùng bản đó trước. promisify chủ yếu để tương tác thư viện hoặc code legacy; không promisify một hàm đã trả Promise.",
-        "calloutType": "concept"
+        "title": "3. Ưu tiên API Promise gốc khi đã có sẵn",
+        "content": "Node.js hiện đại đã cung cấp sẵn bản Promise cho hầu hết module lõi như `node:fs/promises`, `node:timers/promises`, `node:stream/promises`.\n\nHãy dùng thẳng các API này thay vì `promisify(fs.readFile)`. Chỉ dùng `util.promisify` cho code hoặc thư viện cũ chưa hỗ trợ Promise.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "promisify tạo wrapper đăng ký callback và resolve/reject Promise khi callback được gọi. Wrapper không tự biến code sync nặng thành nonblocking; nó chỉ đổi cách nhận kết quả. API tùy biến có thể định nghĩa util.promisify.custom.",
+    "underTheHood": "`util.promisify` tạo một hàm wrapper mới: khi được gọi, nó tạo ra `Promise`, chèn thêm một callback `(err, value)` vào cuối danh sách đối số, rồi chuyển tiếp cho hàm gốc. Lưu ý `promisify` không làm code đồng bộ chạy nhanh hơn hay non-blocking hơn — nó chỉ đổi giao diện nhận kết quả.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Bọc hàm callback error-first sang async/await",
         "language": "javascript",
-        "code": "import {promisify} from \"node:util\";const legacy=(n,cb)=>setImmediate(()=>cb(null,n*2));const double=promisify(legacy);console.log(await double(3));",
-        "explanation": "Node callback truyền err ở tham số đầu, value ở sau. util.promisify đổi hàm callback-last thành hàm trả Promise để dùng await; khi err khác null, Promise reject.",
-        "runnable": false
+        "code": "import { promisify } from \"node:util\";\n\nfunction legacyDouble(n, callback) {\n  setImmediate(() => callback(null, n * 2));\n}\n\nconst doubleAsync = promisify(legacyDouble);\nconsole.log(await doubleAsync(21)); // 42",
+        "explanation": "1. `legacyDouble` nhận `n` và callback `(err, value)` ở cuối.\n2. `promisify(legacyDouble)` trả về `doubleAsync`, cho phép gọi với `await doubleAsync(21)` và nhận kết quả `42`.",
+        "runnable": true
       }
     ],
     "commonMistakes": [
       {
-        "title": "Mất this khi promisify method",
-        "explanation": "Bind method với object trước, nếu không thuộc tính this có thể undefined."
+        "title": "Quên bind this khi promisify method của một object",
+        "wrongCode": "const getAsync = promisify(dbClient.get); // Mất this của dbClient!",
+        "rightCode": "const getAsync = promisify(dbClient.get.bind(dbClient));",
+        "explanation": "Khi truyền `dbClient.get` như một hàm rời, `this` bên trong sẽ là `undefined` khi chạy, gây lỗi truy cập thuộc tính của `dbClient`."
       }
     ]
   },
@@ -209,8 +211,8 @@
     }
   ],
   "summary": [
-    "Node callback truyền err ở tham số đầu, value ở sau.promisify giả định callback là tham số cuối và chỉ một success value.",
-    "Nhiều module đã có bản Promise riêng như fs/promises; dùng bản đó trước."
+    "`util.promisify` chuyển đổi hàm callback chuẩn error-first (callback ở tham số cuối) sang hàm trả về Promise.",
+    "Nhớ `.bind(receiver)` nếu promisify method của object, và luôn ưu tiên các API Promise gốc như `node:fs/promises` khi có sẵn."
   ],
   "technologyVersions": {
     "node": "24+",

@@ -12,48 +12,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng retry có điều kiện trong Node.js.",
-    "Giải thích và áp dụng exponential backoff trong Node.js.",
-    "Giải thích và áp dụng full jitter trong Node.js."
+    "Phân biệt được lỗi tạm thời nên retry (timeout, 503) với lỗi không nên retry (400, lỗi nghiệp vụ hoặc POST chưa có idempotency).",
+    "Áp dụng được Exponential Backoff có trần `maxMs` và giới hạn số lần thử.",
+    "Hiểu tác dụng của Full Jitter trong việc tránh hàng loạt client thử lại cùng một nhịp (Thundering Herd)."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Biết cách retry có điều kiện kết hợp backoff và jitter giúp hệ thống vượt qua lỗi mạng thoáng qua mà không tự tấn công chính mình.",
   "learnContent": {
-    "whyThisMatters": "Retry lỗi mạng tạm thời an toàn tránh hiệu ứng Thundering Herd. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Khi gọi dịch vụ thanh toán hoặc API bên ngoài, mạng có thể chập chờn vài trăm mili-giây rồi ổn định lại.\n\nPhản xạ tự nhiên là thử lại (retry). Nhưng nếu bạn thử lại ngay lập tức cho mọi lỗi, hoặc 1.000 người dùng cùng đồng loạt retry đúng vào giây thứ 2, server đối tác đang yếu sẽ sập hẳn.\n\nLàm sao để retry vừa thông minh, vừa an toàn?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Retry có điều kiện",
-        "content": "Chỉ retry lỗi tạm thời như timeout hoặc 503 khi operation an toàn để lặp. POST tạo đơn hàng có thể đã thành công dù client timeout; dùng idempotency key hoặc tránh retry mù.",
-        "calloutType": "concept"
+        "title": "1. Chỉ retry khi lỗi là tạm thời và thao tác an toàn",
+        "content": "Không phải lỗi nào cũng nên thử lại:\n\n- **Nên retry:** Mất kết nối tạm thời, timeout, HTTP `503 Service Unavailable`, `429 Too Many Requests`.\n- **Không nên retry:** Lỗi dữ liệu đầu vào (`400 Bad Request`), sai quyền (`401/403`), hoặc không tìm thấy (`404`).\n\nĐặc biệt với các lệnh tạo dữ liệu như `POST /orders` hay trừ tiền: nếu server đã xử lý xong nhưng mạng đứt đúng lúc trả kết quả, retry mù quáng sẽ tạo 2 đơn hàng. Cần có **idempotency key** trước khi retry các thao tác này.",
+        "calloutType": "note"
       },
       {
         "id": "section-2",
-        "title": "Exponential backoff",
-        "content": "Sau mỗi lỗi, tăng trần delay theo base * 2^attempt và cap tối đa. Giới hạn số lần thử và tổng thời gian; vô hạn retry giữ tài nguyên và che lỗi vĩnh viễn.",
+        "title": "2. Exponential Backoff có trần tối đa",
+        "content": "Thay vì thử lại dồn dập mỗi 100ms, ta tăng dần khoảng nghỉ theo cấp số nhân sau mỗi lần thất bại: `baseMs * 2^attempt` (ví dụ: 100ms, 200ms, 400ms, 800ms...).\n\nLuôn đặt hai giới hạn cứng:\n- **Trần thời gian chờ (`maxMs`):** Dùng `Math.min(maxMs, baseMs * 2 ** attempt)` để không chờ tới vài giờ.\n- **Số lần thử tối đa:** Thường 2–4 lần là đủ; không bao giờ retry vô hạn.",
         "calloutType": "concept"
       },
       {
         "id": "section-3",
-        "title": "Full jitter",
-        "content": "Chọn delay ngẫu nhiên trong [0, cap] thay vì cùng một thời điểm cố định. Nhiều client lỗi cùng lúc sẽ phân tán lượt thử lại, giảm retry storm. Dùng random injection trong test để kiểm tra công thức.",
-        "calloutType": "concept"
+        "title": "3. Full Jitter để phá đồng bộ đám đông",
+        "content": "Nếu 500 client cùng bị rớt mạng một lúc và đều chờ đúng 200ms rồi retry, chúng sẽ lại đập vào server cùng một mili-giây (hiệu ứng **Thundering Herd**).\n\n**Full Jitter** giải quyết bằng cách chọn thời gian chờ ngẫu nhiên trong khoảng `[0, cap]`: `Math.floor(Math.random() * Math.min(maxMs, baseMs * 2 ** attempt))`.\n\nKhi viết unit test, hãy cho phép truyền hàm `random` từ ngoài vào (dependency injection) để kiểm tra công thức mà không bị phụ thuộc kết quả ngẫu nhiên.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "Một retry là một lời gọi mới có thể gây side effect mới. Backoff phân bố áp lực theo thời gian; jitter phá đồng bộ giữa các client. Cần truyền AbortSignal qua cả thời gian chờ và mỗi attempt để caller có thể hủy.",
+    "underTheHood": "Mỗi lần retry là một request mới hoàn toàn về phía mạng, tiêu tốn thêm thời gian giữ kết nối của client đang chờ. Vì vậy, ngoài backoff và jitter, luôn truyền kèm một `AbortSignal` chung cho cả quá trình retry để nếu người dùng đã hủy hoặc hết ngân sách thời gian tổng, vòng lặp retry dừng ngay lập tức.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Tính thời gian chờ với Exponential Backoff và Full Jitter",
         "language": "javascript",
-        "code": "const delay=Math.floor(Math.random()*Math.min(1000,100*2**attempt));",
-        "explanation": "Chỉ retry lỗi tạm thời như timeout hoặc 503 khi operation an toàn để lặp. POST tạo đơn hàng có thể đã thành công dù client timeout; dùng idempotency key hoặc tránh retry mù.",
-        "runnable": false
+        "code": "function fullJitterDelay(attempt, baseMs, maxMs, random = Math.random) {\n  const cap = Math.min(maxMs, baseMs * 2 ** attempt);\n  return Math.floor(random() * cap);\n}\n\nconsole.log(\"Attempt 0 max cap:\", Math.min(1000, 100 * 2 ** 0)); // 100\nconsole.log(\"Attempt 2 sample:\", fullJitterDelay(2, 100, 1000, () => 0.5)); // 200",
+        "explanation": "1. Ở `attempt = 2` với `baseMs = 100`, trần backoff là `100 * 2^2 = 400ms` (nhỏ hơn `maxMs = 1000`).\n2. Nhân với `random() = 0.5` cho ra `200ms` — các client khác nhau sẽ nhận các giá trị ngẫu nhiên rải đều từ `0` đến `399ms`.",
+        "runnable": true
       }
     ],
     "commonMistakes": [
       {
-        "title": "Retry mọi lỗi và mọi POST",
-        "explanation": "Lỗi validation không tự hết; operation có side effect cần idempotency trước khi lặp."
+        "title": "Retry mọi lỗi, kể cả lỗi 400 hoặc POST tạo đơn hàng không có idempotency key",
+        "wrongCode": "for (let i = 0; i < 3; i++) {\n  try {\n    return await createPayment(order);\n  } catch {\n    // Thử lại bất chấp mọi loại lỗi!\n  }\n}",
+        "rightCode": "// Chỉ retry lỗi mạng/503, có backoff + jitter, và gửi kèm Idempotency-Key\n// Với lỗi 400/422 thì ném lỗi ra ngay lập tức",
+        "explanation": "Lỗi validation không bao giờ tự khỏi sau khi chờ, còn retry thanh toán không có idempotency key có thể trừ tiền khách hàng nhiều lần."
       }
     ]
   },
@@ -236,9 +238,9 @@
     }
   ],
   "summary": [
-    "Chỉ retry lỗi tạm thời như timeout hoặc 503 khi operation an toàn để lặp.",
-    "Sau mỗi lỗi, tăng trần delay theo base * 2^attempt và cap tối đa.",
-    "Chọn delay ngẫu nhiên trong [0, cap] thay vì cùng một thời điểm cố định."
+    "Chỉ retry lỗi tạm thời (timeout, 503) và chỉ lặp các thao tác an toàn hoặc có idempotency key.",
+    "Exponential Backoff tăng trần chờ theo `Math.min(maxMs, baseMs * 2 ** attempt)` và luôn giới hạn số lần thử.",
+    "Full Jitter nhân trần chờ với số ngẫu nhiên `[0, 1)` để phân tán lượt retry, tránh hiệu ứng Thundering Herd."
   ],
   "technologyVersions": {
     "node": "24+",

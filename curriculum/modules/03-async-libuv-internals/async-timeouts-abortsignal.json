@@ -11,48 +11,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng timeout là giới hạn chờ trong Node.js.",
-    "Giải thích và áp dụng kết hợp hủy từ caller trong Node.js.",
-    "Giải thích và áp dụng không phải phép màu trong Node.js."
+    "Đặt được thời hạn chờ (timeout) cho các lời gọi mạng và timer bằng `AbortSignal.timeout(ms)`.",
+    "Kết hợp tín hiệu hủy từ người gọi (`callerSignal`) với timeout bằng `AbortSignal.any([...])`.",
+    "Hiểu vì sao `AbortSignal` cần được truyền vào API hỗ trợ hủy thay vì chỉ dùng `Promise.race`."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Đặt timeout và hỗ trợ hủy tác vụ bằng AbortSignal giúp server giải phóng tài nguyên kịp thời khi đối tác treo hoặc client ngắt kết nối.",
   "learnContent": {
-    "whyThisMatters": "Áp đặt timeout bắt buộc cho mọi external I/O bằng AbortSignal. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Mỗi lần server của bạn gọi sang một API bên thứ ba, chuyện gì sẽ xảy ra nếu đối tác đó treo máy và không bao giờ trả lời?\n\nNếu không có thời hạn chờ (timeout), request đó sẽ nằm im giữ kết nối và bộ nhớ cho đến khi chính server của bạn hết tài nguyên.\n\nLàm thế nào để vừa đặt giới hạn thời gian, vừa tôn trọng tín hiệu hủy nếu người dùng đã đóng trình duyệt giữa chừng?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Timeout là giới hạn chờ",
-        "content": "Một tác vụ I/O có thể treo lâu; đặt thời gian chờ hữu hạn theo nhu cầu sản phẩm. AbortSignal.timeout(ms) tạo signal tự hủy sau khoảng đó và API nhận signal có thể dừng công việc.",
+        "title": "1. Đặt giới hạn thời gian bằng AbortSignal.timeout",
+        "content": "Mọi lời gọi I/O ra bên ngoài (HTTP `fetch`, truy vấn DB, timer chờ) đều nên có thời hạn tối đa.\n\nNode.js cung cấp sẵn `AbortSignal.timeout(ms)`. Hàm này tạo ra một `AbortSignal` tự động chuyển sang trạng thái aborted sau `ms` mili-giây với lỗi `TimeoutError`.\n\nBạn chỉ cần truyền `{ signal }` vào `fetch` hoặc `setTimeout` của `node:timers/promises`.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Kết hợp hủy từ caller",
-        "content": "AbortSignal.any([callerSignal,timeoutSignal]) hủy khi một signal hủy. reason giúp phân biệt người dùng hủy và quá hạn. Kiểm tra signal.throwIfAborted trước khi khởi động để tránh làm việc vô ích.",
-        "calloutType": "concept"
+        "title": "2. Gộp tín hiệu hủy từ người gọi và timeout bằng AbortSignal.any",
+        "content": "Trong thực tế, một hàm có thể bị hủy vì hai lý do: hết giờ (timeout) hoặc chính người gọi (caller) bấm hủy.\n\n`AbortSignal.any([callerSignal, AbortSignal.timeout(timeoutMs)])` tạo ra một signal tổng hợp — chỉ cần một trong hai signal con bị hủy là signal tổng hợp hủy theo ngay lập tức.\n\nTrước khi bắt đầu việc tốn kém, bạn nên gọi `signal.throwIfAborted()` để dừng sớm nếu signal đã bị hủy từ trước.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Không phải phép màu",
-        "content": "Một Promise không lắng nghe signal vẫn chạy dù signal đã abort. Truyền signal vào fetch/timer hoặc tự đăng ký cleanup; tránh Promise.race chỉ đổi kết quả chờ mà để công việc phía sau chạy tiếp.",
-        "calloutType": "concept"
+        "title": "3. AbortSignal không phải phép màu tự động",
+        "content": "Một Promise tự viết không tự dừng lại chỉ vì có `AbortController`.\n\nĐể việc hủy có tác dụng thật, bạn phải truyền `signal` vào API hỗ trợ hủy (như `fetch`, `fs.readFile`, `timers/promises`) hoặc tự lắng nghe `signal.addEventListener(\"abort\", ...)` để dọn dẹp kết nối.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "AbortController phát event abort một lần và signal giữ reason. AbortSignal.timeout dùng timer nội bộ; API hỗ trợ cancellation sẽ dọn tài nguyên theo hợp đồng riêng. Khi kết hợp signal, reason của signal hủy đầu tiên được truyền qua any.",
+    "underTheHood": "`AbortController` phát sự kiện `abort` đúng một lần duy nhất và lưu lý do hủy vào `signal.reason`. Khi dùng `AbortSignal.any()`, `reason` của signal nào kích hoạt trước sẽ được chuyển tiếp làm `reason` của signal tổng hợp, giúp bạn phân biệt được lỗi do `TimeoutError` hay do caller chủ động hủy.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Kết hợp callerSignal và timeout với node:timers/promises",
         "language": "javascript",
-        "code": "const signal=AbortSignal.timeout(500);await fetch(url,{signal});",
-        "explanation": "Một tác vụ I/O có thể treo lâu; đặt thời gian chờ hữu hạn theo nhu cầu sản phẩm. AbortSignal.timeout(ms) tạo signal tự hủy sau khoảng đó và API nhận signal có thể dừng công việc.",
-        "runnable": false
+        "code": "import { setTimeout as delay } from \"node:timers/promises\";\n\nconst controller = new AbortController();\nconst combined = AbortSignal.any([\n  controller.signal,\n  AbortSignal.timeout(500),\n]);\n\ncombined.throwIfAborted();\nconst result = await delay(50, \"xong\", { signal: combined });\nconsole.log(result);",
+        "explanation": "1. `AbortSignal.any` gộp tín hiệu từ `controller.signal` và bộ đếm 500ms.\n2. `combined.throwIfAborted()` kiểm tra ngay từ đầu xem đã bị hủy chưa.\n3. Vì `delay(50, ...)` hoàn thành sau 50ms (trước hạn 500ms), biến `result` nhận về chuỗi `\"xong\"`.",
+        "runnable": true
       }
     ],
     "commonMistakes": [
       {
-        "title": "Dùng Promise.race với timeout nhưng không hủy I/O",
-        "explanation": "Promise.race chỉ kết thúc việc chờ, request thật có thể tiếp tục tiêu tài nguyên."
+        "title": "Dùng Promise.race với timer timeout mà không hủy I/O gốc",
+        "wrongCode": "// Request fetch vẫn chạy ngầm và ngốn socket dù Promise.race đã reject!\nawait Promise.race([\n  fetch(url),\n  delay(500).then(() => { throw new Error(\"Timeout\"); }),\n]);",
+        "rightCode": "await fetch(url, { signal: AbortSignal.timeout(500) });",
+        "explanation": "`Promise.race` chỉ bỏ qua kết quả chứ không đóng kết nối mạng đang treo. Truyền `AbortSignal` vào `fetch` mới thực sự hủy request và giải phóng socket."
       }
     ]
   },
@@ -242,8 +244,9 @@
     }
   ],
   "summary": [
-    "Một tác vụ I/O có thể treo lâu; đặt thời gian chờ hữu hạn theo nhu cầu sản phẩm.",
-    "Một Promise không lắng nghe signal vẫn chạy dù signal đã abort."
+    "Dùng `AbortSignal.timeout(ms)` để đặt giới hạn chờ cho mọi I/O ra bên ngoài.",
+    "Dùng `AbortSignal.any([callerSignal, AbortSignal.timeout(ms)])` để gộp tín hiệu hủy từ người gọi và timeout.",
+    "Luôn truyền `signal` vào API hỗ trợ hủy (`fetch`, `timers/promises`) thay vì dùng `Promise.race` bỏ mặc request chạy ngầm."
   ],
   "technologyVersions": {
     "node": "24+",

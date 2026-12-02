@@ -11,48 +11,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng starvation là mất cơ hội chạy trong Node.js.",
-    "Giải thích và áp dụng chia nhỏ công việc trong Node.js.",
-    "Giải thích và áp dụng giới hạn đầu vào trong Node.js."
+    "Nhận diện được các nguyên nhân gây Event Loop starvation như vòng lặp CPU dài, `JSON.parse` dữ liệu lớn, ReDoS và đệ quy `nextTick`.",
+    "Biết cách chia nhỏ công việc nặng theo batch và nhường Event Loop đúng cách bằng `setImmediate`.",
+    "Áp dụng giới hạn kích thước payload đầu vào và chọn Worker Threads khi gặp tác vụ CPU thật sự nặng."
   ],
   "importanceReason": "Chỉ một vòng lặp CPU nặng hoặc regex ReDoS cũng đủ làm đơ hàng ngàn kết nối đang mở trên Event Loop đơn luồng.",
   "learnContent": {
-    "whyThisMatters": "Ngăn vòng lặp nặng, JSON.parse lớn và regex ReDoS làm treo server. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Có những lúc server Node.js không hề hết RAM, CPU cũng mới chạy một nhân, nhưng mọi API bỗng chậm hẳn hoặc timeout hàng loạt.\n\nNguyên nhân thường gặp là Event Loop đang bị \"bỏ đói\" (starvation): một đoạn code nào đó chiếm trọn main thread quá lâu khiến các request mới không có cơ hội chen chân vào.\n\nLàm sao để nhận diện và ngăn chặn tình trạng này trước khi server treo cứng?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Starvation là mất cơ hội chạy",
-        "content": "Một callback CPU dài hoặc chuỗi process.nextTick tự xếp tiếp có thể ngăn event loop quay lại poll/timers. Kết quả là latency tăng dù máy chưa hết RAM.",
+        "title": "1. Starvation là khi I/O bị mất lượt chạy",
+        "content": "Event Loop chỉ có thể phục vụ request mới khi callback hiện tại kết thúc.\n\nNếu một hàm duyệt mảng 10 triệu phần tử mất 800ms, hoặc một hàm đệ quy gọi `process.nextTick` liên tục không dừng, pha **Poll** không bao giờ được chạm tới.\n\nHệ quả là độ trễ (latency) tăng vọt cho toàn bộ người dùng dù bộ nhớ vẫn còn dư.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Chia nhỏ công việc",
-        "content": "Xử lý dữ liệu thành batch hữu hạn và await setImmediate giữa các batch để I/O có cơ hội tiến. Batch quá nhỏ gây overhead; batch quá lớn vẫn lag. Đo latency p95 và event-loop delay để chọn kích thước.",
-        "calloutType": "concept"
+        "title": "2. Chia nhỏ công việc theo batch và nhường bằng setImmediate",
+        "content": "Khi cần xử lý một danh sách lớn trên main thread, bạn có thể cắt thành từng lô (batch) vừa phải, chẳng hạn mỗi lần 500 hoặc 1.000 phần tử.\n\nSau mỗi batch, bạn `await new Promise((resolve) => setImmediate(resolve))`.\n\nCách này không làm tổng thời gian CPU giảm đi, nhưng nó mở khe hở ở pha Check để Event Loop kịp quay lại xử lý các request mạng đang chờ.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Giới hạn đầu vào",
-        "content": "JSON.parse cực lớn, regex backtracking hoặc vòng lặp theo input người dùng đều có thể gây DoS. Đặt giới hạn kích thước, chọn thuật toán tuyến tính và dùng worker threads cho CPU nặng; Promise không tự giải quyết.",
-        "calloutType": "concept"
+        "title": "3. Giới hạn đầu vào và cảnh giác với ReDoS",
+        "content": "Nhiều vụ treo server đến từ dữ liệu người dùng gửi lên:\n\n- **JSON.parse khổng lồ:** Parse một chuỗi JSON 50MB là thao tác đồng bộ hoàn toàn. Luôn đặt giới hạn body size (ví dụ `1mb`).\n- **ReDoS (Regex Denial of Service):** Các biểu thức chính quy lồng nhau như `(a+)+$` có thể làm main thread quay cuồng nhiều giây với một chuỗi đầu vào xấu.\n- **CPU nặng thực sự:** Nếu việc tính toán tốn hàng giây liên tục, hãy đẩy sang Worker Threads thay vì cố chia batch.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "process.nextTick queue được drain trước khi event loop tiếp tục, nên tự đệ quy nextTick có thể giữ tiến trình mãi trong queue đó. setImmediate xếp callback ở check phase của lượt sau, tạo cơ hội cho poll/timers chạy. Chia batch không thay đổi tổng CPU, chỉ cải thiện độ công bằng.",
+    "underTheHood": "Hàng đợi `process.nextTick` và microtask (`Promise.resolve`) được xả sạch hoàn toàn trước khi Event Loop chuyển sang pha tiếp theo. Vì vậy, dùng `await Promise.resolve()` trong vòng lặp vẫn giữ Event Loop kẹt tại chỗ. Ngược lại, `setImmediate` đẩy phần việc còn lại sang pha Check của lượt kế tiếp, nhường đường cho pha Timers và Poll chạy trước.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Xử lý mảng lớn theo batch có nhường Event Loop",
         "language": "javascript",
-        "code": "for(let i=0;i<items.length;i+=1000){processBatch(items.slice(i,i+1000));await new Promise(resolve=>setImmediate(resolve));}",
-        "explanation": "Một callback CPU dài hoặc chuỗi process.nextTick tự xếp tiếp có thể ngăn event loop quay lại poll/timers. Kết quả là latency tăng dù máy chưa hết RAM.",
+        "code": "async function processItems(items, batchSize = 500) {\n  let processed = 0;\n  for (let i = 0; i < items.length; i += batchSize) {\n    const end = Math.min(i + batchSize, items.length);\n    for (let j = i; j < end; j++) {\n      processed += items[j];\n    }\n    if (end < items.length) {\n      await new Promise((resolve) => setImmediate(resolve));\n    }\n  }\n  return processed;\n}",
+        "explanation": "1. Vòng lặp ngoài cắt mảng thành từng đoạn `batchSize` phần tử.\n2. Sau mỗi đoạn (trừ đoạn cuối), `await new Promise(resolve => setImmediate(resolve))` tạm dừng hàm và trả quyền lại cho Event Loop.\n3. Nhờ đó các request khác không bị đứng chờ suốt quá trình cộng dồn.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Dùng Promise.resolve liên tục để yield I/O",
-        "explanation": "Microtask liên tục vẫn có thể giữ quyền điều khiển; dùng setImmediate để nhường vòng lặp."
+        "title": "Dùng await Promise.resolve() với hy vọng nhường Event Loop cho I/O",
+        "wrongCode": "for (let i = 0; i < 10000; i++) {\n  doWork(i);\n  await Promise.resolve();\n}",
+        "rightCode": "for (let i = 0; i < 10000; i += 500) {\n  doBatch(i, i + 500);\n  await new Promise((resolve) => setImmediate(resolve));\n}",
+        "explanation": "`Promise.resolve()` chỉ xếp vào hàng đợi microtask và chạy ngay trước khi Event Loop kịp quay sang pha Poll nhận I/O mới. Hãy dùng `setImmediate` để nhường lượt thực sự."
       }
     ]
   },
@@ -262,7 +264,9 @@
     }
   ],
   "summary": [
-    "Một callback CPU dài hoặc chuỗi process.Xử lý dữ liệu thành batch hữu hạn và await setImmediate giữa các batch để I/O có cơ hội tiến."
+    "Event Loop starvation xảy ra khi một tác vụ đồng bộ dài hoặc chuỗi `nextTick` chiếm giữ main thread khiến I/O không thể chạy.",
+    "Chia nhỏ công việc theo batch và `await` qua `setImmediate` giúp Event Loop có khe hở phục vụ request xen kẽ.",
+    "Luôn giới hạn kích thước JSON đầu vào, tránh regex dễ gây ReDoS và chuyển CPU nặng sang Worker Threads."
   ],
   "technologyVersions": {
     "node": "24+",

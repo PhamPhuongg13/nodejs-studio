@@ -11,48 +11,50 @@
   "importance": "P2",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng context theo async chain trong Node.js.",
-    "Giải thích và áp dụng thiết lập ở ranh giới trong Node.js.",
-    "Giải thích và áp dụng giới hạn và bảo mật trong Node.js."
+    "Hiểu cách `AsyncLocalStorage` giữ ngữ cảnh (`requestId`, `traceId`) xuyên suốt chuỗi `async/await` mà không cần truyền tham số qua từng hàm.",
+    "Biết cách khởi tạo store tại ranh giới đầu vào bằng `run(store, fn)` và đọc lại an toàn qua `getStore()`.",
+    "Nắm được các giới hạn của `AsyncLocalStorage` (ngoài ngữ cảnh trả `undefined`, không thay thế kiểm tra quyền)."
   ],
-  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "importanceReason": "AsyncLocalStorage giúp gắn requestId vào log và trace xuyên suốt nhiều tầng hàm bất đồng bộ mà không làm rối chữ ký hàm.",
   "learnContent": {
-    "whyThisMatters": "Truyền requestId xuyên suốt async call chain bằng AsyncLocalStorage. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Khi server xử lý hàng trăm request đồng thời, làm sao để biết dòng log lỗi ở tầng Database thuộc về `requestId` nào?\n\nNếu truyền `requestId` qua tham số của mọi hàm từ controller -> service -> repository -> logger, code sẽ cực kỳ rối. Còn nếu lưu vào biến toàn cục `let currentRequestId`, hai request chạy xen kẽ nhau sẽ ghi đè mất ID của nhau.\n\nNode.js giải quyết bài toán này bằng `AsyncLocalStorage`.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Context theo async chain",
-        "content": "AsyncLocalStorage giữ một store riêng cho chuỗi async được tạo bên trong run(store, fn). Khi hai request chồng nhau, getStore() trả đúng store của mỗi request mà không phải truyền requestId qua từng hàm.",
+        "title": "1. Giữ store riêng cho từng chuỗi bất đồng bộ",
+        "content": "`AsyncLocalStorage` (trong `node:async_hooks`) cho phép bạn chạy một hàm trong ngữ cảnh riêng bằng `context.run(store, fn)`.\n\nMọi lời gọi `await`, `setTimeout` hay callback được tạo ra bên trong `fn` đều tự động kế thừa đúng `store` đó.\n\nKhi hai request chạy xen kẽ trên Event Loop, `context.getStore()` bên trong mỗi request luôn trả về đúng dữ liệu của request ấy.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Thiết lập ở ranh giới",
-        "content": "Tạo một AsyncLocalStorage cho ứng dụng và gọi run ở middleware hoặc entry point. Store nên nhỏ, chứa metadata như requestId; không dùng global biến thường vì request đồng thời sẽ ghi đè nhau.",
-        "calloutType": "concept"
+        "title": "2. Khởi tạo ở ranh giới và giữ store gọn nhẹ",
+        "content": "Bạn chỉ nên tạo một instance `AsyncLocalStorage` dùng chung ở module scope, rồi gọi `context.run({ requestId }, ...)` ngay tại middleware hoặc điểm bắt đầu xử lý request.\n\nBên trong store chỉ nên lưu metadata nhỏ gọn như `requestId`, `userId` hoặc `startTime` để phục vụ logging và tracing.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Giới hạn và bảo mật",
-        "content": "getStore() ngoài context trả undefined. Context không phải cơ chế xác thực và không tự làm sạch tài nguyên; tránh lưu object lớn hoặc secret không cần thiết. Một số callback API lạ có thể mất context và cần AsyncResource.",
-        "calloutType": "concept"
+        "title": "3. Giới hạn và lưu ý an toàn",
+        "content": "- Nếu gọi `getStore()` bên ngoài `context.run(...)`, kết quả trả về là `undefined` — hãy luôn dùng optional chaining như `context.getStore()?.id ?? null`.\n- `AsyncLocalStorage` chỉ là nơi mang theo ngữ cảnh để quan sát (observability), **không phải cơ chế xác thực**; quyền truy cập vẫn phải kiểm tra tường minh.\n- Tránh nhét object khổng lồ hoặc secret nhạy cảm vào store vì chúng có thể sống suốt vòng đời chuỗi async.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "Node gắn thông tin context với async resource được tạo trong run. Khi callback của resource chạy, store tương ứng được khôi phục. Mô hình giống thread-local ở mục đích nhưng không dựa vào một thread riêng cho mỗi request.",
+    "underTheHood": "Ở tầng C++/JS, Node.js gắn tham chiếu tới `store` vào mỗi async resource được sinh ra bên trong `run()`. Mỗi khi Event Loop chuyển sang chạy callback của resource đó, Node.js tự động khôi phục lại đúng `store`, nên mô hình này hoạt động giống thread-local storage dù mọi thứ vẫn chạy trên một main thread.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Hai request chạy song song vẫn giữ đúng requestId riêng",
         "language": "javascript",
-        "code": "import {AsyncLocalStorage} from \"node:async_hooks\";const ctx=new AsyncLocalStorage();await ctx.run({id:\"r1\"},async()=>{await Promise.resolve();console.log(ctx.getStore().id)});",
-        "explanation": "AsyncLocalStorage giữ một store riêng cho chuỗi async được tạo bên trong run(store, fn). Khi hai request chồng nhau, getStore() trả đúng store của mỗi request mà không phải truyền requestId qua từng hàm.",
-        "runnable": false
+        "code": "import { AsyncLocalStorage } from \"node:async_hooks\";\n\nconst requestContext = new AsyncLocalStorage();\n\nasync function logStep(step) {\n  await Promise.resolve();\n  const store = requestContext.getStore();\n  console.log(step, \"-> requestId:\", store?.id ?? \"none\");\n}\n\nawait Promise.all([\n  requestContext.run({ id: \"req-1\" }, () => logStep(\"A\")),\n  requestContext.run({ id: \"req-2\" }, () => logStep(\"B\")),\n]);",
+        "explanation": "1. Cả hai chuỗi async cùng chạy qua `await Promise.resolve()` trong `Promise.all`.\n2. Tuy nhiên `A` luôn in ra `req-1` và `B` luôn in ra `req-2`, hoàn toàn không bị lẫn dữ liệu của nhau.",
+        "runnable": true
       }
     ],
     "commonMistakes": [
       {
-        "title": "Dùng biến global currentRequestId",
-        "explanation": "Request chồng nhau sẽ ghi đè ID; dùng AsyncLocalStorage.run để tách context."
+        "title": "Dùng biến toàn cục để lưu thông tin request hiện tại",
+        "wrongCode": "let currentRequestId = null;\napp.use((req, res, next) => {\n  currentRequestId = req.id; // Request B đến sẽ ghi đè Request A!\n  next();\n});",
+        "rightCode": "app.use((req, res, next) => {\n  requestContext.run({ id: req.id }, next);\n});",
+        "explanation": "Trong môi trường bất đồng bộ, nhiều request chạy xen kẽ trên cùng main thread. Biến toàn cục sẽ bị ghi đè ngay khi request khác đi vào."
       }
     ]
   },
@@ -208,8 +210,8 @@
     }
   ],
   "summary": [
-    "AsyncLocalStorage giữ một store riêng cho chuỗi async được tạo bên trong run(store, fn).",
-    "Tạo một AsyncLocalStorage cho ứng dụng và gọi run ở middleware hoặc entry point.getStore() ngoài context trả undefined."
+    "`AsyncLocalStorage` giữ store tách biệt cho từng chuỗi `async/await` bắt đầu bằng `context.run(store, fn)`.",
+    "Nên khởi tạo ngữ cảnh ở ranh giới request (middleware) và xử lý trường hợp `getStore()` trả `undefined` khi gọi ngoài ngữ cảnh."
   ],
   "technologyVersions": {
     "node": "24+",

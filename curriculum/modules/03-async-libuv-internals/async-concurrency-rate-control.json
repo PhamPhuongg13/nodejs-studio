@@ -11,48 +11,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng concurrency không phải unlimited trong Node.js.",
-    "Giải thích và áp dụng worker pool nhỏ trong Node.js.",
-    "Giải thích và áp dụng rate limit khác concurrency trong Node.js."
+    "Hiểu vì sao `Promise.all` trên hàng nghìn tác vụ có thể làm quá tải database hoặc API ngoài.",
+    "Tự viết được mô hình worker pool nhỏ (`mapLimit`) để giới hạn số Promise chạy cùng lúc và giữ nguyên thứ tự kết quả.",
+    "Phân biệt được concurrency limit (số việc chạy đồng thời) và rate limit (số việc bắt đầu mỗi giây)."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Kiểm soát số lượng tác vụ bất đồng bộ chạy cùng lúc giúp backend không tự làm sập database hay bị API đối tác chặn vì quá tải.",
   "learnContent": {
-    "whyThisMatters": "Kiểm soát số lượng promise chạy đồng thời tránh sập DB/API. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Giả sử bạn cần gọi API bên ngoài để đồng bộ dữ liệu cho 5.000 người dùng.\n\nNếu bạn dùng `items.map(fetchUser)` rồi đưa hết vào `Promise.all`, Node.js sẽ bắn cả 5.000 request đi trong tích tắc.\n\nKết quả thường thấy là hết connection pool, tràn RAM hoặc nhận lỗi 429 Too Many Requests. Làm thế nào để lúc nào cũng chỉ có tối đa 5 hoặc 10 tác vụ chạy cùng lúc?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Concurrency không phải unlimited",
-        "content": "Promise.all khởi động tất cả task đã tạo; với hàng nghìn yêu cầu DB/API, số kết nối và bộ nhớ có thể vượt giới hạn. Đặt maxConcurrent và chỉ khởi động task mới khi một task hoàn tất.",
+        "title": "1. Promise.all không tự giới hạn số lượng chạy song song",
+        "content": "`Promise.all` không phải là hàng đợi; nó chỉ chờ một mảng Promise đã được khởi chạy từ trước.\n\nNgay khi bạn gọi `items.map((item) => worker(item))`, toàn bộ các hàm `worker` đều bắt đầu chạy đến `await` đầu tiên.\n\nMuốn giới hạn, bạn phải giữ các tác vụ ở dạng chưa gọi, chỉ khởi động tác vụ tiếp theo khi một tác vụ đang chạy vừa xong.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Worker pool nhỏ",
-        "content": "Dùng số worker async cố định lấy index tiếp theo từ bộ đếm chia sẻ. Lưu kết quả ở đúng index để giữ thứ tự input. Nếu một task reject, cần quyết định fail-fast hay thu lỗi từng task; bài này fail-fast.",
-        "calloutType": "concept"
+        "title": "2. Mô hình worker pool nhỏ với mảng kết quả theo index",
+        "content": "Cách làm gọn và chuẩn nhất không cần thư viện ngoài là tạo đúng `limit` worker chạy song song:\n\n1. Tạo biến đếm `next = 0` và mảng `results` có độ dài bằng `items.length`.\n2. Mỗi worker chạy vòng lặp `while (next < items.length)`: lấy `const i = next++` rồi `results[i] = await worker(items[i], i)`.\n3. Chạy `Promise.all` trên `Math.min(limit, items.length)` worker.\n\nDù tác vụ thứ 2 xong trước tác vụ thứ 1, việc gán theo `results[i]` giúp đầu ra luôn giữ đúng thứ tự ban đầu.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Rate limit khác concurrency",
-        "content": "Concurrency giới hạn số task đang chạy cùng lúc, còn rate limit giới hạn số task bắt đầu trong một khoảng thời gian. Một request rất chậm có thể làm concurrency đầy dù rate thấp.",
+        "title": "3. Phân biệt Concurrency và Rate Limit",
+        "content": "Hai khái niệm này rất hay bị nhầm với nhau:\n\n- **Concurrency limit:** Tại cùng một thời điểm, tối đa chỉ có `N` tác vụ đang mở (ví dụ tối đa 5 kết nối DB cùng lúc).\n- **Rate limit:** Trong một khoảng thời gian, chỉ được phép bắt đầu tối đa `M` tác vụ (ví dụ 20 request mỗi giây).\n\nNếu API đối tác phản hồi chậm (mất 5 giây/request), giới hạn concurrency bằng 5 cũng tự nhiên giữ tốc độ thấp; nhưng nếu API phản hồi cực nhanh (10ms), 5 worker vẫn có thể bắn tới 500 request/giây và vượt rate limit.",
         "calloutType": "concept"
       }
     ],
-    "underTheHood": "async worker chạy tới await đầu tiên rồi nhường quyền; bộ đếm index được lấy đồng bộ trước await nên mỗi worker nhận một task khác nhau trong một JS process. Giới hạn concurrency bảo vệ tài nguyên cục bộ nhưng không thay thế giới hạn phân tán nếu có nhiều process.",
+    "underTheHood": "Vì JavaScript chạy đơn luồng, đoạn `const i = next++` nằm trước `await` nên không bao giờ xảy ra race condition giữa các worker trong cùng một process: mỗi worker luôn nhận được một chỉ số `i` duy nhất rồi mới nhường quyền tại `await worker(...)`. Tuy nhiên, giới hạn này chỉ áp dụng trong một process Node.js; nếu bạn chạy 4 container, tổng concurrency tới DB sẽ là `4 * limit`.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Worker pool đơn giản giữ đúng thứ tự input",
         "language": "javascript",
-        "code": "const results=await Promise.all([readA(),readB()]); // cả hai được bắt đầu trước khi await",
-        "explanation": "Promise.all khởi động tất cả task đã tạo; với hàng nghìn yêu cầu DB/API, số kết nối và bộ nhớ có thể vượt giới hạn. Đặt maxConcurrent và chỉ khởi động task mới khi một task hoàn tất.",
+        "code": "async function mapLimit(items, limit, worker) {\n  const results = new Array(items.length);\n  let next = 0;\n\n  async function runWorker() {\n    while (next < items.length) {\n      const index = next++;\n      results[index] = await worker(items[index], index);\n    }\n  }\n\n  const workerCount = Math.min(limit, items.length);\n  await Promise.all(Array.from({ length: workerCount }, runWorker));\n  return results;\n}",
+        "explanation": "1. Chỉ có tối đa `limit` hàm `runWorker` chạy đồng thời.\n2. Mỗi worker tự lấy `index` tiếp theo ngay khi vừa xong việc cũ.\n3. Kết quả được ghi vào đúng `results[index]` nên thứ tự trả về luôn khớp với `items`.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "map toàn bộ task thành Promise rồi mới giới hạn",
-        "explanation": "Khi Promise đã tạo từ hàm async, công việc thường đã bắt đầu; cần trì hoãn gọi task function."
+        "title": "Gọi sẵn hàm async tạo mảng Promise rồi mới chia batch",
+        "wrongCode": "const promises = urls.map((url) => fetch(url)); // Đã bắn hết request rồi!\nfor (let i = 0; i < promises.length; i += 5) {\n  await Promise.all(promises.slice(i, i + 5));\n}",
+        "rightCode": "await mapLimit(urls, 5, (url) => fetch(url)); // Chỉ gọi fetch() khi có slot trống",
+        "explanation": "Ngay khi `urls.map(url => fetch(url))` chạy, toàn bộ HTTP request đã được gửi đi. Cần truyền hàm tạo tác vụ (`worker`) vào để trì hoãn việc gọi cho tới khi đến lượt."
       }
     ]
   },
@@ -235,8 +237,9 @@
     }
   ],
   "summary": [
-    "Dùng số worker async cố định lấy index tiếp theo từ bộ đếm chia sẻ.",
-    "Concurrency giới hạn số task đang chạy cùng lúc, còn rate limit giới hạn số task bắt đầu trong một khoảng thời gian."
+    "`Promise.all` không tự giới hạn số tác vụ đồng thời; hãy trì hoãn việc gọi hàm bằng worker pool như `mapLimit`.",
+    "Dùng mảng `results[index]` theo chỉ số chung giúp giữ nguyên thứ tự input dù các tác vụ xong lệch nhau.",
+    "Concurrency giới hạn số tác vụ đang mở cùng lúc, còn rate limit giới hạn số tác vụ bắt đầu theo thời gian."
   ],
   "technologyVersions": {
     "node": "24+",

@@ -12,48 +12,58 @@
   "importance": "P0",
   "estimatedStudyMinutes": 35,
   "objectives": [
-    "Giải thích và áp dụng sáu pha của libuv trong Node.js.",
-    "Giải thích và áp dụng microtasks và nexttick trong Node.js.",
-    "Giải thích và áp dụng timers không chính xác tuyệt đối trong Node.js."
+    "Nắm được vai trò của các pha chính trong Node.js Event Loop: Timers, Poll và Check (`setImmediate`).",
+    "Phân biệt được hàng đợi `process.nextTick` và microtasks (`Promise.then`) so với các pha của `libuv`.",
+    "Hiểu lý do không nên viết code phụ thuộc vào thứ tự mơ hồ giữa `setTimeout(fn, 0)` và `setImmediate(fn)` ở top-level."
   ],
   "importanceReason": "Hiểu đúng thứ tự chạy của Event Loop, microtask và setImmediate là chìa khóa giải mã mọi bug timing trong lập trình bất đồng bộ Node.js.",
   "learnContent": {
-    "whyThisMatters": "Nắm thứ tự Timers, Poll, Check (setImmediate) và ưu tiên nextTick vs microtasks. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Chắc hẳn bạn từng thấy đoạn code gọi `setTimeout(fn, 0)`, `setImmediate(fn)` và `Promise.resolve().then(...)` cùng lúc rồi tự hỏi: cái nào chạy trước?\n\nNếu bạn chỉ đoán mò hoặc học vẹt thứ tự, rất dễ gặp bug kỳ lạ khi code chạy trong I/O callback hay chuyển từ CommonJS sang ES Module.\n\nHãy cùng xem vòng lặp Event Loop của Node.js thực chất quay qua những trạm nào.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Sáu pha của libuv",
-        "content": "Vòng lặp Node thường mô tả timers, pending callbacks, idle/prepare, poll, check và close callbacks. Timers chạy callback đủ điều kiện, poll nhận I/O, check chạy setImmediate. Đây là mô hình libuv; một số pha nội bộ ít khi dùng trực tiếp.",
+        "title": "1. Sáu pha chính trong một vòng quay của libuv",
+        "content": "Mỗi vòng lặp của `libuv` đi qua 6 pha theo thứ tự:\n\n1. **Timers:** Chạy callback của `setTimeout` và `setInterval` đã đến hạn.\n2. **Pending callbacks:** Chạy một số callback lỗi hệ thống được hoãn từ vòng trước.\n3. **Idle, Prepare:** Pha nội bộ của `libuv`.\n4. **Poll:** Pha quan trọng nhất — chờ và chạy callback của các tác vụ I/O (đọc file, nhận request mạng) đã hoàn tất.\n5. **Check:** Chạy callback của `setImmediate()`.\n6. **Close callbacks:** Chạy các sự kiện đóng tài nguyên như `socket.on(\"close\")`.\n\nBạn không cần nhớ hết chi tiết pha nội bộ, chỉ cần nhớ 3 trạm chính là **Timers -> Poll -> Check**.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Microtasks và nextTick",
-        "content": "Promise reactions là microtask; process.nextTick có hàng đợi riêng trong Node. Chúng được xử lý tại các điểm chuyển tiếp của callback, không phải một pha libuv. Thứ tự nextTick so với Promise ở top-level có thể khác giữa CommonJS và ESM, nên đừng thuộc lòng một chuỗi cho mọi ngữ cảnh.",
-        "calloutType": "concept"
+        "title": "2. Microtasks và process.nextTick nằm ở đâu?",
+        "content": "`Promise.then` (microtasks) và `process.nextTick` **không phải là một pha của libuv**.\n\nChúng là hai hàng đợi riêng của JavaScript/Node.js, được xả sạch ngay sau khi mỗi callback vừa chạy xong (ở các điểm chuyển tiếp trước khi sang pha tiếp theo).\n\nThông thường `process.nextTick` được ưu tiên trước `Promise` microtask, nhưng ở top-level của ES Module (ESM), bản thân file đang chạy như một microtask nên thứ tự có thể khác CommonJS. Vì vậy, đừng viết code dựa vào việc tranh giành thứ tự giữa `nextTick` và `Promise`.",
+        "calloutType": "note"
       },
       {
         "id": "section-3",
-        "title": "Timers không chính xác tuyệt đối",
-        "content": "setTimeout(fn,0) nghĩa callback đủ điều kiện sớm nhất, không bảo đảm chạy ngay. Từ trong I/O callback, setImmediate thường chạy ở check trước timer tiếp theo; không dựa vào thứ tự top-level setTimeout(0) và setImmediate.",
-        "calloutType": "concept"
+        "title": "3. Timers không chạy chính xác từng mili-giây",
+        "content": "Khi viết `setTimeout(fn, 0)`, bạn chỉ nói với Node.js rằng: \"hãy cho `fn` đủ điều kiện chạy sớm nhất có thể\", chứ không phải chạy ngay lập tức.\n\nỞ top-level, thứ tự giữa `setTimeout(fn, 0)` và `setImmediate(fn)` phụ thuộc vào tốc độ khởi động tiến trình lúc đó.\n\nNgược lại, nếu đặt cả hai **bên trong một I/O callback** (đang ở pha Poll), `libuv` đi tiếp sang pha **Check** ngay sau Poll, nên `setImmediate` chắc chắn chạy trước `setTimeout(0)` của vòng sau.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "Sau mỗi callback, Node có thể drain hàng đợi nextTick/microtask trước khi quay về libuv. Nếu callback liên tục xếp thêm nextTick, poll không có cơ hội nhận I/O, dẫn đến starvation. Từ Node 20, hành vi timers quanh poll thay đổi do libuv, vì vậy nên dựa vào bảo đảm API thay vì thứ tự ngẫu nhiên.",
+    "underTheHood": "Sau mỗi pha hoặc mỗi callback, Node.js kiểm tra và chạy hết hàng đợi `nextTick` và `microtask`. Nếu một hàm `process.nextTick` liên tục tự gọi lại chính nó, hàng đợi này không bao giờ trống, khiến Event Loop kẹt mãi và không thể đi tới pha Poll để nhận I/O mới — hiện tượng này gọi là I/O starvation.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Thứ tự chạy đồng bộ -> microtask -> check phase",
         "language": "javascript",
-        "code": "import {readFile} from \"node:fs\";readFile(\"x.txt\",()=>{setImmediate(()=>console.log(\"check\"));setTimeout(()=>console.log(\"timer\"),0);});",
-        "explanation": "Vòng lặp Node thường mô tả timers, pending callbacks, idle/prepare, poll, check và close callbacks. Timers chạy callback đủ điều kiện, poll nhận I/O, check chạy setImmediate. Đây là mô hình libuv; một số pha nội bộ ít khi dùng trực tiếp.",
+        "code": "console.log(\"1. sync\");\n\nsetImmediate(() => {\n  console.log(\"3. check (setImmediate)\");\n});\n\nPromise.resolve().then(() => {\n  console.log(\"2. microtask (Promise)\");\n});",
+        "explanation": "Kết quả luôn ổn định:\n1. `1. sync` chạy trước trên call stack.\n2. Stack trống, Node xả hàng đợi microtask nên `2. microtask (Promise)` chạy.\n3. Vòng Event Loop đi tới pha Check và chạy `3. check (setImmediate)`.",
+        "runnable": true
+      },
+      {
+        "id": "example-2",
+        "title": "Bên trong I/O callback, setImmediate luôn chạy trước setTimeout(0)",
+        "language": "javascript",
+        "code": "import { readFile } from \"node:fs\";\n\nreadFile(\"package.json\", () => {\n  setTimeout(() => console.log(\"timer\"), 0);\n  setImmediate(() => console.log(\"check\"));\n});",
+        "explanation": "1. Callback của `readFile` chạy ở pha **Poll**.\n2. Ngay sau Poll là pha **Check**, nên `check` (`setImmediate`) luôn in ra trước `timer` (`setTimeout`).",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Khẳng định setTimeout(0) luôn trước setImmediate",
-        "explanation": "Thứ tự top-level phụ thuộc thời điểm; chỉ nên dựa vào bảo đảm được tài liệu mô tả."
+        "title": "Tin rằng setTimeout(fn, 0) luôn chạy trước setImmediate(fn)",
+        "wrongCode": "// Ở top-level file, giả định timer luôn thắng check\nsetTimeout(() => console.log(\"luôn trước?\"), 0);\nsetImmediate(() => console.log(\"luôn sau?\"));",
+        "rightCode": "// Nếu cần thứ tự chắc chắn sau I/O hoặc nhường vòng lặp, dùng setImmediate\n// Hoặc dùng async/await rõ ràng thay vì đua timer",
+        "explanation": "Ở top-level, kết quả có thể đổi qua lại tùy tải CPU lúc khởi động. Chỉ bên trong I/O callback thì `setImmediate` mới chắc chắn chạy trước."
       }
     ]
   },
@@ -263,8 +273,9 @@
     }
   ],
   "summary": [
-    "Vòng lặp Event Loop của Node.js gồm timers, pending callbacks, idle/prepare, poll, check và close callbacks.",
-    "Promise reactions là microtask còn `process.nextTick` chạy ở hàng đợi ưu tiên riêng trước microtasks; `setTimeout(fn, 0)` chỉ bảo đảm callback đủ điều kiện sớm nhất ở phase timers."
+    "Ba pha bạn làm việc nhiều nhất trong Event Loop là Timers (`setTimeout`), Poll (I/O callbacks) và Check (`setImmediate`).",
+    "`process.nextTick` và microtasks (`Promise.then`) được xả ngay giữa các callback chứ không phải một pha của `libuv`.",
+    "`setTimeout(fn, 0)` không đảm bảo chạy ngay; từ trong I/O callback, `setImmediate` luôn chạy ở pha Check trước timer vòng sau."
   ],
   "technologyVersions": {
     "node": "24+",

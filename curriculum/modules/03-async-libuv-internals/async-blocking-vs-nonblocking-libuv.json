@@ -12,48 +12,64 @@
   "importance": "P0",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng blocking là giữ main thread trong Node.js.",
-    "Giải thích và áp dụng nonblocking i/o trong Node.js.",
-    "Giải thích và áp dụng chọn api theo bối cảnh trong Node.js."
+    "Phân biệt được code đồng bộ (blocking) đang giữ main thread và I/O bất đồng bộ (non-blocking) nhường Event Loop.",
+    "Hiểu tác vụ nào chạy qua cơ chế OS kernel (network) và tác vụ nào đi qua libuv thread pool (file, crypto, DNS).",
+    "Chọn đúng API sync hay async theo ngữ cảnh và nhận ra khi nào cần Worker Threads thay vì chỉ thêm async/await."
   ],
   "importanceReason": "Phân biệt được non-blocking I/O và libuv thread pool giúp bạn tránh nghẽn toàn bộ server khi xử lý crypto, fs hoặc tác vụ đồng bộ.",
   "learnContent": {
-    "whyThisMatters": "Phân biệt OS kernel async I/O và tác vụ chạy trên libuv thread pool. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Một server Node.js thường phục vụ hàng trăm hoặc hàng nghìn request trên cùng một luồng JavaScript chính (main thread).\n\nNếu bạn gọi một hàm đọc file đồng bộ hoặc chạy vòng lặp nặng ngay trong request handler, toàn bộ các request khác sẽ phải đứng chờ dù chúng chẳng làm gì sai.\n\nVậy Node.js thực sự xử lý việc đọc file, gọi mạng hay mã hóa ở đâu mà không làm kẹt main thread?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Blocking là giữ main thread",
-        "content": "readFileSync và vòng lặp CPU đồng bộ giữ event loop không thể phục vụ callback khác cho đến khi xong. Một request chậm có thể tăng latency của mọi request dùng cùng process.",
+        "title": "1. Blocking là giữ chặt main thread",
+        "content": "JavaScript trong Node.js chỉ chạy trên một main thread duy nhất.\n\nKhi bạn gọi `readFileSync()` hoặc chạy một vòng lặp tính toán 500ms, main thread bị giữ chặt cho đến khi dòng code đó chạy xong hoàn toàn.\n\nTrong suốt 500ms ấy, Event Loop không thể nhặt bất kỳ request mới hay timer nào khác để xử lý.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Nonblocking I/O",
-        "content": "fs.readFile hoặc fs/promises trả quyền điều khiển cho event loop trong lúc I/O diễn ra. Nhiều tác vụ file/crypto dùng libuv worker pool; network I/O thường dựa trên cơ chế readiness của hệ điều hành. Async không đồng nghĩa chạy JavaScript trên thread khác.",
+        "title": "2. Non-blocking I/O và libuv thread pool khác nhau thế nào?",
+        "content": "Khi bạn gọi `fs/promises` hoặc nhận HTTP request, main thread chỉ gửi yêu cầu xuống tầng dưới (`libuv`) rồi quay lại làm việc khác ngay.\n\n- **Network I/O (HTTP, TCP socket):** `libuv` nhờ thẳng hệ điều hành (epoll/kqueue) theo dõi khi nào có dữ liệu đến, hầu như không tốn thread phụ.\n- **File I/O, `crypto` nặng, `dns.lookup`:** Vì hệ điều hành không có API non-blocking đồng nhất cho mọi thao tác này, `libuv` giao chúng cho một **thread pool** mặc định gồm 4 luồng nền (`UV_THREADPOOL_SIZE`).\n\nLưu ý quan trọng: code JavaScript của bạn vẫn chạy trên 1 main thread, chỉ có phần chờ I/O hoặc băm mật khẩu nặng được đẩy xuống tầng dưới.",
         "calloutType": "concept"
       },
       {
         "id": "section-3",
-        "title": "Chọn API theo bối cảnh",
-        "content": "Trong khởi động hoặc CLI ngắn, sync có thể đơn giản. Trong request handler, dùng async và xử lý lỗi. Đối với CPU nặng, chuyển sang worker threads hoặc chia nhỏ việc; chỉ thêm await vào code CPU không giúp.",
-        "calloutType": "concept"
+        "title": "3. Chọn đúng công cụ cho từng bài toán",
+        "content": "Đừng máy móc cấm hoàn toàn hàm sync, hãy xét đúng ngữ cảnh:\n\n- **Lúc khởi động server hoặc viết CLI ngắn:** Đọc file cấu hình bằng `readFileSync` một lần duy nhất giúp code gọn và dễ kiểm soát.\n- **Bên trong request handler:** Luôn dùng bản async (`fs/promises`, `fetch`, driver DB bất đồng bộ) để không chặn người dùng khác.\n- **Tác vụ thuần CPU (nén ảnh, parse JSON khổng lồ, tính toán nặng):** Thêm `async/await` không giúp code chạy song song; bạn cần chia nhỏ việc hoặc đẩy sang **Worker Threads**.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "Node có main thread chạy JavaScript và libuv quản lý I/O/worker pool. Khi hàm sync chặn main thread, callback đã hoàn tất cũng không thể chạy. Async I/O cho phép event loop nhận công việc khác, nhưng pool có số worker hữu hạn nên tác vụ lâu có thể tạo hàng đợi.",
+    "underTheHood": "Khi một lời gọi `readFile()` bắt đầu, main thread giao việc đọc cho một worker trong `libuv` thread pool (mặc định 4 luồng) và tiếp tục chạy các dòng code phía sau. Khi đọc xong, worker đặt kết quả vào hàng đợi của Event Loop. Nếu bạn chạy 40 tác vụ `crypto.pbkdf2()` cùng lúc, 4 tác vụ chạy trước và 36 tác vụ còn lại phải xếp hàng chờ đến lượt trong pool.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Non-blocking: main thread không chờ đọc file",
         "language": "javascript",
-        "code": "import {readFile} from \"node:fs/promises\";const pending=readFile(\"data.txt\",\"utf8\");console.log(\"main thread tiếp tục\");await pending;",
-        "explanation": "readFileSync và vòng lặp CPU đồng bộ giữ event loop không thể phục vụ callback khác cho đến khi xong. Một request chậm có thể tăng latency của mọi request dùng cùng process.",
+        "code": "import { readFile } from \"node:fs/promises\";\n\nconsole.log(\"1. Bắt đầu đọc file\");\n\nconst pending = readFile(\"package.json\", \"utf8\");\nconsole.log(\"2. Main thread vẫn chạy tiếp ngay!\");\n\nconst content = await pending;\nconsole.log(\"3. Đọc xong, độ dài:\", content.length);",
+        "explanation": "Kết quả in ra theo thứ tự:\n1. `1. Bắt đầu đọc file`\n2. `2. Main thread vẫn chạy tiếp ngay!` — dù `readFile` chưa xong, main thread đã rảnh tay chạy tiếp.\n3. `3. Đọc xong, độ dài: ...` — chỉ sau khi `libuv` báo xong, phần code sau `await` mới chạy tiếp.",
+        "runnable": false
+      },
+      {
+        "id": "example-2",
+        "title": "Chạy nhiều tác vụ I/O độc lập song song bằng Promise.all",
+        "language": "javascript",
+        "code": "import { readFile } from \"node:fs/promises\";\n\nasync function loadConfigs(paths) {\n  const tasks = paths.map((p) => readFile(p, \"utf8\"));\n  return Promise.all(tasks);\n}",
+        "explanation": "1. `paths.map(...)` gửi cả danh sách yêu cầu đọc xuống `libuv` ngay lập tức thay vì `await` từng file một.\n2. `Promise.all` chờ tất cả hoàn tất và trả về mảng kết quả giữ nguyên đúng thứ tự của `paths`.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Thêm async vào vòng lặp CPU rồi cho rằng không chặn",
-        "explanation": "Async function vẫn chạy đồng bộ đến await đầu tiên và CPU work vẫn chiếm main thread."
+        "title": "Nghĩ rằng cứ thêm từ khóa async là code CPU hết chặn",
+        "wrongCode": "async function heavySum(n) {\n  let sum = 0;\n  for (let i = 0; i < n; i++) sum += i;\n  return sum;\n}",
+        "rightCode": "// Tách việc CPU nặng sang Worker Thread hoặc chia batch nhường Event Loop\n// Chỉ dùng async/await cho I/O hoặc tác vụ thật sự nhường luồng",
+        "explanation": "Hàm `async` vẫn chạy đồng bộ trên main thread cho tới khi gặp `await` đầu tiên. Vòng lặp `for` hàng tỷ bước vẫn làm treo toàn bộ server."
+      },
+      {
+        "title": "Dùng readFileSync trong API route phục vụ nhiều user",
+        "wrongCode": "app.get(\"/report\", (req, res) => {\n  const data = fs.readFileSync(\"large-report.csv\", \"utf8\");\n  res.send(data);\n});",
+        "rightCode": "app.get(\"/report\", async (req, res) => {\n  const data = await fs.promises.readFile(\"large-report.csv\", \"utf8\");\n  res.send(data);\n});",
+        "explanation": "Trong lúc `readFileSync` chờ ổ đĩa đọc file lớn, mọi request `/health` hay `/login` khác đều bị đứng hình theo."
       }
     ]
   },
@@ -270,9 +286,9 @@
     }
   ],
   "summary": [
-    "Nhiều tác vụ file/crypto dùng libuv worker pool; network I/O thường dựa trên cơ chế readiness của hệ điều hành.",
-    "Async không đồng nghĩa chạy JavaScript trên thread khác.",
-    "Trong khởi động hoặc CLI ngắn, sync có thể đơn giản."
+    "Code đồng bộ (`readFileSync`, vòng lặp nặng) giữ chặt main thread và làm nghẽn toàn bộ request khác.",
+    "Network I/O dựa vào cơ chế bất đồng bộ của OS kernel, còn file I/O và `crypto` nặng chạy trên `libuv` thread pool (mặc định 4 luồng).",
+    "Trong server, luôn ưu tiên API async cho I/O; với tác vụ thuần CPU, `async/await` không giúp hết chặn mà cần chia batch hoặc dùng Worker Threads."
   ],
   "technologyVersions": {
     "node": "24+",
