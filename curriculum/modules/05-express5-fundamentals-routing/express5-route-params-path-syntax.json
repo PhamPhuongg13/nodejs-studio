@@ -11,48 +11,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng dynamic segment trong Node.js.",
-    "Giải thích và áp dụng path syntax express 5 trong Node.js.",
-    "Giải thích và áp dụng thiết kế route trong Node.js."
+    "Đọc và validate được route params động qua `req.params` và sắp xếp đúng thứ tự route tĩnh trước route động.",
+    "Viết đúng cú pháp wildcard và optional segment mới của Express 5 (`/*splat`, `/{*splat}`, `/:file{.:ext}`).",
+    "Phân biệt được khi nào nên đưa tham số vào path (`/:id`) và khi nào đưa vào query string (`?page=2`)."
   ],
   "importanceReason": "Express 5 thay đổi cú pháp path-to-regexp v8 cho wildcard và tham số tùy chọn — nắm chắc giúp định tuyến API không gặp lỗi boot.",
   "learnContent": {
-    "whyThisMatters": "Định nghĩa dynamic routes và cú pháp wildcard path-to-regexp v8 trên Express 5. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Trong REST API, bạn thường cần đường dẫn động như `/tasks/42` hay `/users/alice/orders`.\n\nExpress cho phép đặt tên tham số ngay trên đường dẫn bằng dấu `:`. Nhưng nếu bạn nâng cấp từ Express 4 lên Express 5 và viết `app.get(\"/*\", ...)` hoặc `/users/:id?`, ứng dụng sẽ ném lỗi ngay lúc khởi động.\n\nHãy xem cú pháp đường dẫn mới của Express 5 hoạt động thế nào.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Dynamic segment",
-        "content": "Route /tasks/:taskId đặt giá trị tương ứng vào req.params.taskId. Params là string từ URL; chuyển kiểu và validate trước khi tìm DB. Đặt route cụ thể như /tasks/new trước /tasks/:taskId nếu muốn tránh new bị coi là ID.",
+        "title": "1. Dynamic route params và thứ tự đăng ký",
+        "content": "Khi khai báo `/tasks/:taskId`, Express trích xuất giá trị tương ứng đặt vào `req.params.taskId` (luôn là chuỗi `string` đã được URL-decode).\n\n**Lưu ý thứ tự:** Nếu bạn có cả `/tasks/new` và `/tasks/:taskId`, hãy đăng ký `/tasks/new` **trước**. Nếu để `/tasks/:taskId` lên trước, chữ `\"new\"` sẽ bị bắt nhầm thành `taskId`.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Path syntax Express 5",
-        "content": "Wildcard phải có tên: /*splat; muốn khớp cả / dùng /{*splat}. Optional segment dùng braces như /:file{.:ext}, không dùng dấu ? kiểu Express 4. Các regexp characters trong string path cũ cũng thay đổi; đọc migration guide khi nâng cấp.",
-        "calloutType": "concept"
+        "title": "2. Cú pháp wildcard và optional mới trong Express 5",
+        "content": "Express 5 nâng cấp bộ khớp đường dẫn lên `path-to-regexp` v8 với các quy tắc chặt chẽ hơn:\n\n- **Wildcard phải có tên:** Không còn `/*` trần trụi. Hãy viết `/*splat` (khớp từ 1 đoạn trở lên) hoặc `/{*splat}` (khớp cả đường dẫn gốc `/`).\n- **Optional segment dùng ngoặc nhọn `{}`:** Thay vì `/users/:id?` của Express 4, hãy viết `/users{/:id}` hoặc `/:file{.:ext}`.\n\nRiêng với middleware 404 đặt cuối cùng, bạn chỉ cần viết `app.use((req, res) => ...)` mà không cần wildcard path.",
+        "calloutType": "modern-update"
       },
       {
         "id": "section-3",
-        "title": "Thiết kế route",
-        "content": "Path nhận diện resource, query điều khiển lọc/phân trang. Không tạo nhiều route mơ hồ phụ thuộc thứ tự; route handler nên validate id và chuyển lỗi 400/404 rõ ràng.",
-        "calloutType": "concept"
+        "title": "3. Thiết kế đường dẫn sạch sẽ",
+        "content": "Dùng path params để định danh tài nguyên cụ thể (`/tasks/:taskId`), còn lọc, tìm kiếm hay phân trang thì đưa vào query string (`?status=done&page=2`).\n\nLuôn kiểm tra định dạng của `req.params.taskId` trước khi truy vấn DB và tuyệt đối không ghép thẳng `req.params` vào đường dẫn đọc file trên ổ đĩa.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "Express 5 dùng path-to-regexp cho route path. Named wildcard có thể đưa mảng segments vào params thay vì một string đơn; không ép tất cả params thành số. Express decode path params, nên kiểm tra giá trị sau decode và không dùng trực tiếp làm filesystem path.",
+    "underTheHood": "Trong Express 5, named wildcard như `/*splat` có thể trả về một **mảng** các segment đường dẫn trong `req.params.splat` thay vì một chuỗi đơn. Express tự động URL-decode các tham số đường dẫn trước khi đưa vào `req.params`, nên bạn vẫn phải validate nội dung sau khi decode.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Route tĩnh trước route động và named wildcard Express 5",
         "language": "javascript",
-        "code": "app.get(\"/tasks/:taskId\",(req,res)=>res.json({id:req.params.taskId}));app.get(\"/{*splat}\",(_req,res)=>res.sendStatus(404));",
-        "explanation": "Route /tasks/:taskId đặt giá trị tương ứng vào req.params.taskId. Params là string từ URL; chuyển kiểu và validate trước khi tìm DB. Đặt route cụ thể như /tasks/new trước /tasks/:taskId nếu muốn tránh new bị coi là ID.",
+        "code": "app.get(\"/tasks/summary\", (_req, res) => {\n  res.json({ total: 10 });\n});\n\napp.get(\"/tasks/:taskId\", (req, res) => {\n  res.json({ id: req.params.taskId });\n});\n\n// Catch-all chuẩn Express 5 (khớp cả \"/\")\napp.get(\"/{*splat}\", (_req, res) => {\n  res.status(404).json({ error: \"Route not found\" });\n});",
+        "explanation": "1. `/tasks/summary` đặt trước `/tasks/:taskId` để không bị nuốt nhầm.\n2. `/{*splat}` dùng ngoặc nhọn và có tên `splat` đúng chuẩn `path-to-regexp` v8 của Express 5.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Dùng app.get(\"/*\") của Express 4",
-        "explanation": "Express 5 yêu cầu wildcard có tên như /*splat hoặc /{*splat}."
+        "title": "Dùng app.get(\"/*\") hoặc \"/:id?\" kiểu Express 4 trên Express 5",
+        "wrongCode": "app.get(\"/*\", (req, res) => res.sendStatus(404));\napp.get(\"/users/:id?\", (req, res) => res.json({ id: req.params.id }));",
+        "rightCode": "app.get(\"/{*splat}\", (req, res) => res.sendStatus(404));\napp.get(\"/users{/:id}\", (req, res) => res.json({ id: req.params.id }));",
+        "explanation": "Express 5 yêu cầu mọi wildcard phải đặt tên và các phần tùy chọn phải bọc trong dấu `{}`."
       }
     ]
   },
@@ -270,8 +272,9 @@
     }
   ],
   "summary": [
-    "Route /tasks/:taskId đặt giá trị tương ứng vào req.Wildcard phải có tên: /*splat; muốn khớp cả / dùng /{*splat}.",
-    "Path nhận diện resource, query điều khiển lọc/phân trang."
+    "Đặt các route tĩnh cụ thể (như `/tasks/new`) trước route động (`/tasks/:taskId`) để tránh bị khớp nhầm.",
+    "Trong Express 5, wildcard bắt buộc có tên (`/*splat` hoặc `/{*splat}`) và phần tùy chọn dùng ngoặc nhọn (`/users{/:id}`).",
+    "Luôn validate `req.params` sau khi Express giải mã URL."
   ],
   "technologyVersions": {
     "node": "24+",

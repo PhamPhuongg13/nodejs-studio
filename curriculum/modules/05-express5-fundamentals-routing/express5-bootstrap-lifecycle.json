@@ -12,48 +12,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng express giải quyết gì trong Node.js.",
-    "Giải thích và áp dụng khởi tạo app trong Node.js.",
-    "Giải thích và áp dụng vòng đời request trong Node.js."
+    "Hiểu Express 5 giải quyết những phần việc lặp đi lặp lại nào trên nền `node:http` (routing, middleware, response helpers).",
+    "Tách được `createApp()` khỏi `app.listen()` để dễ viết test mà không gây xung đột cổng mạng.",
+    "Nắm được thứ tự thực thi middleware/route và cơ chế tự bắt lỗi `async` route mới của Express 5."
   ],
   "importanceReason": "Express 5 là framework trọng tâm xuyên suốt khóa học với cơ chế tự bắt lỗi async route giúp loại bỏ bẫy crash phổ biến ở bản v4.",
   "learnContent": {
-    "whyThisMatters": "Khởi tạo Express 5 app và hiểu những vấn đề Express giải quyết so với node:http thuần. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Ở bài trước, bạn đã thấy tự viết một server `node:http` thuần đòi hỏi tự phân tích `new URL()`, tự ghép buffer body và tự kiểm tra từng nhánh `if/else`.\n\nKhi dự án có vài chục endpoint, code thuần đó sẽ phình ra rất nhanh. **Express 5** ra đời để lo phần định tuyến và chuỗi xử lý chung (middleware), giúp bạn tập trung vào logic nghiệp vụ.\n\nVậy cấu trúc khởi tạo một ứng dụng Express 5 chuẩn sạch trông như thế nào?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Express giải quyết gì",
-        "content": "Express đặt routing và middleware lên node:http: app.get định nghĩa handler theo method/path, app.use ghép xử lý chung, res helpers viết response gọn hơn. Nó không tự cung cấp database, authentication hay validation. Hiểu HTTP thuần trước giúp thấy mỗi abstraction làm gì.",
+        "title": "1. Express giải quyết gì — và không giải quyết gì?",
+        "content": "Express đặt một lớp **routing** (`app.get`, `app.post`) và **middleware** (`app.use`) lên trên `node:http`, kèm các hàm tiện ích như `res.json()` hay `res.status()`.\n\nTuy nhiên, Express cố tình giữ thiết kế tối giản: nó **không** tự tích hợp sẵn database, hệ thống đăng nhập hay validation schema — bạn tự chọn công cụ phù hợp ở các tầng sau.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Khởi tạo app",
-        "content": "Cài express 5, import express, tạo app=express(), đăng ký middleware/routes rồi mới app.listen. Tách createApp() khỏi listen() để test app mà không mở cổng; khi chạy thật lắng nghe trên port cấu hình và xử lý lỗi listen.",
-        "calloutType": "concept"
+        "title": "2. Tách createApp() khỏi app.listen()",
+        "content": "Một thói quen rất tốt ngay từ ngày đầu là tách riêng việc **tạo app** và việc **mở cổng mạng**:\n\n- File `app.js` định nghĩa `createApp()` — đăng ký middleware, routes, error handler rồi trả về `app`.\n- File `server.js` mới gọi `app.listen(port)`.\n\nNhờ vậy, khi chạy automated test bạn có thể import `createApp()` thoải mái mà không lo đụng cổng 3000.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Vòng đời request",
-        "content": "Express duyệt middleware và route theo thứ tự đăng ký. Handler phải gửi response hoặc gọi next(); bỏ cả hai làm client chờ. Đặt handler lỗi ở sau routes, đóng server sạch khi shutdown.",
-        "calloutType": "concept"
+        "title": "3. Vòng đời request và điểm mới của Express 5",
+        "content": "Express cho request đi qua từng middleware và route theo **đúng thứ tự bạn đăng ký**.\n\nMỗi handler phải làm một trong hai việc: gửi response (`res.json(...)`, `res.end()`) hoặc gọi `next()` để chuyển cho bước tiếp theo. Nếu quên cả hai, request sẽ treo mãi.\n\nĐiểm nâng cấp đáng giá của **Express 5**: nếu một `async` route handler bị reject Promise, Express 5 tự động chuyển lỗi đó xuống middleware xử lý lỗi 4 tham số `(err, req, res, next)` thay vì làm sập server như Express 4.",
+        "calloutType": "modern-update"
       }
     ],
-    "underTheHood": "Express app là hàm request listener tương thích node:http. app.listen tạo HTTP server và bắt đầu nhận kết nối; tạo app đơn thuần không mở cổng. Thứ tự đăng ký quyết định route nào chạy trước. Express 5 yêu cầu Node >=18; khóa phiên bản dependency khi triển khai.",
+    "underTheHood": "Bản thân đối tượng `app` tạo từ `express()` chính là một hàm `(req, res) => ...` tương thích hoàn toàn với `http.createServer(app)`. Lệnh `app.listen(port)` thực chất chỉ tạo một server `node:http` và gắn `app` vào làm listener. Express 5 yêu cầu tối thiểu Node.js 18+.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Tách createApp() để vừa chạy server vừa dễ test",
         "language": "javascript",
-        "code": "import express from \"express\";const app=express();app.get(\"/health\",(_req,res)=>res.json({ok:true}));app.listen(3000);",
-        "explanation": "Express đặt routing và middleware lên node:http: app.get định nghĩa handler theo method/path, app.use ghép xử lý chung, res helpers viết response gọn hơn. Nó không tự cung cấp database, authentication hay validation. Hiểu HTTP thuần trước giúp thấy mỗi abstraction làm gì.",
+        "code": "import express from \"express\";\n\nexport function createApp() {\n  const app = express();\n  app.use(express.json({ limit: \"64kb\" }));\n\n  app.get(\"/health\", (_req, res) => {\n    res.json({ status: \"ok\" });\n  });\n\n  return app;\n}\n\n// Ở entrypoint (server.js): createApp().listen(3000);",
+        "explanation": "1. `createApp()` khởi tạo `express()`, gắn middleware `express.json` và route `GET /health`.\n2. Không gọi `app.listen()` bên trong `createApp()`, giúp các file test import và kiểm thử độc lập.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Gọi listen trong module được test",
-        "explanation": "Import module sẽ mở cổng gây xung đột; export createApp và listen ở entrypoint riêng."
+        "title": "Gọi app.listen() ngay ở top-level file định nghĩa routes",
+        "wrongCode": "// app.js\nconst app = express();\napp.get(\"/health\", (_req, res) => res.json({ ok: true }));\napp.listen(3000); // Import file này trong test sẽ mở port 3000 luôn!",
+        "rightCode": "// app.js chỉ export createApp(), còn server.js mới gọi listen(3000)",
+        "explanation": "Nếu `app.listen()` chạy ngay khi import, bộ test song song hoặc môi trường serverless sẽ gặp lỗi `EADDRINUSE` (trùng cổng)."
       }
     ]
   },
@@ -271,7 +273,9 @@
     }
   ],
   "summary": [
-    "Express đặt routing và middleware lên node:http: app.Cài express 5, import express, tạo app=express(), đăng ký middleware/routes rồi mới app.Express duyệt middleware và route theo thứ tự đăng ký."
+    "Express 5 dựng lớp routing và middleware trên `node:http` giúp xử lý request gọn nhẹ mà vẫn giữ tính tối giản.",
+    "Tách `createApp()` khỏi `app.listen()` giúp test dễ dàng và tránh đụng cổng mạng.",
+    "Express 5 tự động chuyển Promise bị reject trong `async` route handler tới middleware lỗi 4 tham số."
   ],
   "technologyVersions": {
     "node": "24+",

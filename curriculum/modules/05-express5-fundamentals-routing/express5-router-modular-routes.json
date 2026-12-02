@@ -12,48 +12,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng router là app con cho route trong Node.js.",
-    "Giải thích và áp dụng tách theo feature trong Node.js.",
-    "Giải thích và áp dụng params qua mount trong Node.js."
+    "Gom nhóm route theo từng domain nghiệp vụ bằng `express.Router()` và mount vào `app.use(\"/prefix\", router)`.",
+    "Tránh lỗi lặp đường dẫn (như `/tasks/tasks`) khi gắn router con.",
+    "Sử dụng `{ mergeParams: true }` khi router con cần đọc tham số từ đường dẫn của router cha."
   ],
   "importanceReason": "Tổ chức Router theo từng feature giữ mã nguồn API gọn gàng và dễ mở rộng khi dự án tăng từ 5 lên hàng trăm endpoints.",
   "learnContent": {
-    "whyThisMatters": "Tách routes theo domain module với express.Router(). Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Lúc mới làm dự án nhỏ, viết 4–5 route trong cùng một file `app.js` rất nhanh và gọn.\n\nNhưng khi dự án lớn dần lên với users, tasks, orders, payments, đặt tất cả vào một file hàng nghìn dòng sẽ khiến việc tìm kiếm và sửa lỗi cực kỳ mệt mỏi.\n\nExpress cung cấp `express.Router()` như những \"app thu nhỏ\" để bạn chia nhỏ hệ thống theo từng tính năng.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Router là app con cho route",
-        "content": "express.Router() gom các route của một feature. Mount app.use(\"/tasks\",taskRouter) để trong router chỉ viết / và /:id; URL công khai là prefix cộng đường dẫn router. Một router có middleware riêng.",
+        "title": "1. Router là một \"mini-app\" gắn theo prefix",
+        "content": "Bạn tạo một `const tasksRouter = express.Router()`, rồi bên trong chỉ cần định nghĩa đường dẫn tương đối `/` và `/:id`.\n\nSau đó, ở file chính, bạn gắn nó vào đường dẫn gốc: `app.use(\"/tasks\", tasksRouter)`.\n\nURL thực tế bên ngoài sẽ là sự kết hợp của prefix cộng đường dẫn trong router (`/tasks` + `/:id` = `/tasks/:id`).",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Tách theo feature",
-        "content": "Đặt route, controller, service và repo của tasks gần nhau khi dự án lớn dần; giữ entrypoint ngắn, dễ thấy thứ tự middleware toàn cục. Không tạo quá nhiều file cho app nhỏ: tách khi có trách nhiệm riêng cần test/tái sử dụng.",
-        "calloutType": "concept"
+        "title": "2. Tổ chức theo Feature, giữ file khởi động sạch sẽ",
+        "content": "Khi chia thư mục theo tính năng (ví dụ `features/tasks/` chứa router, controller, service), file `app.js` chỉ còn vài dòng mount rõ ràng: `/health`, `/tasks`, `/users`.\n\nNhờ đó ai mở dự án lên cũng nhìn thấy ngay toàn bộ cấu trúc và thứ tự chạy middleware toàn cục.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Params qua mount",
-        "content": "Nếu route cha có param và router con cần truy cập, cân nhắc express.Router({mergeParams:true}). Prefix, thứ tự mount và fallback 404 quyết định request đi đâu. Route cụ thể nên đăng ký trước route động mơ hồ.",
-        "calloutType": "concept"
+        "title": "3. Lấy params từ route cha với mergeParams: true",
+        "content": "Mặc định, mỗi `express.Router()` cô lập `req.params` của riêng nó.\n\nNếu bạn có route lồng nhau kiểu `/users/:userId/orders` và mount `ordersRouter` tại đó, bên trong `ordersRouter` sẽ không thấy `req.params.userId` trừ khi bạn khởi tạo với `express.Router({ mergeParams: true })`.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "Router cũng là middleware; app.use gắn nó vào pipeline ở vị trí hiện tại. Router.handle đi qua layer trong thứ tự đăng ký, nên một handler gửi response hoặc next. `mergeParams` mặc định false; chỉ bật khi thật sự cần params từ parent.",
+    "underTheHood": "Về bản chất, một `Router` trong Express cũng là một hàm middleware. Khi gọi `app.use(\"/tasks\", tasksRouter)`, Express cắt bỏ phần prefix `/tasks` trước khi chuyển tiếp vào bên trong `tasksRouter` để so khớp các route `/` hay `/:id`.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Tách router con và truyền params từ router cha",
         "language": "javascript",
-        "code": "const tasks=express.Router();tasks.get(\"/\",(_req,res)=>res.json({items:[]}));app.use(\"/tasks\",tasks);",
-        "explanation": "express.Router() gom các route của một feature. Mount app.use(\"/tasks\",taskRouter) để trong router chỉ viết / và /:id; URL công khai là prefix cộng đường dẫn router. Một router có middleware riêng.",
+        "code": "import express from \"express\";\n\nconst ordersRouter = express.Router({ mergeParams: true });\nordersRouter.get(\"/\", (req, res) => {\n  res.json({ userId: req.params.userId, orders: [] });\n});\n\nconst app = express();\napp.use(\"/users/:userId/orders\", ordersRouter);",
+        "explanation": "1. Vì `ordersRouter` được mount dưới `/users/:userId/orders`, tùy chọn `{ mergeParams: true }` cho phép đọc `req.params.userId`.\n2. Bên trong `ordersRouter`, đường dẫn gốc là `/` thay vì lặp lại `/orders`.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Lặp /tasks ở cả mount và router",
-        "explanation": "app.use(\"/tasks\",router) cộng router.get(\"/tasks\") thành /tasks/tasks."
+        "title": "Lặp lại prefix /tasks ở cả app.use và bên trong router",
+        "wrongCode": "const tasksRouter = express.Router();\ntasksRouter.get(\"/tasks\", handler);\napp.use(\"/tasks\", tasksRouter); // Thành /tasks/tasks -> 404 khi gọi /tasks!",
+        "rightCode": "tasksRouter.get(\"/\", handler);\napp.use(\"/tasks\", tasksRouter); // Khớp đúng GET /tasks",
+        "explanation": "Prefix ở `app.use` được cộng dồn với đường dẫn bên trong router."
       }
     ]
   },
@@ -271,8 +273,9 @@
     }
   ],
   "summary": [
-    "Đặt route, controller, service và repo của tasks gần nhau khi dự án lớn dần; giữ entrypoint ngắn, dễ thấy thứ tự middleware toàn cục.",
-    "Nếu route cha có param và router con cần truy cập, cân nhắc express."
+    "`express.Router()` giúp tách route theo từng feature với đường dẫn tương đối `/` và `/:id`.",
+    "Mount bằng `app.use(\"/prefix\", router)` và tránh lặp prefix bên trong router.",
+    "Bật `{ mergeParams: true }` khi router con cần đọc tham số đường dẫn từ router cha."
   ],
   "technologyVersions": {
     "node": "24+",

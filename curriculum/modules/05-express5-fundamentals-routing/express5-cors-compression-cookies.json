@@ -12,48 +12,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng cors middleware trong Node.js.",
-    "Giải thích và áp dụng compression trong Node.js.",
-    "Giải thích và áp dụng cookie-parser trong Node.js."
+    "Cấu hình middleware `cors` cho phép đúng origin frontend và hỗ trợ `credentials: true` an toàn.",
+    "Hiểu khi nào nên dùng `compression` (text/JSON) và khi nào nên tránh (file ảnh/nén sẵn hoặc dữ liệu nhạy cảm).",
+    "Đọc cookie từ request bằng `cookie-parser` và phân biệt cookie ký (`signed`) với cookie mã hóa."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Biết cách tích hợp đúng bộ middleware CORS, compression và cookie-parser giúp Express API phục vụ SPA trơn tru và an toàn.",
   "learnContent": {
-    "whyThisMatters": "Tích hợp các middleware hạ tầng phổ biến cho API phục vụ SPA. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Khi xây dựng API cho một ứng dụng React/Vue chạy ở domain khác, bạn thường cần 3 middleware hạ tầng quen thuộc: mở quyền CORS, nén response cho nhẹ băng thông và đọc cookie.\n\nDù chỉ là vài dòng `app.use(...)`, cấu hình sai một tùy chọn nhỏ cũng có thể khiến trình duyệt chặn cookie hoặc tốn CPU vô ích.",
     "sections": [
       {
         "id": "section-1",
-        "title": "CORS middleware",
-        "content": "Package cors đặt Access-Control-Allow-* và có thể trả lời preflight. Với cookie cross-origin, cấu hình allowlist origin cụ thể và credentials:true; wildcard không hợp lệ với credentials. CORS là chính sách browser, không thay thế auth.",
+        "title": "1. Cấu hình middleware cors đúng chuẩn",
+        "content": "Package `cors` tự động gắn các header `Access-Control-Allow-*` và trả lời preflight `OPTIONS` giúp bạn.\n\nNếu frontend cần gửi cookie (`credentials: true`), bạn **bắt buộc** phải truyền danh sách origin cụ thể (ví dụ `[\"https://app.example.com\"]`), không được dùng `origin: \"*\"`.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Compression",
-        "content": "Middleware compression nén response có lợi với text/JSON đủ lớn, nhưng proxy/CDN có thể đã nén. Cân nhắc CPU, kích thước và dữ liệu nhạy cảm cạnh input attacker (rủi ro side channel) trước khi bật toàn cục. Không nén lại nội dung đã nén.",
-        "calloutType": "concept"
+        "title": "2. Compression: Nén cái đáng nén",
+        "content": "Middleware `compression()` nén response dạng text hoặc JSON lớn để giảm dung lượng truyền qua mạng.\n\nTuy nhiên, đừng nén lại các file đã nén sẵn như ảnh JPEG/PNG hay video vì chỉ tốn CPU mà không giảm dung lượng. Ngoài ra, nếu reverse proxy (Nginx/Cloudflare) phía trước đã lo việc nén rồi thì không cần bật lặp lại ở Express.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "cookie-parser",
-        "content": "cookie-parser chuyển Cookie header vào req.cookies; signed cookies xác nhận tính toàn vẹn khi có secret nhưng không mã hóa giá trị. Không lưu secret trực tiếp trong cookie thường; đặt HttpOnly, Secure, SameSite phù hợp và dùng session/auth logic riêng.",
-        "calloutType": "concept"
+        "title": "3. cookie-parser và sự thật về Signed Cookie",
+        "content": "`cookie-parser` phân tích header `Cookie` vào `req.cookies` để bạn đọc gọn như `req.cookies.theme`.\n\nNếu truyền thêm `secret`, `req.signedCookies` giúp phát hiện xem cookie có bị người dùng sửa bậy không (toàn vẹn). Nhưng lưu ý: **ký (sign) không phải mã hóa (encrypt)** — người dùng vẫn đọc được nội dung bên trong, nên tuyệt đối không lưu bí mật hay mật khẩu vào cookie.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "Middleware order quan trọng: CORS phải chạy trước route/preflight cần nó; cookie parser phải chạy trước handler đọc req.cookies. `cors` có thể chọn origin theo callback; chỉ trả true cho allowlist. Compression có thể chuyển response sang Content-Encoding và cần Vary: Accept-Encoding.",
+    "underTheHood": "Thứ tự đăng ký middleware rất quan trọng: `cors()` phải đặt trước các route (để chặn/trả lời preflight `OPTIONS` sớm), và `cookieParser()` phải đặt trước route nào cần đọc `req.cookies`. Khi `compression` nén dữ liệu, nó gắn `Content-Encoding` và `Vary: Accept-Encoding`.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Gắn cors allowlist và cookie-parser trước routes",
         "language": "javascript",
-        "code": "app.use(cors({origin:[\"https://app.example.com\"],credentials:true}));app.use(cookieParser());",
-        "explanation": "Package cors đặt Access-Control-Allow-* và có thể trả lời preflight. Với cookie cross-origin, cấu hình allowlist origin cụ thể và credentials:true; wildcard không hợp lệ với credentials. CORS là chính sách browser, không thay thế auth.",
+        "code": "import express from \"express\";\nimport cors from \"cors\";\nimport cookieParser from \"cookie-parser\";\n\nconst app = express();\napp.use(cors({\n  origin: [\"https://app.example.com\"],\n  credentials: true,\n}));\napp.use(cookieParser());",
+        "explanation": "1. `cors` chỉ cho phép `https://app.example.com` và hỗ trợ gửi kèm cookie (`credentials: true`).\n2. `cookieParser()` chạy trước mọi route để sẵn sàng cung cấp `req.cookies`.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Cho CORS * rồi credentials:true",
-        "explanation": "Browser sẽ từ chối credentialed response; dùng allowlist origin cụ thể."
+        "title": "Cấu hình origin: \"*\" kèm credentials: true trong cors()",
+        "wrongCode": "app.use(cors({ origin: \"*\", credentials: true }));",
+        "rightCode": "app.use(cors({ origin: [\"https://app.example.com\"], credentials: true }));",
+        "explanation": "Trình duyệt sẽ chặn mọi response có credential nếu `Access-Control-Allow-Origin` là `*`."
       }
     ]
   },
@@ -250,9 +252,8 @@
     }
   ],
   "summary": [
-    "Package cors đặt Access-Control-Allow-* và có thể trả lời preflight.",
-    "Với cookie cross-origin, cấu hình allowlist origin cụ thể và credentials:true; wildcard không hợp lệ với credentials.",
-    "CORS là chính sách browser, không thay thế auth."
+    "Khi bật `credentials: true`, `cors` bắt buộc phải dùng danh sách `origin` cụ thể thay vì `*`.",
+    "`compression` hiệu quả cho JSON/text lớn nhưng tránh nén lại file ảnh/nén sẵn; `cookie-parser` đọc `req.cookies` và signed cookie chỉ chống sửa đổi chứ không mã hóa."
   ],
   "technologyVersions": {
     "node": "24+",

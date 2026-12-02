@@ -12,48 +12,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng parser theo media type trong Node.js.",
-    "Giải thích và áp dụng giới hạn và lỗi trong Node.js.",
-    "Giải thích và áp dụng validate sau parse trong Node.js."
+    "Đăng ký đúng thứ tự `express.json()` và `express.urlencoded()` với giới hạn `limit` chống tràn RAM.",
+    "Phân biệt được các mã lỗi khi parse body (`400` cho JSON lỗi cú pháp, `413` cho payload quá lớn).",
+    "Hiểu rằng body parser chỉ giải mã bytes thành object chứ không thay thế bước kiểm tra dữ liệu (validation)."
   ],
   "importanceReason": "Giới hạn payload body parser ngay cửa ngõ HTTP là tuyến phòng thủ bắt buộc chống DoS cạn RAM.",
   "learnContent": {
-    "whyThisMatters": "Parse JSON/Form body kèm giới hạn limit chống payload lớn. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Khi nhận request `POST` hoặc `PUT`, Express không tự đọc sẵn `req.body` — bạn phải gắn middleware parser phù hợp.\n\nNếu quên gắn `express.json()`, `req.body` sẽ là `undefined` và `req.body.title` sẽ làm nổ lỗi ngay. Còn nếu gắn mà không đặt giới hạn `limit`, kẻ xấu có thể gửi gói JSON khổng lồ làm cạn bộ nhớ.\n\nHãy xem cách cấu hình body parser gọn và an toàn trong Express 5.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Parser theo media type",
-        "content": "express.json() đọc request có JSON Content-Type và tạo req.body; express.urlencoded() xử lý form application/x-www-form-urlencoded. Nếu parser không áp dụng, req.body có thể undefined. Đăng ký parser trước route cần dùng nó.",
+        "title": "1. Chọn parser đúng theo Content-Type",
+        "content": "Express cung cấp sẵn hai middleware parser tích hợp:\n- **`express.json({ limit: \"64kb\" })`:** Đọc request có `Content-Type: application/json` và gán kết quả vào `req.body`.\n- **`express.urlencoded({ extended: false, limit: \"16kb\" })`:** Đọc form truyền thống (`application/x-www-form-urlencoded`). Lưu ý từ Express 5, `extended` mặc định là `false`.\n\nLuôn đăng ký parser **trước** các route cần đọc `req.body`.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Giới hạn và lỗi",
-        "content": "Đặt limit như \"64kb\" dựa trên dữ liệu nghiệp vụ. JSON lỗi cú pháp cần response 400; vượt hạn mức là 413; media type sai có thể là 415 theo hợp đồng. Parser chỉ đọc/giải mã, không chứng minh shape hay độ tin cậy.",
-        "calloutType": "concept"
+        "title": "2. Giới hạn dung lượng và xử lý lỗi parse",
+        "content": "Hãy đặt `limit` vừa đủ cho dữ liệu nghiệp vụ (ví dụ `\"64kb\"` cho JSON API thông thường).\n\nNếu client gửi payload vượt quá `limit`, parser sẽ trả về lỗi `413 Payload Too Large`. Nếu gửi JSON sai cú pháp (thiếu dấu ngoặc, dấu phẩy thừa), parser trả về lỗi `400 Bad Request`.\n\nVới upload file nhị phân (`multipart/form-data`), `express.json()` không xử lý được — bạn cần middleware stream riêng như `multer` hoặc `busboy`.",
+        "calloutType": "note"
       },
       {
         "id": "section-3",
-        "title": "Validate sau parse",
-        "content": "Kiểm tra req.body có object đúng shape, field type và độ dài trước khi tạo resource. Tránh destructuring req.body khi chưa đảm bảo tồn tại. Với upload multipart dùng middleware parser riêng có size/part limits, không dùng express.json.",
-        "calloutType": "concept"
+        "title": "3. Parser không thay thế Validation",
+        "content": "Sau khi `express.json()` chạy xong, `req.body` có thể là bất kỳ giá trị JSON hợp lệ nào: một số, một mảng, `null`, hoặc thiếu mất trường `title`.\n\nVì vậy, luôn kiểm tra `req.body` có đúng kiểu object và đầy đủ trường bắt buộc trước khi đưa vào xử lý nghiệp vụ.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "Body parser là middleware trong pipeline; nó tiêu thụ request stream trước handler. Đặt nhiều parser trùng hoặc parser không giới hạn có thể tạo lỗi, tăng CPU/RAM. `extended` của urlencoded điều khiển cách parse cấu trúc form lồng nhau; chọn rõ theo API contract.",
+    "underTheHood": "Body parser thực chất là middleware đọc `req` stream, cộng dồn byte theo ngưỡng `limit`, rồi gọi `JSON.parse()` (hoặc parser URL-encoded) và gán kết quả vào `req.body`. Nếu request có `Content-Type` không khớp, parser sẽ bỏ qua và gọi `next()` ngay mà không đọc stream.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Cấu hình express.json có limit và kiểm tra req.body",
         "language": "javascript",
-        "code": "app.use(express.json({limit:\"64kb\"}));app.use(express.urlencoded({extended:false,limit:\"16kb\"}));app.post(\"/tasks\",(req,res)=>res.status(201).json({title:req.body.title}));",
-        "explanation": "express.json() đọc request có JSON Content-Type và tạo req.body; express.urlencoded() xử lý form application/x-www-form-urlencoded. Nếu parser không áp dụng, req.body có thể undefined. Đăng ký parser trước route cần dùng nó.",
+        "code": "app.use(express.json({ limit: \"64kb\" }));\napp.use(express.urlencoded({ extended: false, limit: \"16kb\" }));\n\napp.post(\"/tasks\", (req, res) => {\n  const title = typeof req.body?.title === \"string\" ? req.body.title.trim() : \"\";\n  if (!title) {\n    res.status(400).json({ error: \"Title is required\" });\n    return;\n  }\n  res.status(201).json({ task: { title } });\n});",
+        "explanation": "1. Đặt `limit: \"64kb\"` cho JSON và `\"16kb\"` cho form urlencoded.\n2. Trong route `/tasks`, kiểm tra chắc chắn `req.body?.title` là chuỗi không rỗng trước khi tạo task.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Cho rằng parse JSON là validation",
-        "explanation": "Parser chỉ biến bytes thành JavaScript value; cần validate kiểu và ràng buộc nghiệp vụ."
+        "title": "Destructuring thẳng req.body khi chưa kiểm tra tồn tại",
+        "wrongCode": "app.post(\"/tasks\", (req, res) => {\n  const { title } = req.body; // Nếu client quên gửi Content-Type: application/json -> req.body là undefined -> TypeError!\n});",
+        "rightCode": "const title = typeof req.body?.title === \"string\" ? req.body.title.trim() : \"\";",
+        "explanation": "Nếu client gửi request không có `Content-Type: application/json` hoặc body rỗng, `req.body` có thể là `undefined`."
       }
     ]
   },
@@ -271,7 +273,9 @@
     }
   ],
   "summary": [
-    "Đặt limit như \"64kb\" dựa trên dữ liệu nghiệp vụ."
+    "Đăng ký `express.json({ limit })` và `express.urlencoded({ extended: false, limit })` trước các route cần đọc `req.body`.",
+    "Giới hạn `limit` giúp ngắt sớm payload quá lớn bằng `413 Payload Too Large`, bảo vệ RAM khỏi DoS.",
+    "Body parser chỉ giải mã bytes; luôn kiểm tra kiểu và ràng buộc dữ liệu của `req.body` trước khi xử lý."
   ],
   "technologyVersions": {
     "node": "24+",

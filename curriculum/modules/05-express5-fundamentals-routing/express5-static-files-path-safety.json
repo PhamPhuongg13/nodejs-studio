@@ -12,48 +12,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 20,
   "objectives": [
-    "Giải thích và áp dụng static middleware trong Node.js.",
-    "Giải thích và áp dụng đường dẫn gốc ổn định trong Node.js.",
-    "Giải thích và áp dụng ranh giới bảo mật trong Node.js."
+    "Phục vụ file tĩnh (CSS, JS, ảnh) bằng `express.static()` gắn trên một prefix riêng như `/assets`.",
+    "Dùng đường dẫn tuyệt đối ổn định với `import.meta.dirname` thay vì đường dẫn tương đối phụ thuộc `process.cwd()`.",
+    "Hiểu ranh giới an toàn khi phục vụ file: không mount thư mục gốc dự án và không nối thẳng input user vào `res.sendFile`."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Cấu hình sai thư mục static có thể vô tình làm lộ file .env, mã nguồn hoặc cấu hình nhạy cảm ra Internet.",
   "learnContent": {
-    "whyThisMatters": "Serve static assets an toàn với import.meta.dirname. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Khi cần trả về logo, CSS hay file tải xuống, bạn không cần viết từng route đọc file thủ công — Express có sẵn `express.static()`.\n\nNhưng nếu bạn viết `app.use(express.static(\".\"))` cho tiện, bất kỳ ai cũng có thể truy cập `/.env` hoặc `/package.json` ngay trên trình duyệt.\n\nLàm sao để phục vụ file tĩnh vừa gọn, vừa không phụ thuộc vào thư mục đứng chạy lệnh?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Static middleware",
-        "content": "express.static(root) phục vụ file từ một thư mục cố định, dùng cho CSS/JS/image. Mount /assets để tách URL công khai khỏi đường dẫn filesystem. Không mount thư mục dự án hoặc thư mục có secret.",
+        "title": "1. Tách riêng thư mục public và prefix /assets",
+        "content": "Hãy gom toàn bộ tài nguyên công khai vào một thư mục riêng (như `public/`) và gắn nó lên một đường dẫn cụ thể:\n\n`app.use(\"/assets\", express.static(publicDir));`\n\nCách này tách bạch hoàn toàn URL công khai với cấu trúc thư mục thật trên máy chủ, đồng thời đảm bảo mã nguồn hay file bí mật nằm ngoài `public/` không bao giờ bị phục vụ nhầm.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Đường dẫn gốc ổn định",
-        "content": "Path tương đối dựa trên current working directory, có thể đổi giữa dev và production. Dùng path.join(import.meta.dirname,\"public\") hoặc fileURLToPath cho ESM tương thích; cấu hình root tuyệt đối rõ ràng.",
-        "calloutType": "concept"
+        "title": "2. Dùng import.meta.dirname để tạo đường dẫn tuyệt đối",
+        "content": "Nếu bạn truyền chuỗi tương đối `\"./public\"`, Express sẽ tìm theo thư mục hiện tại nơi bạn gõ lệnh `node` (`process.cwd()`). Chỉ cần chạy lệnh từ thư mục cha là server báo không tìm thấy file.\n\nTrên Node.js hiện đại (Node 20.11+ / 24+), hãy dùng `path.join(import.meta.dirname, \"public\")` để đường dẫn luôn neo chắc chắn vào vị trí của chính file code đang chạy.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Ranh giới bảo mật",
-        "content": "express.static có xử lý đường dẫn trong root, nhưng cấu hình root quá rộng vẫn có thể lộ file. Khi tự dùng res.sendFile, chọn base directory, kiểm tra path và tránh nối trực tiếp input người dùng. Dùng cache headers phù hợp với asset có hash tên file.",
-        "calloutType": "concept"
+        "title": "3. Ranh giới bảo mật với dotfiles và sendFile",
+        "content": "Từ Express 5, `express.static` mặc định bỏ qua (`ignore`) các file ẩn bắt đầu bằng dấu chấm (`.env`, `.git`), giúp an toàn hơn.\n\nTuy nhiên, nếu bạn tự dùng `res.sendFile()` dựa trên tham số URL của người dùng, luôn phải kiểm tra `path.resolve()` nằm gọn trong thư mục gốc cho phép để chống lỗi path traversal (`../../etc/passwd`).",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "Middleware thử tìm file và gọi next nếu không có, trừ cấu hình khác. Thứ tự mount ảnh hưởng route trùng tên. import.meta.dirname có trên Node hiện đại; với runtime cũ cần fileURLToPath(import.meta.url).",
+    "underTheHood": "Khi nhận request khớp prefix, `express.static` kiểm tra xem file có tồn tại trong `root` không. Nếu có, nó tự đặt `Content-Type`, header `ETag`/`Cache-Control` và stream file về client; nếu không tìm thấy, nó tự gọi `next()` để chuyển sang route tiếp theo (hoặc 404).",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Mount thư mục public bằng đường dẫn tuyệt đối an toàn",
         "language": "javascript",
-        "code": "import path from \"node:path\";app.use(\"/assets\",express.static(path.join(import.meta.dirname,\"public\")));",
-        "explanation": "express.static(root) phục vụ file từ một thư mục cố định, dùng cho CSS/JS/image. Mount /assets để tách URL công khai khỏi đường dẫn filesystem. Không mount thư mục dự án hoặc thư mục có secret.",
+        "code": "import path from \"node:path\";\nimport express from \"express\";\n\nconst app = express();\nconst publicDir = path.join(import.meta.dirname, \"public\");\n\napp.use(\"/assets\", express.static(publicDir, { maxAge: \"1d\" }));",
+        "explanation": "1. `path.join(import.meta.dirname, \"public\")` tạo đường dẫn tuyệt đối bất kể bạn chạy `node` từ thư mục nào.\n2. Chỉ các file nằm trong `public/` mới truy cập được qua `/assets/...`.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Mount thư mục gốc repo làm public",
-        "explanation": "Có thể vô tình phục vụ config, source hoặc file bí mật; chỉ mount thư mục asset được chọn."
+        "title": "Mount cả thư mục gốc dự án làm static root",
+        "wrongCode": "app.use(express.static(process.cwd())); // Lộ toàn bộ src/, package.json, config!",
+        "rightCode": "app.use(\"/assets\", express.static(path.join(import.meta.dirname, \"public\")));",
+        "explanation": "Thư mục gốc dự án chứa mã nguồn và file cấu hình; chỉ những tài nguyên thực sự công khai mới được đặt trong thư mục `public`."
       }
     ]
   },
@@ -243,7 +245,8 @@
     }
   ],
   "summary": [
-    "Path tương đối dựa trên current working directory, có thể đổi giữa dev và production.express."
+    "Chỉ phục vụ file tĩnh từ thư mục riêng (`public/`) gắn trên prefix rõ ràng (`/assets`).",
+    "Luôn dùng `path.join(import.meta.dirname, \"public\")` để đường dẫn gốc không bị lệch theo thư mục đứng chạy lệnh."
   ],
   "technologyVersions": {
     "node": "24+",

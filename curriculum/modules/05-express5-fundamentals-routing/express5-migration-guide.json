@@ -12,48 +12,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng đọc migration guide trước nâng cấp trong Node.js.",
-    "Giải thích và áp dụng route path thay đổi trong Node.js.",
-    "Giải thích và áp dụng mặc định và async errors trong Node.js."
+    "Cập nhật đúng các chữ ký response bị loại bỏ khi nâng cấp từ Express 4 lên Express 5 (`res.status(code).send(...)`, `res.sendStatus(code)`).",
+    "Chuyển đổi đúng cú pháp wildcard và optional route từ Express 4 sang `path-to-regexp` v8 (`/*splat`, `/{*splat}`).",
+    "Kiểm tra tác động của các mặc định mới (`req.query` getter/simple parser, `urlencoded` `extended: false`, async error forwarding)."
   ],
   "importanceReason": "Express 5 thay đổi cú pháp wildcard path-to-regexp v8, behavior của req.query và loại bỏ nhiều chữ ký response cũ — không nắm sẽ gặp lỗi runtime khi nâng cấp dự án từ Express 4.",
   "learnContent": {
-    "whyThisMatters": "Toàn bộ điểm thay đổi quan trọng khi migrate dự án Express 4 lên Express 5. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Nếu bạn tiếp quản một dự án Node.js cũ đang chạy Express 4 và muốn nâng cấp lên Express 5, việc chỉ nâng số phiên bản trong `package.json` gần như chắc chắn sẽ gặp lỗi.\n\nExpress 5 là bản nâng cấp lớn đầu tiên sau nhiều năm, dọn dẹp hàng loạt API cũ kỹ và đổi bộ khớp đường dẫn.\n\nDưới đây là checklist các điểm cần rà soát để nâng cấp êm ái.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Đọc migration guide trước nâng cấp",
-        "content": "Express 5 bỏ nhiều chữ ký response cũ: res.send(body,status) thành res.status(status).send(body), res.send(status) thành res.sendStatus(status). Cần Node >=18, nâng dependency và chạy integration tests thay vì chỉ sửa lỗi compile.",
-        "calloutType": "concept"
+        "title": "1. Rà soát các hàm trả response bị loại bỏ",
+        "content": "Express 5 yêu cầu Node.js >= 18 và xóa các chữ ký cũ dễ gây nhầm lẫn:\n- `res.send(body, status)` -> đổi thành `res.status(status).send(body)`.\n- `res.send(status)` -> đổi thành `res.sendStatus(status)`.\n- `res.json(obj, status)` -> đổi thành `res.status(status).json(obj)`.",
+        "calloutType": "modern-update"
       },
       {
         "id": "section-2",
-        "title": "Route path thay đổi",
-        "content": "Wildcard phải có tên như /*splat; muốn khớp root dùng /{*splat}. Optional syntax ? trong string route thành braces, regexp characters không còn được hiểu theo cách cũ. Audit routes, 404 fallback và route order bằng request thực tế.",
-        "calloutType": "concept"
+        "title": "2. Sửa cú pháp đường dẫn wildcard và optional",
+        "content": "Bộ `path-to-regexp` v8 không còn cho phép dấu `*` đứng một mình hay dấu `?` kiểu cũ:\n- `app.get(\"/*\", ...)` -> đổi thành `app.get(\"/*splat\", ...)` hoặc `app.get(\"/{*splat}\", ...)` (nếu muốn khớp cả `/`).\n- `app.get(\"/users/:id?\", ...)` -> đổi thành `app.get(\"/users{/:id}\", ...)`. \n\nHãy chạy thử toàn bộ test route và 404 fallback sau khi đổi.",
+        "calloutType": "note"
       },
       {
         "id": "section-3",
-        "title": "Mặc định và async errors",
-        "content": "req.query là getter với default parser simple; express.urlencoded default extended:false; static dotfiles mặc định ignore. Express 5 chuyển Promise rejection từ async handlers vào error middleware, nhưng handler vẫn phải await/return promise để Express thấy lỗi. Kiểm tra middleware ecosystem tương thích v5.",
-        "calloutType": "concept"
+        "title": "3. Giá trị mặc định mới và bắt lỗi async",
+        "content": "- `req.query` trở thành read-only getter với parser mặc định là `\"simple\"`.\n- `express.urlencoded()` mặc định `extended: false`.\n- `express.static()` mặc định bỏ qua (`ignore`) các file ẩn (dotfiles).\n- **Tin vui:** `async` route handler bị reject Promise sẽ tự động đi tới middleware lỗi 4 tham số `(err, req, res, next)` (miễn là bạn `await` hoặc `return` Promise đó).",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "Codemod hỗ trợ chuyển một số API cũ nhưng không xác nhận semantics của ứng dụng. Migration nên pin dependency, chạy test, kiểm tra endpoint và dữ liệu production theo từng bước. Error handler cần bốn tham số (err,req,res,next) và phải tránh gửi response khi headersSent.",
+    "underTheHood": "Bạn có thể dùng công cụ codemod của Express để sửa tự động phần lớn cú pháp cũ, nhưng codemod không kiểm tra được thay đổi hành vi (như `req.query` không còn tự parse object lồng nhau). Do đó, luôn cần chạy bộ integration test qua HTTP thực tế sau khi nâng cấp.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "So sánh Express 4 cũ và Express 5 mới",
         "language": "javascript",
-        "code": "// Express 5\napp.get(\"/{*splat}\",(_req,res)=>res.sendStatus(404));\napp.get(\"/tasks\",async(_req,res)=>res.json(await loadTasks()));",
-        "explanation": "Express 5 bỏ nhiều chữ ký response cũ: res.send(body,status) thành res.status(status).send(body), res.send(status) thành res.sendStatus(status). Cần Node >=18, nâng dependency và chạy integration tests thay vì chỉ sửa lỗi compile.",
+        "code": "// Express 5:\napp.get(\"/tasks\", async (_req, res) => {\n  const tasks = await loadTasks(); // Nếu reject, tự chuyển tới error middleware!\n  res.status(200).json({ tasks });\n});\n\napp.get(\"/{*splat}\", (_req, res) => {\n  res.sendStatus(404);\n});",
+        "explanation": "1. Handler `async` không cần bọc `try/catch` chỉ để gọi `next(err)`.\n2. Catch-all route dùng `/{*splat}` và `res.sendStatus(404)` đúng chuẩn Express 5.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Chỉ chạy codemod rồi coi như hoàn tất",
-        "explanation": "Route matching, parser defaults và middleware behavior cần test request thực tế."
+        "title": "Chỉ chạy công cụ codemod tự động rồi đẩy lên production ngay",
+        "wrongCode": "// Nâng express@5 + chạy codemod xong không test lại req.query hay route 404",
+        "rightCode": "// Chạy integration test kiểm tra mọi route wildcard, req.query và error middleware",
+        "explanation": "Các thay đổi về mặc định parser (`simple` query, `extended: false`) không gây lỗi cú pháp lúc khởi động nhưng làm đổi dữ liệu thực tế lúc chạy."
       }
     ]
   },
@@ -243,9 +245,9 @@
     }
   ],
   "summary": [
-    "Express 5 bỏ nhiều chữ ký response cũ: res.send(body,status) thành res.status(status).send(body), res.send(status) thành res.sendStatus(status).",
-    "Cần Node >=18, nâng dependency và chạy integration tests thay vì chỉ sửa lỗi compile.",
-    "Wildcard phải có tên như /*splat; muốn khớp root dùng /{*splat}."
+    "Đổi các chữ ký cũ (`res.send(404)`, `res.json(obj, status)`) sang `res.sendStatus(404)` và `res.status(status).json(obj)`.",
+    "Cập nhật wildcard và optional route theo `path-to-regexp` v8 (`/*splat`, `/{*splat}`, `/users{/:id}`).",
+    "Kiểm tra tác động của `req.query` simple/read-only và tận dụng tính năng tự bắt lỗi `async` route của Express 5."
   ],
   "technologyVersions": {
     "node": "24+",

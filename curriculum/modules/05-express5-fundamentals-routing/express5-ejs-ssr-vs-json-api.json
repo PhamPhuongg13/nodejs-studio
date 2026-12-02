@@ -11,48 +11,43 @@
   "importance": "P3",
   "estimatedStudyMinutes": 20,
   "objectives": [
-    "Giải thích và áp dụng hai cách trả dữ liệu trong Node.js.",
-    "Giải thích và áp dụng ejs trong express trong Node.js.",
-    "Giải thích và áp dụng hợp đồng response trong Node.js."
+    "Phân biệt được Server-Side Rendering (trả HTML hoàn chỉnh bằng EJS) và JSON API (trả dữ liệu cho frontend tự render).",
+    "Biết cách cấu hình `view engine` với `res.render()` và luôn dùng cú pháp escape (`<%= ... %>`) để phòng chống XSS."
   ],
-  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "importanceReason": "Giúp bạn hiểu rõ khi nào nên trả HTML trực tiếp từ server và khi nào nên tách thành JSON API.",
   "learnContent": {
-    "whyThisMatters": "So sánh Server-Side Rendering bằng EJS với JSON API hiện đại. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Express không chỉ làm JSON API cho React hay mobile app — nó cũng có thể dựng sẵn trang HTML hoàn chỉnh ngay trên server bằng template engine như EJS.\n\nHiểu sự khác nhau giữa hai cách trả dữ liệu này giúp bạn chọn đúng kiến trúc cho từng loại sản phẩm.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Hai cách trả dữ liệu",
-        "content": "SSR dùng template engine như EJS trên server để tạo HTML hoàn chỉnh cho browser; JSON API trả dữ liệu để client tự dựng UI. Chọn theo workflow: trang nội dung/SEO có thể hợp SSR, ứng dụng frontend riêng có thể hợp API. Một backend có thể hỗ trợ cả hai.",
+        "title": "1. SSR (HTML) vs JSON API",
+        "content": "- **SSR (Server-Side Rendering):** Server ghép dữ liệu vào template (như EJS) rồi trả HTML hoàn chỉnh (`res.render()`). Rất hợp cho trang nội dung cần SEO hoặc form đơn giản.\n- **JSON API:** Server chỉ trả dữ liệu thô (`res.json()`), để trình duyệt hoặc app mobile tự dựng giao diện.\n\nDù chọn cách nào, tầng Service xử lý nghiệp vụ bên dưới vẫn dùng chung được.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "EJS trong Express",
-        "content": "Cấu hình app.set(\"view engine\",\"ejs\") và views directory, rồi res.render(\"page\", locals). Template chèn dữ liệu theo cú pháp EJS; dùng cú pháp escaped output cho dữ liệu chưa tin cậy, không ghép raw HTML tùy ý. EJS là dependency riêng, không có sẵn trong Express.",
-        "calloutType": "concept"
-      },
-      {
-        "id": "section-3",
-        "title": "Hợp đồng response",
-        "content": "res.render gửi HTML; res.json gửi JSON với Content-Type tương ứng. Đừng dùng Accept chung chung để bí mật thay đổi API contract nếu client cần endpoint ổn định. Khi hỗ trợ hai representation cho cùng resource, đặt Vary: Accept và test cả hai.",
-        "calloutType": "concept"
+        "title": "2. Escape dữ liệu trong EJS để tránh XSS",
+        "content": "Khi chèn dữ liệu người dùng vào template EJS, luôn dùng thẻ tự động escape **`<%= userTitle %>`** để biến `<script>` thành văn bản vô hại.\n\nTránh dùng thẻ xuất thô `<%- ... %>` với dữ liệu chưa được làm sạch vì có thể tạo lỗ hổng XSS.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "SSR tốn CPU render phía server mỗi request hoặc khi build/cache; API chuyển việc dựng giao diện sang client. Dù trả HTML hay JSON, business service có thể dùng chung. Dữ liệu nhạy cảm không nên đưa vào template hay JSON nếu người dùng không có quyền.",
+    "underTheHood": "`res.render(view, locals)` đặt `Content-Type: text/html`, còn `res.json(data)` đặt `Content-Type: application/json`. Nếu cùng một endpoint vừa phục vụ HTML vừa phục vụ JSON tùy header `Accept`, nhớ thêm header `Vary: Accept` để cache không trả nhầm định dạng.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Render trang HTML bằng EJS trong Express",
         "language": "javascript",
-        "code": "app.set(\"view engine\",\"ejs\");app.get(\"/tasks\",(req,res)=>res.render(\"tasks\",{tasks:[{title:\"Learn Node\"}]}));",
-        "explanation": "SSR dùng template engine như EJS trên server để tạo HTML hoàn chỉnh cho browser; JSON API trả dữ liệu để client tự dựng UI. Chọn theo workflow: trang nội dung/SEO có thể hợp SSR, ứng dụng frontend riêng có thể hợp API. Một backend có thể hỗ trợ cả hai.",
+        "code": "app.set(\"view engine\", \"ejs\");\n\napp.get(\"/tasks\", (_req, res) => {\n  res.render(\"tasks\", { tasks: [{ title: \"Học Express 5\" }] });\n});",
+        "explanation": "1. `app.set(\"view engine\", \"ejs\")` đăng ký EJS (cần cài gói `ejs` riêng).\n2. `res.render(\"tasks\", locals)` tìm file `views/tasks.ejs`, truyền biến `tasks` vào và trả về HTML.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Dùng output không escape với dữ liệu user",
-        "explanation": "Raw HTML từ input có thể tạo XSS; dùng escaped interpolation của template engine."
+        "title": "Dùng cú pháp xuất HTML thô (<%- ... %>) cho dữ liệu người dùng",
+        "wrongCode": "<%- task.title %>",
+        "rightCode": "<%= task.title %>",
+        "explanation": "Xuất thô cho phép mã JavaScript độc hại trong `task.title` chạy trực tiếp trên trình duyệt người xem (XSS)."
       }
     ]
   },
@@ -242,7 +237,8 @@
     }
   ],
   "summary": [
-    "SSR dùng template engine như EJS trên server để tạo HTML hoàn chỉnh cho browser; JSON API trả dữ liệu để client tự dựng UI."
+    "SSR (`res.render`) trả HTML hoàn chỉnh hợp cho SEO/trang tĩnh; JSON API (`res.json`) trả dữ liệu cho SPA/mobile app.",
+    "Luôn dùng thẻ escape `<%= ... %>` trong EJS cho dữ liệu đầu vào để phòng chống XSS."
   ],
   "technologyVersions": {
     "node": "24+",

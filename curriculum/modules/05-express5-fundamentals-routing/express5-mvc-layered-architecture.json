@@ -11,48 +11,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng bốn trách nhiệm trong Node.js.",
-    "Giải thích và áp dụng service không phụ thuộc express trong Node.js.",
-    "Giải thích và áp dụng lỗi và transaction trong Node.js."
+    "Phân định rõ vai trò 4 lớp: Route, Controller, Service và Repository.",
+    "Giữ tầng Service hoàn toàn độc lập với Express (`req`/`res`) để có thể tái sử dụng và viết unit test nhanh.",
+    "Biết cách truyền dependency (như repository) vào service và tách ranh giới lỗi/transaction hợp lý."
   ],
   "importanceReason": "Tách biệt Controller, Service và Repository là nguyên tắc cốt lõi giúp business logic không bị trói vào Express và dễ viết unit test.",
   "learnContent": {
-    "whyThisMatters": "Tách HTTP layer khỏi business logic để code dễ test và bảo trì. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Nếu bạn viết toàn bộ câu lệnh SQL, kiểm tra điều kiện nghiệp vụ và `res.status(201).json(...)` vào chung một hàm route handler, điều gì sẽ xảy ra?\n\nMỗi khi muốn test một quy tắc tính giảm giá hay tạo đơn hàng, bạn buộc phải giả lập cả HTTP request/response. Và nếu sau này cần chạy cùng logic đó trong một cron job ban đêm, bạn không thể gọi lại vì nó đang dính chặt vào `req` và `res`.\n\nGiải pháp kinh điển là tách lớp rõ ràng.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Bốn trách nhiệm",
-        "content": "Route gắn URL/method; controller chuyển HTTP request thành input và output; service xử lý quy tắc nghiệp vụ; repository truy cập dữ liệu. Một app nhỏ có thể gộp file, nhưng vẫn giữ ranh giới trách nhiệm trong hàm.",
+        "title": "1. Bốn vai trò rõ ràng trong một backend sạch",
+        "content": "Thay vì nhồi mọi thứ vào một chỗ, mỗi tầng chỉ lo đúng một việc:\n\n- **Route:** Khai báo URL và HTTP method.\n- **Controller:** Đọc dữ liệu từ `req`, gọi Service, rồi đóng gói kết quả thành HTTP status/JSON trên `res`.\n- **Service:** Chứa quy tắc nghiệp vụ thuần túy (ví dụ: không cho tạo task rỗng, kiểm tra tồn kho).\n- **Repository:** Chỉ lo đọc/ghi dữ liệu với database.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Service không phụ thuộc Express",
-        "content": "Truyền dữ liệu và dependency vào service, không đưa req/res xuống. Như vậy cùng quy tắc nghiệp vụ có thể dùng từ CLI hoặc job và test bằng fake repo. Controller chịu trách nhiệm status/JSON, không nhét SQL vào handler.",
-        "calloutType": "concept"
+        "title": "2. Giữ Service độc lập với Express",
+        "content": "Nguyên tắc vàng: **không bao giờ truyền `req` hoặc `res` xuống Service**.\n\nController chỉ trích xuất đúng dữ liệu cần thiết (`{ title, userId }`) rồi đưa cho Service.\n\nNhờ tách rời như vậy, bạn có thể test Service chỉ bằng cách truyền một `fakeRepo` trong bộ nhớ — chạy trong vài mili-giây mà không cần mở HTTP server hay database thật.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Lỗi và transaction",
-        "content": "Repo trả kết quả dữ liệu hoặc ném lỗi lưu trữ; service quyết định điều kiện nghiệp vụ và transaction boundary khi nhiều thao tác phải cùng thành công. Không thêm tầng chỉ để chuyển tiếp một dòng; tách khi logic và test có ích.",
-        "calloutType": "concept"
+        "title": "3. Ranh giới lỗi và không over-engineer",
+        "content": "Service quyết định khi nào vi phạm luật nghiệp vụ để ném lỗi domain (ví dụ `ValidationError`, `ConflictError`), còn Controller hoặc error middleware dịch lỗi đó sang HTTP status (`400`, `409`).\n\nLưu ý thực tế: với một ứng dụng nhỏ chỉ có 2 endpoint, bạn không nhất thiết phải tạo 10 thư mục phức tạp — chỉ cần giữ ranh giới hàm sạch sẽ và tách file khi logic đủ lớn.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "Dependency direction nên đi từ HTTP layer vào service rồi repo interface. Việc tạo repo ở composition root giúp thay DB mà không sửa service. Controller phải chuyển lỗi domain sang status rõ ràng hoặc forward cho centralized error handler.",
+    "underTheHood": "Chiều phụ thuộc (dependency direction) luôn đi một chiều: `Route -> Controller -> Service -> Repository`. Khi khởi tạo ở điểm gốc (composition root), bạn tạo `repo`, tiêm vào `makeService(repo)`, rồi tiêm service vào controller. Nhờ vậy, đổi từ SQLite sang PostgreSQL chỉ cần thay mỗi Repository.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Service thuần túy nhận repository qua tham số (Dependency Injection)",
         "language": "javascript",
-        "code": "function makeCreateTask(repo){return async title=>{if(!title.trim())throw Error(\"title\");return repo.insert({title:title.trim()})}}",
-        "explanation": "Route gắn URL/method; controller chuyển HTTP request thành input và output; service xử lý quy tắc nghiệp vụ; repository truy cập dữ liệu. Một app nhỏ có thể gộp file, nhưng vẫn giữ ranh giới trách nhiệm trong hàm.",
+        "code": "// Service không hề import Express hay biết req/res là gì\nfunction makeCreateTask(taskRepo) {\n  return async function createTask(title) {\n    const cleanTitle = typeof title === \"string\" ? title.trim() : \"\";\n    if (!cleanTitle) {\n      throw new Error(\"Title is required\");\n    }\n    return taskRepo.insert({ title: cleanTitle });\n  };\n}",
+        "explanation": "1. `makeCreateTask(taskRepo)` nhận repo từ ngoài vào.\n2. Hàm `createTask(title)` chỉ làm việc với dữ liệu thuần JS, cực kỳ dễ unit test bằng một object repo giả.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Truyền req/res xuống service",
-        "explanation": "Service bị khóa vào HTTP và khó test; truyền title, userId và repo thay vì toàn bộ request."
+        "title": "Truyền thẳng req và res từ Controller xuống Service",
+        "wrongCode": "async function createTaskService(req, res) {\n  const task = await db.insert(req.body.title);\n  res.status(201).json(task);\n}",
+        "rightCode": "async function createTaskService(title) {\n  return taskRepo.insert({ title });\n}",
+        "explanation": "Khi Service gọi `res.status()`, nó bị trói chặt vào Express và không thể tái sử dụng cho CLI, Queue worker hay unit test thuần."
       }
     ]
   },
@@ -270,9 +272,8 @@
     }
   ],
   "summary": [
-    "Route gắn URL/method; controller chuyển HTTP request thành input và output; service xử lý quy tắc nghiệp vụ; repository truy cập dữ liệu.",
-    "Truyền dữ liệu và dependency vào service, không đưa req/res xuống.",
-    "Repo trả kết quả dữ liệu hoặc ném lỗi lưu trữ; service quyết định điều kiện nghiệp vụ và transaction boundary khi nhiều thao tác phải cùng thành công."
+    "Route gắn đường dẫn, Controller dịch HTTP sang dữ liệu thuần, Service xử lý nghiệp vụ và Repository truy cập database.",
+    "Không truyền `req`/`res` vào Service; hãy tiêm dependency (repo) để dễ unit test và tái sử dụng ngoài HTTP."
   ],
   "technologyVersions": {
     "node": "24+",

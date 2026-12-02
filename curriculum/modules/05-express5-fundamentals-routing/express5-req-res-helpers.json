@@ -11,48 +11,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 20,
   "objectives": [
-    "Giải thích và áp dụng request mang dữ liệu trong Node.js.",
-    "Giải thích và áp dụng response rõ ràng trong Node.js.",
-    "Giải thích và áp dụng thay đổi express 5 trong Node.js."
+    "Phân biệt được các nguồn dữ liệu trên `req` (`params`, `query`, `headers`, `body`) và mức độ tin cậy của chúng.",
+    "Sử dụng chuẩn các hàm trả về của Express 5: `res.status(code).json(...)` và `res.sendStatus(code)`.",
+    "Tránh các chữ ký response cũ đã bị loại bỏ trong Express 5 như `res.send(404)` hay `res.json(obj, status)`."
   ],
   "importanceReason": "Nắm chuẩn req/res helpers của Express 5 đảm bảo bạn viết controller gọn sạch và không dính chữ ký API đã bị loại bỏ.",
   "learnContent": {
-    "whyThisMatters": "Sử dụng đúng APIs của Express 5 và tránh các chữ ký deprecated đã bị loại bỏ. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Trong Express, mỗi route handler nhận cặp `(req, res)` đã được bổ sung nhiều helper tiện lợi hơn hẳn `node:http` thuần.\n\nTuy nhiên, nếu bạn học từ các bài viết cũ viết cho Express 4, bạn có thể viết `res.send(404)` hoặc `res.json(data, 201)` — và trên Express 5, những dòng code đó sẽ báo lỗi ngay.\n\nHãy nắm chuẩn các helper `req` và `res` đang dùng trên Express 5.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Request mang dữ liệu",
-        "content": "req.method, req.path, req.params, req.query, req.headers và req.body có nguồn và mức tin cậy khác nhau. req.body chỉ có sau body parser phù hợp; mọi giá trị client gửi phải validate trước khi dùng.",
+        "title": "1. Đọc dữ liệu từ req đúng chỗ",
+        "content": "Đối tượng `req` gom toàn bộ thông tin của request đến:\n- `req.params`: tham số động trên đường dẫn (ví dụ `:id`).\n- `req.query`: tham số sau dấu `?`.\n- `req.headers`: toàn bộ header (đã chuyển về chữ thường).\n- `req.body`: dữ liệu body (chỉ tồn tại nếu bạn đã gắn middleware parser như `express.json()` trước đó).\n\nMọi dữ liệu trên `req` đều đến từ bên ngoài nên đều phải được kiểm tra trước khi tin dùng.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Response rõ ràng",
-        "content": "res.status(code).json(value) đặt status và JSON Content-Type; res.sendStatus(code) gửi reason phrase dưới dạng text, không phù hợp khi API cần JSON error schema. res.json tự serialize, nhưng không tự giải quyết vòng tham chiếu hay dữ liệu nhạy cảm.",
-        "calloutType": "concept"
+        "title": "2. Trả response rõ ràng với res.status().json() và res.sendStatus()",
+        "content": "- Khi trả JSON kèm mã trạng thái: dùng **`res.status(201).json({ task })`**. Hàm này đặt status, gắn `Content-Type: application/json` và serialize object.\n- Khi chỉ cần trả mã trạng thái nhanh (ví dụ `204` hoặc `404` dạng text mặc định): dùng **`res.sendStatus(204)`**.\n- Lưu ý: nếu API của bạn quy định mọi lỗi đều trả JSON, hãy dùng `res.status(404).json({ error: \"Not found\" })` thay vì `res.sendStatus(404)`.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Thay đổi Express 5",
-        "content": "Các chữ ký cũ res.send(body,status) và res.send(status) đã bị bỏ. Viết res.status(status).send(body) hoặc res.sendStatus(status). Tránh trộn status/headers sau khi response đã được gửi; kiểm tra res.headersSent trong error handler.",
-        "calloutType": "concept"
+        "title": "3. Những chữ ký bị xóa trong Express 5",
+        "content": "Express 5 đã loại bỏ hoàn toàn các cú pháp cũ dễ gây nhầm lẫn:\n- Bỏ `res.send(404)` -> thay bằng `res.sendStatus(404)` hoặc `res.status(404).send(...)`.\n- Bỏ `res.send(body, status)` và `res.json(obj, status)` -> luôn gọi `res.status(status).json(obj)`.\n\nNgoài ra, trước khi gửi phản hồi trong error handler, hãy kiểm tra `if (res.headersSent) return next(err);` để tránh ghi đè header đã gửi.",
+        "calloutType": "modern-update"
       }
     ],
-    "underTheHood": "res.status trả chính response để chain; res.json cuối cùng gọi gửi body và kết thúc request. Status phải là integer hợp lệ; res.sendStatus tạo text body trừ các status không cho body. Khi gửi 204, không mong JSON body được truyền đi.",
+    "underTheHood": "`res.status(code)` gán `res.statusCode` rồi trả về chính đối tượng `res` để bạn viết nối chuỗi (method chaining). Sau đó `res.json(obj)` chuyển object thành chuỗi JSON bằng `JSON.stringify`, đặt `Content-Type` rồi gọi `res.end()`. Lưu ý `res.status(204).end()` không gửi body.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Dùng res.status().json() chuẩn Express 5",
         "language": "javascript",
-        "code": "app.post(\"/tasks\",(req,res)=>{const task={id:\"1\",title:req.body.title};res.status(201).json({task})});",
-        "explanation": "req.method, req.path, req.params, req.query, req.headers và req.body có nguồn và mức tin cậy khác nhau. req.body chỉ có sau body parser phù hợp; mọi giá trị client gửi phải validate trước khi dùng.",
+        "code": "app.post(\"/tasks\", (req, res) => {\n  const title = req.body?.title?.trim();\n  if (!title) {\n    res.status(400).json({ error: \"Title is required\" });\n    return;\n  }\n  res.status(201).json({ task: { id: \"1\", title } });\n});",
+        "explanation": "1. Kiểm tra `req.body?.title` trước khi dùng.\n2. Nếu thiếu, trả `res.status(400).json(...)` rồi `return`.\n3. Nếu hợp lệ, trả `res.status(201).json(...)`.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Dùng res.send(404) theo Express 4 cũ",
-        "explanation": "Express 5 bỏ chữ ký này; dùng res.sendStatus(404) hoặc res.status(404).json({error:\"Not found\"})."
+        "title": "Dùng res.send(404) hoặc res.json(data, 201) theo thói quen Express 4",
+        "wrongCode": "res.send(404);\nres.json({ ok: true }, 201);",
+        "rightCode": "res.sendStatus(404);\nres.status(201).json({ ok: true });",
+        "explanation": "Express 5 đã xóa chữ ký truyền số status trực tiếp vào `res.send()` và tham số thứ 2 của `res.json()` để tránh nhầm với việc gửi dữ liệu số."
       }
     ]
   },
@@ -270,9 +272,9 @@
     }
   ],
   "summary": [
-    "Các chữ ký cũ res.send(body,status) và res.send(status) đã bị bỏ.",
-    "Viết res.status(status).send(body) hoặc res.sendStatus(status).",
-    "Tránh trộn status/headers sau khi response đã được gửi; kiểm tra res.headersSent trong error handler."
+    "Đọc dữ liệu từ `req.params`, `req.query`, `req.headers`, `req.body` và luôn validate trước khi sử dụng.",
+    "Dùng `res.status(code).json(data)` hoặc `res.sendStatus(code)` đúng chuẩn Express 5; tránh `res.send(404)` hay `res.json(obj, status)` đã bị xóa.",
+    "Kiểm tra `res.headersSent` trong error handler để không ghi đè response đã gửi."
   ],
   "technologyVersions": {
     "node": "24+",
