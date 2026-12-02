@@ -11,48 +11,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 35,
   "objectives": [
-    "Giải thích và áp dụng atomicity và acid trong Node.js.",
-    "Giải thích và áp dụng isolation và lock trong Node.js.",
-    "Giải thích và áp dụng transaction ngắn trong Node.js."
+    "Gom nhiều thao tác phụ thuộc nhau vào một transaction (`BEGIN`, `COMMIT`, `ROLLBACK`) để bảo đảm tính nguyên tử (Atomicity).",
+    "Hiểu ý nghĩa của 4 tính chất ACID và sự khác biệt về cơ chế khóa/isolation giữa SQLite và PostgreSQL.",
+    "Giữ transaction thật ngắn (không gọi API mạng bên trong) và luôn `ROLLBACK` trong nhánh `catch`."
   ],
   "importanceReason": "ACID Transactions và khóa đồng bộ là bắt buộc để không làm mất tiền, trừ kho âm hoặc lệch số liệu khi nhiều request chạy song song.",
   "learnContent": {
-    "whyThisMatters": "Bảo vệ toàn vẹn dữ liệu giao dịch bằng ACID transactions và locks. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Giả sử bạn chuyển 100.000đ từ tài khoản A sang tài khoản B bằng hai câu `UPDATE` rời nhau.\n\nNếu câu thứ nhất trừ tiền tài khoản A xong thì server mất điện hoặc câu thứ hai bị lỗi, tài khoản A mất tiền mà tài khoản B không nhận được!\n\nDatabase giải quyết bài toán \"hoặc cùng thành công, hoặc cùng hủy bỏ\" bằng **Transaction**.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Atomicity và ACID",
-        "content": "Transaction gom nhiều statement thành một đơn vị: COMMIT giữ toàn bộ, ROLLBACK hủy khi lỗi. ACID gồm atomicity, consistency (invariant), isolation (giao dịch đồng thời) và durability (đã commit không mất theo cam kết DB). Không dựa vào hai UPDATE riêng nếu phải cùng thành công.",
+        "title": "1. Atomicity và 4 trụ cột ACID",
+        "content": "Transaction biến nhiều câu SQL thành một khối thống nhất: mọi bước thành công mới `COMMIT` (lưu vĩnh viễn), có bất kỳ lỗi nào thì `ROLLBACK` (trả lại nguyên trạng ban đầu).\n\n- **Atomicity:** Toàn bộ thành công hoặc toàn bộ hủy.\n- **Consistency:** Luôn giữ đúng các ràng buộc (`CHECK`, khóa ngoại).\n- **Isolation:** Các giao dịch chạy song song không nhìn thấy dữ liệu dang dở của nhau.\n- **Durability:** Đã `COMMIT` thì không mất khi tắt máy.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Isolation và lock",
-        "content": "Concurrent transactions có thể gặp lost update, non-repeatable read hoặc phantom tùy isolation/DB. PostgreSQL có READ COMMITTED, REPEATABLE READ, SERIALIZABLE với semantics riêng; SQLite dùng cơ chế locking/snapshot và chỉ một writer tại một thời điểm. Đừng gán một bảng isolation chung cho mọi engine.",
-        "calloutType": "concept"
+        "title": "2. Isolation và khác biệt giữa SQLite với PostgreSQL",
+        "content": "Khi nhiều request cùng đọc và sửa một dòng dữ liệu, có thể xảy ra lỗi ghi đè mất dữ liệu (lost update).\n\n- **PostgreSQL** hỗ trợ nhiều mức isolation (`READ COMMITTED`, `REPEATABLE READ`, `SERIALIZABLE`) dựa trên MVCC.\n- **SQLite** chỉ cho phép **1 writer tại một thời điểm**; dùng `BEGIN IMMEDIATE` để lấy khóa ghi ngay từ đầu thay vì đọc xong mới kẹt khóa.",
+        "calloutType": "note"
       },
       {
         "id": "section-3",
-        "title": "Transaction ngắn",
-        "content": "Bắt đầu, đọc/ghi, commit nhanh; không gọi HTTP chậm trong transaction khi có thể tránh. Luôn rollback trong catch, rồi ném lại lỗi. Với node:sqlite DatabaseSync, các lệnh sync chặn event loop trong thời gian thực thi, nên chọn workload phù hợp.",
-        "calloutType": "concept"
+        "title": "3. Giữ Transaction thật ngắn và luôn Rollback khi lỗi",
+        "content": "Trong lúc transaction đang mở, database phải giữ khóa (lock) nên các giao dịch khác có thể phải đứng chờ.\n\nVì vậy, **tuyệt đối không gọi `fetch()` ra API ngoài** bên trong một transaction đang mở. Luôn bọc khối `BEGIN ... COMMIT` bằng `try/catch` để gọi `ROLLBACK` khi có lỗi rồi ném tiếp lỗi ra ngoài.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "BEGIN IMMEDIATE ở SQLite giành quyền ghi sớm, giảm trường hợp đọc xong mới không lấy được write lock; vẫn phải xử lý SQLITE_BUSY. ROLLBACK chỉ chạy khi transaction còn active. `try/finally` với flag giúp tránh bỏ transaction mở.",
+    "underTheHood": "Trong SQLite, nếu dùng `BEGIN` thường (`DEFERRED`), SQLite đợi tới câu `INSERT`/`UPDATE` đầu tiên mới xin khóa ghi — nếu hai transaction cùng đọc rồi mới cùng nâng cấp lên ghi sẽ dễ gặp `SQLITE_BUSY` ngay lập tức. `BEGIN IMMEDIATE` xin khóa ghi ngay từ đầu giúp tránh bẫy này.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Chuyển tiền an toàn với BEGIN IMMEDIATE / COMMIT / ROLLBACK",
         "language": "javascript",
-        "code": "db.exec(\"BEGIN IMMEDIATE\");try{db.prepare(\"UPDATE accounts SET balance=balance-? WHERE id=?\").run(10,1);db.prepare(\"UPDATE accounts SET balance=balance+? WHERE id=?\").run(10,2);db.exec(\"COMMIT\")}catch(e){db.exec(\"ROLLBACK\");throw e}",
-        "explanation": "Transaction gom nhiều statement thành một đơn vị: COMMIT giữ toàn bộ, ROLLBACK hủy khi lỗi. ACID gồm atomicity, consistency (invariant), isolation (giao dịch đồng thời) và durability (đã commit không mất theo cam kết DB). Không dựa vào hai UPDATE riêng nếu phải cùng thành công.",
+        "code": "db.exec(\"BEGIN IMMEDIATE\");\ntry {\n  db.prepare(\"UPDATE accounts SET balance = balance - ? WHERE id = ?\").run(100, 1);\n  db.prepare(\"UPDATE accounts SET balance = balance + ? WHERE id = ?\").run(100, 2);\n  db.exec(\"COMMIT\");\n} catch (err) {\n  db.exec(\"ROLLBACK\");\n  throw err;\n}",
+        "explanation": "1. `BEGIN IMMEDIATE` mở transaction và giành quyền ghi ngay.\n2. Nếu một trong hai lệnh `UPDATE` lỗi (ví dụ vi phạm `CHECK (balance >= 0)`), khối `catch` gọi `ROLLBACK` khôi phục lại số dư tài khoản 1 trước khi ném lỗi ra.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Trừ tiền rồi lỗi trước khi cộng mà không transaction",
-        "explanation": "Dữ liệu mất cân bằng; hai bước phải commit/rollback cùng nhau."
+        "title": "Quên ROLLBACK trong catch hoặc giữ transaction mở trong lúc chờ fetch()",
+        "wrongCode": "db.exec(\"BEGIN\");\nawait fetch(\"https://payment-gateway.example/charge\"); // Giữ lock DB suốt vài giây!\ndb.exec(\"COMMIT\");",
+        "rightCode": "// Thực hiện gọi mạng trước/sau transaction; chỉ mở transaction cho phần đọc/ghi DB nhanh",
+        "explanation": "Giữ transaction mở khi chờ mạng làm nghẽn toàn bộ kết nối khác và nếu quên `ROLLBACK` trong `catch` sẽ làm rò rỉ transaction treo."
       }
     ]
   },
@@ -270,9 +272,9 @@
     }
   ],
   "summary": [
-    "Transaction gom nhiều statement thành một đơn vị: COMMIT giữ toàn bộ, ROLLBACK hủy khi lỗi.",
-    "Concurrent transactions có thể gặp lost update, non-repeatable read hoặc phantom tùy isolation/DB.",
-    "Bắt đầu, đọc/ghi, commit nhanh; không gọi HTTP chậm trong transaction khi có thể tránh."
+    "Transaction (`BEGIN` / `COMMIT` / `ROLLBACK`) đảm bảo nhiều câu lệnh SQL cùng thành công hoặc cùng hủy bỏ.",
+    "Trong SQLite, dùng `BEGIN IMMEDIATE` để giành khóa ghi sớm và giảm lỗi xung đột.",
+    "Luôn `ROLLBACK` trong `catch`, giữ transaction cực ngắn và không `await fetch(...)` bên trong."
   ],
   "technologyVersions": {
     "node": "24+",

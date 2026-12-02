@@ -12,48 +12,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng migration là lịch sử schema trong Node.js.",
-    "Giải thích và áp dụng up/down và dữ liệu trong Node.js.",
-    "Giải thích và áp dụng seeder deterministic trong Node.js."
+    "Quản lý thay đổi cấu trúc database theo phiên bản bằng các file migration đánh số thứ tự và bảng `schema_migrations`.",
+    "Hiểu nguyên tắc không sửa lại file migration đã chạy ở môi trường khác, mà tạo migration mới để tiến lên.",
+    "Viết seeder dữ liệu mẫu có tính idempotent (chạy nhiều lần không bị trùng lặp) và tách biệt với migration."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Migration có phiên bản giúp cả team và môi trường production cập nhật cấu trúc database đồng bộ, có thể kiểm soát và truy vết.",
   "learnContent": {
-    "whyThisMatters": "Quản lý thay đổi schema theo phiên bản bằng migration files. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Nếu bạn thêm một cột mới vào bảng `users` bằng cách gõ tay `ALTER TABLE` trực tiếp trên máy cá nhân, thì khi đẩy code lên server thật hoặc máy đồng nghiệp, app sẽ nổ lỗi ngay vì thiếu cột.\n\n**Migration** biến mọi thay đổi cấu trúc bảng thành các file code đánh số phiên bản lưu trong Git, để bất kỳ máy nào chạy lên cũng có cấu trúc database giống hệt nhau.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Migration là lịch sử schema",
-        "content": "Mỗi migration có version và thay đổi rõ, lưu trong repo. Khi deploy, runner chỉ áp dụng version chưa chạy và ghi schema_migrations trong cùng transaction nếu engine hỗ trợ. Không sửa migration đã chạy ở môi trường khác; thêm migration mới để tiến lên.",
+        "title": "1. Migration là lịch sử thay đổi Schema",
+        "content": "Mỗi file migration (ví dụ `001_init.sql`, `002_add_users_role.sql`) đại diện cho một bước nâng cấp.\n\nKhi khởi chạy, runner kiểm tra bảng `schema_migrations` để biết phiên bản nào chưa chạy, thực thi nó trong transaction rồi ghi nhận version vào bảng đó.\n\n**Quy tắc bất biến:** Không bao giờ sửa một file migration đã chạy trên staging/production — vì các môi trường đó sẽ không chạy lại file cũ. Muốn sửa, hãy tạo file `003_...` mới.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Up/down và dữ liệu",
-        "content": "Up thay schema, down có thể rollback khi còn an toàn; một số thay đổi mất dữ liệu không thể down hoàn hảo. Lập kế hoạch expand/contract cho thay đổi production: thêm cột mới, migrate data, chuyển app, sau đó bỏ cột cũ. Backup và thử phục hồi trước thay đổi rủi ro.",
-        "calloutType": "concept"
+        "title": "2. Chiến lược Up/Down và đổi schema an toàn ở Production",
+        "content": "Nhiều công cụ hỗ trợ viết cả hàm `up` (nâng cấp) và `down` (lùi lại). Tuy nhiên, các thao tác xóa cột hay xóa bảng làm mất dữ liệu không thể `down` hoàn hảo.\n\nTrên production, hãy dùng chiến lược **expand-and-contract**: thêm cột mới trước, đồng bộ dữ liệu, cập nhật code dùng cột mới, rồi mới xóa cột cũ ở bước sau.",
+        "calloutType": "note"
       },
       {
         "id": "section-3",
-        "title": "Seeder deterministic",
-        "content": "Seed dữ liệu dev/test có ID và giá trị ổn định để test lặp lại. Dùng UPSERT hoặc kiểm tra tồn tại để chạy nhiều lần không nhân bản. Không seed credential production hoặc sample data vào DB thật ngoài ý muốn.",
-        "calloutType": "concept"
+        "title": "3. Seeder Idempotent tách khỏi Migration",
+        "content": "Migration chỉ lo cấu trúc (DDL), còn **Seeder** dùng để nạp dữ liệu mẫu cho môi trường dev/test.\n\nSeeder tốt nên có ID cố định và dùng `INSERT ... ON CONFLICT DO NOTHING` (UPSERT) để dù chạy 1 lần hay 10 lần cũng không sinh dữ liệu rác trùng lặp.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "SQLite DDL nhiều loại chạy trong transaction nhưng ALTER TABLE hạn chế hơn PostgreSQL. Migration tool cần locking khi nhiều instance cùng deploy; lab đơn tiến trình này dùng transaction và version table. Seeder và migration là hai mục đích khác nhau: schema vs dữ liệu mẫu.",
+    "underTheHood": "Trong SQLite, nhiều câu lệnh DDL có thể bọc trong transaction nhưng `ALTER TABLE` bị giới hạn hơn PostgreSQL (ví dụ ít tùy chọn sửa ràng buộc trực tiếp). Khi có nhiều server cùng khởi động một lúc, hệ thống migration production cần lock bảng migration để chỉ một tiến trình được phép nâng cấp schema.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Áp dụng migration theo version trong một transaction",
         "language": "javascript",
-        "code": "db.exec(\"BEGIN;CREATE TABLE schema_migrations(version INTEGER PRIMARY KEY);CREATE TABLE tasks(id INTEGER PRIMARY KEY,title TEXT);INSERT INTO schema_migrations VALUES(1);COMMIT\");",
-        "explanation": "Mỗi migration có version và thay đổi rõ, lưu trong repo. Khi deploy, runner chỉ áp dụng version chưa chạy và ghi schema_migrations trong cùng transaction nếu engine hỗ trợ. Không sửa migration đã chạy ở môi trường khác; thêm migration mới để tiến lên.",
+        "code": "db.exec(`\n  BEGIN;\n  CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY);\n  CREATE TABLE IF NOT EXISTS tasks (id INTEGER PRIMARY KEY, title TEXT NOT NULL);\n  INSERT INTO schema_migrations (version) VALUES (1);\n  COMMIT;\n`);",
+        "explanation": "1. Tạo bảng `schema_migrations` nếu chưa có.\n2. Tạo bảng `tasks` và ghi nhận `version = 1` trong cùng một transaction để tránh trạng thái nửa vời nếu lỗi giữa chừng.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Sửa file migration đã chạy",
-        "explanation": "Môi trường đã áp dụng không chạy lại; schema giữa môi trường sẽ lệch."
+        "title": "Sửa thẳng vào file migration cũ đã được chạy trên server khác",
+        "wrongCode": "// Sửa 001_init.sql thêm cột mới sau khi đã push và chạy trên staging",
+        "rightCode": "// Giữ nguyên 001_init.sql và tạo file mới 002_add_status_column.sql",
+        "explanation": "Server đã chạy `001` rồi sẽ bỏ qua `001`, dẫn đến schema giữa máy dev và staging bị lệch nhau."
       }
     ]
   },
@@ -243,9 +245,8 @@
     }
   ],
   "summary": [
-    "Mỗi migration có version và thay đổi rõ, lưu trong repo.",
-    "Up thay schema, down có thể rollback khi còn an toàn; một số thay đổi mất dữ liệu không thể down hoàn hảo.",
-    "Seed dữ liệu dev/test có ID và giá trị ổn định để test lặp lại."
+    "Mỗi file migration là một bước nâng cấp schema có version, được theo dõi qua bảng `schema_migrations` và không sửa lại khi đã áp dụng.",
+    "Tách riêng seeder dữ liệu mẫu và viết theo kiểu idempotent (`ON CONFLICT DO NOTHING`) để chạy lặp lại an toàn."
   ],
   "technologyVersions": {
     "node": "24+",

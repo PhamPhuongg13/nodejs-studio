@@ -11,48 +11,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng pg và pool trong Node.js.",
-    "Giải thích và áp dụng parameterized queries trong Node.js.",
-    "Giải thích và áp dụng kết quả và lỗi trong Node.js."
+    "Kết nối PostgreSQL qua `pg.Pool` lấy `DATABASE_URL` từ biến môi trường (không hard-code mật khẩu).",
+    "Viết parameterized query chuẩn PostgreSQL dùng placeholder `$1`, `$2`... và xử lý an toàn trường hợp không tìm thấy dòng.",
+    "Phân biệt được khi nào dùng `$1` (giá trị) và khi nào phải dùng allowlist (tên cột `ORDER BY` hoặc tên bảng)."
   ],
   "importanceReason": "Parameterized queries với `pg` là quy tắc sống còn để kết nối PostgreSQL an toàn và chặn đứng SQL Injection.",
   "learnContent": {
-    "whyThisMatters": "Kết nối PostgreSQL an toàn và chống SQL Injection bằng parameterized queries. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Khi ứng dụng đưa lên production (như dùng Neon PostgreSQL hay AWS RDS), bạn sẽ làm việc với thư viện `pg` (`node-postgres`).\n\nKhác với SQLite dùng dấu `?`, PostgreSQL đánh số tham số là `$1`, `$2`, `$3`... Và chỉ cần một lần sơ ý nối chuỗi biến người dùng vào câu SQL hay tên cột `ORDER BY`, toàn bộ database có thể bị đọc trộm hoặc xóa sạch.\n\nHãy nắm chắc quy tắc viết query an toàn với `pg.Pool`.",
     "sections": [
       {
         "id": "section-1",
-        "title": "pg và Pool",
-        "content": "node-postgres cung cấp pg.Pool cho nhiều request. Với query độc lập dùng pool.query(text,values), nhận result.rows; với transaction phải checkout một client từ pool và dùng nó xuyên suốt BEGIN/COMMIT/ROLLBACK. Cấu hình connection string từ môi trường, không hard-code credential.",
+        "title": "1. Khởi tạo pg.Pool từ biến môi trường",
+        "content": "Tạo một `pg.Pool` duy nhất cho ứng dụng với `connectionString: process.env.DATABASE_URL` — tuyệt đối không viết thẳng mật khẩu DB vào code.\n\nVới truy vấn đọc/ghi đơn lẻ, gọi `const { rows, rowCount } = await pool.query(sql, values)`. Còn khi cần transaction nhiều bước, nhớ mượn 1 `client = await pool.connect()` và `release()` trong `finally`.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Parameterized queries",
-        "content": "PostgreSQL dùng $1,$2,... cho values. `pool.query(\"SELECT ... WHERE id=$1\",[id])` để input được gửi riêng khỏi SQL syntax, tránh injection qua value. Placeholder không dùng cho tên bảng/cột hoặc ORDER BY identifier; chọn identifier từ allowlist nếu cần dynamic SQL.",
-        "calloutType": "concept"
+        "title": "2. Parameterized Queries ($1, $2) và Allowlist cho Identifier",
+        "content": "Truyền giá trị lọc qua mảng đối số thứ 2: `pool.query(\"SELECT id, email FROM users WHERE id = $1\", [userId])`.\n\nDatabase sẽ gửi chuỗi SQL và mảng `[userId]` tách biệt nhau ở tầng giao thức, chặn đứng SQL Injection qua giá trị.\n\n**Lưu ý:** `$1` không thể thay cho tên cột hay tên bảng! Nếu API cho phép `?sortBy=created_at`, hãy ánh xạ qua một `SORT_MAP` allowlist tĩnh trước khi đưa vào `ORDER BY`.",
+        "calloutType": "note"
       },
       {
         "id": "section-3",
-        "title": "Kết quả và lỗi",
-        "content": "result.rows là array, rowCount cho số row ảnh hưởng theo command. Xử lý missing row riêng thay vì trả undefined không rõ. Không trả chi tiết SQL/credential cho client; log lỗi có request ID và redaction.",
-        "calloutType": "concept"
+        "title": "3. Xử lý kết quả và ẩn chi tiết lỗi SQL",
+        "content": "`result.rows` luôn là một mảng (trống nếu không tìm thấy), còn `result.rowCount` cho biết số dòng bị tác động.\n\nNếu câu query ném lỗi (như trùng khóa `23505`), hãy chuyển thành `ConflictError` (`409`) hoặc `500` chung, tuyệt đối không trả nguyên chuỗi lỗi PostgreSQL hay connection string ra cho client.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "pg có thể dùng prepared statement với name trên mỗi connection, nhưng gọi parameterized query không nhất thiết tạo named prepared statement. Pool tự mượn/trả client cho query độc lập. Bài tập kiểm tra lời gọi pg interface bằng test double vì sandbox không có PostgreSQL server; local lab cần integration test với DB thật trước release.",
+    "underTheHood": "Ở tầng giao thức mạng của PostgreSQL (Extended Query Protocol), câu SQL chứa `$1, $2` được phân tích cú pháp độc lập với dữ liệu tham số truyền kèm. (Trong bài tập trên sandbox không có server PostgreSQL thật, bạn sẽ thực hành gọi đúng interface của `pg` với test double, và kiểm thử lại với DB thật khi chạy local).",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Truy vấn parameterized với $1 và allowlist cột ORDER BY",
         "language": "javascript",
-        "code": "import pg from \"pg\";const pool=new pg.Pool({connectionString:process.env.DATABASE_URL});const {rows}=await pool.query(\"SELECT id,email FROM users WHERE id=$1\",[userId]);",
-        "explanation": "node-postgres cung cấp pg.Pool cho nhiều request. Với query độc lập dùng pool.query(text,values), nhận result.rows; với transaction phải checkout một client từ pool và dùng nó xuyên suốt BEGIN/COMMIT/ROLLBACK. Cấu hình connection string từ môi trường, không hard-code credential.",
+        "code": "const SORT_COLUMNS = {\n  createdAt: \"created_at\",\n  email: \"email\",\n};\n\nasync function listUsers(pool, { tenantId, sortBy }) {\n  const orderCol = SORT_COLUMNS[sortBy] ?? \"created_at\";\n  const sql = `SELECT id, email FROM users WHERE tenant_id = $1 ORDER BY ${orderCol} DESC`;\n  const { rows } = await pool.query(sql, [tenantId]);\n  return rows;\n}",
+        "explanation": "1. `tenantId` được bind an toàn qua `$1`.\n2. `orderCol` không lấy trực tiếp từ `sortBy` mà tra qua bảng ánh xạ tĩnh `SORT_COLUMNS`, chặn hoàn toàn SQL Injection qua `ORDER BY`.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Nối userId vào string SQL",
-        "explanation": "Input có thể đổi cú pháp query; dùng $1 với values array."
+        "title": "Dùng template literal ${userInput} trực tiếp trong câu SQL",
+        "wrongCode": "await pool.query(`SELECT * FROM users WHERE email = '${email}'`);",
+        "rightCode": "await pool.query(\"SELECT * FROM users WHERE email = $1\", [email]);",
+        "explanation": "Nối chuỗi cho phép kẻ tấn công chèn `' OR '1'='1` để đọc toàn bộ bảng `users`."
       }
     ]
   },
@@ -270,9 +272,8 @@
     }
   ],
   "summary": [
-    "Với query độc lập dùng pool.query(text,values), nhận result.rows; với transaction phải checkout một client từ pool và dùng nó xuyên suốt BEGIN/COMMIT/ROLLBACK.",
-    "Cấu hình connection string từ môi trường, không hard-code credential.",
-    "PostgreSQL dùng $1,$2,... cho values."
+    "Lấy `DATABASE_URL` từ biến môi trường, dùng `pool.query(sql, [$1])` cho truy vấn đơn và checkout 1 `client` cho transaction.",
+    "Bind giá trị qua `$1, $2...` và luôn dùng bảng ánh xạ allowlist cho tên cột/bảng động trong `ORDER BY`."
   ],
   "technologyVersions": {
     "node": "24+",

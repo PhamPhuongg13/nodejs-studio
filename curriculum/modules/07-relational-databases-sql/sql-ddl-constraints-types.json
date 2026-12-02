@@ -11,48 +11,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng ddl đặt invariant ở db trong Node.js.",
-    "Giải thích và áp dụng kiểu dữ liệu thực tế trong Node.js.",
-    "Giải thích và áp dụng thay đổi schema trong Node.js."
+    "Đặt được các ràng buộc `NOT NULL`, `UNIQUE`, `CHECK` và `FOREIGN KEY` ngay trong `CREATE TABLE`.",
+    "Hiểu sự khác biệt giữa lưu số tiền bằng `INTEGER` (xu/đồng) so với `REAL` dễ sai số dấu phẩy động.",
+    "Nắm được cơ chế type affinity của SQLite và hành vi `NULL` với `UNIQUE`/`CHECK`."
   ],
   "importanceReason": "Ràng buộc NOT NULL, UNIQUE, CHECK và FOREIGN KEY ở tầng database bảo vệ tính đúng đắn dữ liệu ngay cả khi tầng ứng dụng có lỗi.",
   "learnContent": {
-    "whyThisMatters": "Áp đặt ràng buộc dữ liệu trực tiếp ở tầng database. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Giả sử bạn đã kiểm tra `stock >= 0` ở code Express, nhưng khi hai người cùng bấm mua món hàng cuối cùng ở cùng một mili-giây, cả hai đều vượt qua vòng kiểm tra API và trừ tồn kho xuống `-1`.\n\nKiểm tra ở API chỉ giúp báo lỗi thân thiện cho người dùng; **ràng buộc ngay trong database** mới là tuyến phòng thủ cuối cùng bảo đảm dữ liệu không bao giờ sai bất biến.",
     "sections": [
       {
         "id": "section-1",
-        "title": "DDL đặt invariant ở DB",
-        "content": "CREATE TABLE khai báo cột và constraint. NOT NULL bắt buộc giá trị, UNIQUE ngăn trùng, CHECK bảo vệ điều kiện, PRIMARY KEY định danh row, FOREIGN KEY giữ liên kết. App validation cho thông báo tốt; DB constraint bảo vệ dữ liệu khi nhiều client cùng ghi.",
+        "title": "1. Ràng buộc DDL: Lớp bảo vệ cuối cùng",
+        "content": "Trong `CREATE TABLE`, bạn có thể khóa chặt các bất biến dữ liệu:\n- **`NOT NULL`:** Cấm bỏ trống.\n- **`UNIQUE`:** Cấm trùng lặp (như `email`, `sku`) và tự tạo chỉ mục.\n- **`CHECK (stock >= 0)`:** Từ chối mọi lệnh `INSERT`/`UPDATE` làm tồn kho âm.\n- **`FOREIGN KEY`:** Bảo toàn liên kết cha-con.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Kiểu dữ liệu thực tế",
-        "content": "SQLite có type affinity, không kiểm kiểu chặt như PostgreSQL trừ STRICT table. Dùng INTEGER cho count, TEXT cho tên, tránh REAL cho tiền chính xác; lưu đơn vị nhỏ nhất dạng integer hoặc decimal theo DB. Thời gian cần quy ước UTC/format rõ ràng.",
-        "calloutType": "concept"
+        "title": "2. Chọn kiểu dữ liệu thực tế (đừng dùng REAL cho tiền)",
+        "content": "Trong lập trình, số thực dấu phẩy động (`REAL` / `FLOAT`) có thể gây sai số kiểu `0.1 + 0.2 = 0.30000000000000004`.\n\nVới tiền bạc hoặc số lượng đếm, hãy lưu bằng **`INTEGER`** theo đơn vị nhỏ nhất (cents hoặc đồng). Ngoài ra, lưu thời gian theo chuẩn UTC thống nhất (ISO-8601 hoặc Unix timestamp).",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Thay đổi schema",
-        "content": "Migration thay schema theo phiên bản, không sửa tay database production. Đặt tên constraint có nghĩa ở DB hỗ trợ để lỗi dễ truy vết. Với SQLite, FOREIGN KEY chỉ chạy khi bật PRAGMA trên từng connection.",
-        "calloutType": "concept"
+        "title": "3. Lưu ý đặc thù của SQLite",
+        "content": "Khác với PostgreSQL kiểm kiểu rất chặt, SQLite mặc định dùng *type affinity* linh hoạt (trừ khi bạn thêm từ khóa `STRICT` cuối `CREATE TABLE`).\n\nNgoài ra, trong SQLite:\n- Cột `UNIQUE` vẫn cho phép nhiều giá trị `NULL`, nên nếu bắt buộc có giá trị thì phải viết kèm `NOT NULL`.\n- `CHECK` chỉ báo lỗi khi biểu thức trả về `false` (chứ không báo lỗi với `NULL`).",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "UNIQUE của SQLite cho phép nhiều NULL, nên kết hợp NOT NULL nếu nghiệp vụ yêu cầu một giá trị luôn tồn tại. CHECK trong SQLite không coi NULL là thất bại; cột bắt buộc cần NOT NULL. FK có thể yêu cầu index phía child để DELETE/UPDATE parent hiệu quả.",
+    "underTheHood": "Khi bạn vi phạm một ràng buộc (`UNIQUE`, `CHECK`, `FOREIGN KEY`), database hủy ngay câu lệnh đó và ném lỗi để Node.js bắt được, giữ nguyên trạng thái sạch sẽ của bảng mà không phụ thuộc vào việc có bao nhiêu server đang ghi cùng lúc.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
-        "language": "javascript",
-        "code": "CREATE TABLE products(id INTEGER PRIMARY KEY,sku TEXT NOT NULL UNIQUE,stock INTEGER NOT NULL CHECK(stock>=0));",
-        "explanation": "CREATE TABLE khai báo cột và constraint. NOT NULL bắt buộc giá trị, UNIQUE ngăn trùng, CHECK bảo vệ điều kiện, PRIMARY KEY định danh row, FOREIGN KEY giữ liên kết. App validation cho thông báo tốt; DB constraint bảo vệ dữ liệu khi nhiều client cùng ghi.",
+        "title": "Đặt ràng buộc NOT NULL, UNIQUE và CHECK cho bảng products",
+        "language": "sql",
+        "code": "CREATE TABLE products (\n  id INTEGER PRIMARY KEY,\n  sku TEXT NOT NULL UNIQUE,\n  price_cents INTEGER NOT NULL CHECK (price_cents >= 0),\n  stock INTEGER NOT NULL CHECK (stock >= 0)\n);",
+        "explanation": "1. `sku` vừa không được rỗng (`NOT NULL`) vừa không được trùng (`UNIQUE`).\n2. `price_cents` dùng số nguyên (`INTEGER`) tránh sai số thập phân và không âm nhờ `CHECK`.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Chỉ validate stock >=0 trong API",
-        "explanation": "Một job hoặc race condition vẫn có thể ghi sai; CHECK ở DB giữ invariant cuối cùng."
+        "title": "Chỉ kiểm tra stock >= 0 trong JavaScript mà bỏ qua CHECK ở database",
+        "wrongCode": "CREATE TABLE products (id INTEGER PRIMARY KEY, stock INTEGER);",
+        "rightCode": "CREATE TABLE products (id INTEGER PRIMARY KEY, stock INTEGER NOT NULL CHECK (stock >= 0));",
+        "explanation": "Một script chạy tay hoặc race condition giữa hai request vẫn có thể đẩy `stock` thành số âm nếu DB không có `CHECK`."
       }
     ]
   },
@@ -270,9 +272,8 @@
     }
   ],
   "summary": [
-    "CREATE TABLE khai báo cột và constraint.",
-    "SQLite có type affinity, không kiểm kiểu chặt như PostgreSQL trừ STRICT table.",
-    "Migration thay schema theo phiên bản, không sửa tay database production."
+    "Dùng `NOT NULL`, `UNIQUE`, `CHECK` và `FOREIGN KEY` để bảo vệ tính đúng đắn dữ liệu ngay cả khi API có race condition.",
+    "Lưu tiền và số đếm bằng `INTEGER` theo đơn vị nhỏ nhất thay vì `REAL` để tránh sai số dấu phẩy động."
   ],
   "technologyVersions": {
     "node": "24+",

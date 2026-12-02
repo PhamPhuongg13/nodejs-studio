@@ -11,48 +11,50 @@
   "importance": "P2",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng group by và having trong Node.js.",
-    "Giải thích và áp dụng cte làm truy vấn dễ đọc trong Node.js.",
-    "Giải thích và áp dụng window functions trong Node.js."
+    "Phân biệt được `WHERE` (lọc dòng trước khi gom nhóm) và `HAVING` (lọc nhóm sau khi chạy `GROUP BY`).",
+    "Dùng `COUNT(child.id)` thay vì `COUNT(*)` sau `LEFT JOIN` để không đếm nhầm user chưa có bản ghi con thành 1.",
+    "Viết được CTE (`WITH ... AS`) và Window Function (`ROW_NUMBER() OVER (PARTITION BY ...)`) cho bài toán xếp hạng và top-N."
   ],
-  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "importanceReason": "Giúp bạn viết các truy vấn thống kê, báo cáo và lấy top-N theo từng nhóm trực tiếp trên SQL nhanh và gọn.",
   "learnContent": {
-    "whyThisMatters": "Viết truy vấn báo cáo, phân nhóm và ranking hiệu năng cao. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Khi làm màn hình thống kê hay bảng xếp hạng (ví dụ: đếm số công việc của mỗi nhân viên, hoặc lấy 3 đơn hàng mới nhất của từng khách hàng), nhiều người thường kéo hết bảng về Node.js rồi dùng vòng lặp `for` để đếm.\n\nLàm vậy vừa tốn RAM vừa chậm. SQL có sẵn các công cụ gom nhóm (`GROUP BY`), bảng tạm dễ đọc (`CTE`) và hàm cửa sổ (`Window Function`) để xử lý gọn ngay trong database.",
     "sections": [
       {
         "id": "section-1",
-        "title": "GROUP BY và HAVING",
-        "content": "GROUP BY gom row theo key, COUNT/SUM/AVG tính trên nhóm. WHERE lọc row trước khi nhóm; HAVING lọc nhóm sau aggregate. LEFT JOIN rồi COUNT(t.id) đếm task thật, còn COUNT(*) tính cả row NULL đại diện user không có task.",
+        "title": "1. GROUP BY, HAVING và bẫy COUNT(*) với LEFT JOIN",
+        "content": "`GROUP BY` gom các dòng có cùng giá trị thành một nhóm để tính `COUNT`, `SUM`, `AVG`.\n\n- **`WHERE`** lọc từng dòng **trước** khi gom nhóm.\n- **`HAVING`** lọc trên kết quả **sau** khi đã gom nhóm (ví dụ `HAVING COUNT(t.id) >= 5`).\n\n**Mẹo quan trọng:** Sau `LEFT JOIN tasks t`, một user chưa có task nào vẫn tạo ra 1 dòng có `t.id = NULL`. Nếu dùng `COUNT(*)`, user đó bị đếm là `1`; hãy dùng **`COUNT(t.id)`** vì SQL bỏ qua giá trị `NULL`.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "CTE làm truy vấn dễ đọc",
-        "content": "WITH name AS (...) đặt tên cho subquery trong một câu SQL. Nó hữu ích khi chia truy vấn nhiều bước, nhưng không mặc định nhanh hơn; query planner có thể inline/materialize tùy DB và tình huống.",
-        "calloutType": "concept"
+        "title": "2. CTE (WITH ... AS) giúp câu SQL dễ đọc hơn",
+        "content": "Thay vì lồng 3–4 tầng subquery rối rắm, bạn có thể đặt tên từng bước bằng CTE: `WITH counts AS (SELECT ...) SELECT ... FROM counts`.\n\nCTE giúp câu truy vấn đọc từ trên xuống dưới như một đoạn code rõ ràng (lưu ý: CTE chủ yếu giúp dễ đọc chứ không mặc định chạy nhanh hơn).",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Window functions",
-        "content": "ROW_NUMBER() OVER(PARTITION BY user_id ORDER BY created_at DESC,id DESC) đánh số trong từng user mà không gom mất từng row. Dùng cho top-N mỗi nhóm, running total và rank; cần ORDER BY tie-breaker để kết quả ổn định.",
+        "title": "3. Window Function: Tính toán mà không làm mất dòng gốc",
+        "content": "Khác với `GROUP BY` nén nhiều dòng thành 1, Window Function (`OVER (PARTITION BY ... ORDER BY ...)`) giữ nguyên từng dòng và gắn thêm cột thứ hạng hoặc tổng tích lũy.\n\nVí dụ `ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY created_at DESC, id DESC)` giúp đánh số 1, 2, 3 cho các task bên trong từng user — cực kỳ tiện cho bài toán lấy top-N mỗi nhóm.",
         "calloutType": "concept"
       }
     ],
-    "underTheHood": "Aggregate trả một row mỗi nhóm; window function tính trên cửa sổ nhưng vẫn giữ mỗi row gốc. COUNT(column) bỏ NULL. HAVING không thay thế WHERE cho filter thường vì có thể làm DB xử lý nhiều row hơn.",
+    "underTheHood": "Khi viết `ROW_NUMBER() OVER (PARTITION BY ... ORDER BY created_at DESC, id DESC)`, việc thêm cột khóa chính `id DESC` làm tie-breaker giúp thứ tự đánh số luôn cố định ngay cả khi hai bản ghi có cùng `created_at`.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
-        "language": "javascript",
-        "code": "WITH counts AS (SELECT user_id,COUNT(*) AS n FROM tasks GROUP BY user_id) SELECT user_id,n,RANK() OVER(ORDER BY n DESC) AS rank FROM counts;",
-        "explanation": "GROUP BY gom row theo key, COUNT/SUM/AVG tính trên nhóm. WHERE lọc row trước khi nhóm; HAVING lọc nhóm sau aggregate. LEFT JOIN rồi COUNT(t.id) đếm task thật, còn COUNT(*) tính cả row NULL đại diện user không có task.",
+        "title": "Dùng CTE kết hợp Window Function xếp hạng theo số task",
+        "language": "sql",
+        "code": "WITH task_counts AS (\n  SELECT user_id, COUNT(*) AS total\n  FROM tasks\n  GROUP BY user_id\n)\nSELECT\n  user_id,\n  total,\n  RANK() OVER (ORDER BY total DESC) AS user_rank\nFROM task_counts;",
+        "explanation": "1. CTE `task_counts` gom nhóm theo `user_id` để tính tổng số task.\n2. Câu `SELECT` chính dùng `RANK() OVER (ORDER BY total DESC)` để xếp hạng các user dựa trên tổng vừa tính.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Dùng COUNT(*) sau LEFT JOIN để đếm child",
-        "explanation": "User không có child vẫn có một row NULL; dùng COUNT(child.id)."
+        "title": "Dùng COUNT(*) sau LEFT JOIN để đếm số bản ghi con",
+        "wrongCode": "SELECT u.id, COUNT(*) AS task_count FROM users u LEFT JOIN tasks t ON t.user_id = u.id GROUP BY u.id;",
+        "rightCode": "SELECT u.id, COUNT(t.id) AS task_count FROM users u LEFT JOIN tasks t ON t.user_id = u.id GROUP BY u.id;",
+        "explanation": "User không có task vẫn có 1 dòng `NULL` từ `LEFT JOIN`, nên `COUNT(*)` trả về `1` thay vì `0`. Dùng `COUNT(t.id)` sẽ bỏ qua `NULL` và trả về đúng `0`."
       }
     ]
   },
@@ -249,8 +251,8 @@
     }
   ],
   "summary": [
-    "GROUP BY gom row theo key, COUNT/SUM/AVG tính trên nhóm.",
-    "ROW_NUMBER() OVER(PARTITION BY user_id ORDER BY created_at DESC,id DESC) đánh số trong từng user mà không gom mất từng row."
+    "`WHERE` lọc từng dòng trước khi gom nhóm; `HAVING` lọc nhóm sau `GROUP BY`; dùng `COUNT(child.id)` sau `LEFT JOIN` để đếm đúng `0`.",
+    "CTE (`WITH ... AS`) giúp tách truy vấn phức tạp theo từng bước dễ đọc, còn Window Function (`OVER PARTITION BY`) tính xếp hạng mà không gom mất dòng gốc."
   ],
   "technologyVersions": {
     "node": "24+",

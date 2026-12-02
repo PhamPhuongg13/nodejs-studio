@@ -12,48 +12,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng n+1 xuất hiện thế nào trong Node.js.",
-    "Giải thích và áp dụng join hoặc batch trong Node.js.",
-    "Giải thích và áp dụng giới hạn và đo trong Node.js."
+    "Nhận diện được lỗi truy vấn N+1 (1 query lấy danh sách cha + N query trong vòng lặp lấy dữ liệu con).",
+    "Khắc phục được N+1 bằng `JOIN` (gom nhóm lại trong JS) hoặc batch loading (`WHERE user_id IN (...)`).",
+    "Biết cách đếm số lượng query thực thi trên mỗi request để ngăn hồi quy hiệu năng."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Loại bỏ truy vấn N+1 giúp giảm hàng chục lần số lượt gọi database trên mỗi API danh sách.",
   "learnContent": {
-    "whyThisMatters": "Phát hiện và loại bỏ lỗi N+1 queries bằng JOIN hoặc batch loading. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Bạn viết API `GET /users-with-tasks`: đầu tiên chạy 1 câu SQL lấy 50 users, rồi dùng vòng lặp `for (const u of users)` gọi tiếp `findTasksByUserId(u.id)`.\n\nLúc test với 3 user thấy chạy vèo vèo, nhưng khi lên thật với 50 user, chỉ 1 request HTTP đã bắn tới **51 câu SQL** (`1 + 50`, gọi là **N+1 queries**) làm nghẽn cả connection pool.\n\nLàm sao gom 51 lượt hỏi thành 1 hoặc 2 lượt gọn gàng?",
     "sections": [
       {
         "id": "section-1",
-        "title": "N+1 xuất hiện thế nào",
-        "content": "Một query lấy N users, rồi vòng lặp chạy N query lấy tasks của từng user: tổng N+1 round trips. Với N nhỏ có thể khó thấy, nhưng latency tích lũy và pool bị chiếm khi danh sách lớn. Đếm SQL thực thi cho một request, không chỉ đo thời gian một query.",
+        "title": "1. N+1 xuất hiện như thế nào?",
+        "content": "Bất cứ khi nào bạn chạy `SELECT` bên trong một vòng lặp `for` hoặc `.map()` theo danh sách vừa lấy từ DB, bạn đang tạo ra N+1 round-trips qua mạng.\n\nVới N = 100, thời gian chờ mạng cộng dồn sẽ làm API chậm đi rõ rệt dù từng câu query lẻ chạy rất nhanh.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "JOIN hoặc batch",
-        "content": "JOIN lấy dữ liệu liên quan trong một query rồi group trong code; cần chú ý row duplication khi parent có nhiều child. Batch loading lấy user IDs rồi một query WHERE user_id IN (...) và group theo key, hợp khi cần nhiều collection. Eager loading trong ORM cũng phải kiểm SQL tạo ra.",
-        "calloutType": "concept"
+        "title": "2. Hai cách xử lý: JOIN hoặc Batch Loading (WHERE IN)",
+        "content": "- **Cách 1 — `LEFT JOIN`:** Lấy cả user và task trong 1 câu query, sau đó dùng `Map` trong JavaScript để gom các task về đúng `userId` (lưu ý tránh nhân bản user).\n- **Cách 2 — Batch Loading (`2 queries`):** Lấy 50 `userIds`, rồi chạy đúng 1 câu `SELECT * FROM tasks WHERE user_id IN (?, ?, ...)` và group theo `user_id`.\n\nBatch loading cực kỳ hiệu quả khi một user có nhiều bảng con khác nhau (tasks, comments, tags) vì không bị nhân chéo số dòng như `JOIN` nhiều bảng.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Giới hạn và đo",
-        "content": "Đặt page size, index foreign key và xem query plan. Một JOIN khổng lồ có thể tệ hơn hai batch query; tối ưu theo dữ liệu/shape. Test số query cho endpoint danh sách để tránh hồi quy N+1 khi thêm field.",
-        "calloutType": "concept"
+        "title": "3. Đặt giới hạn trang và đếm số query trong test",
+        "content": "Luôn giới hạn `LIMIT` (ví dụ tối đa 50–100 user mỗi trang) và đánh index cho cột khóa ngoại `tasks(user_id)`.\n\nTrong automated test, bạn có thể đếm số lần `db.prepare`/`query` được gọi cho endpoint danh sách để bảo đảm số query luôn là hằng số `O(1)` chứ không tăng theo `N`.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "JOIN parent-child tạo một row mỗi cặp, parent không child vẫn một row NULL với LEFT JOIN. Nhóm lại trong JS cần Map để tránh lặp parent. Test query count bằng wrapper DB giúp xác nhận thiết kế một query, không suy diễn từ code.",
+    "underTheHood": "Khi dùng `LEFT JOIN users u LEFT JOIN tasks t`, một user có 3 task sẽ xuất hiện ở 3 dòng kết quả. Khi gom trong JS bằng `Map`, bạn kiểm tra `if (!byUser.has(row.userId))` để khởi tạo object user một lần rồi push từng task vào mảng `tasks` (bỏ qua nếu `row.taskId === null`).",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Gom kết quả LEFT JOIN thành cấu trúc lồng nhau chỉ với 1 query",
         "language": "javascript",
-        "code": "const rows=db.prepare(\"SELECT u.id AS userId,t.id AS taskId FROM users u LEFT JOIN tasks t ON t.user_id=u.id\").all();",
-        "explanation": "Một query lấy N users, rồi vòng lặp chạy N query lấy tasks của từng user: tổng N+1 round trips. Với N nhỏ có thể khó thấy, nhưng latency tích lũy và pool bị chiếm khi danh sách lớn. Đếm SQL thực thi cho một request, không chỉ đo thời gian một query.",
+        "code": "const rows = db.prepare(`\n  SELECT u.id AS userId, u.email, t.id AS taskId, t.title\n  FROM users u\n  LEFT JOIN tasks t ON t.user_id = u.id\n  ORDER BY u.id, t.id\n`).all();\n\nconst grouped = new Map();\nfor (const row of rows) {\n  if (!grouped.has(row.userId)) {\n    grouped.set(row.userId, { id: row.userId, email: row.email, tasks: [] });\n  }\n  if (row.taskId !== null) {\n    grouped.get(row.userId).tasks.push({ id: row.taskId, title: row.title });\n  }\n}",
+        "explanation": "1. Chỉ chạy đúng 1 câu `LEFT JOIN` thay vì `1 + N` câu.\n2. Dùng `Map` theo `userId` để gom các dòng lặp lại của cùng một user về một mảng `tasks` duy nhất.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Gọi repo.findTasks(user.id) trong loop users",
-        "explanation": "Tạo N query bổ sung; dùng JOIN hoặc batch theo danh sách ID."
+        "title": "Gọi hàm truy vấn con bên trong vòng lặp for (const user of users)",
+        "wrongCode": "for (const user of users) {\n  user.tasks = await taskRepo.findByUserId(user.id); // N+1 queries!\n}",
+        "rightCode": "// Dùng 1 câu LEFT JOIN rồi gom nhóm, hoặc 1 câu WHERE user_id IN (...)",
+        "explanation": "Mỗi vòng lặp phát sinh thêm 1 round-trip tới database, làm tăng độ trễ và chiếm dụng connection pool."
       }
     ]
   },
@@ -243,9 +245,8 @@
     }
   ],
   "summary": [
-    "Một query lấy N users, rồi vòng lặp chạy N query lấy tasks của từng user: tổng N+1 round trips.",
-    "JOIN lấy dữ liệu liên quan trong một query rồi group trong code; cần chú ý row duplication khi parent có nhiều child.",
-    "Đặt page size, index foreign key và xem query plan."
+    "Tránh chạy câu SQL truy vấn dữ liệu con bên trong vòng lặp `for` (lỗi N+1 queries).",
+    "Thay bằng `LEFT JOIN` (gom nhóm bằng `Map`) hoặc batch loading (`WHERE user_id IN (...)`) để giữ số query ở mức hằng số."
   ],
   "technologyVersions": {
     "node": "24+",

@@ -12,48 +12,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 45,
   "objectives": [
-    "Giải thích và áp dụng invariant tồn kho trong Node.js.",
-    "Giải thích và áp dụng atomic order trong Node.js.",
-    "Giải thích và áp dụng giới hạn lab trong Node.js."
+    "Áp dụng được câu lệnh trừ kho có điều kiện nguyên tử (`UPDATE ... WHERE id = ? AND stock >= ?`) để chống bán âm (oversell).",
+    "Kết hợp `BEGIN IMMEDIATE`, trừ kho, tạo đơn hàng (`INSERT`) và `ROLLBACK` khi có lỗi trong cùng một transaction.",
+    "Sử dụng khóa duy nhất (`orderId` / idempotency key) và ràng buộc `CHECK (stock >= 0)` để bảo vệ toàn vẹn dữ liệu."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Thực hành trọn vẹn quy trình transaction trừ kho và tạo đơn hàng giúp bạn nắm vững cách ngăn race condition trong bài toán thực tế.",
   "learnContent": {
-    "whyThisMatters": "Thực hành transaction trừ tồn kho và tạo đơn hàng rollback an toàn. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Đây là bài toán kinh điển của mọi hệ thống thương mại điện tử: kho chỉ còn đúng 1 chiếc áo, nhưng có 2 khách hàng bấm \"Đặt hàng\" cùng lúc.\n\nNếu bạn đọc `SELECT stock` ra JavaScript kiểm tra `>= 1` rồi mới chạy `UPDATE stock = stock - 1`, cả hai request đều đọc thấy `1`, cùng trừ kho và bán âm thành `-1`!\n\nHãy ghép toàn bộ kiến thức về ràng buộc `CHECK`, `UPDATE` có điều kiện và transaction trong bài lab thực hành này.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Invariant tồn kho",
-        "content": "Một đơn hàng chỉ được tạo nếu sản phẩm còn đủ stock. Kiểm tra trong JS rồi UPDATE riêng có race: hai request cùng đọc stock cũ. Dùng UPDATE products SET stock=stock-? WHERE id=? AND stock>=? rồi xem changes ngay trong transaction.",
+        "title": "1. Trừ kho nguyên tử ngay trong câu UPDATE",
+        "content": "Thay vì kiểm tra số dư trong JS rồi mới cập nhật, hãy đẩy điều kiện kiểm tra xuống thẳng câu SQL:\n\n`UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?`\n\nDatabase đảm bảo phép kiểm tra `stock >= qty` và phép trừ `stock - qty` diễn ra trong **một thao tác nguyên tử**. Sau đó bạn chỉ cần kiểm tra `result.changes === 1` để biết có trừ kho thành công hay không.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Atomic order",
-        "content": "BEGIN IMMEDIATE, trừ stock có điều kiện, INSERT order, COMMIT. Nếu stock không đủ, product mất hoặc insert lỗi, ROLLBACK khôi phục stock. SQLite CHECK(stock>=0) giữ invariant cuối cùng; unique order ID ngăn trùng khi request retry.",
-        "calloutType": "concept"
+        "title": "2. Transaction tạo đơn hàng và Rollback khi lỗi",
+        "content": "Quy trình chuẩn nằm gọn trong một transaction `BEGIN IMMEDIATE`:\n1. Chạy `UPDATE` trừ kho có điều kiện; nếu `changes !== 1`, ném lỗi ngay.\n2. `INSERT` bản ghi đơn hàng với `orderId` duy nhất (UNIQUE).\n3. Gọi `COMMIT`. Nếu bước `INSERT` lỗi (ví dụ trùng `orderId`), khối `catch` gọi `ROLLBACK` để hoàn trả lại số lượng kho vừa trừ.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Giới hạn lab",
-        "content": "Map trong API không đủ bền; lab dùng node:sqlite in-memory cho test xác định, app thật mở file với WAL và foreign_keys. Với đơn hàng nhiều item, cập nhật từng item trong cùng transaction theo thứ tự ổn định, xử lý lỗi lock/retry có giới hạn và dùng idempotency key.",
-        "calloutType": "concept"
+        "title": "3. Defense-in-depth và lưu ý thực tế",
+        "content": "Ràng buộc `CHECK (stock >= 0)` trên bảng `products` đóng vai trò chốt chặn cuối cùng, còn `UNIQUE` trên `orderId` giúp ngăn tạo trùng đơn nếu client gửi lại request (idempotency).\n\nTrong bài lab ta dùng `node:sqlite` `:memory:` để chạy test nhanh; ngoài thực tế hãy mở file DB với WAL mode và `foreign_keys = ON`.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "BEGIN IMMEDIATE lấy write lock trước khi đọc/ghi; conditional UPDATE ngăn oversell ngay tại DB. `changes===1` xác nhận row phù hợp. Nếu duplicate order ID làm INSERT throw, catch rollback cả stock. Test cần xác nhận trạng thái trước và sau lỗi, không chỉ assert throw.",
+    "underTheHood": "`BEGIN IMMEDIATE` giành khóa ghi trước khi đọc/sửa, đảm bảo không có hai transaction cùng trừ kho song song trên SQLite. Khi `result.changes === 1`, bạn chắc chắn đúng 1 dòng sản phẩm đã được trừ kho hợp lệ.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Transaction trừ kho có điều kiện và tạo đơn hàng an toàn",
         "language": "javascript",
-        "code": "db.exec(\"BEGIN IMMEDIATE\");try{const r=db.prepare(\"UPDATE products SET stock=stock-? WHERE id=? AND stock>=?\").run(qty,id,qty);if(r.changes!==1)throw Error(\"No stock\");db.prepare(\"INSERT INTO orders(id,product_id,qty) VALUES(?,?,?)\").run(orderId,id,qty);db.exec(\"COMMIT\")}catch(e){db.exec(\"ROLLBACK\");throw e}",
-        "explanation": "Một đơn hàng chỉ được tạo nếu sản phẩm còn đủ stock. Kiểm tra trong JS rồi UPDATE riêng có race: hai request cùng đọc stock cũ. Dùng UPDATE products SET stock=stock-? WHERE id=? AND stock>=? rồi xem changes ngay trong transaction.",
+        "code": "function placeOrder(db, { orderId, productId, qty }) {\n  db.exec(\"BEGIN IMMEDIATE\");\n  try {\n    const res = db\n      .prepare(\"UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?\")\n      .run(qty, productId, qty);\n    if (res.changes !== 1) {\n      throw new Error(\"Insufficient stock or product not found\");\n    }\n    db.prepare(\"INSERT INTO orders (id, product_id, qty) VALUES (?, ?, ?)\").run(\n      orderId,\n      productId,\n      qty,\n    );\n    db.exec(\"COMMIT\");\n  } catch (err) {\n    db.exec(\"ROLLBACK\");\n    throw err;\n  }\n}",
+        "explanation": "1. Câu `UPDATE` tự kiểm tra `stock >= ?` và trừ kho nguyên tử.\n2. Nếu `INSERT orders` thất bại (như trùng `orderId`), `ROLLBACK` hoàn trả lại `stock` như chưa từng trừ.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Đọc stock trước rồi trừ ngoài transaction",
-        "explanation": "Hai request có thể cùng thấy số lượng cũ và bán quá tồn."
+        "title": "Đọc SELECT stock ra JS kiểm tra rồi mới UPDATE ngoài transaction",
+        "wrongCode": "const p = db.prepare(\"SELECT stock FROM products WHERE id = ?\").get(id);\nif (p.stock >= qty) {\n  db.prepare(\"UPDATE products SET stock = ? WHERE id = ?\").run(p.stock - qty, id);\n}",
+        "rightCode": "const res = db.prepare(\"UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?\").run(qty, id, qty);",
+        "explanation": "Giữa lúc `SELECT` và `UPDATE`, một request khác có thể chen vào mua hết hàng khiến kho bị trừ âm."
       }
     ]
   },
@@ -243,9 +245,8 @@
     }
   ],
   "summary": [
-    "Một đơn hàng chỉ được tạo nếu sản phẩm còn đủ stock.",
-    "BEGIN IMMEDIATE, trừ stock có điều kiện, INSERT order, COMMIT.",
-    "Map trong API không đủ bền; lab dùng node:sqlite in-memory cho test xác định, app thật mở file với WAL và foreign_keys."
+    "Dùng `UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?` và kiểm tra `changes === 1` để chống oversell.",
+    "Bọc bước trừ kho và `INSERT orders` trong `BEGIN IMMEDIATE` ... `COMMIT` và luôn `ROLLBACK` khi gặp lỗi."
   ],
   "technologyVersions": {
     "node": "24+",

@@ -11,48 +11,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng crud và where trong Node.js.",
-    "Giải thích và áp dụng sắp xếp và phân trang trong Node.js.",
-    "Giải thích và áp dụng kết quả và ràng buộc trong Node.js."
+    "Viết được 4 thao tác SQL cốt lõi (`INSERT`, `SELECT`, `UPDATE`, `DELETE`) dùng prepared statement có bind tham số.",
+    "Áp dụng phân trang ổn định với `ORDER BY`, `LIMIT`/`OFFSET` (hoặc keyset pagination) và kiểm tra `info.changes`.",
+    "Bảo vệ câu lệnh khỏi SQL Injection khi cần `ORDER BY` động bằng allowlist."
   ],
   "importanceReason": "Thành thạo SQL CRUD, lọc dữ liệu và sắp xếp là kỹ năng thao tác dữ liệu hằng ngày không thể thiếu của mọi backend engineer.",
   "learnContent": {
-    "whyThisMatters": "Các câu lệnh thao tác và truy vấn dữ liệu cốt lõi. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Nếu bạn ghép thẳng chuỗi nhập từ người dùng vào câu SQL như `\"SELECT * FROM users WHERE email = '\" + email + \"'\"`, chỉ cần một dấu nháy đơn là kẻ tấn công có thể đổi hoàn toàn ý nghĩa câu lệnh (SQL Injection).\n\nVà nếu bạn chạy `UPDATE` hoặc `DELETE` mà quên mệnh đề `WHERE`, toàn bộ dữ liệu trong bảng sẽ bị sửa hoặc xóa sạch chỉ trong một tích tắc.\n\nLàm thế nào để thao tác CRUD vừa an toàn, vừa phân trang hiệu quả?",
     "sections": [
       {
         "id": "section-1",
-        "title": "CRUD và WHERE",
-        "content": "INSERT thêm row, SELECT đọc, UPDATE thay đổi, DELETE xóa. UPDATE/DELETE thiếu WHERE có thể ảnh hưởng toàn bảng; xem điều kiện bằng SELECT trước khi chạy thao tác nguy hiểm. Dùng prepared statement và bind params cho giá trị do user gửi.",
+        "title": "1. CRUD an toàn với Prepared Statements",
+        "content": "Thay vì nối chuỗi, luôn dùng dấu giữ chỗ (`?` trong SQLite hoặc `$1` trong PostgreSQL): `db.prepare(\"SELECT ... WHERE user_id = ?\").all(userId)`.\n\nDatabase sẽ tách riêng cấu trúc câu lệnh SQL và dữ liệu người dùng, khiến mọi ký tự lạ chỉ được xem như chuỗi văn bản thuần túy.\n\nVới `UPDATE` và `DELETE`, luôn kiểm tra kỹ `WHERE` trước khi thực thi.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Sắp xếp và phân trang",
-        "content": "ORDER BY quyết định thứ tự; LIMIT/OFFSET lấy một trang nhưng offset lớn vẫn tốn công scan và dữ liệu thay đổi giữa trang. Có thể chuyển sang keyset pagination (WHERE id > cursor ORDER BY id LIMIT ?) khi cần ổn định/hiệu năng.",
-        "calloutType": "concept"
+        "title": "2. Sắp xếp và phân trang (LIMIT/OFFSET vs Keyset)",
+        "content": "Không bao giờ dùng `LIMIT`/`OFFSET` mà thiếu `ORDER BY`, vì thứ tự dòng không cố định.\n\n`LIMIT ? OFFSET ?` rất dễ dùng cho các trang đầu, nhưng nếu `OFFSET 100000`, database vẫn phải đếm bỏ qua 100.000 dòng đầu.\n\nVới bảng lớn, **keyset pagination** (`WHERE id > ? ORDER BY id LIMIT ?`) nhanh và ổn định hơn nhiều.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Kết quả và ràng buộc",
-        "content": "db.prepare(...).run(...) cho số thay đổi/lastInsertRowid; get trả một row, all trả nhiều row. Kiểm tra changes để phân biệt update không tìm thấy. Không ghép tên cột hoặc ORDER BY từ input tự do; identifier phải qua allowlist vì placeholder chỉ thay values.",
-        "calloutType": "concept"
+        "title": "3. Kiểm tra info.changes và dùng Allowlist cho tên cột",
+        "content": "Khi gọi `stmt.run(...)`, kết quả trả về `{ changes, lastInsertRowid }`. Nếu `changes === 0` khi cập nhật/xóa, bạn biết ngay bản ghi không tồn tại để trả `404` chỉ trong 1 truy vấn.\n\nLưu ý quan trọng: placeholder `?` chỉ dùng cho **giá trị**, không dùng cho tên bảng hay tên cột trong `ORDER BY` — muốn sắp xếp động, hãy tra qua một `Map`/`Set` allowlist cố định.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "SQL engine parse và lập plan cho prepared statement rồi bind giá trị, nên dữ liệu không đổi cấu trúc câu lệnh. LIMIT/OFFSET trong SQLite có thể bind số nguyên. ORDER BY không có nghĩa row nào là mới nhất nếu không chọn cột sort rõ và tie-breaker ổn định.",
+    "underTheHood": "Prepared statement được SQL engine phân tích cú pháp và lập kế hoạch thực thi trước khi nhận tham số bind, nên giá trị đầu vào không bao giờ có quyền thay đổi cấu trúc câu SQL.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Truy vấn phân trang an toàn và kiểm tra changes khi xóa",
         "language": "javascript",
-        "code": "const rows=db.prepare(\"SELECT id,title FROM tasks WHERE user_id=? ORDER BY id LIMIT ? OFFSET ?\").all(userId,20,0);",
-        "explanation": "INSERT thêm row, SELECT đọc, UPDATE thay đổi, DELETE xóa. UPDATE/DELETE thiếu WHERE có thể ảnh hưởng toàn bảng; xem điều kiện bằng SELECT trước khi chạy thao tác nguy hiểm. Dùng prepared statement và bind params cho giá trị do user gửi.",
+        "code": "const rows = db\n  .prepare(\"SELECT id, title FROM tasks WHERE user_id = ? ORDER BY id ASC LIMIT ? OFFSET ?\")\n  .all(userId, 20, 0);\n\nconst info = db\n  .prepare(\"DELETE FROM tasks WHERE id = ? AND user_id = ?\")\n  .run(taskId, userId);\n\nif (info.changes === 0) {\n  console.log(\"Không tìm thấy task để xóa\");\n}",
+        "explanation": "1. Dùng placeholder `?` cho mọi tham số `userId`, `limit`, `offset`, `taskId`.\n2. Kiểm tra `info.changes === 0` để biết lệnh `DELETE` có thực sự tác động tới dòng nào hay không.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Ghép title vào SQL string",
-        "explanation": "Có thể tạo SQL injection; bind với placeholder trong prepared statement."
+        "title": "Nối chuỗi biến người dùng vào SQL hoặc tên cột ORDER BY",
+        "wrongCode": "db.prepare(`SELECT * FROM tasks ORDER BY ${req.query.sort}`).all();",
+        "rightCode": "const ALLOWED_SORT = new Set([\"id\", \"title\", \"created_at\"]);\nconst sortCol = ALLOWED_SORT.has(req.query.sort) ? req.query.sort : \"id\";",
+        "explanation": "Placeholder `?` không thể bind tên cột, nên nếu nối trực tiếp `req.query.sort` mà không qua allowlist sẽ mở ra lỗ hổng SQL Injection."
       }
     ]
   },
@@ -277,9 +279,8 @@
     }
   ],
   "summary": [
-    "INSERT thêm row, SELECT đọc, UPDATE thay đổi, DELETE xóa.",
-    "UPDATE/DELETE thiếu WHERE có thể ảnh hưởng toàn bảng; xem điều kiện bằng SELECT trước khi chạy thao tác nguy hiểm.",
-    "Dùng prepared statement và bind params cho giá trị do user gửi."
+    "Luôn dùng prepared statement với placeholder (`?` hoặc `$1`) cho mọi giá trị đầu vào, và luôn có `WHERE` khi `UPDATE`/`DELETE`.",
+    "Kiểm tra `info.changes` từ `.run()` để phát hiện bản ghi không tồn tại; dùng allowlist nếu cần chọn cột `ORDER BY` động."
   ],
   "technologyVersions": {
     "node": "24+",

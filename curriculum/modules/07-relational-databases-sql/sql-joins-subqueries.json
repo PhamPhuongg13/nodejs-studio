@@ -11,48 +11,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng join theo khóa trong Node.js.",
-    "Giải thích và áp dụng right/full và portability trong Node.js.",
-    "Giải thích và áp dụng subquery và exists trong Node.js."
+    "Phân biệt được `INNER JOIN` (chỉ lấy cặp khớp) và `LEFT JOIN` (giữ toàn bộ bảng trái, điền `NULL` nếu bảng phải thiếu).",
+    "Tránh được bẫy lọc bảng phải ở mệnh đề `WHERE` sau `LEFT JOIN` (vốn biến `LEFT JOIN` thành `INNER JOIN` ngầm).",
+    "Sử dụng `EXISTS` hoặc subquery hợp lý để kiểm tra sự tồn tại mà không làm nhân bản số dòng."
   ],
   "importanceReason": "JOIN và subquery chuẩn xác giúp truy xuất dữ liệu liên bảng nhanh chóng và tránh vòng lặp N+1 query làm chậm API.",
   "learnContent": {
-    "whyThisMatters": "Truy vấn liên kết nhiều bảng chính xác với JOIN và subquery. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Khi dữ liệu đã được tách gọn sang hai bảng `users` và `tasks`, làm sao lấy danh sách người dùng kèm công việc của họ trong một lần truy vấn?\n\nVà điều gì xảy ra nếu bạn dùng `LEFT JOIN` để lấy \"tất cả user kể cả người chưa có task\", nhưng lại đặt điều kiện `WHERE t.status = 'open'` khiến những người chưa có task biến mất sạch?\n\nHãy nắm vững cách ghép bảng bằng `JOIN` và `EXISTS`.",
     "sections": [
       {
         "id": "section-1",
-        "title": "JOIN theo khóa",
-        "content": "INNER JOIN giữ cặp row khớp điều kiện; LEFT JOIN giữ toàn bộ row bên trái và cho NULL ở cột phải khi không khớp. Viết ON users.id=tasks.user_id rõ ràng và chọn cột có prefix/alias để tránh trùng tên. Không JOIN bằng tên hiển thị dễ đổi.",
+        "title": "1. INNER JOIN vs LEFT JOIN",
+        "content": "- **`INNER JOIN`:** Chỉ giữ lại các cặp dòng khớp điều kiện `ON` ở cả hai bảng (user chưa có task sẽ không xuất hiện).\n- **`LEFT JOIN`:** Giữ lại **toàn bộ** dòng của bảng bên trái (`users`); nếu không có task nào khớp ở bảng phải, các cột của bảng phải sẽ mang giá trị `NULL`.\n\nLuôn đặt alias rõ ràng (`u.id`, `t.title`) để tránh trùng tên cột giữa các bảng.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "RIGHT/FULL và portability",
-        "content": "RIGHT JOIN giữ bên phải, FULL OUTER JOIN giữ cả hai phía; mức hỗ trợ tùy DB/phiên bản. SQLite hiện đại có RIGHT/FULL, nhưng bài lab tập trung INNER/LEFT để dễ đối chiếu. Khi cần mọi user kể cả chưa có task, bắt đầu từ users LEFT JOIN tasks.",
-        "calloutType": "concept"
+        "title": "2. Cạm bẫy đặt lọc bảng phải trong WHERE sau LEFT JOIN",
+        "content": "Nếu bạn viết `LEFT JOIN tasks t ON t.user_id = u.id WHERE t.status = 'open'`, thì với những user chưa có task nào, `t.status` là `NULL` nên điều kiện `NULL = 'open'` sai và họ bị loại bỏ hoàn toàn!\n\nMuốn giữ lại tất cả user và chỉ ghép các task đang `'open'`, hãy đưa điều kiện đó lên ngay mệnh đề `ON`: `LEFT JOIN tasks t ON t.user_id = u.id AND t.status = 'open'`.",
+        "calloutType": "note"
       },
       {
         "id": "section-3",
-        "title": "Subquery và EXISTS",
-        "content": "Subquery trong WHERE/SELECT có thể diễn tả điều kiện phụ; EXISTS phù hợp hỏi “có ít nhất một row liên quan” và tránh nhân row do JOIN. Correlated subquery tham chiếu row ngoài; kiểm tra query plan và index vì có thể chạy nhiều lần.",
-        "calloutType": "concept"
+        "title": "3. Subquery và EXISTS",
+        "content": "Khi bạn chỉ muốn hỏi \"liệt kê những user có ít nhất 1 task\" mà không cần lấy danh sách task ra, dùng `EXISTS (SELECT 1 FROM tasks t WHERE t.user_id = u.id)` vừa rõ nghĩa vừa tránh bị nhân bản nhiều dòng user như khi dùng `JOIN`.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "LEFT JOIN rồi đặt điều kiện của bảng phải trong WHERE có thể loại các NULL row, vô tình biến thành INNER JOIN. Nếu muốn giữ row bên trái, đặt điều kiện liên quan bên phải trong ON hoặc xử lý NULL có chủ ý. JOIN có thể làm bùng nổ số row khi quan hệ nhiều-nhiều.",
+    "underTheHood": "Khi thực hiện `JOIN` giữa bảng cha và bảng con, nếu một user có 5 task thì kết quả sẽ trả về 5 dòng cho cùng user đó. Nếu tiếp tục `JOIN` thêm một bảng quan hệ 1-nhiều khác trong cùng câu SQL, số dòng có thể nhân chéo lên rất nhanh.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
-        "language": "javascript",
-        "code": "SELECT u.id,u.email,t.title FROM users u LEFT JOIN tasks t ON t.user_id=u.id ORDER BY u.id,t.id;",
-        "explanation": "INNER JOIN giữ cặp row khớp điều kiện; LEFT JOIN giữ toàn bộ row bên trái và cho NULL ở cột phải khi không khớp. Viết ON users.id=tasks.user_id rõ ràng và chọn cột có prefix/alias để tránh trùng tên. Không JOIN bằng tên hiển thị dễ đổi.",
+        "title": "LEFT JOIN giữ nguyên user chưa có task đang mở",
+        "language": "sql",
+        "code": "SELECT u.id, u.email, t.title\nFROM users u\nLEFT JOIN tasks t\n  ON t.user_id = u.id AND t.status = 'open'\nORDER BY u.id, t.id;",
+        "explanation": "1. Điều kiện `t.status = 'open'` nằm trong `ON` (trước khi ghép), nên các user không có task `'open'` vẫn được giữ lại với `t.title = NULL`.\n2. Đặt alias `u` và `t` giúp câu lệnh ngắn và không nhập nhằng cột `id`.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Đặt t.status=\"open\" trong WHERE sau LEFT JOIN",
-        "explanation": "User không có task có t.status NULL và bị loại; đặt filter ở ON nếu muốn giữ họ."
+        "title": "Lọc bảng phải trong WHERE làm mất tác dụng của LEFT JOIN",
+        "wrongCode": "SELECT u.id, t.title FROM users u LEFT JOIN tasks t ON t.user_id = u.id WHERE t.status = 'open';",
+        "rightCode": "SELECT u.id, t.title FROM users u LEFT JOIN tasks t ON t.user_id = u.id AND t.status = 'open';",
+        "explanation": "Đặt `t.status = 'open'` trong `WHERE` sẽ lọc bỏ các dòng `NULL` vừa được `LEFT JOIN` giữ lại."
       }
     ]
   },
@@ -270,9 +272,9 @@
     }
   ],
   "summary": [
-    "INNER JOIN giữ cặp row khớp điều kiện; LEFT JOIN giữ toàn bộ row bên trái và cho NULL ở cột phải khi không khớp.",
-    "RIGHT JOIN giữ bên phải, FULL OUTER JOIN giữ cả hai phía; mức hỗ trợ tùy DB/phiên bản.",
-    "Subquery trong WHERE/SELECT có thể diễn tả điều kiện phụ; EXISTS phù hợp hỏi “có ít nhất một row liên quan” và tránh nhân row do JOIN."
+    "`INNER JOIN` chỉ lấy các cặp khớp; `LEFT JOIN` giữ toàn bộ bảng trái và điền `NULL` cho bảng phải khi thiếu.",
+    "Khi lọc bảng phải trong `LEFT JOIN`, đặt điều kiện vào mệnh đề `ON` để không vô tình biến thành `INNER JOIN`.",
+    "Dùng `EXISTS` khi chỉ cần kiểm tra có tồn tại bản ghi liên quan mà không muốn nhân bản dòng."
   ],
   "technologyVersions": {
     "node": "24+",

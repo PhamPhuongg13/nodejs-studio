@@ -12,48 +12,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng node:sqlite tích hợp trong Node.js.",
-    "Giải thích và áp dụng prepared statements trong Node.js.",
-    "Giải thích và áp dụng wal và connection trong Node.js."
+    "Khởi tạo và thao tác SQLite tích hợp sẵn bằng `DatabaseSync` trong `node:sqlite` (không cần cài package ngoài).",
+    "Sử dụng `db.prepare()` với `.run()`, `.get()`, `.all()` và bind tham số `?` để tránh SQL Injection.",
+    "Bật `PRAGMA journal_mode = WAL` và `PRAGMA foreign_keys = ON` đúng cách, đồng thời hiểu giới hạn đồng bộ của `DatabaseSync`."
   ],
   "importanceReason": "Built-in `node:sqlite` với WAL mode giúp phát triển local-first backend tốc độ cao mà không cần phụ thuộc hạ tầng bên ngoài.",
   "learnContent": {
-    "whyThisMatters": "Sử dụng module node:sqlite tích hợp sẵn trong Node 24 với WAL mode. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Trước đây, muốn dùng SQLite trong Node.js bạn phải cài thêm thư viện ngoài như `better-sqlite3` hoặc `sqlite3` vốn hay gặp rắc rối khi biên dịch native C++.\n\nTừ Node.js 22.5+/24+, **`node:sqlite`** đã được tích hợp thẳng vào trong Node.js!\n\nHãy xem cách sử dụng `DatabaseSync`, bật chế độ WAL và những điểm cần lưu ý khi chạy trên main thread.",
     "sections": [
       {
         "id": "section-1",
-        "title": "node:sqlite tích hợp",
-        "content": "Node 24 có module node:sqlite với DatabaseSync và StatementSync. Có thể mở file hoặc :memory:, dùng db.exec cho schema, db.prepare cho SQL có tham số, statement.run/get/all cho ghi/một row/nhiều row. Module đang ở trạng thái release-candidate trên dòng Node 24 được dùng trong dự án; kiểm tra version triển khai.",
-        "calloutType": "concept"
+        "title": "1. Dùng node:sqlite không cần cài thêm gì",
+        "content": "Bạn chỉ cần `import { DatabaseSync } from \"node:sqlite\"` và mở file DB (hoặc `\":memory:\"` khi viết test).\n\n- **`db.exec(sql)`:** Chạy câu lệnh tạo bảng (`CREATE TABLE`) hoặc cấu hình `PRAGMA`.\n- **`db.prepare(sql)`:** Biên dịch câu lệnh có tham số `?`, trả về đối tượng `StatementSync` với 3 hàm quen thuộc: `.run(...)` (ghi/trả `{ changes, lastInsertRowid }`), `.get(...)` (lấy 1 dòng hoặc `undefined`), `.all(...)` (lấy mảng các dòng).",
+        "calloutType": "modern-update"
       },
       {
         "id": "section-2",
-        "title": "Prepared statements",
-        "content": "Dùng placeholder ? và bind values, không nối input vào SQL. Prepared statements giúp tách data khỏi cú pháp và tránh injection qua values; tên bảng/cột phải chọn từ allowlist. DatabaseSync chạy sync và có thể chặn event loop, nên không đưa truy vấn dài vào đường nóng của API nhiều request.",
-        "calloutType": "concept"
+        "title": "2. Prepared Statements và lưu ý chặn Event Loop",
+        "content": "Luôn dùng placeholder `?` để bind giá trị đầu vào — tuyệt đối không nối chuỗi biến người dùng vào câu SQL.\n\nVì `DatabaseSync` thực thi **đồng bộ** ngay trên main thread, các truy vấn nhỏ vài mili-giây chạy cực nhanh, nhưng tránh chạy các câu truy vấn nặng hàng trăm mili-giây trong API có lưu lượng cao.",
+        "calloutType": "note"
       },
       {
         "id": "section-3",
-        "title": "WAL và connection",
-        "content": "PRAGMA journal_mode=WAL cải thiện đồng thời đọc/ghi cho DB file; không có cùng ý nghĩa với :memory: và không biến SQLite thành nhiều-writer DB. Bật PRAGMA foreign_keys=ON cho từng connection. Đóng db.close khi shutdown và bảo vệ file DB/backup.",
-        "calloutType": "concept"
+        "title": "3. Bật WAL mode và Foreign Keys cho mỗi kết nối",
+        "content": "Với database lưu thành file trên đĩa, hãy bật hai lệnh ngay khi mở DB:\n- **`PRAGMA journal_mode = WAL;`** Cho phép nhiều truy vấn đọc (`SELECT`) chạy song song mà không bị chặn bởi một lệnh đang ghi.\n- **`PRAGMA foreign_keys = ON;`** Vì SQLite mặc định tắt kiểm tra khóa ngoại ở mỗi kết nối mới.\n\nCuối cùng, nhớ gọi `db.close()` khi tắt server để dọn dẹp sạch sẽ.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "DatabaseSync dùng SQLite C API đồng bộ trong cùng tiến trình. `db.prepare` trả StatementSync; `run` cho metadata changes, `get` một row hoặc undefined, `all` array row. `journal_mode=WAL` trả mode thực tế, cần kiểm tra thay vì giả định. SQLite foreign keys mặc định cần bật.",
+    "underTheHood": "Chế độ WAL (Write-Ahead Logging) tách dữ liệu mới ghi ra một file `-wal` riêng, giúp người đọc vẫn xem được bản snapshot nhất quán trong khi người ghi cập nhật. Tuy nhiên, WAL vẫn chỉ cho phép 1 writer tại một thời điểm và không nên dùng trên ổ đĩa mạng (NFS).",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Khởi tạo node:sqlite in-memory và chạy prepared statement",
         "language": "javascript",
-        "code": "import {DatabaseSync} from \"node:sqlite\";const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE notes(id INTEGER PRIMARY KEY,text TEXT)\");db.prepare(\"INSERT INTO notes(text) VALUES(?)\").run(\"hello\");",
-        "explanation": "Node 24 có module node:sqlite với DatabaseSync và StatementSync. Có thể mở file hoặc :memory:, dùng db.exec cho schema, db.prepare cho SQL có tham số, statement.run/get/all cho ghi/một row/nhiều row. Module đang ở trạng thái release-candidate trên dòng Node 24 được dùng trong dự án; kiểm tra version triển khai.",
-        "runnable": false
+        "code": "import { DatabaseSync } from \"node:sqlite\";\n\nconst db = new DatabaseSync(\":memory:\");\ndb.exec(\"PRAGMA foreign_keys = ON;\");\ndb.exec(\"CREATE TABLE notes (id INTEGER PRIMARY KEY, text TEXT NOT NULL)\");\n\nconst insert = db.prepare(\"INSERT INTO notes (text) VALUES (?)\");\ninsert.run(\"Học node:sqlite\");\n\nconst notes = db.prepare(\"SELECT id, text FROM notes\").all();\nconsole.log(notes);",
+        "explanation": "1. Tạo DB trong RAM bằng `\":memory:\"` và bật `foreign_keys`.\n2. `db.prepare(...).run(...)` thêm dòng mới an toàn qua placeholder `?`.\n3. `.all()` trả về mảng `[{ id: 1, text: \"Học node:sqlite\" }]`.",
+        "runnable": true
       }
     ],
     "commonMistakes": [
       {
-        "title": "Ghép user input vào SQL hoặc tin WAL luôn bật",
-        "explanation": "Bind values; kiểm tra PRAGMA mode và cấu hình connection rõ."
+        "title": "Quên bật PRAGMA foreign_keys = ON khiến khóa ngoại bị bỏ qua",
+        "wrongCode": "const db = new DatabaseSync(\"app.db\");\ndb.exec(\"CREATE TABLE tasks (id INTEGER PRIMARY KEY, user_id INTEGER REFERENCES users(id))\");\n// Xóa hoặc chèn user_id không tồn tại vẫn lọt qua nếu chưa bật PRAGMA!",
+        "rightCode": "const db = new DatabaseSync(\"app.db\");\ndb.exec(\"PRAGMA foreign_keys = ON;\");",
+        "explanation": "SQLite yêu cầu bật `PRAGMA foreign_keys = ON` trên từng kết nối mới mở để thực thi ràng buộc khóa ngoại."
       }
     ]
   },
@@ -271,9 +273,8 @@
     }
   ],
   "summary": [
-    "Node 24 có module node:sqlite với DatabaseSync và StatementSync.",
-    "Dùng placeholder ? và bind values, không nối input vào SQL.",
-    "PRAGMA journal_mode=WAL cải thiện đồng thời đọc/ghi cho DB file; không có cùng ý nghĩa với :memory: và không biến SQLite thành nhiều-writer DB."
+    "`node:sqlite` (`DatabaseSync`) tích hợp sẵn trong Node 24 hỗ trợ `exec`, `prepare`, `.run()`, `.get()`, `.all()` không cần cài thư viện ngoài.",
+    "Luôn dùng placeholder `?` để bind dữ liệu, bật `PRAGMA foreign_keys = ON` cho mỗi kết nối và dùng `WAL` cho DB file."
   ],
   "technologyVersions": {
     "node": "24+",

@@ -11,48 +11,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng index đổi trade-off trong Node.js.",
-    "Giải thích và áp dụng composite index và thứ tự trong Node.js.",
-    "Giải thích và áp dụng đọc plan đúng dialect trong Node.js."
+    "Hiểu cơ chế B-Tree index giúp tìm kiếm nhanh nhưng làm tăng chi phí đĩa và tốc độ ghi (`INSERT`/`UPDATE`/`DELETE`).",
+    "Thiết kế đúng thứ tự cột trong composite index theo quy tắc tiền tố trái nhất (leftmost prefix).",
+    "Đọc được query plan bằng `EXPLAIN QUERY PLAN` (SQLite) hoặc `EXPLAIN (ANALYZE, BUFFERS)` (PostgreSQL)."
   ],
   "importanceReason": "Biết đánh B-Tree index và đọc EXPLAIN ANALYZE giúp xử lý 90% sự cố truy vấn chậm khi bảng dữ liệu tăng lên hàng triệu dòng.",
   "learnContent": {
-    "whyThisMatters": "Tối ưu truy vấn chậm bằng B-Tree index và đọc query plan. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Lúc bảng `tasks` mới có 100 dòng, câu `SELECT` nào cũng chạy xong trong 1 mili-giây.\n\nNhưng khi bảng phình lên 2 triệu dòng, một câu truy vấn thiếu chỉ mục (index) sẽ phải quét tuần tự từ dòng đầu tới dòng cuối (full table scan), làm API chậm đi hàng trăm lần.\n\nVậy đánh index thế nào cho trúng, và làm sao kiểm chứng database có thực sự dùng index đó không?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Index đổi trade-off",
-        "content": "B-tree index giúp tìm theo key/range mà không quét mọi row, nhưng tốn disk và làm INSERT/UPDATE/DELETE phải duy trì thêm cấu trúc. Tạo index theo truy vấn thật, đặc biệt WHERE/JOIN/ORDER BY, không index mọi cột.",
+        "title": "1. Index là sự đánh đổi giữa tốc độ đọc và chi phí ghi",
+        "content": "Index giống như mục lục ở cuối sách: thay vì lật từng trang, B-Tree index giúp database nhảy thẳng tới vị trí cần tìm.\n\nNhưng cái giá phải trả là mỗi khi bạn `INSERT`, `UPDATE` hoặc `DELETE`, database phải cập nhật lại cả cây index. Vì vậy, **chỉ đánh index cho các cột xuất hiện thường xuyên trong `WHERE`, `JOIN` và `ORDER BY`**, không đánh bừa mọi cột.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Composite index và thứ tự",
-        "content": "Index (user_id,created_at) hữu ích khi lọc user_id rồi sort/range created_at; quy tắc leftmost prefix thường quyết định cách dùng. Selectivity và kích thước bảng ảnh hưởng planner; index tồn tại không bảo đảm được chọn.",
-        "calloutType": "concept"
+        "title": "2. Composite Index và quy tắc Leftmost Prefix",
+        "content": "Khi tạo index ghép `CREATE INDEX idx_tasks_user_created ON tasks(user_id, created_at)`, cây B-Tree được sắp xếp theo `user_id` trước, rồi trong cùng `user_id` mới sắp theo `created_at`.\n\nNhờ quy tắc **tiền tố trái nhất (leftmost prefix)**:\n- Truy vấn lọc `WHERE user_id = ? ORDER BY created_at` dùng được index cực mượt.\n- Truy vấn chỉ lọc `WHERE created_at > ?` (bỏ qua cột đầu `user_id`) thường **không** dùng được index này.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Đọc plan đúng dialect",
-        "content": "SQLite dùng EXPLAIN QUERY PLAN và thấy SCAN/SEARCH/USING INDEX; PostgreSQL dùng EXPLAIN (ANALYZE, BUFFERS) để đo thực thi. Không chạy EXPLAIN ANALYZE như SQLite syntax. Đo với dữ liệu tương tự production, kiểm tra latency và write cost trước/sau.",
-        "calloutType": "concept"
+        "title": "3. Kiểm chứng bằng EXPLAIN theo đúng hệ DB",
+        "content": "Đừng đoán mò, hãy hỏi thẳng query planner:\n- **SQLite:** Dùng `EXPLAIN QUERY PLAN SELECT ...` — nếu thấy `SEARCH ... USING INDEX` là đạt, còn `SCAN` là đang quét cả bảng.\n- **PostgreSQL:** Dùng `EXPLAIN (ANALYZE, BUFFERS) SELECT ...` để xem thời gian thực thi thật và số trang bộ nhớ đã đọc.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "B-tree giữ keys có thứ tự và con trỏ tới row; covering index có đủ dữ liệu query cần nên giảm lookup bảng. Planner dựa vào thống kê, có thể đổi plan sau ANALYZE hoặc khi phân bố dữ liệu đổi. Query plan format có thể thay đổi giữa phiên bản SQLite, nên test chỉ kiểm tra dấu hiệu SEARCH với index rõ ràng.",
+    "underTheHood": "Cây B-Tree giữ các khóa theo thứ tự tăng dần nên hỗ trợ rất tốt cả tìm bằng (`=`), tìm khoảng (`>`, `<`, `BETWEEN`) và sắp xếp (`ORDER BY`). Tuy nhiên, tìm chuỗi kiểu `LIKE '%urgent%'` (có dấu `%` ở đầu) sẽ không dùng được B-Tree index thông thường.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
-        "language": "javascript",
-        "code": "CREATE INDEX idx_tasks_user_created ON tasks(user_id,created_at); EXPLAIN QUERY PLAN SELECT id FROM tasks WHERE user_id=1 ORDER BY created_at;",
-        "explanation": "B-tree index giúp tìm theo key/range mà không quét mọi row, nhưng tốn disk và làm INSERT/UPDATE/DELETE phải duy trì thêm cấu trúc. Tạo index theo truy vấn thật, đặc biệt WHERE/JOIN/ORDER BY, không index mọi cột.",
+        "title": "Tạo composite index và kiểm tra bằng EXPLAIN QUERY PLAN",
+        "language": "sql",
+        "code": "CREATE INDEX idx_tasks_user_created\nON tasks(user_id, created_at);\n\nEXPLAIN QUERY PLAN\nSELECT id, title\nFROM tasks\nWHERE user_id = 1\nORDER BY created_at DESC\nLIMIT 20;",
+        "explanation": "1. Index đặt `user_id` đứng trước `created_at` để phục vụ đồng thời điều kiện lọc `WHERE user_id = 1` và sắp xếp `ORDER BY created_at DESC`.\n2. Chạy `EXPLAIN QUERY PLAN` để xác nhận SQLite chọn `SEARCH tasks USING INDEX idx_tasks_user_created`.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Tạo index rồi kết luận query đã nhanh",
-        "explanation": "Phải xem plan và đo trên dữ liệu thật; index thêm chi phí ghi."
+        "title": "Đánh index hàng loạt hoặc đặt sai thứ tự cột trong composite index",
+        "wrongCode": "CREATE INDEX idx_bad ON tasks(created_at, user_id);\n-- Khi lọc WHERE user_id = ? mà bỏ qua created_at, index thường bị bỏ qua",
+        "rightCode": "CREATE INDEX idx_good ON tasks(user_id, created_at);",
+        "explanation": "Cột lọc bằng (`=`) có độ chọn lọc cao nên đứng trước cột lọc khoảng hoặc sắp xếp (`ORDER BY`)."
       }
     ]
   },
@@ -270,9 +272,9 @@
     }
   ],
   "summary": [
-    "B-tree index giúp tìm theo key/range mà không quét mọi row, nhưng tốn disk và làm INSERT/UPDATE/DELETE phải duy trì thêm cấu trúc.",
-    "Index (user_id,created_at) hữu ích khi lọc user_id rồi sort/range created_at; quy tắc leftmost prefix thường quyết định cách dùng.",
-    "SQLite dùng EXPLAIN QUERY PLAN và thấy SCAN/SEARCH/USING INDEX; PostgreSQL dùng EXPLAIN (ANALYZE, BUFFERS) để đo thực thi."
+    "B-Tree index tăng tốc `WHERE`/`JOIN`/`ORDER BY` nhưng tốn dung lượng đĩa và làm chậm thao tác ghi.",
+    "Composite index `(a, b)` tuân theo quy tắc leftmost prefix: ưu tiên đưa cột lọc bằng (`=`) lên trước cột sắp xếp/khoảng.",
+    "Luôn kiểm chứng bằng `EXPLAIN QUERY PLAN` (SQLite) hoặc `EXPLAIN (ANALYZE, BUFFERS)` (PostgreSQL)."
   ],
   "technologyVersions": {
     "node": "24+",

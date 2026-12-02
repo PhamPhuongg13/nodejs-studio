@@ -9,48 +9,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng bảng biểu diễn quan hệ trong Node.js.",
-    "Giải thích và áp dụng cardinality và bảng nối trong Node.js.",
-    "Giải thích và áp dụng chuẩn hóa hợp lý trong Node.js."
+    "Thiết kế được bảng quan hệ với Primary Key định danh ổn định và Foreign Key liên kết chuẩn xác.",
+    "Phân biệt được cách mô hình hóa quan hệ 1-nhiều (FK ở phía nhiều) và nhiều-nhiều (bảng nối với khóa ghép).",
+    "Áp dụng được chuẩn hóa hợp lý để tránh lặp dữ liệu và sai lệch khi cập nhật (update anomaly)."
   ],
   "importanceReason": "Thiết kế mô hình dữ liệu quan hệ chuẩn ngay từ đầu quyết định độ tin cậy, tốc độ truy vấn và khả năng mở rộng lâu dài của backend.",
   "learnContent": {
-    "whyThisMatters": "Thiết kế bảng quan hệ, khóa ngoại và chuẩn hóa 1NF–3NF. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Nếu bạn lưu thẳng tên và email của người dùng lặp lại trong từng dòng công việc (`tasks`), điều gì xảy ra khi người dùng đổi email?\n\nBạn sẽ phải tìm và sửa hàng trăm dòng `tasks`, và chỉ cần sót 1 dòng là dữ liệu lập tức mâu thuẫn.\n\nCơ sở dữ liệu quan hệ giải quyết bài toán này bằng cách chia thực thể thành từng bảng gọn gàng và nối chúng bằng khóa ngoại.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Bảng biểu diễn quan hệ",
-        "content": "Một bảng lưu tập record cùng cấu trúc; mỗi row là một thực thể hoặc một quan hệ. Primary key định danh row ổn định, foreign key tham chiếu row ở bảng khác. Ví dụ users(id,email) và tasks(id,user_id,title) là quan hệ một user có nhiều task.",
+        "title": "1. Bảng, Khóa chính (PK) và Khóa ngoại (FK)",
+        "content": "Mỗi bảng lưu một loại thực thể: `users(id, email)` và `tasks(id, user_id, title)`.\n\n- **Primary Key (`id`):** Định danh duy nhất và ổn định cho từng dòng.\n- **Foreign Key (`user_id`):** Tham chiếu tới `users(id)` để khẳng định mọi task đều thuộc về một user có thật.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Cardinality và bảng nối",
-        "content": "Một-nhiều đặt foreign key ở phía nhiều. Nhiều-nhiều cần bảng nối như task_tags(task_id,tag_id) với khóa ghép để tránh trùng. Không nhét mảng ID vào một TEXT column nếu cần join, ràng buộc và truy vấn thường xuyên.",
-        "calloutType": "concept"
+        "title": "2. Quan hệ 1-nhiều và Nhiều-nhiều",
+        "content": "- **Một-nhiều (1-N):** Một user có nhiều task -> đặt khóa ngoại `user_id` ở bảng `tasks` (phía nhiều).\n- **Nhiều-nhiều (N-N):** Một task có nhiều tag và một tag gắn nhiều task -> tạo bảng nối `task_tags(task_id, tag_id)` với khóa chính ghép `(task_id, tag_id)` để không bị gắn trùng.\n\nTránh nhét chuỗi ID cách nhau bởi dấu phẩy (như `\"1,4,9\"`) vào một cột `TEXT` vì bạn sẽ không thể dùng khóa ngoại hay `JOIN` hiệu quả.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Chuẩn hóa hợp lý",
-        "content": "Tách dữ liệu lặp theo entity để tránh update anomaly: đổi email user ở một chỗ, không sửa mọi task. Nhưng không tách máy móc mọi thuộc tính; thiết kế theo invariant và truy vấn thật. Vẽ entity, khóa, cardinality trước khi viết CREATE TABLE.",
-        "calloutType": "concept"
+        "title": "3. Chuẩn hóa hợp lý, tránh cực đoan",
+        "content": "Tách thông tin của `user` ra bảng riêng giúp sửa email ở đúng một nơi duy nhất (tránh update anomaly).\n\nTuy nhiên, đừng tách máy móc quá mức gây thừa `JOIN` không cần thiết — hãy thiết kế dựa trên các ràng buộc toàn vẹn (invariant) và câu truy vấn thực tế của ứng dụng.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "Relational model nói về tập row và quan hệ; thứ tự row không được đảm bảo nếu không ORDER BY. Foreign key chỉ bảo vệ tham chiếu nếu DB bật/enforce constraint; với SQLite cần PRAGMA foreign_keys=ON trên từng connection. Primary key và unique constraint không thay thế validation nghiệp vụ.",
+    "underTheHood": "Trong SQL, thứ tự các dòng trả về không được đảm bảo nếu thiếu `ORDER BY`. Đặc biệt trong **SQLite**, cơ chế kiểm tra `FOREIGN KEY` mặc định bị tắt ở mỗi kết nối mới — bạn phải chạy `PRAGMA foreign_keys = ON;` ngay khi mở connection thì DB mới thực sự chặn việc xóa user đang có task.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
-        "language": "javascript",
-        "code": "CREATE TABLE users(id INTEGER PRIMARY KEY,email TEXT NOT NULL UNIQUE); CREATE TABLE tasks(id INTEGER PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES users(id),title TEXT NOT NULL);",
-        "explanation": "Một bảng lưu tập record cùng cấu trúc; mỗi row là một thực thể hoặc một quan hệ. Primary key định danh row ổn định, foreign key tham chiếu row ở bảng khác. Ví dụ users(id,email) và tasks(id,user_id,title) là quan hệ một user có nhiều task.",
+        "title": "Tạo bảng users và tasks với quan hệ 1-nhiều",
+        "language": "sql",
+        "code": "CREATE TABLE users (\n  id INTEGER PRIMARY KEY,\n  email TEXT NOT NULL UNIQUE\n);\n\nCREATE TABLE tasks (\n  id INTEGER PRIMARY KEY,\n  user_id INTEGER NOT NULL REFERENCES users(id),\n  title TEXT NOT NULL\n);",
+        "explanation": "1. `users` giữ danh tính duy nhất với `email` có `UNIQUE`.\n2. `tasks` giữ khóa ngoại `user_id REFERENCES users(id)`, bảo đảm không thể tạo task mồ côi cho một `user_id` không tồn tại.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Lưu user email lặp trong mỗi task",
-        "explanation": "Đổi email phải cập nhật nhiều row và dễ lệch dữ liệu; dùng user_id foreign key."
+        "title": "Lưu danh sách ID dạng chuỗi \"1,2,3\" trong một cột thay vì bảng nối",
+        "wrongCode": "CREATE TABLE orders (id INTEGER PRIMARY KEY, product_ids TEXT); -- \"10,12\"",
+        "rightCode": "CREATE TABLE order_items (\n  order_id INTEGER NOT NULL REFERENCES orders(id),\n  product_id INTEGER NOT NULL REFERENCES products(id),\n  qty INTEGER NOT NULL,\n  PRIMARY KEY (order_id, product_id)\n);",
+        "explanation": "Chuỗi ID không thể đặt khóa ngoại, không thể đánh index tìm ngược và cực kỳ khó tổng hợp doanh thu bằng SQL."
       }
     ]
   },
@@ -268,9 +270,8 @@
     }
   ],
   "summary": [
-    "Một bảng lưu tập record cùng cấu trúc; mỗi row là một thực thể hoặc một quan hệ.",
-    "Một-nhiều đặt foreign key ở phía nhiều.",
-    "Tách dữ liệu lặp theo entity để tránh update anomaly: đổi email user ở một chỗ, không sửa mọi task."
+    "Quan hệ 1-nhiều đặt khóa ngoại ở bảng phía nhiều; quan hệ nhiều-nhiều dùng bảng nối có khóa ghép.",
+    "Tách thực thể hợp lý giúp tránh lặp dữ liệu và lệch khi cập nhật; với SQLite nhớ bật `PRAGMA foreign_keys = ON` trên mỗi kết nối."
   ],
   "technologyVersions": {
     "node": "24+",

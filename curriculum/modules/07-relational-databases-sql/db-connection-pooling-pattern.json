@@ -11,48 +11,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng kết nối có chi phí trong Node.js.",
-    "Giải thích và áp dụng checkout và release trong Node.js.",
-    "Giải thích và áp dụng timeout và sizing trong Node.js."
+    "Hiểu lý do dùng Connection Pool để tái sử dụng kết nối DB thay vì mở/đóng TCP connection ở mỗi request.",
+    "Biết cách dùng `pool.query()` cho truy vấn đơn lẻ và mượn 1 client qua `pool.connect()` cho transaction (kèm `release()` trong `finally`).",
+    "Chọn kích thước `max` pool vừa phải và đặt timeout hợp lý để không làm quá tải database."
   ],
   "importanceReason": "Connection pool giữ chi phí kết nối database ổn định và ngăn sập DB khi lưu lượng API tăng đột biến.",
   "learnContent": {
-    "whyThisMatters": "Tái sử dụng kết nối DB an toàn qua connection pool. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Mỗi lần mở một kết nối TCP tới PostgreSQL phải trải qua bắt tay mạng, xác thực mật khẩu và cấp phát bộ nhớ trên server database.\n\nNếu 500 request đến cùng lúc và mỗi request mở một kết nối mới rồi đóng, database sẽ nhanh chóng quá tải. Ngược lại, nếu bạn mở sẵn một nhóm kết nối dùng chung (**Connection Pool**) nhưng quên trả kết nối về pool khi gặp lỗi, toàn bộ hệ thống sẽ đứng hình vì cạn pool.\n\nLàm sao sử dụng Connection Pool đúng chuẩn?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Kết nối có chi phí",
-        "content": "Mở kết nối DB có handshake, auth và tài nguyên ở server. Pool giữ một số kết nối để tái sử dụng, giảm chi phí mỗi request và giới hạn concurrency tới DB. Pool quá lớn có thể làm DB quá tải thay vì nhanh hơn.",
+        "title": "1. Tái sử dụng kết nối với Connection Pool",
+        "content": "Connection Pool giữ sẵn một số lượng kết nối mở (ví dụ 10–20 kết nối) để các request luân phiên mượn dùng rồi trả lại.\n\nNó vừa loại bỏ chi phí bắt tay lặp lại, vừa đóng vai trò van điều tiết không cho hàng nghìn request lao thẳng vào database cùng lúc.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Checkout và release",
-        "content": "Một query độc lập thường dùng pool.query; transaction phải dùng cùng một client từ pool.connect từ BEGIN tới COMMIT/ROLLBACK. Luôn release trong finally, kể cả lỗi; nếu client lỗi nghiêm trọng, driver có thể cần release với error theo API của nó.",
-        "calloutType": "concept"
+        "title": "2. Một client xuyên suốt Transaction và release() trong finally",
+        "content": "- **Truy vấn đơn lẻ:** Gọi thẳng `pool.query(sql, params)` — pool tự mượn và tự trả ngay.\n- **Transaction (`BEGIN` -> `COMMIT`):** Bắt buộc phải gọi `const client = await pool.connect()` để giữ **cùng một kết nối** từ đầu đến cuối.\n\nVà quy tắc sống còn: luôn gọi **`client.release()` bên trong khối `finally`** để dù `COMMIT` hay `ROLLBACK` bị lỗi, kết nối vẫn được trả về pool.",
+        "calloutType": "note"
       },
       {
         "id": "section-3",
-        "title": "Timeout và sizing",
-        "content": "Đặt max pool size, connection/acquire timeout và quan sát hàng đợi. Tính tổng kết nối trên mọi process/instance, không chỉ một pool. Với SQLite in-process, không sao chép nguyên mô hình PostgreSQL pool: SQLite có lock và DatabaseSync sync; profile bài tập mô phỏng interface pool của pg để học vòng đời.",
-        "calloutType": "concept"
+        "title": "3. Kích thước Pool vừa đủ (đừng đặt max quá lớn)",
+        "content": "Tăng `max` lên 200 không làm database chạy nhanh hơn — trái lại, quá nhiều kết nối tranh chấp CPU trên DB sẽ làm chậm tất cả.\n\nMỗi instance Node.js thường chỉ cần `max` từ 10 đến 30 kết nối (nhớ nhân với số lượng container/pod đang chạy) kèm `connectionTimeoutMillis` để báo lỗi sớm khi hàng đợi đầy.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "Pool không làm transaction tự an toàn; một transaction bị chia giữa hai client là lỗi. Client bị giữ mà không release làm pool cạn, request sau xếp hàng vô hạn. `withClient` dùng finally để bảo đảm release ngay cả callback reject.",
+    "underTheHood": "Nếu bạn gọi `pool.query(\"BEGIN\")` rồi `pool.query(\"UPDATE ...\")`, hai lệnh đó có thể rơi vào 2 kết nối TCP khác nhau trong pool, phá hỏng hoàn toàn tính nguyên tử của transaction! Đó là lý do transaction bắt buộc phải checkout một `client` riêng rồi `release()` ở `finally`.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Checkout client cho transaction và luôn release trong finally",
         "language": "javascript",
-        "code": "const client=await pool.connect();try{await client.query(\"BEGIN\");/* queries */await client.query(\"COMMIT\")}catch(e){await client.query(\"ROLLBACK\");throw e}finally{client.release()}",
-        "explanation": "Mở kết nối DB có handshake, auth và tài nguyên ở server. Pool giữ một số kết nối để tái sử dụng, giảm chi phí mỗi request và giới hạn concurrency tới DB. Pool quá lớn có thể làm DB quá tải thay vì nhanh hơn.",
+        "code": "async function withTransaction(pool, fn) {\n  const client = await pool.connect();\n  try {\n    await client.query(\"BEGIN\");\n    const result = await fn(client);\n    await client.query(\"COMMIT\");\n    return result;\n  } catch (err) {\n    await client.query(\"ROLLBACK\");\n    throw err;\n  } finally {\n    client.release();\n  }\n}",
+        "explanation": "1. `pool.connect()` mượn cố định 1 kết nối cho toàn bộ `fn(client)`.\n2. Nếu có lỗi, `ROLLBACK` chạy trước khi ném lỗi ra.\n3. Khối `finally` bảo đảm `client.release()` luôn được gọi trong mọi trường hợp.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Dùng pool.query giữa hai lệnh của một transaction",
-        "explanation": "Mỗi lệnh có thể chạy trên connection khác; transaction phải giữ một client."
+        "title": "Chạy BEGIN/COMMIT bằng pool.query() hoặc quên client.release() khi có lỗi",
+        "wrongCode": "const client = await pool.connect();\nawait client.query(\"BEGIN\");\nawait client.query(\"INSERT ...\"); // Nếu dòng này lỗi, release() không bao giờ chạy!\nclient.release();",
+        "rightCode": "const client = await pool.connect();\ntry {\n  /* BEGIN ... COMMIT */\n} finally {\n  client.release();\n}",
+        "explanation": "Quên `release()` trong `finally` sẽ làm rò rỉ kết nối cho tới khi cạn sạch pool và server treo hoàn toàn."
       }
     ]
   },
@@ -270,8 +272,8 @@
     }
   ],
   "summary": [
-    "Mở kết nối DB có handshake, auth và tài nguyên ở server.Một query độc lập thường dùng pool.",
-    "Đặt max pool size, connection/acquire timeout và quan sát hàng đợi."
+    "Dùng `pool.query()` cho truy vấn đơn lẻ; dùng `pool.connect()` lấy 1 client cố định cho suốt transaction và luôn gọi `client.release()` trong `finally`.",
+    "Giữ kích thước `max` pool vừa phải (10–30 kết nối/instance) kèm timeout để không làm quá tải database."
   ],
   "technologyVersions": {
     "node": "24+",
