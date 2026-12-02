@@ -3,7 +3,7 @@
   "moduleId": "12-owasp-backend-security",
   "order": 5,
   "slug": "sec-xss-encoding-sanitization",
-  "title": "XSS Prevention: Context-Aware Encoding & HTML Sanitization",
+  "title": "Ngăn mã độc trong HTML",
   "description": "Phòng chống Stored/Reflected XSS bằng encoding và sanitization.",
   "prerequisites": [
     "sec-helmet-security-headers-csp"

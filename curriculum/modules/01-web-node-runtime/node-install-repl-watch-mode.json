@@ -3,7 +3,7 @@
   "moduleId": "01-web-node-runtime",
   "order": 4,
   "slug": "node-install-repl-watch-mode",
-  "title": "Cài đặt Node 24+ LTS, REPL & Native --watch Mode",
+  "title": "Cài Node.js và chạy chương trình",
   "description": "Sử dụng Node LTS, REPL và cờ node --watch tích hợp sẵn.",
   "prerequisites": [
     "node-what-is-nodejs-v8-libuv"

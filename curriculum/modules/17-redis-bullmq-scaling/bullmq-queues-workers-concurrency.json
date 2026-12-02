@@ -3,7 +3,7 @@
   "moduleId": "17-redis-bullmq-scaling",
   "order": 5,
   "slug": "bullmq-queues-workers-concurrency",
-  "title": "Background Job Queues với BullMQ: Producers, Workers & Concurrency",
+  "title": "Xử lý tác vụ nền với BullMQ",
   "description": "Tách các tác vụ chậm (email, tạo báo cáo, webhook, xử lý media) ra khỏi vòng đời HTTP request bằng kiến trúc Producer-Queue-Worker của BullMQ.",
   "objectives": [
     "Hiểu kiến trúc 3 thành phần của BullMQ: `Queue` (Producer), Redis storage và `Worker` (Consumer).",

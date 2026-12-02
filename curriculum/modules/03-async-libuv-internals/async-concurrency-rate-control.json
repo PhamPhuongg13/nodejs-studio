@@ -3,7 +3,7 @@
   "moduleId": "03-async-libuv-internals",
   "order": 4,
   "slug": "async-concurrency-rate-control",
-  "title": "Bounded Concurrency (Queue/Worker Pool) cho Async Tasks",
+  "title": "Giới hạn số tác vụ chạy cùng lúc",
   "description": "Kiểm soát số lượng promise chạy đồng thời tránh sập DB/API.",
   "prerequisites": [
     "js-promise-combinators"

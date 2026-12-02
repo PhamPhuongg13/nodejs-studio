@@ -3,7 +3,7 @@
   "moduleId": "06-middleware-error-handling",
   "order": 9,
   "slug": "middleware-multer-file-upload",
-  "title": "Multipart File Upload với Multer & Kiểm soát MIME/Size",
+  "title": "Tải file lên an toàn",
   "description": "Upload file an toàn có kiểm tra MIME type và giới hạn dung lượng.",
   "prerequisites": [
     "express5-async-error-middleware",

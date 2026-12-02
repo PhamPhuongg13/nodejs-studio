@@ -3,7 +3,7 @@
   "moduleId": "01-web-node-runtime",
   "order": 7,
   "slug": "node-process-cli-env-vars",
-  "title": "process Object, CLI Args & Native --env-file",
+  "title": "Tham số dòng lệnh và biến môi trường",
   "description": "Tách cấu hình và secrets khỏi source code bằng process.env và --env-file.",
   "prerequisites": [
     "node-cjs-vs-esm-interop"

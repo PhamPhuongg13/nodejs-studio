@@ -3,7 +3,7 @@
   "moduleId": "02-node-core-events-streams",
   "order": 1,
   "slug": "node-event-emitter-pattern",
-  "title": "node:events, EventEmitter & Observer Pattern",
+  "title": "Lắng nghe sự kiện với EventEmitter",
   "description": "Hiểu nền tảng EventEmitter của HTTP servers/Streams và cách tránh listener leak.",
   "prerequisites": [
     "js-this-prototypes-classes",

@@ -3,7 +3,7 @@
   "moduleId": "13-typescript-for-backend",
   "order": 10,
   "slug": "ts-migration-express-lab",
-  "title": "Mini-Lab: Chuyển đổi JS Express 5 API sang Strict TypeScript",
+  "title": "Thực hành: Chuyển API sang TypeScript",
   "description": "Refactor một Express 5 REST API sang strict TypeScript đạt zero errors.",
   "prerequisites": [
     "ts-zod-infer-e2e-safety",

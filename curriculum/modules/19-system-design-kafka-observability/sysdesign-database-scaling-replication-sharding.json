@@ -3,7 +3,7 @@
   "moduleId": "19-system-design-kafka-observability",
   "order": 3,
   "slug": "sysdesign-database-scaling-replication-sharding",
-  "title": "Database Scaling: Read Replicas, Replication Lag, Partitioning & Sharding",
+  "title": "Mở rộng database",
   "description": "Mở rộng tầng database khi tối ưu index, query và caching đã đạt ngưỡng.",
   "objectives": [
     "Phân biệt thứ tự ưu tiên scale DB: Query/Index tuning -> Caching -> Read Replicas -> Partitioning -> Sharding.",

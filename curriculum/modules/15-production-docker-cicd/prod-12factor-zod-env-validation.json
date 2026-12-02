@@ -3,7 +3,7 @@
   "moduleId": "15-production-docker-cicd",
   "order": 1,
   "slug": "prod-12factor-zod-env-validation",
-  "title": "12-Factor App & Validate Env Vars khi khởi động bằng Zod",
+  "title": "Chuẩn bị cấu hình khi triển khai",
   "description": "Fail-fast khi thiếu cấu hình môi trường lúc boot server.",
   "prerequisites": [
     "node-process-cli-env-vars",

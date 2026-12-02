@@ -3,7 +3,7 @@
   "moduleId": "03-async-libuv-internals",
   "order": 7,
   "slug": "async-local-storage-context",
-  "title": "AsyncLocalStorage (node:async_hooks) cho Request Context",
+  "title": "Giữ ngữ cảnh của request",
   "description": "Truyền requestId xuyên suốt async call chain bằng AsyncLocalStorage.",
   "prerequisites": [
     "async-event-loop-6-phases"

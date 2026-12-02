@@ -3,7 +3,7 @@
   "moduleId": "06-middleware-error-handling",
   "order": 8,
   "slug": "middleware-validation-factory",
-  "title": "Middleware Factory Pattern cho Input Validation",
+  "title": "Tái sử dụng bước kiểm tra dữ liệu",
   "description": "Viết closure middleware tái sử dụng validate body/query/params.",
   "prerequisites": [
     "js-closures-factories",

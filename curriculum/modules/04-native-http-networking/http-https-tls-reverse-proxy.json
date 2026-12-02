@@ -3,7 +3,7 @@
   "moduleId": "04-native-http-networking",
   "order": 9,
   "slug": "http-https-tls-reverse-proxy",
-  "title": "HTTPS/TLS Termination & Mô hình Reverse Proxy",
+  "title": "HTTPS và reverse proxy",
   "description": "Hiểu vai trò TLS termination và X-Forwarded-* headers ở reverse proxy.",
   "prerequisites": [
     "http-native-server-routing"

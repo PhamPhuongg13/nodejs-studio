@@ -3,7 +3,7 @@
   "moduleId": "11-realtime-integrations",
   "order": 8,
   "slug": "integrations-graphql-vs-rest-overview",
-  "title": "GraphQL vs REST vs tRPC: Khi nào dùng và N+1 với DataLoader",
+  "title": "Chọn REST, GraphQL hay tRPC",
   "description": "So sánh mô hình API và cách DataLoader giải quyết N+1 trong GraphQL.",
   "prerequisites": [
     "rest-resource-modeling-naming",

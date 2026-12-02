@@ -3,7 +3,7 @@
   "moduleId": "07-relational-databases-sql",
   "order": 11,
   "slug": "db-migrations-seeders-workflow",
-  "title": "Schema Migrations (Up/Down) & Deterministic Seeders",
+  "title": "Thay đổi cấu trúc database",
   "description": "Quản lý thay đổi schema theo phiên bản bằng migration files.",
   "prerequisites": [
     "node-sqlite-databasesync",

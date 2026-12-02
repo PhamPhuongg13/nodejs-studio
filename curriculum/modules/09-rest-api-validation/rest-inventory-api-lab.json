@@ -3,7 +3,7 @@
   "moduleId": "09-rest-api-validation",
   "order": 10,
   "slug": "rest-inventory-api-lab",
-  "title": "Mini-Lab: Production-Style Task & Inventory REST API",
+  "title": "Thực hành: API quản lý công việc",
   "description": "Hoàn thiện REST API đầy đủ CRUD, Zod v4, SQLite transactions, filtering và pagination.",
   "prerequisites": [
     "rest-filtering-sorting-query-builder"

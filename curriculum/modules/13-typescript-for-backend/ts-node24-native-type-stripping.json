@@ -3,7 +3,7 @@
   "moduleId": "13-typescript-for-backend",
   "order": 1,
   "slug": "ts-node24-native-type-stripping",
-  "title": "Why TypeScript cho Backend & Node 24 Native Type-Stripping",
+  "title": "TypeScript giúp gì cho backend?",
   "description": "Chạy trực tiếp file .ts trên Node 24 và giới hạn của erasable syntax.",
   "prerequisites": [
     "node-cjs-vs-esm-interop"

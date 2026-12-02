@@ -3,7 +3,7 @@
   "moduleId": "11-realtime-integrations",
   "order": 6,
   "slug": "integrations-email-templates-queues",
-  "title": "Transactional Email Templates & Non-Blocking Dispatch",
+  "title": "Gửi email không chặn request",
   "description": "Tách gửi email bất đồng bộ khỏi luồng HTTP để giữ response nhanh.",
   "prerequisites": [
     "auth-email-verification-flow"

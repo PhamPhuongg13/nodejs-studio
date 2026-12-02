@@ -3,7 +3,7 @@
   "moduleId": "10-authentication-authorization",
   "order": 3,
   "slug": "auth-stateful-sessions-cookie-flags",
-  "title": "Stateful Sessions & Cookie Security (HttpOnly, Secure, SameSite)",
+  "title": "Phiên đăng nhập và cookie",
   "description": "Bảo vệ session cookie với HttpOnly, Secure và SameSite chống XSS/CSRF.",
   "prerequisites": [
     "auth-password-hashing-argon2-bcrypt",

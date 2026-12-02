@@ -3,7 +3,7 @@
   "moduleId": "15-production-docker-cicd",
   "order": 5,
   "slug": "prod-docker-multistage-nonroot",
-  "title": "Multi-Stage Dockerfile, Alpine/Slim & Non-Root User Security",
+  "title": "Tạo Docker image gọn và an toàn",
   "description": "Giảm dung lượng image và chạy container với quyền non-root.",
   "prerequisites": [
     "prod-docker-fundamentals-nodejs",

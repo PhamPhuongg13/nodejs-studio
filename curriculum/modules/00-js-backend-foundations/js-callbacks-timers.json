@@ -3,7 +3,7 @@
   "moduleId": "00-js-backend-foundations",
   "order": 8,
   "slug": "js-callbacks-timers",
-  "title": "Callbacks, Timers & Callback Hell",
+  "title": "Callback và hẹn giờ",
   "description": "Hiểu mô hình error-first callback của Node.js APIs trước khi chuyển sang Promises.",
   "objectives": [
     "Callback được truyền vào hàm khác để chạy khi thao tác hoàn tất hoặc tại một thời điểm sau. API Node kiểu cũ dùng error-first `(error, value)`; luôn kiểm tra error trước khi dùng value và đảm bảo callback được gọi đúng một lần.",

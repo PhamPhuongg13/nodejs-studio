@@ -3,7 +3,7 @@
   "moduleId": "13-typescript-for-backend",
   "order": 7,
   "slug": "ts-error-handling-result-pattern",
-  "title": "Error Handling trong TS: unknown in catch, Type Predicates & Result<T, E>",
+  "title": "Xử lý lỗi trong TypeScript",
   "description": "Xử lý unknown error an toàn và áp dụng Result pattern.",
   "prerequisites": [
     "ts-everyday-types-narrowing-guards",

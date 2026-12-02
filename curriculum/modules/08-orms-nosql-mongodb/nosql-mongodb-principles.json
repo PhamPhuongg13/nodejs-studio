@@ -3,7 +3,7 @@
   "moduleId": "08-orms-nosql-mongodb",
   "order": 6,
   "slug": "nosql-mongodb-principles",
-  "title": "NoSQL là gì? Khi nào chọn MongoDB vs PostgreSQL",
+  "title": "Khi nào dùng MongoDB?",
   "description": "Phân tích trường hợp phù hợp của Document DB vs Relational DB.",
   "prerequisites": [
     "db-fundamentals-relational-modeling"

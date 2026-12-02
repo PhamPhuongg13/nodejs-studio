@@ -3,7 +3,7 @@
   "moduleId": "09-rest-api-validation",
   "order": 4,
   "slug": "zod-v4-schema-validation",
-  "title": "Input Validation với Zod v4: Schemas, Coerce & Custom Errors",
+  "title": "Kiểm tra dữ liệu với Zod",
   "description": "Xác thực payload đầu vào bằng Zod v4 schemas và safeParse.",
   "prerequisites": [
     "middleware-validation-factory"

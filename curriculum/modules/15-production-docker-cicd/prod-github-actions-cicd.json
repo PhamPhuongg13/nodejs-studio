@@ -3,7 +3,7 @@
   "moduleId": "15-production-docker-cicd",
   "order": 8,
   "slug": "prod-github-actions-cicd",
-  "title": "GitHub Actions CI/CD: Lint, Typecheck, Test Matrix & Docker Build",
+  "title": "Tự động kiểm tra với GitHub Actions",
   "description": "Tự động hóa kiểm tra chất lượng và build image trên mỗi PR.",
   "prerequisites": [
     "test-supertest-express5-integration",

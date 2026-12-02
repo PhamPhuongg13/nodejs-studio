@@ -3,7 +3,7 @@
   "moduleId": "11-realtime-integrations",
   "order": 1,
   "slug": "realtime-polling-sse-websockets",
-  "title": "Polling vs Long Polling vs SSE vs WebSockets: Chọn đúng giao thức",
+  "title": "Chọn cách cập nhật theo thời gian thực",
   "description": "So sánh ưu nhược điểm và chọn giao thức realtime phù hợp bài toán.",
   "prerequisites": [
     "express5-bootstrap-lifecycle",

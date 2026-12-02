@@ -3,7 +3,7 @@
   "moduleId": "14-automated-testing",
   "order": 3,
   "slug": "test-node-mocking-timers",
-  "title": "Mocking Functions, Timers & Modules với mock trong node:test",
+  "title": "Giả lập hàm và thời gian",
   "description": "Giả lập thời gian và dependencies giúp test deterministic và nhanh.",
   "objectives": [
     "Giải thích vai trò của Mocking Functions, Timers & Modules với mock trong node:test trong chất lượng backend.",

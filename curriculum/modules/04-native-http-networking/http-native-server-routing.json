@@ -3,7 +3,7 @@
   "moduleId": "04-native-http-networking",
   "order": 4,
   "slug": "http-native-server-routing",
-  "title": "Native node:http Server, Headers, Status Codes, URL Routing & JSON Parsing",
+  "title": "Tạo server HTTP bằng Node.js",
   "description": "Xây dựng HTTP server thuần bằng node:http với WHATWG URL API, status codes, headers, đọc JSON body an toàn qua async iterator và định tuyến API không cần framework.",
   "objectives": [
     "Khởi tạo HTTP server thuần với node:http và hiểu rõ vòng đời IncomingMessage (Readable stream) và ServerResponse (Writable stream).",

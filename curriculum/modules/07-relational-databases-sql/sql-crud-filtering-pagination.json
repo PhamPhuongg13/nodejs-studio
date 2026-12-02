@@ -3,7 +3,7 @@
   "moduleId": "07-relational-databases-sql",
   "order": 3,
   "slug": "sql-crud-filtering-pagination",
-  "title": "SQL CRUD: SELECT, INSERT, UPDATE, DELETE, ORDER BY & LIMIT/OFFSET",
+  "title": "Thêm, đọc, sửa, xóa với SQL",
   "description": "Các câu lệnh thao tác và truy vấn dữ liệu cốt lõi.",
   "prerequisites": [
     "sql-ddl-constraints-types"

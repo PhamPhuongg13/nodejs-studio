@@ -3,7 +3,7 @@
   "moduleId": "01-web-node-runtime",
   "order": 11,
   "slug": "node-cli-tool-lab",
-  "title": "Mini-Lab: System & Env Diagnostic CLI Tool",
+  "title": "Thực hành: Công cụ kiểm tra hệ thống",
   "description": "Xây dựng công cụ CLI kết hợp node:os, node:path, process.argv và node:crypto.",
   "prerequisites": [
     "node-process-cli-env-vars",

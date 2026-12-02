@@ -3,7 +3,7 @@
   "moduleId": "01-web-node-runtime",
   "order": 8,
   "slug": "node-path-os-modules",
-  "title": "Built-in node:path & node:os Modules",
+  "title": "Đường dẫn và thông tin hệ thống",
   "description": "Xử lý đường dẫn cross-platform và đọc tài nguyên CPU/RAM của server.",
   "prerequisites": [
     "node-cjs-vs-esm-interop"

@@ -3,7 +3,7 @@
   "moduleId": "19-system-design-kafka-observability",
   "order": 4,
   "slug": "sysdesign-monolith-vs-microservices",
-  "title": "Monolith vs Modular Monolith vs Microservices: Trade-offs thực chiến",
+  "title": "Khi nào tách microservices?",
   "description": "Biết khi nào nên giữ Modular Monolith để đi nhanh và khi nào mới thực sự cần tách Microservices.",
   "objectives": [
     "Phân biệt Spaghetti Monolith, Modular Monolith và Distributed Microservices.",

@@ -3,7 +3,7 @@
   "moduleId": "10-authentication-authorization",
   "order": 4,
   "slug": "auth-signed-cookies-middleware",
-  "title": "Signed Cookies & Session Store với Express Middleware",
+  "title": "Cookie có chữ ký",
   "description": "Chống giả mạo cookie bằng HMAC signature và session store.",
   "prerequisites": [
     "auth-stateful-sessions-cookie-flags",

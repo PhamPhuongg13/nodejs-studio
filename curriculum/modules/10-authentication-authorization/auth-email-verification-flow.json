@@ -3,7 +3,7 @@
   "moduleId": "10-authentication-authorization",
   "order": 9,
   "slug": "auth-email-verification-flow",
-  "title": "Email Verification Token Flow & Transactional Email (Nodemailer/Resend)",
+  "title": "Xác minh email",
   "description": "Xác minh email bằng token hash có thời hạn và gửi mail qua Nodemailer/Resend.",
   "prerequisites": [
     "auth-password-hashing-argon2-bcrypt"

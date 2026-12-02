@@ -3,7 +3,7 @@
   "moduleId": "20-capstone-project",
   "order": 7,
   "slug": "capstone-security-logging-shutdown",
-  "title": "Capstone 7: OWASP Security Hardening, Pino Logging & Graceful Shutdown",
+  "title": "Dự án cuối khóa: Bảo mật và vận hành",
   "description": "Tăng cường bảo mật Express 5 với Security Headers, Sliding-Window Rate Limiting, Log Redaction và Graceful Shutdown draining.",
   "objectives": [
     "Gắn Security Headers thiết yếu (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, tắt `X-Powered-By`).",

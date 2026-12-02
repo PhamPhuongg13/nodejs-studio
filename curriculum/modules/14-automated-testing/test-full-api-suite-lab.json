@@ -3,7 +3,7 @@
   "moduleId": "14-automated-testing",
   "order": 11,
   "slug": "test-full-api-suite-lab",
-  "title": "Mini-Lab: Xây dựng Full Test Suite (Unit + Supertest + SQLite)",
+  "title": "Thực hành: Bộ test cho API",
   "description": "Hoàn thiện bộ test tự động đạt độ phủ ≥ 90% cho API thực tế.",
   "objectives": [
     "Giải thích vai trò của Mini-Lab: Xây dựng Full Test Suite (Unit + Supertest + SQLite) trong chất lượng backend.",

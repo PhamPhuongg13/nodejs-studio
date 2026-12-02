@@ -3,7 +3,7 @@
   "moduleId": "19-system-design-kafka-observability",
   "order": 9,
   "slug": "observability-metrics-prometheus-otel",
-  "title": "3 Trụ cột Observability: Logs, Metrics (Prometheus) & Tracing (OpenTelemetry)",
+  "title": "Quan sát hệ thống qua log và số liệu",
   "description": "Giám sát hệ thống phân tán với Structured Logs, RED Metrics theo chuẩn Prometheus và Distributed Tracing bằng OpenTelemetry.",
   "objectives": [
     "Phân biệt vai trò bổ trợ của 3 trụ cột: Metrics (khi nào/bao nhiêu), Tracing (chậm ở bước nào) và Logs (chi tiết gì xảy ra).",

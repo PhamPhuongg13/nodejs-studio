@@ -3,7 +3,7 @@
   "moduleId": "05-express5-fundamentals-routing",
   "order": 11,
   "slug": "express5-migration-guide",
-  "title": "Nâng cấp Express 4 → Express 5: Breaking Changes & Codemods",
+  "title": "Nâng cấp lên Express 5",
   "description": "Toàn bộ điểm thay đổi quan trọng khi migrate dự án Express 4 lên Express 5.",
   "prerequisites": [
     "express5-router-modular-routes",

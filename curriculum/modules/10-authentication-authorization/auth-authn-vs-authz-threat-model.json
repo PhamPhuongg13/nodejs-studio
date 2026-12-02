@@ -3,7 +3,7 @@
   "moduleId": "10-authentication-authorization",
   "order": 1,
   "slug": "auth-authn-vs-authz-threat-model",
-  "title": "Authentication vs Authorization & Threat Modeling cơ bản",
+  "title": "Đăng nhập và phân quyền khác nhau thế nào?",
   "description": "Phân biệt 401 vs 403 và các bề mặt tấn công hệ thống xác thực.",
   "prerequisites": [
     "rest-zod-validation-sqlite"

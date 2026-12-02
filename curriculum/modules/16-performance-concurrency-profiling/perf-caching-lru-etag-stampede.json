@@ -3,7 +3,7 @@
   "moduleId": "16-performance-concurrency-profiling",
   "order": 8,
   "slug": "perf-caching-lru-etag-stampede",
-  "title": "In-Memory Caching (LRU), HTTP ETag & Chống Cache Stampede",
+  "title": "Bộ nhớ đệm và chống quá tải cache",
   "description": "Thiết kế bộ nhớ đệm LRU có TTL, tận dụng HTTP ETag (304 Not Modified) và kỹ thuật Single-Flight chống Cache Stampede.",
   "objectives": [
     "Cài đặt LRU Cache với `Map` (O(1) get/set) và giới hạn dung lượng + TTL.",

@@ -31,7 +31,7 @@ const DEFAULT_PANEL_SIZES: PanelSizes = {
   workspace: 46,
 };
 
-export type ActiveView = 'workspace' | 'dashboard';
+export type ActiveView = 'workspace' | 'roadmap' | 'dashboard';
 export type RightTab = 'video' | 'code' | 'quiz';
 export type FocusMaximize = 'split' | 'learn' | 'workspace';
 export type LessonLoadStatus =

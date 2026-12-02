@@ -3,7 +3,7 @@
   "moduleId": "04-native-http-networking",
   "order": 1,
   "slug": "http-methods-anatomy-transaction",
-  "title": "Anatomy of an HTTP Transaction & HTTP Methods",
+  "title": "Một request HTTP gồm những gì?",
   "description": "Hiểu request/response streams và ngữ nghĩa chuẩn các HTTP methods.",
   "prerequisites": [
     "web-client-server-dns-http",

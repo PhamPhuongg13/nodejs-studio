@@ -3,7 +3,7 @@
   "moduleId": "10-authentication-authorization",
   "order": 6,
   "slug": "auth-access-refresh-token-rotation",
-  "title": "Access + Refresh Token Architecture & Token Rotation",
+  "title": "Access token và refresh token",
   "description": "Triển khai access token ngắn hạn kết hợp refresh token rotation phát hiện tái sử dụng.",
   "prerequisites": [
     "auth-jwt-anatomy-pitfalls"

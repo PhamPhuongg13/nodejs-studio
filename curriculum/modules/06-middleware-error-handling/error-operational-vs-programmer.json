@@ -3,7 +3,7 @@
   "moduleId": "06-middleware-error-handling",
   "order": 6,
   "slug": "error-operational-vs-programmer",
-  "title": "Operational vs Programmer Errors & Prod/Dev Sanitization",
+  "title": "Phân biệt lỗi thường gặp và lỗi lập trình",
   "description": "Che giấu stack trace và chi tiết nội bộ ở môi trường production.",
   "prerequisites": [
     "error-custom-apperror-hierarchy"

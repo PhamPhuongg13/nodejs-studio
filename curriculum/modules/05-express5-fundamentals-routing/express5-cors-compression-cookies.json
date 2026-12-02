@@ -3,7 +3,7 @@
   "moduleId": "05-express5-fundamentals-routing",
   "order": 9,
   "slug": "express5-cors-compression-cookies",
-  "title": "Cấu hình CORS (cors), Compression & cookie-parser",
+  "title": "Cấu hình CORS, nén và cookie",
   "description": "Tích hợp các middleware hạ tầng phổ biến cho API phục vụ SPA.",
   "prerequisites": [
     "express5-bootstrap-lifecycle",

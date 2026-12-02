@@ -3,7 +3,7 @@
   "moduleId": "02-node-core-events-streams",
   "order": 8,
   "slug": "node-transform-streams-custom",
-  "title": "Custom Transform Streams & Async Generator Streams",
+  "title": "Biến đổi dữ liệu theo luồng",
   "description": "Xây dựng pipeline biến đổi dữ liệu log, CSV và NDJSON theo từng chunk.",
   "prerequisites": [
     "node-fs-streams-pipeline",

@@ -3,7 +3,7 @@
   "moduleId": "05-express5-fundamentals-routing",
   "order": 3,
   "slug": "express5-route-params-path-syntax",
-  "title": "Route Parameters (req.params) & Path Matching mới ở Express 5",
+  "title": "Tham số trên đường dẫn",
   "description": "Định nghĩa dynamic routes và cú pháp wildcard path-to-regexp v8 trên Express 5.",
   "prerequisites": [
     "express5-req-res-helpers"

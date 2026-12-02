@@ -3,7 +3,7 @@
   "moduleId": "13-typescript-for-backend",
   "order": 6,
   "slug": "ts-zod-infer-e2e-safety",
-  "title": "End-to-End Type Safety: Zod v4 Schemas + z.infer<typeof S>",
+  "title": "Kết hợp Zod và TypeScript",
   "description": "Đồng bộ runtime validation và TypeScript types từ một schema duy nhất.",
   "prerequisites": [
     "ts-typing-express5-handlers",

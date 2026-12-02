@@ -3,7 +3,7 @@
   "moduleId": "03-async-libuv-internals",
   "order": 5,
   "slug": "async-retries-backoff-jitter",
-  "title": "Retry với Exponential Backoff & Full Jitter",
+  "title": "Thử lại sau lỗi",
   "description": "Retry lỗi mạng tạm thời an toàn tránh hiệu ứng Thundering Herd.",
   "prerequisites": [
     "async-concurrency-rate-control",

@@ -3,7 +3,7 @@
   "moduleId": "20-capstone-project",
   "order": 8,
   "slug": "capstone-docker-ci-final-audit",
-  "title": "Capstone 8: Docker Compose, GitHub Actions CI & Final Release Audit",
+  "title": "Dự án cuối khóa: Đóng gói và phát hành",
   "description": "Đóng gói Multi-stage Docker không chạy root, thiết lập pipeline GitHub Actions CI và chạy Final Release Audit trước khi bàn giao Capstone.",
   "objectives": [
     "Kiểm tra Dockerfile đa tầng (multi-stage build): image gọn nhẹ, `npm ci --omit=dev`, chạy bằng non-root user (`USER node`), có `HEALTHCHECK`.",

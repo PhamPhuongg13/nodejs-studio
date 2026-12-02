@@ -3,7 +3,7 @@
   "moduleId": "10-authentication-authorization",
   "order": 8,
   "slug": "auth-rbac-abac-middleware",
-  "title": "RBAC, ABAC & Ownership Checks (Chống IDOR/BOLA)",
+  "title": "Phân quyền và kiểm tra chủ sở hữu",
   "description": "Kiểm tra vai trò và quyền sở hữu tài nguyên ngăn chặn IDOR/BOLA.",
   "prerequisites": [
     "auth-jwt-anatomy-pitfalls",

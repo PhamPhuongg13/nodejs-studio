@@ -3,7 +3,7 @@
   "moduleId": "11-realtime-integrations",
   "order": 2,
   "slug": "realtime-sse-express5",
-  "title": "Server-Sent Events (SSE) trong Express 5 & Abort Cleanup",
+  "title": "Gửi sự kiện từ server với SSE",
   "description": "Triển khai SSE stream trong Express 5 và dọn dẹp timer khi client ngắt kết nối.",
   "prerequisites": [
     "realtime-polling-sse-websockets",

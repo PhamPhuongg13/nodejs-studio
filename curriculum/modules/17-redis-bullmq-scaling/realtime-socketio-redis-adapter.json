@@ -3,7 +3,7 @@
   "moduleId": "17-redis-bullmq-scaling",
   "order": 9,
   "slug": "realtime-socketio-redis-adapter",
-  "title": "Scale WebSockets / Socket.IO theo chiều ngang với Redis Adapter",
+  "title": "Mở rộng Socket.IO với Redis",
   "description": "Hiểu lý do WebSocket/Socket.IO thất bại khi có nhiều server instances và cách Redis Adapter (Pub/Sub / Streams) đồng bộ room events.",
   "objectives": [
     "Giải thích tại sao khi User A nối tới Pod 1 và User B nối tới Pod 2 thì `io.to(room).emit()` cục bộ không gửi được cho nhau.",

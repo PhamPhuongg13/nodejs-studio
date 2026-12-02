@@ -3,7 +3,7 @@
   "moduleId": "07-relational-databases-sql",
   "order": 5,
   "slug": "sql-aggregations-ctes-windows",
-  "title": "GROUP BY, HAVING, CTEs (WITH) & Window Functions cơ bản",
+  "title": "Tổng hợp dữ liệu bằng SQL",
   "description": "Viết truy vấn báo cáo, phân nhóm và ranking hiệu năng cao.",
   "prerequisites": [
     "sql-joins-subqueries"

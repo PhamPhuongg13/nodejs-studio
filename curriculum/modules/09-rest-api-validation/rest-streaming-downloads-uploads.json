@@ -3,7 +3,7 @@
   "moduleId": "09-rest-api-validation",
   "order": 8,
   "slug": "rest-streaming-downloads-uploads",
-  "title": "Streaming File Downloads (Range Requests) & Safe Uploads",
+  "title": "Tải file lên và xuống theo luồng",
   "description": "Trả file lớn qua stream và hỗ trợ HTTP Range requests.",
   "prerequisites": [
     "node-fs-streams-pipeline",

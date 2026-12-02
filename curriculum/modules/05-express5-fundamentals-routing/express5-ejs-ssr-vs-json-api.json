@@ -3,7 +3,7 @@
   "moduleId": "05-express5-fundamentals-routing",
   "order": 10,
   "slug": "express5-ejs-ssr-vs-json-api",
-  "title": "Template Engine (EJS) vs API-first JSON Backend",
+  "title": "Trả HTML hay JSON?",
   "description": "So sánh Server-Side Rendering bằng EJS với JSON API hiện đại.",
   "prerequisites": [
     "express5-static-files-path-safety"

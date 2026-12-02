@@ -3,7 +3,7 @@
   "moduleId": "12-owasp-backend-security",
   "order": 8,
   "slug": "sec-api-keys-hmac-service-auth",
-  "title": "API Keys, Scopes & Machine-to-Machine HMAC Signing",
+  "title": "Bảo vệ API giữa các dịch vụ",
   "description": "Thiết kế API key prefix + hashed storage cho tích hợp B2B.",
   "prerequisites": [
     "integrations-webhooks-hmac-idempotency"

@@ -3,7 +3,7 @@
   "moduleId": "09-rest-api-validation",
   "order": 2,
   "slug": "rest-put-vs-patch-idempotency",
-  "title": "PUT vs PATCH, Partial Updates & Idempotency Keys",
+  "title": "PUT, PATCH và cập nhật an toàn",
   "description": "Phân biệt PUT/PATCH và chống trùng lặp giao dịch bằng Idempotency-Key.",
   "prerequisites": [
     "rest-resource-modeling-naming"

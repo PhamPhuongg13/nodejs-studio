@@ -15,7 +15,7 @@
           "moduleId": "00-js-backend-foundations",
           "order": 1,
           "slug": "js-execution-context-hoisting",
-          "title": "Execution Context, Call Stack & Lexical Scope",
+          "title": "JavaScript thực thi code như thế nào?",
           "description": "Hiểu cách V8 thực thi hàm, cấp phát lexical scope và trace call stack khi debug backend.",
           "importance": "P0",
           "prerequisites": [],
@@ -28,7 +28,7 @@
           "moduleId": "00-js-backend-foundations",
           "order": 2,
           "slug": "js-closures-factories",
-          "title": "Closures & Module/Middleware Factory Pattern",
+          "title": "Closure",
           "description": "Ứng dụng closures xây dựng middleware factories, memoization và private state an toàn.",
           "importance": "P0",
           "prerequisites": [
@@ -43,7 +43,7 @@
           "moduleId": "00-js-backend-foundations",
           "order": 3,
           "slug": "js-this-prototypes-classes",
-          "title": "this Binding, Prototypes & ES6 Classes",
+          "title": "this, prototype và class",
           "description": "Cơ chế prototype chain, this binding và ES6 classes cho custom Error và services.",
           "importance": "P1",
           "prerequisites": [
@@ -58,7 +58,7 @@
           "moduleId": "00-js-backend-foundations",
           "order": 4,
           "slug": "js-destructuring-spread-rest",
-          "title": "Destructuring, Rest/Spread & Optional Chaining",
+          "title": "Lấy dữ liệu từ object và array",
           "description": "Thao tác gọn và an toàn với req.body, config objects và DTOs.",
           "importance": "P1",
           "prerequisites": [
@@ -73,7 +73,7 @@
           "moduleId": "00-js-backend-foundations",
           "order": 5,
           "slug": "js-higher-order-arrays-immutability",
-          "title": "Higher-Order Functions, Array Methods & Immutability",
+          "title": "Hàm xử lý array",
           "description": "Biến đổi dữ liệu API bất biến để tránh race condition khi xử lý shared state.",
           "importance": "P0",
           "prerequisites": [
@@ -88,7 +88,7 @@
           "moduleId": "00-js-backend-foundations",
           "order": 6,
           "slug": "js-map-set-weakmap",
-          "title": "Map, Set, WeakMap & WeakSet cho Caching/Lookup",
+          "title": "Map, Set và bộ nhớ tra cứu",
           "description": "Tối ưu lookup O(1) cho in-memory cache, deduplication và metadata không gây memory leak.",
           "importance": "P2",
           "prerequisites": [
@@ -103,7 +103,7 @@
           "moduleId": "00-js-backend-foundations",
           "order": 7,
           "slug": "js-error-handling-custom-errors",
-          "title": "Error Handling, try/catch/finally & Custom Error Classes",
+          "title": "Xử lý lỗi",
           "description": "Thiết kế error hierarchy rõ ràng phân biệt lỗi nghiệp vụ và lỗi hệ thống.",
           "importance": "P0",
           "prerequisites": [
@@ -118,7 +118,7 @@
           "moduleId": "00-js-backend-foundations",
           "order": 8,
           "slug": "js-callbacks-timers",
-          "title": "Callbacks, Timers & Callback Hell",
+          "title": "Callback và hẹn giờ",
           "description": "Hiểu mô hình error-first callback của Node.js APIs trước khi chuyển sang Promises.",
           "importance": "P1",
           "prerequisites": [
@@ -133,7 +133,7 @@
           "moduleId": "00-js-backend-foundations",
           "order": 9,
           "slug": "js-event-loop-promises",
-          "title": "JS Event Loop, Call Stack, Microtask Queue, Promises & Async/Await",
+          "title": "Event Loop",
           "description": "Làm chủ thứ tự thực thi Call Stack, Microtask Queue và Macrotask Queue cùng Promises/async-await.",
           "importance": "P0",
           "prerequisites": [
@@ -149,7 +149,7 @@
           "moduleId": "00-js-backend-foundations",
           "order": 10,
           "slug": "js-promise-combinators",
-          "title": "Promise Combinators: all, allSettled, race & any",
+          "title": "Làm việc với nhiều Promise",
           "description": "Chạy song song I/O queries hoặc external API calls đúng cách thay vì await tuần tự.",
           "importance": "P0",
           "prerequisites": [
@@ -164,7 +164,7 @@
           "moduleId": "00-js-backend-foundations",
           "order": 11,
           "slug": "js-async-iterators-abortcontroller",
-          "title": "Async Iterators (for await...of) & AbortController",
+          "title": "Duyệt dữ liệu bất đồng bộ và hủy tác vụ",
           "description": "Đọc streams hiện đại và hủy tác vụ bất đồng bộ khi client ngắt kết nối hoặc timeout.",
           "importance": "P1",
           "prerequisites": [
@@ -179,7 +179,7 @@
           "moduleId": "00-js-backend-foundations",
           "order": 12,
           "slug": "js-esm-modules-basics",
-          "title": "ES Modules (import/export) & Dynamic Imports",
+          "title": "Modules — import và export",
           "description": "Tổ chức codebase hiện đại với ESM static imports và dynamic imports.",
           "importance": "P0",
           "prerequisites": [
@@ -194,7 +194,7 @@
           "moduleId": "00-js-backend-foundations",
           "order": 13,
           "slug": "js-backend-fundamentals-lab",
-          "title": "Mini-Lab: Async Task Scheduler & Retry Utility",
+          "title": "Thực hành: Lập lịch tác vụ",
           "description": "Tổng hợp closures, Promises, AbortController và custom Errors vào một module thực tế.",
           "importance": "P1",
           "prerequisites": [
@@ -221,7 +221,7 @@
           "moduleId": "01-web-node-runtime",
           "order": 1,
           "slug": "web-client-server-dns-http",
-          "title": "Client-Server Model, DNS, TCP/TLS & HTTP Overview",
+          "title": "Trình duyệt giao tiếp với server",
           "description": "Đường đi của một request từ browser qua DNS, TCP/TLS đến backend server.",
           "importance": "P0",
           "prerequisites": [],
@@ -234,7 +234,7 @@
           "moduleId": "01-web-node-runtime",
           "order": 2,
           "slug": "web-url-anatomy-whatwg",
-          "title": "Cấu trúc URL & WHATWG URL API trong Node.js",
+          "title": "Hiểu cấu trúc URL",
           "description": "Phân tích pathname và searchParams an toàn bằng new URL().",
           "importance": "P1",
           "prerequisites": [
@@ -249,7 +249,7 @@
           "moduleId": "01-web-node-runtime",
           "order": 3,
           "slug": "node-what-is-nodejs-v8-libuv",
-          "title": "Node.js là gì? Kiến trúc V8, libuv & Server vs Browser",
+          "title": "Node.js là gì?",
           "description": "Phân biệt môi trường Node.js với browser và vai trò V8 + libuv.",
           "importance": "P0",
           "prerequisites": [
@@ -265,7 +265,7 @@
           "moduleId": "01-web-node-runtime",
           "order": 4,
           "slug": "node-install-repl-watch-mode",
-          "title": "Cài đặt Node 24+ LTS, REPL & Native --watch Mode",
+          "title": "Cài Node.js và chạy chương trình",
           "description": "Sử dụng Node LTS, REPL và cờ node --watch tích hợp sẵn.",
           "importance": "P1",
           "prerequisites": [
@@ -280,7 +280,7 @@
           "moduleId": "01-web-node-runtime",
           "order": 5,
           "slug": "node-cjs-vs-esm-interop",
-          "title": "CommonJS vs ES Modules, import.meta.dirname & Top-Level Await",
+          "title": "Hai cách dùng module trong Node.js",
           "description": "Khắc phục lỗi ESM/CJS interop, __dirname và sử dụng node: prefix.",
           "importance": "P0",
           "prerequisites": [
@@ -296,7 +296,7 @@
           "moduleId": "01-web-node-runtime",
           "order": 6,
           "slug": "node-npm-package-json-semver",
-          "title": "package.json, NPM Commands, Lockfile & SemVer",
+          "title": "Quản lý dự án với npm",
           "description": "Quản lý dependencies, scripts, package-lock.json và semantic versioning.",
           "importance": "P0",
           "prerequisites": [
@@ -311,7 +311,7 @@
           "moduleId": "01-web-node-runtime",
           "order": 7,
           "slug": "node-process-cli-env-vars",
-          "title": "process Object, CLI Args & Native --env-file",
+          "title": "Tham số dòng lệnh và biến môi trường",
           "description": "Tách cấu hình và secrets khỏi source code bằng process.env và --env-file.",
           "importance": "P0",
           "prerequisites": [
@@ -326,7 +326,7 @@
           "moduleId": "01-web-node-runtime",
           "order": 8,
           "slug": "node-path-os-modules",
-          "title": "Built-in node:path & node:os Modules",
+          "title": "Đường dẫn và thông tin hệ thống",
           "description": "Xử lý đường dẫn cross-platform và đọc tài nguyên CPU/RAM của server.",
           "importance": "P1",
           "prerequisites": [
@@ -341,7 +341,7 @@
           "moduleId": "01-web-node-runtime",
           "order": 9,
           "slug": "node-crypto-hashing-uuid",
-          "title": "node:crypto: Hashing, HMAC, randomUUID & timingSafeEqual",
+          "title": "Mã hóa và tạo mã định danh",
           "description": "Tạo token CSPRNG, ký HMAC webhook và so sánh chống timing attack.",
           "importance": "P1",
           "prerequisites": [
@@ -356,7 +356,7 @@
           "moduleId": "01-web-node-runtime",
           "order": 10,
           "slug": "node-debugging-inspector",
-          "title": "Debugging Node.js với --inspect, Chrome DevTools & VS Code",
+          "title": "Gỡ lỗi chương trình Node.js",
           "description": "Đặt breakpoint và inspect call stack thực tế thay cho console.log.",
           "importance": "P2",
           "prerequisites": [
@@ -371,7 +371,7 @@
           "moduleId": "01-web-node-runtime",
           "order": 11,
           "slug": "node-cli-tool-lab",
-          "title": "Mini-Lab: System & Env Diagnostic CLI Tool",
+          "title": "Thực hành: Công cụ kiểm tra hệ thống",
           "description": "Xây dựng công cụ CLI kết hợp node:os, node:path, process.argv và node:crypto.",
           "importance": "P2",
           "prerequisites": [
@@ -398,7 +398,7 @@
           "moduleId": "02-node-core-events-streams",
           "order": 1,
           "slug": "node-event-emitter-pattern",
-          "title": "node:events, EventEmitter & Observer Pattern",
+          "title": "Lắng nghe sự kiện với EventEmitter",
           "description": "Hiểu nền tảng EventEmitter của HTTP servers/Streams và cách tránh listener leak.",
           "importance": "P0",
           "prerequisites": [
@@ -414,7 +414,7 @@
           "moduleId": "02-node-core-events-streams",
           "order": 2,
           "slug": "node-buffers-binary-encoding",
-          "title": "Buffer, TypedArrays & Binary Encoding (UTF-8, Base64, Hex)",
+          "title": "Dữ liệu nhị phân và Buffer",
           "description": "Thao tác dữ liệu nhị phân qua Buffer và Uint8Array.",
           "importance": "P1",
           "prerequisites": [
@@ -429,7 +429,7 @@
           "moduleId": "02-node-core-events-streams",
           "order": 3,
           "slug": "node-fs-sync-vs-callback",
-          "title": "node:fs Sync vs Async Callback & Khi nào không dùng Sync",
+          "title": "Đọc file: đồng bộ hay bất đồng bộ?",
           "description": "Phân biệt blocking sync I/O và non-blocking async I/O.",
           "importance": "P1",
           "prerequisites": [
@@ -445,7 +445,7 @@
           "moduleId": "02-node-core-events-streams",
           "order": 4,
           "slug": "node-fs-promises-crud",
-          "title": "node:fs/promises: Đọc/Ghi File & FileHandle hiện đại",
+          "title": "Đọc và ghi file với Promise",
           "description": "Thao tác file sạch sẽ bằng async/await với node:fs/promises.",
           "importance": "P0",
           "prerequisites": [
@@ -460,7 +460,7 @@
           "moduleId": "02-node-core-events-streams",
           "order": 5,
           "slug": "node-fs-directories-atomic-writes",
-          "title": "Thao tác Thư mục, stat/readdir & Atomic File Writes",
+          "title": "Quản lý thư mục và ghi file an toàn",
           "description": "Ghi file an toàn theo mô hình write-temp-then-rename.",
           "importance": "P2",
           "prerequisites": [
@@ -475,7 +475,7 @@
           "moduleId": "02-node-core-events-streams",
           "order": 6,
           "slug": "node-streams-fundamentals",
-          "title": "Streams Fundamentals: Readable, Writable & Duplex",
+          "title": "Đọc và ghi dữ liệu theo luồng",
           "description": "Xử lý file lớn theo chunk để giữ mức RAM ổn định.",
           "importance": "P0",
           "prerequisites": [
@@ -491,7 +491,7 @@
           "moduleId": "02-node-core-events-streams",
           "order": 7,
           "slug": "node-fs-streams-pipeline",
-          "title": "node:fs/promises, Streams, stream.pipeline & Backpressure",
+          "title": "Xử lý file lớn với pipeline",
           "description": "Sử dụng stream/promises pipeline() xử lý backpressure và tự động dọn tài nguyên khi có lỗi.",
           "importance": "P0",
           "prerequisites": [
@@ -507,7 +507,7 @@
           "moduleId": "02-node-core-events-streams",
           "order": 8,
           "slug": "node-transform-streams-custom",
-          "title": "Custom Transform Streams & Async Generator Streams",
+          "title": "Biến đổi dữ liệu theo luồng",
           "description": "Xây dựng pipeline biến đổi dữ liệu log, CSV và NDJSON theo từng chunk.",
           "importance": "P1",
           "prerequisites": [
@@ -523,7 +523,7 @@
           "moduleId": "02-node-core-events-streams",
           "order": 9,
           "slug": "node-web-streams-interop",
-          "title": "WHATWG Web Streams & Chuyển đổi với Node Streams",
+          "title": "Dùng Web Streams trong Node.js",
           "description": "Chuyển đổi qua lại giữa Web ReadableStream của fetch() và Node Streams.",
           "importance": "P2",
           "prerequisites": [
@@ -538,7 +538,7 @@
           "moduleId": "02-node-core-events-streams",
           "order": 10,
           "slug": "node-zlib-compression-streams",
-          "title": "Nén dữ liệu bằng node:zlib (Gzip/Brotli) qua Pipeline",
+          "title": "Nén dữ liệu theo luồng",
           "description": "Nén và giải nén stream bằng node:zlib qua pipeline().",
           "importance": "P2",
           "prerequisites": [
@@ -553,7 +553,7 @@
           "moduleId": "02-node-core-events-streams",
           "order": 11,
           "slug": "node-stream-log-processor-lab",
-          "title": "Mini-Lab: Streaming Large NDJSON Log Analyzer",
+          "title": "Thực hành: Phân tích log lớn",
           "description": "Ứng dụng createReadStream, Transform stream và pipeline() tổng hợp log lớn.",
           "importance": "P1",
           "prerequisites": [
@@ -578,7 +578,7 @@
           "moduleId": "03-async-libuv-internals",
           "order": 1,
           "slug": "async-blocking-vs-nonblocking-libuv",
-          "title": "Blocking vs Non-Blocking I/O & libuv Thread Pool",
+          "title": "Khi nào code làm Node.js bị chặn?",
           "description": "Phân biệt OS kernel async I/O và tác vụ chạy trên libuv thread pool.",
           "importance": "P0",
           "prerequisites": [
@@ -594,7 +594,7 @@
           "moduleId": "03-async-libuv-internals",
           "order": 2,
           "slug": "async-event-loop-6-phases",
-          "title": "6 Phases của Node.js Event Loop, nextTick & setImmediate",
+          "title": "Các giai đoạn của Event Loop trong Node.js",
           "description": "Nắm thứ tự Timers, Poll, Check (setImmediate) và ưu tiên nextTick vs microtasks.",
           "importance": "P0",
           "prerequisites": [
@@ -610,7 +610,7 @@
           "moduleId": "03-async-libuv-internals",
           "order": 3,
           "slug": "async-event-loop-starvation",
-          "title": "Event Loop Starvation, ReDoS & Chiến lược Offload CPU",
+          "title": "Tránh làm Event Loop bị nghẽn",
           "description": "Ngăn vòng lặp nặng, JSON.parse lớn và regex ReDoS làm treo server.",
           "importance": "P0",
           "prerequisites": [
@@ -625,7 +625,7 @@
           "moduleId": "03-async-libuv-internals",
           "order": 4,
           "slug": "async-concurrency-rate-control",
-          "title": "Bounded Concurrency (Queue/Worker Pool) cho Async Tasks",
+          "title": "Giới hạn số tác vụ chạy cùng lúc",
           "description": "Kiểm soát số lượng promise chạy đồng thời tránh sập DB/API.",
           "importance": "P1",
           "prerequisites": [
@@ -640,7 +640,7 @@
           "moduleId": "03-async-libuv-internals",
           "order": 5,
           "slug": "async-retries-backoff-jitter",
-          "title": "Retry với Exponential Backoff & Full Jitter",
+          "title": "Thử lại sau lỗi",
           "description": "Retry lỗi mạng tạm thời an toàn tránh hiệu ứng Thundering Herd.",
           "importance": "P1",
           "prerequisites": [
@@ -656,7 +656,7 @@
           "moduleId": "03-async-libuv-internals",
           "order": 6,
           "slug": "async-timeouts-abortsignal",
-          "title": "Timeouts & Cancellation với AbortSignal.timeout / any",
+          "title": "Đặt thời hạn và hủy tác vụ",
           "description": "Áp đặt timeout bắt buộc cho mọi external I/O bằng AbortSignal.",
           "importance": "P1",
           "prerequisites": [
@@ -671,7 +671,7 @@
           "moduleId": "03-async-libuv-internals",
           "order": 7,
           "slug": "async-local-storage-context",
-          "title": "AsyncLocalStorage (node:async_hooks) cho Request Context",
+          "title": "Giữ ngữ cảnh của request",
           "description": "Truyền requestId xuyên suốt async call chain bằng AsyncLocalStorage.",
           "importance": "P2",
           "prerequisites": [
@@ -686,7 +686,7 @@
           "moduleId": "03-async-libuv-internals",
           "order": 8,
           "slug": "async-promisify-legacy-interop",
-          "title": "util.promisify & Bọc Legacy Callback APIs an toàn",
+          "title": "Chuyển callback sang Promise",
           "description": "Chuyển đổi legacy callback APIs sang Promise bằng util.promisify.",
           "importance": "P2",
           "prerequisites": [
@@ -702,7 +702,7 @@
           "moduleId": "03-async-libuv-internals",
           "order": 9,
           "slug": "async-unhandled-rejections-safety",
-          "title": "UnhandledRejection, UncaughtException & Crash Recovery",
+          "title": "Xử lý lỗi bất đồng bộ chưa được bắt",
           "description": "Xử lý lỗi chưa bắt và fail-fast an toàn trước khi restart process.",
           "importance": "P0",
           "prerequisites": [
@@ -728,7 +728,7 @@
           "moduleId": "04-native-http-networking",
           "order": 1,
           "slug": "http-methods-anatomy-transaction",
-          "title": "Anatomy of an HTTP Transaction & HTTP Methods",
+          "title": "Một request HTTP gồm những gì?",
           "description": "Hiểu request/response streams và ngữ nghĩa chuẩn các HTTP methods.",
           "importance": "P0",
           "prerequisites": [
@@ -744,7 +744,7 @@
           "moduleId": "04-native-http-networking",
           "order": 2,
           "slug": "http-status-codes-idempotency",
-          "title": "HTTP Status Codes (2xx–5xx) & Idempotency",
+          "title": "Mã trạng thái HTTP và yêu cầu lặp lại",
           "description": "Chọn đúng status code và hiểu tính chất idempotent của HTTP methods.",
           "importance": "P0",
           "prerequisites": [
@@ -759,7 +759,7 @@
           "moduleId": "04-native-http-networking",
           "order": 3,
           "slug": "http-headers-content-negotiation",
-          "title": "HTTP Headers, Content-Type & Content Negotiation",
+          "title": "Header và kiểu dữ liệu trả về",
           "description": "Làm chủ Authorization, Accept, Content-Type và Cache-Control headers.",
           "importance": "P1",
           "prerequisites": [
@@ -774,7 +774,7 @@
           "moduleId": "04-native-http-networking",
           "order": 4,
           "slug": "http-native-server-routing",
-          "title": "Native node:http Server, Headers, Status Codes, URL Routing & JSON Parsing",
+          "title": "Tạo server HTTP bằng Node.js",
           "description": "Xây dựng server node:http với WHATWG URL routing, status codes, headers và parse JSON body.",
           "importance": "P1",
           "prerequisites": [
@@ -791,7 +791,7 @@
           "moduleId": "04-native-http-networking",
           "order": 5,
           "slug": "http-body-streaming-payload-limits",
-          "title": "Request Timeouts, Stream Backpressure & Multipart/Chunked Body Parsing",
+          "title": "Đọc request lớn và giới hạn dung lượng",
           "description": "Bảo vệ server trước Slowloris bằng headersTimeout/requestTimeout, kiểm soát backpressure và chunked transfer.",
           "importance": "P1",
           "prerequisites": [
@@ -807,7 +807,7 @@
           "moduleId": "04-native-http-networking",
           "order": 6,
           "slug": "http-native-fetch-client",
-          "title": "Native fetch() trong Node 24+, Undici & Timeout Handling",
+          "title": "Gửi request với fetch",
           "description": "Gọi downstream APIs với native fetch() và AbortSignal.timeout().",
           "importance": "P0",
           "prerequisites": [
@@ -823,7 +823,7 @@
           "moduleId": "04-native-http-networking",
           "order": 7,
           "slug": "http-cors-deep-dive",
-          "title": "CORS Deep Dive: Same-Origin Policy, Preflight OPTIONS & Credentials",
+          "title": "Hiểu CORS",
           "description": "Hiểu cơ chế CORS, preflight OPTIONS và cấu hình Access-Control-* an toàn.",
           "importance": "P0",
           "prerequisites": [
@@ -838,7 +838,7 @@
           "moduleId": "04-native-http-networking",
           "order": 8,
           "slug": "http-cookies-caching-etag",
-          "title": "HTTP Cookies Mechanics & Caching (ETag, Cache-Control, 304)",
+          "title": "Cookie và bộ nhớ đệm HTTP",
           "description": "Quản lý Set-Cookie, ETag và conditional requests 304 Not Modified.",
           "importance": "P2",
           "prerequisites": [
@@ -853,7 +853,7 @@
           "moduleId": "04-native-http-networking",
           "order": 9,
           "slug": "http-https-tls-reverse-proxy",
-          "title": "HTTPS/TLS Termination & Mô hình Reverse Proxy",
+          "title": "HTTPS và reverse proxy",
           "description": "Hiểu vai trò TLS termination và X-Forwarded-* headers ở reverse proxy.",
           "importance": "P2",
           "prerequisites": [
@@ -868,7 +868,7 @@
           "moduleId": "04-native-http-networking",
           "order": 10,
           "slug": "http-zero-dep-api-lab",
-          "title": "Mini-Lab: Zero-Dependency CRUD JSON API với node:http",
+          "title": "Thực hành: API không dùng framework",
           "description": "Xây dựng REST API hoàn chỉnh chỉ dùng built-in node:http trước khi học Express.",
           "importance": "P1",
           "prerequisites": [
@@ -893,7 +893,7 @@
           "moduleId": "05-express5-fundamentals-routing",
           "order": 1,
           "slug": "express5-bootstrap-lifecycle",
-          "title": "Tại sao dùng Express 5 & Khởi tạo Server đầu tiên",
+          "title": "Bắt đầu với Express 5",
           "description": "Khởi tạo Express 5 app và hiểu những vấn đề Express giải quyết so với node:http thuần.",
           "importance": "P0",
           "prerequisites": [
@@ -909,7 +909,7 @@
           "moduleId": "05-express5-fundamentals-routing",
           "order": 2,
           "slug": "express5-req-res-helpers",
-          "title": "Request & Response Helpers: res.json, res.status, res.sendStatus",
+          "title": "Nhận request và gửi response",
           "description": "Sử dụng đúng APIs của Express 5 và tránh các chữ ký deprecated đã bị loại bỏ.",
           "importance": "P0",
           "prerequisites": [
@@ -924,7 +924,7 @@
           "moduleId": "05-express5-fundamentals-routing",
           "order": 3,
           "slug": "express5-route-params-path-syntax",
-          "title": "Route Parameters (req.params) & Path Matching mới ở Express 5",
+          "title": "Tham số trên đường dẫn",
           "description": "Định nghĩa dynamic routes và cú pháp wildcard path-to-regexp v8 trên Express 5.",
           "importance": "P0",
           "prerequisites": [
@@ -939,7 +939,7 @@
           "moduleId": "05-express5-fundamentals-routing",
           "order": 4,
           "slug": "express5-query-params-parser",
-          "title": "Query Parameters (req.query) & Express 5 Simple Query Parser",
+          "title": "Tham số truy vấn",
           "description": "Hiểu hành vi query parser mặc định simple mới trong Express 5.",
           "importance": "P0",
           "prerequisites": [
@@ -954,7 +954,7 @@
           "moduleId": "05-express5-fundamentals-routing",
           "order": 5,
           "slug": "express5-body-parsers-json-urlencoded",
-          "title": "Built-in Body Parsers: express.json() & express.urlencoded()",
+          "title": "Đọc dữ liệu JSON và form",
           "description": "Parse JSON/Form body kèm giới hạn limit chống payload lớn.",
           "importance": "P0",
           "prerequisites": [
@@ -970,7 +970,7 @@
           "moduleId": "05-express5-fundamentals-routing",
           "order": 6,
           "slug": "express5-static-files-path-safety",
-          "title": "Phục vụ Static Files (express.static) & Path Traversal Safety",
+          "title": "Phục vụ file tĩnh an toàn",
           "description": "Serve static assets an toàn với import.meta.dirname.",
           "importance": "P1",
           "prerequisites": [
@@ -986,7 +986,7 @@
           "moduleId": "05-express5-fundamentals-routing",
           "order": 7,
           "slug": "express5-router-modular-routes",
-          "title": "express.Router() & Tổ chức Routes theo Feature",
+          "title": "Tổ chức route với Router",
           "description": "Tách routes theo domain module với express.Router().",
           "importance": "P0",
           "prerequisites": [
@@ -1002,7 +1002,7 @@
           "moduleId": "05-express5-fundamentals-routing",
           "order": 8,
           "slug": "express5-mvc-layered-architecture",
-          "title": "Kiến trúc MVC & Layered Architecture (Route → Controller → Service → Repo)",
+          "title": "Tách route, controller và service",
           "description": "Tách HTTP layer khỏi business logic để code dễ test và bảo trì.",
           "importance": "P0",
           "prerequisites": [
@@ -1017,7 +1017,7 @@
           "moduleId": "05-express5-fundamentals-routing",
           "order": 9,
           "slug": "express5-cors-compression-cookies",
-          "title": "Cấu hình CORS (cors), Compression & cookie-parser",
+          "title": "Cấu hình CORS, nén và cookie",
           "description": "Tích hợp các middleware hạ tầng phổ biến cho API phục vụ SPA.",
           "importance": "P1",
           "prerequisites": [
@@ -1033,7 +1033,7 @@
           "moduleId": "05-express5-fundamentals-routing",
           "order": 10,
           "slug": "express5-ejs-ssr-vs-json-api",
-          "title": "Template Engine (EJS) vs API-first JSON Backend",
+          "title": "Trả HTML hay JSON?",
           "description": "So sánh Server-Side Rendering bằng EJS với JSON API hiện đại.",
           "importance": "P3",
           "prerequisites": [
@@ -1048,7 +1048,7 @@
           "moduleId": "05-express5-fundamentals-routing",
           "order": 11,
           "slug": "express5-migration-guide",
-          "title": "Nâng cấp Express 4 → Express 5: Breaking Changes & Codemods",
+          "title": "Nâng cấp lên Express 5",
           "description": "Toàn bộ điểm thay đổi quan trọng khi migrate dự án Express 4 lên Express 5.",
           "importance": "P1",
           "prerequisites": [
@@ -1074,7 +1074,7 @@
           "moduleId": "06-middleware-error-handling",
           "order": 1,
           "slug": "middleware-pipeline-next-flow",
-          "title": "Middleware Pipeline & Cơ chế thực thi next()",
+          "title": "Middleware hoạt động thế nào?",
           "description": "Hiểu dòng chảy middleware từ trên xuống dưới và cơ chế short-circuiting.",
           "importance": "P0",
           "prerequisites": [
@@ -1089,7 +1089,7 @@
           "moduleId": "06-middleware-error-handling",
           "order": 2,
           "slug": "middleware-scopes-app-router-route",
-          "title": "App-level, Router-level & Route-level Middleware",
+          "title": "Middleware chạy ở đâu?",
           "description": "Áp dụng middleware đúng phạm vi cho từng nhóm route.",
           "importance": "P1",
           "prerequisites": [
@@ -1105,7 +1105,7 @@
           "moduleId": "06-middleware-error-handling",
           "order": 3,
           "slug": "middleware-request-logger-id",
-          "title": "Custom Middleware: Request Timing & Correlation ID",
+          "title": "Ghi log và gắn ID cho request",
           "description": "Gắn X-Request-Id và đo thời gian xử lý từng request.",
           "importance": "P1",
           "prerequisites": [
@@ -1121,7 +1121,7 @@
           "moduleId": "06-middleware-error-handling",
           "order": 4,
           "slug": "express5-async-error-middleware",
-          "title": "Express 5 Native Async Error Handling, Middleware Chain & Global Error Handler",
+          "title": "Bắt lỗi bất đồng bộ trong Express 5",
           "description": "Tận dụng tính năng tự động bắt rejected promise trong Express 5 và viết Global Error Middleware 4 tham số.",
           "importance": "P0",
           "prerequisites": [
@@ -1138,7 +1138,7 @@
           "moduleId": "06-middleware-error-handling",
           "order": 5,
           "slug": "error-custom-apperror-hierarchy",
-          "title": "Thiết kế Custom AppError Hierarchy & Domain Error Codes",
+          "title": "Tạo lỗi riêng cho ứng dụng",
           "description": "Chuẩn hóa NotFoundError, ValidationError, UnauthorizedError và ConflictError.",
           "importance": "P0",
           "prerequisites": [
@@ -1153,7 +1153,7 @@
           "moduleId": "06-middleware-error-handling",
           "order": 6,
           "slug": "error-operational-vs-programmer",
-          "title": "Operational vs Programmer Errors & Prod/Dev Sanitization",
+          "title": "Phân biệt lỗi thường gặp và lỗi lập trình",
           "description": "Che giấu stack trace và chi tiết nội bộ ở môi trường production.",
           "importance": "P0",
           "prerequisites": [
@@ -1168,7 +1168,7 @@
           "moduleId": "06-middleware-error-handling",
           "order": 7,
           "slug": "middleware-404-method-not-allowed",
-          "title": "Xử lý 404 Not Found & 405 Method Not Allowed đúng chuẩn JSON",
+          "title": "Trả lỗi 404 và 405",
           "description": "Đảm bảo API luôn trả JSON chuẩn khi sai route hoặc sai method.",
           "importance": "P1",
           "prerequisites": [
@@ -1183,7 +1183,7 @@
           "moduleId": "06-middleware-error-handling",
           "order": 8,
           "slug": "middleware-validation-factory",
-          "title": "Middleware Factory Pattern cho Input Validation",
+          "title": "Tái sử dụng bước kiểm tra dữ liệu",
           "description": "Viết closure middleware tái sử dụng validate body/query/params.",
           "importance": "P1",
           "prerequisites": [
@@ -1199,7 +1199,7 @@
           "moduleId": "06-middleware-error-handling",
           "order": 9,
           "slug": "middleware-multer-file-upload",
-          "title": "Multipart File Upload với Multer & Kiểm soát MIME/Size",
+          "title": "Tải file lên an toàn",
           "description": "Upload file an toàn có kiểm tra MIME type và giới hạn dung lượng.",
           "importance": "P1",
           "prerequisites": [
@@ -1225,7 +1225,7 @@
           "moduleId": "07-relational-databases-sql",
           "order": 1,
           "slug": "db-fundamentals-relational-modeling",
-          "title": "Database Fundamentals, Normalization (1NF–3NF) & ERD",
+          "title": "Thiết kế dữ liệu quan hệ",
           "description": "Thiết kế bảng quan hệ, khóa ngoại và chuẩn hóa 1NF–3NF.",
           "importance": "P0",
           "prerequisites": [],
@@ -1238,7 +1238,7 @@
           "moduleId": "07-relational-databases-sql",
           "order": 2,
           "slug": "sql-ddl-constraints-types",
-          "title": "SQL DDL: Tables, Primary/Foreign Keys, Constraints & Data Types",
+          "title": "Tạo bảng và ràng buộc dữ liệu",
           "description": "Áp đặt ràng buộc dữ liệu trực tiếp ở tầng database.",
           "importance": "P0",
           "prerequisites": [
@@ -1253,7 +1253,7 @@
           "moduleId": "07-relational-databases-sql",
           "order": 3,
           "slug": "sql-crud-filtering-pagination",
-          "title": "SQL CRUD: SELECT, INSERT, UPDATE, DELETE, ORDER BY & LIMIT/OFFSET",
+          "title": "Thêm, đọc, sửa, xóa với SQL",
           "description": "Các câu lệnh thao tác và truy vấn dữ liệu cốt lõi.",
           "importance": "P0",
           "prerequisites": [
@@ -1268,7 +1268,7 @@
           "moduleId": "07-relational-databases-sql",
           "order": 4,
           "slug": "sql-joins-subqueries",
-          "title": "SQL Joins (INNER, LEFT, RIGHT, FULL) & Subqueries",
+          "title": "Ghép dữ liệu từ nhiều bảng",
           "description": "Truy vấn liên kết nhiều bảng chính xác với JOIN và subquery.",
           "importance": "P0",
           "prerequisites": [
@@ -1283,7 +1283,7 @@
           "moduleId": "07-relational-databases-sql",
           "order": 5,
           "slug": "sql-aggregations-ctes-windows",
-          "title": "GROUP BY, HAVING, CTEs (WITH) & Window Functions cơ bản",
+          "title": "Tổng hợp dữ liệu bằng SQL",
           "description": "Viết truy vấn báo cáo, phân nhóm và ranking hiệu năng cao.",
           "importance": "P2",
           "prerequisites": [
@@ -1298,7 +1298,7 @@
           "moduleId": "07-relational-databases-sql",
           "order": 6,
           "slug": "sql-indexes-btrees-explain",
-          "title": "Indexes, B-Trees & Phân tích truy vấn với EXPLAIN ANALYZE",
+          "title": "Tăng tốc truy vấn với index",
           "description": "Tối ưu truy vấn chậm bằng B-Tree index và đọc query plan.",
           "importance": "P0",
           "prerequisites": [
@@ -1313,7 +1313,7 @@
           "moduleId": "07-relational-databases-sql",
           "order": 7,
           "slug": "sql-transactions-acid-isolation",
-          "title": "Transactions, ACID, Locks & Isolation Levels",
+          "title": "Giao dịch và tính toàn vẹn",
           "description": "Bảo vệ toàn vẹn dữ liệu giao dịch bằng ACID transactions và locks.",
           "importance": "P0",
           "prerequisites": [
@@ -1328,7 +1328,7 @@
           "moduleId": "07-relational-databases-sql",
           "order": 8,
           "slug": "db-connection-pooling-pattern",
-          "title": "Connection Cost & Connection Pooling Pattern",
+          "title": "Dùng connection pool",
           "description": "Tái sử dụng kết nối DB an toàn qua connection pool.",
           "importance": "P0",
           "prerequisites": [
@@ -1343,7 +1343,7 @@
           "moduleId": "07-relational-databases-sql",
           "order": 9,
           "slug": "node-sqlite-databasesync",
-          "title": "Built-in node:sqlite (DatabaseSync), Prepared Statements & WAL Mode",
+          "title": "Làm việc với SQLite trong Node.js",
           "description": "Sử dụng module node:sqlite tích hợp sẵn trong Node 24 với WAL mode.",
           "importance": "P0",
           "prerequisites": [
@@ -1359,7 +1359,7 @@
           "moduleId": "07-relational-databases-sql",
           "order": 10,
           "slug": "node-postgres-parameterized-queries",
-          "title": "PostgreSQL với node-postgres (pg) & Parameterized Queries",
+          "title": "Kết nối PostgreSQL an toàn",
           "description": "Kết nối PostgreSQL an toàn và chống SQL Injection bằng parameterized queries.",
           "importance": "P0",
           "prerequisites": [
@@ -1374,7 +1374,7 @@
           "moduleId": "07-relational-databases-sql",
           "order": 11,
           "slug": "db-migrations-seeders-workflow",
-          "title": "Schema Migrations (Up/Down) & Deterministic Seeders",
+          "title": "Thay đổi cấu trúc database",
           "description": "Quản lý thay đổi schema theo phiên bản bằng migration files.",
           "importance": "P1",
           "prerequisites": [
@@ -1390,7 +1390,7 @@
           "moduleId": "07-relational-databases-sql",
           "order": 12,
           "slug": "db-n-plus-one-optimization",
-          "title": "Nhận diện & Khắc phục N+1 Query Problem",
+          "title": "Tránh truy vấn N+1",
           "description": "Phát hiện và loại bỏ lỗi N+1 queries bằng JOIN hoặc batch loading.",
           "importance": "P1",
           "prerequisites": [
@@ -1406,7 +1406,7 @@
           "moduleId": "07-relational-databases-sql",
           "order": 13,
           "slug": "db-orders-inventory-lab",
-          "title": "Mini-Lab: Atomic Order & Inventory Transaction với node:sqlite",
+          "title": "Thực hành: Đặt hàng và tồn kho",
           "description": "Thực hành transaction trừ tồn kho và tạo đơn hàng rollback an toàn.",
           "importance": "P1",
           "prerequisites": [
@@ -1432,7 +1432,7 @@
           "moduleId": "08-orms-nosql-mongodb",
           "order": 1,
           "slug": "orm-raw-sql-vs-query-builder-vs-orm",
-          "title": "Raw SQL vs Query Builder vs ORM: Trade-offs Thực tế",
+          "title": "Chọn SQL thuần, query builder hay ORM",
           "description": "Đánh giá trade-off hiệu năng, độ kiểm soát SQL và type-safety.",
           "importance": "P1",
           "prerequisites": [
@@ -1448,7 +1448,7 @@
           "moduleId": "08-orms-nosql-mongodb",
           "order": 2,
           "slug": "prisma-schema-migrations-client",
-          "title": "Prisma ORM: Schema, Migrate & Prisma Client",
+          "title": "Bắt đầu với Prisma",
           "description": "Định nghĩa model với Prisma DSL, chạy migrations và gọi Prisma Client.",
           "importance": "P1",
           "prerequisites": [
@@ -1463,7 +1463,7 @@
           "moduleId": "08-orms-nosql-mongodb",
           "order": 3,
           "slug": "prisma-relations-transactions",
-          "title": "Prisma Relations, Interactive Transactions & Nested Writes",
+          "title": "Quan hệ và giao dịch trong Prisma",
           "description": "Xử lý quan hệ 1-N, N-N và interactive transactions trong Prisma.",
           "importance": "P1",
           "prerequisites": [
@@ -1478,7 +1478,7 @@
           "moduleId": "08-orms-nosql-mongodb",
           "order": 4,
           "slug": "drizzle-schema-sql-queries",
-          "title": "Drizzle ORM: SQL-like Queries & Zero-Overhead Type Safety",
+          "title": "Truy vấn với Drizzle",
           "description": "Định nghĩa bảng bằng TypeScript và viết query sát SQL với Drizzle ORM.",
           "importance": "P1",
           "prerequisites": [
@@ -1493,7 +1493,7 @@
           "moduleId": "08-orms-nosql-mongodb",
           "order": 5,
           "slug": "drizzle-migrations-relations",
-          "title": "Drizzle Kit Migrations & Relational Queries",
+          "title": "Migration và quan hệ trong Drizzle",
           "description": "Quản lý schema migrations với drizzle-kit và truy vấn quan hệ.",
           "importance": "P2",
           "prerequisites": [
@@ -1508,7 +1508,7 @@
           "moduleId": "08-orms-nosql-mongodb",
           "order": 6,
           "slug": "nosql-mongodb-principles",
-          "title": "NoSQL là gì? Khi nào chọn MongoDB vs PostgreSQL",
+          "title": "Khi nào dùng MongoDB?",
           "description": "Phân tích trường hợp phù hợp của Document DB vs Relational DB.",
           "importance": "P1",
           "prerequisites": [
@@ -1523,7 +1523,7 @@
           "moduleId": "08-orms-nosql-mongodb",
           "order": 7,
           "slug": "mongodb-crud-aggregation-basics",
-          "title": "MongoDB CRUD & Aggregation Pipeline cơ bản",
+          "title": "Đọc, ghi và tổng hợp trong MongoDB",
           "description": "Thao tác document và aggregation stages $match, $group, $project.",
           "importance": "P2",
           "prerequisites": [
@@ -1538,7 +1538,7 @@
           "moduleId": "08-orms-nosql-mongodb",
           "order": 8,
           "slug": "mongoose-schemas-models-hooks",
-          "title": "Mongoose: Schemas, Models, Validation & Middleware Hooks",
+          "title": "Tạo model với Mongoose",
           "description": "Áp đặt schema và pre/post middleware hooks cho MongoDB.",
           "importance": "P1",
           "prerequisites": [
@@ -1553,7 +1553,7 @@
           "moduleId": "08-orms-nosql-mongodb",
           "order": 9,
           "slug": "mongodb-embedding-referencing-soft-delete",
-          "title": "Data Modeling: Embedding vs Referencing & Soft Delete Pattern",
+          "title": "Nhúng hay tham chiếu dữ liệu?",
           "description": "Thiết kế document hiệu năng cao và cơ chế soft delete với deletedAt.",
           "importance": "P1",
           "prerequisites": [
@@ -1568,7 +1568,7 @@
           "moduleId": "08-orms-nosql-mongodb",
           "order": 10,
           "slug": "mongodb-indexing-atlas-deploy",
-          "title": "MongoDB Indexing & Triển khai MongoDB Atlas",
+          "title": "Index và triển khai MongoDB",
           "description": "Tạo compound index và kết nối MongoDB Atlas qua TLS an toàn.",
           "importance": "P2",
           "prerequisites": [
@@ -1583,7 +1583,7 @@
           "moduleId": "08-orms-nosql-mongodb",
           "order": 11,
           "slug": "data-layer-repository-comparison-lab",
-          "title": "Mini-Lab: Hoán đổi Repository (node:sqlite vs Drizzle/Prisma)",
+          "title": "Thực hành: Đổi lớp truy cập dữ liệu",
           "description": "Tách rời business service khỏi chi tiết DB bằng Repository Pattern.",
           "importance": "P2",
           "prerequisites": [
@@ -1609,7 +1609,7 @@
           "moduleId": "09-rest-api-validation",
           "order": 1,
           "slug": "rest-resource-modeling-naming",
-          "title": "RESTful Resource Modeling & Chuẩn đặt tên Endpoint",
+          "title": "Thiết kế tài nguyên cho REST API",
           "description": "Thiết kế URL theo danh từ tài nguyên và nested resources chuẩn REST.",
           "importance": "P0",
           "prerequisites": [
@@ -1625,7 +1625,7 @@
           "moduleId": "09-rest-api-validation",
           "order": 2,
           "slug": "rest-put-vs-patch-idempotency",
-          "title": "PUT vs PATCH, Partial Updates & Idempotency Keys",
+          "title": "PUT, PATCH và cập nhật an toàn",
           "description": "Phân biệt PUT/PATCH và chống trùng lặp giao dịch bằng Idempotency-Key.",
           "importance": "P1",
           "prerequisites": [
@@ -1640,7 +1640,7 @@
           "moduleId": "09-rest-api-validation",
           "order": 3,
           "slug": "rest-versioning-response-envelope",
-          "title": "API Versioning (/api/v1) & Response/Error Envelope chuẩn",
+          "title": "Quản lý phiên bản API",
           "description": "Thiết kế API versioning và JSON response/error contract nhất quán.",
           "importance": "P1",
           "prerequisites": [
@@ -1656,7 +1656,7 @@
           "moduleId": "09-rest-api-validation",
           "order": 4,
           "slug": "zod-v4-schema-validation",
-          "title": "Input Validation với Zod v4: Schemas, Coerce & Custom Errors",
+          "title": "Kiểm tra dữ liệu với Zod",
           "description": "Xác thực payload đầu vào bằng Zod v4 schemas và safeParse.",
           "importance": "P0",
           "prerequisites": [
@@ -1671,7 +1671,7 @@
           "moduleId": "09-rest-api-validation",
           "order": 5,
           "slug": "rest-zod-validation-sqlite",
-          "title": "REST API Input Validation với Zod v4 + Parameterized SQLite (node:sqlite)",
+          "title": "Kiểm tra đầu vào trước khi ghi database",
           "description": "Xây dựng REST endpoints Express 5 kết hợp Zod v4 validation và prepared statements node:sqlite chống SQL Injection.",
           "importance": "P1",
           "prerequisites": [
@@ -1688,7 +1688,7 @@
           "moduleId": "09-rest-api-validation",
           "order": 6,
           "slug": "rest-pagination-offset-vs-cursor",
-          "title": "Pagination: Offset/Limit vs Cursor-Based (Keyset)",
+          "title": "Phân trang dữ liệu",
           "description": "So sánh Offset pagination và Cursor pagination ở quy mô dữ liệu lớn.",
           "importance": "P0",
           "prerequisites": [
@@ -1704,7 +1704,7 @@
           "moduleId": "09-rest-api-validation",
           "order": 7,
           "slug": "rest-filtering-sorting-query-builder",
-          "title": "Dynamic Filtering, Sorting & Whitelist Field Selection",
+          "title": "Lọc và sắp xếp dữ liệu an toàn",
           "description": "Cho phép filter và sort an toàn bằng whitelist cột hợp lệ.",
           "importance": "P1",
           "prerequisites": [
@@ -1719,7 +1719,7 @@
           "moduleId": "09-rest-api-validation",
           "order": 8,
           "slug": "rest-streaming-downloads-uploads",
-          "title": "Streaming File Downloads (Range Requests) & Safe Uploads",
+          "title": "Tải file lên và xuống theo luồng",
           "description": "Trả file lớn qua stream và hỗ trợ HTTP Range requests.",
           "importance": "P2",
           "prerequisites": [
@@ -1735,7 +1735,7 @@
           "moduleId": "09-rest-api-validation",
           "order": 9,
           "slug": "rest-openapi-swagger-contracts",
-          "title": "Tài liệu hóa API với OpenAPI 3.1 / Swagger",
+          "title": "Viết tài liệu API với OpenAPI",
           "description": "Tạo và kiểm thử hợp đồng API chuẩn OpenAPI 3.1.",
           "importance": "P2",
           "prerequisites": [
@@ -1751,7 +1751,7 @@
           "moduleId": "09-rest-api-validation",
           "order": 10,
           "slug": "rest-inventory-api-lab",
-          "title": "Mini-Lab: Production-Style Task & Inventory REST API",
+          "title": "Thực hành: API quản lý công việc",
           "description": "Hoàn thiện REST API đầy đủ CRUD, Zod v4, SQLite transactions, filtering và pagination.",
           "importance": "P1",
           "prerequisites": [
@@ -1776,7 +1776,7 @@
           "moduleId": "10-authentication-authorization",
           "order": 1,
           "slug": "auth-authn-vs-authz-threat-model",
-          "title": "Authentication vs Authorization & Threat Modeling cơ bản",
+          "title": "Đăng nhập và phân quyền khác nhau thế nào?",
           "description": "Phân biệt 401 vs 403 và các bề mặt tấn công hệ thống xác thực.",
           "importance": "P0",
           "prerequisites": [
@@ -1791,7 +1791,7 @@
           "moduleId": "10-authentication-authorization",
           "order": 2,
           "slug": "auth-password-hashing-argon2-bcrypt",
-          "title": "Password Hashing: Argon2id vs Bcrypt, Salt & Cost Factor",
+          "title": "Lưu mật khẩu an toàn",
           "description": "Lưu mật khẩu an toàn bằng Argon2id/Bcrypt hoặc node:crypto scrypt.",
           "importance": "P0",
           "prerequisites": [
@@ -1807,7 +1807,7 @@
           "moduleId": "10-authentication-authorization",
           "order": 3,
           "slug": "auth-stateful-sessions-cookie-flags",
-          "title": "Stateful Sessions & Cookie Security (HttpOnly, Secure, SameSite)",
+          "title": "Phiên đăng nhập và cookie",
           "description": "Bảo vệ session cookie với HttpOnly, Secure và SameSite chống XSS/CSRF.",
           "importance": "P0",
           "prerequisites": [
@@ -1823,7 +1823,7 @@
           "moduleId": "10-authentication-authorization",
           "order": 4,
           "slug": "auth-signed-cookies-middleware",
-          "title": "Signed Cookies & Session Store với Express Middleware",
+          "title": "Cookie có chữ ký",
           "description": "Chống giả mạo cookie bằng HMAC signature và session store.",
           "importance": "P1",
           "prerequisites": [
@@ -1839,7 +1839,7 @@
           "moduleId": "10-authentication-authorization",
           "order": 5,
           "slug": "auth-jwt-anatomy-pitfalls",
-          "title": "JWT Anatomy (Header/Payload/Signature) & Các bẫy bảo mật",
+          "title": "JWT hoạt động thế nào?",
           "description": "Hiểu cấu trúc JWT và phòng tránh lỗi alg:none, thiếu kiểm tra iss/aud/exp.",
           "importance": "P0",
           "prerequisites": [
@@ -1854,7 +1854,7 @@
           "moduleId": "10-authentication-authorization",
           "order": 6,
           "slug": "auth-access-refresh-token-rotation",
-          "title": "Access + Refresh Token Architecture & Token Rotation",
+          "title": "Access token và refresh token",
           "description": "Triển khai access token ngắn hạn kết hợp refresh token rotation phát hiện tái sử dụng.",
           "importance": "P0",
           "prerequisites": [
@@ -1869,7 +1869,7 @@
           "moduleId": "10-authentication-authorization",
           "order": 7,
           "slug": "auth-hybrid-session-jwt-revocation",
-          "title": "Hybrid Auth (Sessions + JWT), Logout & Token Revocation",
+          "title": "Đăng xuất và thu hồi token",
           "description": "Thu hồi phiên đăng nhập tức thì trên đa thiết bị với session table + JWT.",
           "importance": "P1",
           "prerequisites": [
@@ -1885,7 +1885,7 @@
           "moduleId": "10-authentication-authorization",
           "order": 8,
           "slug": "auth-rbac-abac-middleware",
-          "title": "RBAC, ABAC & Ownership Checks (Chống IDOR/BOLA)",
+          "title": "Phân quyền và kiểm tra chủ sở hữu",
           "description": "Kiểm tra vai trò và quyền sở hữu tài nguyên ngăn chặn IDOR/BOLA.",
           "importance": "P0",
           "prerequisites": [
@@ -1901,7 +1901,7 @@
           "moduleId": "10-authentication-authorization",
           "order": 9,
           "slug": "auth-email-verification-flow",
-          "title": "Email Verification Token Flow & Transactional Email (Nodemailer/Resend)",
+          "title": "Xác minh email",
           "description": "Xác minh email bằng token hash có thời hạn và gửi mail qua Nodemailer/Resend.",
           "importance": "P1",
           "prerequisites": [
@@ -1916,7 +1916,7 @@
           "moduleId": "10-authentication-authorization",
           "order": 10,
           "slug": "auth-forgot-reset-password",
-          "title": "Forgot Password & Single-Use Reset Token (Chống User Enumeration)",
+          "title": "Đặt lại mật khẩu",
           "description": "Triển khai luồng đặt lại mật khẩu an toàn không lộ email tồn tại.",
           "importance": "P1",
           "prerequisites": [
@@ -1932,7 +1932,7 @@
           "moduleId": "10-authentication-authorization",
           "order": 11,
           "slug": "auth-oauth2-oidc-google-github",
-          "title": "OAuth 2.0 Authorization Code + PKCE & Social Login (Google/GitHub)",
+          "title": "Đăng nhập với Google hoặc GitHub",
           "description": "Hiểu OAuth 2.0 Authorization Code flow, PKCE và state chống CSRF.",
           "importance": "P1",
           "prerequisites": [
@@ -1948,7 +1948,7 @@
           "moduleId": "10-authentication-authorization",
           "order": 12,
           "slug": "auth-account-linking-multi-provider",
-          "title": "Account Linking & Quản lý nhiều phương thức đăng nhập",
+          "title": "Liên kết nhiều cách đăng nhập",
           "description": "Liên kết email/password với Google/GitHub an toàn tránh account takeover.",
           "importance": "P2",
           "prerequisites": [
@@ -1973,7 +1973,7 @@
           "moduleId": "11-realtime-integrations",
           "order": 1,
           "slug": "realtime-polling-sse-websockets",
-          "title": "Polling vs Long Polling vs SSE vs WebSockets: Chọn đúng giao thức",
+          "title": "Chọn cách cập nhật theo thời gian thực",
           "description": "So sánh ưu nhược điểm và chọn giao thức realtime phù hợp bài toán.",
           "importance": "P1",
           "prerequisites": [
@@ -1989,7 +1989,7 @@
           "moduleId": "11-realtime-integrations",
           "order": 2,
           "slug": "realtime-sse-express5",
-          "title": "Server-Sent Events (SSE) trong Express 5 & Abort Cleanup",
+          "title": "Gửi sự kiện từ server với SSE",
           "description": "Triển khai SSE stream trong Express 5 và dọn dẹp timer khi client ngắt kết nối.",
           "importance": "P1",
           "prerequisites": [
@@ -2005,7 +2005,7 @@
           "moduleId": "11-realtime-integrations",
           "order": 3,
           "slug": "realtime-websockets-ws-heartbeats",
-          "title": "WebSockets thuần với thư viện ws & Ping/Pong Heartbeats",
+          "title": "Kết nối WebSocket",
           "description": "Hiểu HTTP 101 Upgrade và dọn zombie connections bằng ping/pong.",
           "importance": "P1",
           "prerequisites": [
@@ -2020,7 +2020,7 @@
           "moduleId": "11-realtime-integrations",
           "order": 4,
           "slug": "realtime-socketio-rooms-auth",
-          "title": "Socket.IO: Rooms, Namespaces & Handshake Authentication",
+          "title": "Làm việc với Socket.IO",
           "description": "Xây dựng chat rooms và xác thực JWT trong handshake.",
           "importance": "P2",
           "prerequisites": [
@@ -2036,7 +2036,7 @@
           "moduleId": "11-realtime-integrations",
           "order": 5,
           "slug": "integrations-webhooks-hmac-idempotency",
-          "title": "Webhooks Production: Raw Body HMAC Verification & Idempotency",
+          "title": "Nhận webhook an toàn",
           "description": "Xác thực chữ ký webhook trên raw body bằng timingSafeEqual và chống xử lý trùng.",
           "importance": "P0",
           "prerequisites": [
@@ -2052,7 +2052,7 @@
           "moduleId": "11-realtime-integrations",
           "order": 6,
           "slug": "integrations-email-templates-queues",
-          "title": "Transactional Email Templates & Non-Blocking Dispatch",
+          "title": "Gửi email không chặn request",
           "description": "Tách gửi email bất đồng bộ khỏi luồng HTTP để giữ response nhanh.",
           "importance": "P2",
           "prerequisites": [
@@ -2067,7 +2067,7 @@
           "moduleId": "11-realtime-integrations",
           "order": 7,
           "slug": "integrations-resilient-clients-circuit-breaker",
-          "title": "Resilient HTTP Clients: Timeouts, Retries & Circuit Breaker",
+          "title": "Gọi API bên ngoài bền vững",
           "description": "Ngăn cascading failure bằng Circuit Breaker pattern khi dịch vụ ngoài lỗi.",
           "importance": "P1",
           "prerequisites": [
@@ -2083,7 +2083,7 @@
           "moduleId": "11-realtime-integrations",
           "order": 8,
           "slug": "integrations-graphql-vs-rest-overview",
-          "title": "GraphQL vs REST vs tRPC: Khi nào dùng và N+1 với DataLoader",
+          "title": "Chọn REST, GraphQL hay tRPC",
           "description": "So sánh mô hình API và cách DataLoader giải quyết N+1 trong GraphQL.",
           "importance": "P3",
           "prerequisites": [
@@ -2099,7 +2099,7 @@
           "moduleId": "11-realtime-integrations",
           "order": 9,
           "slug": "realtime-notifications-lab",
-          "title": "Mini-Lab: Live Notification Feed (SSE + Authenticated Socket)",
+          "title": "Thực hành: Luồng thông báo",
           "description": "Thực hành đẩy thông báo realtime và dọn kết nối sạch khi client đóng tab.",
           "importance": "P2",
           "prerequisites": [
@@ -2125,7 +2125,7 @@
           "moduleId": "12-owasp-backend-security",
           "order": 1,
           "slug": "sec-owasp-top10-api-overview",
-          "title": "OWASP Top 10 & OWASP API Security Top 10 cho Node.js",
+          "title": "Những rủi ro bảo mật phổ biến",
           "description": "Tổng quan các lỗ hổng trọng yếu nhất trên REST API hiện đại.",
           "importance": "P0",
           "prerequisites": [
@@ -2141,7 +2141,7 @@
           "moduleId": "12-owasp-backend-security",
           "order": 2,
           "slug": "sec-helmet-security-headers-csp",
-          "title": "HTTP Security Headers với Helmet & Content-Security-Policy",
+          "title": "Thêm header bảo mật",
           "description": "Thiết lập các security headers chuẩn chống clickjacking, sniffing và XSS.",
           "importance": "P0",
           "prerequisites": [
@@ -2157,7 +2157,7 @@
           "moduleId": "12-owasp-backend-security",
           "order": 3,
           "slug": "sec-rate-limiting-brute-force",
-          "title": "Rate Limiting, Sliding Window & Chống Brute-Force (express-rate-limit)",
+          "title": "Giới hạn request và chống dò mật khẩu",
           "description": "Giới hạn tần suất request bảo vệ login và public endpoints.",
           "importance": "P0",
           "prerequisites": [
@@ -2172,7 +2172,7 @@
           "moduleId": "12-owasp-backend-security",
           "order": 4,
           "slug": "sec-sqli-nosqli-injection-defense",
-          "title": "Chống SQL Injection & NoSQL Injection ($ne/$gt) tận gốc",
+          "title": "Ngăn chèn lệnh vào truy vấn",
           "description": "Chặn injection bằng prepared statements và Zod strict schema.",
           "importance": "P0",
           "prerequisites": [
@@ -2188,7 +2188,7 @@
           "moduleId": "12-owasp-backend-security",
           "order": 5,
           "slug": "sec-xss-encoding-sanitization",
-          "title": "XSS Prevention: Context-Aware Encoding & HTML Sanitization",
+          "title": "Ngăn mã độc trong HTML",
           "description": "Phòng chống Stored/Reflected XSS bằng encoding và sanitization.",
           "importance": "P0",
           "prerequisites": [
@@ -2203,7 +2203,7 @@
           "moduleId": "12-owasp-backend-security",
           "order": 6,
           "slug": "sec-csrf-samesite-patterns",
-          "title": "CSRF Attack Mechanics, SameSite Cookies & Anti-CSRF Tokens",
+          "title": "Chống giả mạo request",
           "description": "Ngăn giả mạo request chéo trang khi backend xác thực bằng cookie.",
           "importance": "P0",
           "prerequisites": [
@@ -2219,7 +2219,7 @@
           "moduleId": "12-owasp-backend-security",
           "order": 7,
           "slug": "sec-ssrf-open-redirect-path-traversal",
-          "title": "Phòng chống SSRF, Open Redirect & Path Traversal",
+          "title": "Chặn truy cập URL và đường dẫn nguy hiểm",
           "description": "Chặn đọc file hệ thống và gọi địa chỉ IP nội bộ qua URL/path đầu vào.",
           "importance": "P1",
           "prerequisites": [
@@ -2235,7 +2235,7 @@
           "moduleId": "12-owasp-backend-security",
           "order": 8,
           "slug": "sec-api-keys-hmac-service-auth",
-          "title": "API Keys, Scopes & Machine-to-Machine HMAC Signing",
+          "title": "Bảo vệ API giữa các dịch vụ",
           "description": "Thiết kế API key prefix + hashed storage cho tích hợp B2B.",
           "importance": "P2",
           "prerequisites": [
@@ -2250,7 +2250,7 @@
           "moduleId": "12-owasp-backend-security",
           "order": 9,
           "slug": "sec-secrets-env-hygiene",
-          "title": "Secrets Management, Key Rotation & Git Secret Hygiene",
+          "title": "Quản lý khóa bí mật",
           "description": "Quản lý secrets an toàn và chiến lược rotate key không downtime.",
           "importance": "P1",
           "prerequisites": [
@@ -2265,7 +2265,7 @@
           "moduleId": "12-owasp-backend-security",
           "order": 10,
           "slug": "sec-prototype-pollution-redos-supply-chain",
-          "title": "Prototype Pollution, ReDoS & NPM Supply Chain (npm audit)",
+          "title": "Rủi ro từ dữ liệu và gói npm",
           "description": "Phòng chống __proto__ pollution, regex ReDoS và lỗ hổng dependency.",
           "importance": "P1",
           "prerequisites": [
@@ -2281,7 +2281,7 @@
           "moduleId": "12-owasp-backend-security",
           "order": 11,
           "slug": "sec-hardening-audit-lab",
-          "title": "Mini-Lab: Security Audit & Vá lỗ hổng Express API",
+          "title": "Thực hành: Kiểm tra bảo mật API",
           "description": "Phát hiện và vá 6 lỗ hổng OWASP phổ biến trên Express 5 API.",
           "importance": "P1",
           "prerequisites": [
@@ -2309,7 +2309,7 @@
           "moduleId": "13-typescript-for-backend",
           "order": 1,
           "slug": "ts-node24-native-type-stripping",
-          "title": "Why TypeScript cho Backend & Node 24 Native Type-Stripping",
+          "title": "TypeScript giúp gì cho backend?",
           "description": "Chạy trực tiếp file .ts trên Node 24 và giới hạn của erasable syntax.",
           "importance": "P0",
           "prerequisites": [
@@ -2324,7 +2324,7 @@
           "moduleId": "13-typescript-for-backend",
           "order": 2,
           "slug": "ts-tsconfig-strict-nodenext",
-          "title": "Cấu hình tsconfig.json Strict Mode & Module NodeNext",
+          "title": "Cấu hình TypeScript chặt chẽ",
           "description": "Thiết lập strict, noUncheckedIndexedAccess và module resolution chuẩn Node.",
           "importance": "P0",
           "prerequisites": [
@@ -2339,7 +2339,7 @@
           "moduleId": "13-typescript-for-backend",
           "order": 3,
           "slug": "ts-everyday-types-narrowing-guards",
-          "title": "Interfaces vs Types, Unions, Discriminated Unions & Type Guards",
+          "title": "Các kiểu dữ liệu thường dùng",
           "description": "Mô hình hóa trạng thái nghiệp vụ bằng discriminated unions an toàn.",
           "importance": "P0",
           "prerequisites": [
@@ -2354,7 +2354,7 @@
           "moduleId": "13-typescript-for-backend",
           "order": 4,
           "slug": "ts-generics-utility-types",
-          "title": "Generics & Utility Types (Pick, Omit, Partial, Record, Awaited)",
+          "title": "Tạo kiểu tái sử dụng",
           "description": "Tái sử dụng DTOs, Paginated<T> và Repository interfaces với Generics.",
           "importance": "P0",
           "prerequisites": [
@@ -2369,7 +2369,7 @@
           "moduleId": "13-typescript-for-backend",
           "order": 5,
           "slug": "ts-typing-express5-handlers",
-          "title": "Typing Express 5: Request, Response, Locals & Augmentations",
+          "title": "Đặt kiểu cho Express 5",
           "description": "Khai báo type cho req.user, req.params, req.body và error handlers.",
           "importance": "P0",
           "prerequisites": [
@@ -2385,7 +2385,7 @@
           "moduleId": "13-typescript-for-backend",
           "order": 6,
           "slug": "ts-zod-infer-e2e-safety",
-          "title": "End-to-End Type Safety: Zod v4 Schemas + z.infer<typeof S>",
+          "title": "Kết hợp Zod và TypeScript",
           "description": "Đồng bộ runtime validation và TypeScript types từ một schema duy nhất.",
           "importance": "P0",
           "prerequisites": [
@@ -2401,7 +2401,7 @@
           "moduleId": "13-typescript-for-backend",
           "order": 7,
           "slug": "ts-error-handling-result-pattern",
-          "title": "Error Handling trong TS: unknown in catch, Type Predicates & Result<T, E>",
+          "title": "Xử lý lỗi trong TypeScript",
           "description": "Xử lý unknown error an toàn và áp dụng Result pattern.",
           "importance": "P1",
           "prerequisites": [
@@ -2417,7 +2417,7 @@
           "moduleId": "13-typescript-for-backend",
           "order": 8,
           "slug": "ts-typed-database-layers",
-          "title": "Typed Database Layers: node:sqlite Rows, Drizzle & Prisma Types",
+          "title": "Đặt kiểu cho dữ liệu database",
           "description": "Loại bỏ any ở tầng truy vấn cơ sở dữ liệu.",
           "importance": "P1",
           "prerequisites": [
@@ -2433,7 +2433,7 @@
           "moduleId": "13-typescript-for-backend",
           "order": 9,
           "slug": "ts-build-tsx-monorepo-scripts",
-          "title": "Dev Workflow (tsx) vs Production Build (tsc) & Shared Packages",
+          "title": "Chạy và build dự án TypeScript",
           "description": "Tổ chức workspace packages/shared dùng chung giữa frontend và backend.",
           "importance": "P1",
           "prerequisites": [
@@ -2448,7 +2448,7 @@
           "moduleId": "13-typescript-for-backend",
           "order": 10,
           "slug": "ts-migration-express-lab",
-          "title": "Mini-Lab: Chuyển đổi JS Express 5 API sang Strict TypeScript",
+          "title": "Thực hành: Chuyển API sang TypeScript",
           "description": "Refactor một Express 5 REST API sang strict TypeScript đạt zero errors.",
           "importance": "P1",
           "prerequisites": [
@@ -2474,7 +2474,7 @@
           "moduleId": "14-automated-testing",
           "order": 1,
           "slug": "test-pyramid-backend-strategy",
-          "title": "Testing Pyramid & Chiến lược Test Backend (Unit vs Integration vs E2E)",
+          "title": "Nên kiểm thử backend như thế nào?",
           "description": "Phân bổ tỷ lệ unit, integration và E2E tests hiệu quả cho backend.",
           "importance": "P0",
           "prerequisites": [
@@ -2489,7 +2489,7 @@
           "moduleId": "14-automated-testing",
           "order": 2,
           "slug": "test-node-builtin-test-runner",
-          "title": "Built-in Node Test Runner (node:test & node:assert/strict)",
+          "title": "Kiểm thử với node:test",
           "description": "Viết và chạy unit tests không cần thư viện ngoài với node --test.",
           "importance": "P0",
           "prerequisites": [
@@ -2505,7 +2505,7 @@
           "moduleId": "14-automated-testing",
           "order": 3,
           "slug": "test-node-mocking-timers",
-          "title": "Mocking Functions, Timers & Modules với mock trong node:test",
+          "title": "Giả lập hàm và thời gian",
           "description": "Giả lập thời gian và dependencies giúp test deterministic và nhanh.",
           "importance": "P1",
           "prerequisites": [
@@ -2520,7 +2520,7 @@
           "moduleId": "14-automated-testing",
           "order": 4,
           "slug": "test-vitest-typescript-setup",
-          "title": "Vitest cho TypeScript Backend: Describe, Expect, Spies & Watch",
+          "title": "Kiểm thử TypeScript với Vitest",
           "description": "Thiết lập Vitest cho dự án Node/TypeScript ESM.",
           "importance": "P0",
           "prerequisites": [
@@ -2536,7 +2536,7 @@
           "moduleId": "14-automated-testing",
           "order": 5,
           "slug": "test-supertest-express5-integration",
-          "title": "Integration Testing Express 5 APIs với Supertest",
+          "title": "Kiểm thử API Express",
           "description": "Kiểm thử toàn bộ route, middleware, status code và headers qua app thật.",
           "importance": "P0",
           "prerequisites": [
@@ -2552,7 +2552,7 @@
           "moduleId": "14-automated-testing",
           "order": 6,
           "slug": "test-ephemeral-sqlite-postgres-dbs",
-          "title": "Testing Database cô lập: :memory: SQLite & Ephemeral Test DBs",
+          "title": "Tạo database riêng cho bài test",
           "description": "Chạy integration tests trên DB sạch riêng biệt tránh đụng dữ liệu.",
           "importance": "P0",
           "prerequisites": [
@@ -2568,7 +2568,7 @@
           "moduleId": "14-automated-testing",
           "order": 7,
           "slug": "test-fixtures-factories-seeds",
-          "title": "Test Data Factories, Builders & Deterministic Seeds",
+          "title": "Tạo dữ liệu kiểm thử",
           "description": "Tạo dữ liệu test tái sử dụng gọn nhẹ và ổn định.",
           "importance": "P1",
           "prerequisites": [
@@ -2583,7 +2583,7 @@
           "moduleId": "14-automated-testing",
           "order": 8,
           "slug": "test-contract-zod-error-paths",
-          "title": "Contract Testing & Kiểm thử Edge Cases / Error Paths",
+          "title": "Kiểm tra hợp đồng và trường hợp lỗi",
           "description": "Kiểm chứng các nhánh lỗi 400/401/403/404/409 và concurrency.",
           "importance": "P1",
           "prerequisites": [
@@ -2598,7 +2598,7 @@
           "moduleId": "14-automated-testing",
           "order": 9,
           "slug": "test-coverage-flaky-prevention",
-          "title": "Code Coverage (--experimental-test-coverage / v8) & Chống Flaky Tests",
+          "title": "Đo độ bao phủ và tránh test chập chờn",
           "description": "Đo coverage và loại bỏ timer leaks, port conflicts gây flaky CI.",
           "importance": "P2",
           "prerequisites": [
@@ -2613,7 +2613,7 @@
           "moduleId": "14-automated-testing",
           "order": 10,
           "slug": "test-e2e-playwright-api-smoke",
-          "title": "E2E API & Smoke Testing với Playwright APIRequestContext",
+          "title": "Kiểm thử API từ đầu đến cuối",
           "description": "Kiểm tra server chạy thật sau build bằng Playwright.",
           "importance": "P2",
           "prerequisites": [
@@ -2628,7 +2628,7 @@
           "moduleId": "14-automated-testing",
           "order": 11,
           "slug": "test-full-api-suite-lab",
-          "title": "Mini-Lab: Xây dựng Full Test Suite (Unit + Supertest + SQLite)",
+          "title": "Thực hành: Bộ test cho API",
           "description": "Hoàn thiện bộ test tự động đạt độ phủ ≥ 90% cho API thực tế.",
           "importance": "P1",
           "prerequisites": [
@@ -2654,7 +2654,7 @@
           "moduleId": "15-production-docker-cicd",
           "order": 1,
           "slug": "prod-12factor-zod-env-validation",
-          "title": "12-Factor App & Validate Env Vars khi khởi động bằng Zod",
+          "title": "Chuẩn bị cấu hình khi triển khai",
           "description": "Fail-fast khi thiếu cấu hình môi trường lúc boot server.",
           "importance": "P0",
           "prerequisites": [
@@ -2670,7 +2670,7 @@
           "moduleId": "15-production-docker-cicd",
           "order": 2,
           "slug": "prod-structured-logging-pino",
-          "title": "Structured JSON Logging với Pino, Redaction & Correlation IDs",
+          "title": "Ghi log có cấu trúc",
           "description": "Ghi log JSON hiệu năng cao kèm redaction tự động cho secrets/tokens.",
           "importance": "P0",
           "prerequisites": [
@@ -2686,7 +2686,7 @@
           "moduleId": "15-production-docker-cicd",
           "order": 3,
           "slug": "prod-healthchecks-graceful-shutdown",
-          "title": "Health Checks (/healthz, /readyz) & Graceful Shutdown (SIGTERM/SIGINT)",
+          "title": "Kiểm tra sức khỏe và tắt server an toàn",
           "description": "Đóng server và connection pool an toàn khi container restart.",
           "importance": "P0",
           "prerequisites": [
@@ -2702,7 +2702,7 @@
           "moduleId": "15-production-docker-cicd",
           "order": 4,
           "slug": "prod-docker-fundamentals-nodejs",
-          "title": "Docker Fundamentals cho Node.js: Images, Containers, Layers & .dockerignore",
+          "title": "Bắt đầu với Docker",
           "description": "Đóng gói ứng dụng Node.js và tối ưu Docker layer caching.",
           "importance": "P0",
           "prerequisites": [
@@ -2717,7 +2717,7 @@
           "moduleId": "15-production-docker-cicd",
           "order": 5,
           "slug": "prod-docker-multistage-nonroot",
-          "title": "Multi-Stage Dockerfile, Alpine/Slim & Non-Root User Security",
+          "title": "Tạo Docker image gọn và an toàn",
           "description": "Giảm dung lượng image và chạy container với quyền non-root.",
           "importance": "P1",
           "prerequisites": [
@@ -2733,7 +2733,7 @@
           "moduleId": "15-production-docker-cicd",
           "order": 6,
           "slug": "prod-docker-compose-stack",
-          "title": "Docker Compose: Orchestrate Node API + PostgreSQL + Redis cục bộ",
+          "title": "Chạy nhiều dịch vụ với Docker Compose",
           "description": "Khởi chạy stack multi-container local với healthchecks và volumes.",
           "importance": "P1",
           "prerequisites": [
@@ -2748,7 +2748,7 @@
           "moduleId": "15-production-docker-cicd",
           "order": 7,
           "slug": "prod-nginx-reverse-proxy-tls",
-          "title": "Reverse Proxy với Nginx: TLS, Gzip, Proxy Headers & Rate Limit",
+          "title": "Đặt Nginx trước API",
           "description": "Đặt Node.js sau Nginx reverse proxy và cấu hình trust proxy.",
           "importance": "P1",
           "prerequisites": [
@@ -2764,7 +2764,7 @@
           "moduleId": "15-production-docker-cicd",
           "order": 8,
           "slug": "prod-github-actions-cicd",
-          "title": "GitHub Actions CI/CD: Lint, Typecheck, Test Matrix & Docker Build",
+          "title": "Tự động kiểm tra với GitHub Actions",
           "description": "Tự động hóa kiểm tra chất lượng và build image trên mỗi PR.",
           "importance": "P1",
           "prerequisites": [
@@ -2780,7 +2780,7 @@
           "moduleId": "15-production-docker-cicd",
           "order": 9,
           "slug": "prod-deploy-zero-downtime-migrations",
-          "title": "Zero-Downtime Deployments & Expand-Contract DB Migrations",
+          "title": "Triển khai không gián đoạn",
           "description": "Triển khai phiên bản mới và migrate schema không gây gián đoạn.",
           "importance": "P2",
           "prerequisites": [
@@ -2796,7 +2796,7 @@
           "moduleId": "15-production-docker-cicd",
           "order": 10,
           "slug": "prod-readiness-lab",
-          "title": "Mini-Lab: Đóng gói & Kiểm thử Production Readiness cho Express API",
+          "title": "Thực hành: Chuẩn bị API để triển khai",
           "description": "Tích hợp env validation, Pino, /readyz, SIGTERM shutdown và multi-stage Dockerfile.",
           "importance": "P1",
           "prerequisites": [
@@ -2822,7 +2822,7 @@
           "moduleId": "16-performance-concurrency-profiling",
           "order": 1,
           "slug": "perf-latency-percentiles-load-testing",
-          "title": "Đo Latency (p50/p95/p99), Throughput & Load Testing (autocannon)",
+          "title": "Đo tốc độ của API",
           "description": "Đo đạc tail latency p95/p99 và benchmark API đúng phương pháp.",
           "importance": "P1",
           "prerequisites": [
@@ -2837,7 +2837,7 @@
           "moduleId": "16-performance-concurrency-profiling",
           "order": 2,
           "slug": "perf-event-loop-lag-cpu-prof",
-          "title": "Đo Event Loop Lag (monitorEventLoopDelay) & CPU Flamegraphs (--cpu-prof)",
+          "title": "Tìm nguyên nhân Event Loop chậm",
           "description": "Phát hiện bottleneck CPU bằng perf_hooks và CPU profiling.",
           "importance": "P1",
           "prerequisites": [
@@ -2853,7 +2853,7 @@
           "moduleId": "16-performance-concurrency-profiling",
           "order": 3,
           "slug": "perf-v8-gc-memory-leaks",
-          "title": "V8 Heap, Garbage Collection & Săn Memory Leaks (Heap Snapshots)",
+          "title": "Tìm lỗi rò rỉ bộ nhớ",
           "description": "Hiểu cơ chế V8 GC và truy tìm memory leak bằng heap snapshots.",
           "importance": "P1",
           "prerequisites": [
@@ -2869,7 +2869,7 @@
           "moduleId": "16-performance-concurrency-profiling",
           "order": 4,
           "slug": "perf-worker-threads-cpu-offload",
-          "title": "node:worker_threads cho Tác vụ CPU-Bound & MessagePort",
+          "title": "Chuyển việc nặng sang worker thread",
           "description": "Chuyển tác vụ CPU nặng sang worker_threads giữ event loop mượt mà.",
           "importance": "P1",
           "prerequisites": [
@@ -2884,7 +2884,7 @@
           "moduleId": "16-performance-concurrency-profiling",
           "order": 5,
           "slug": "perf-worker-pool-shared-array-buffer",
-          "title": "Thiết kế Worker Pool & SharedArrayBuffer / Transferables",
+          "title": "Quản lý nhóm worker thread",
           "description": "Tái sử dụng worker pool và truyền dữ liệu nhị phân zero-copy.",
           "importance": "P2",
           "prerequisites": [
@@ -2899,7 +2899,7 @@
           "moduleId": "16-performance-concurrency-profiling",
           "order": 6,
           "slug": "perf-cluster-multicore-scaling",
-          "title": "node:cluster & Tận dụng Đa nhân CPU (SO_REUSEPORT / PM2 vs K8s)",
+          "title": "Dùng nhiều lõi CPU",
           "description": "Mở rộng server đa nhân CPU với cluster hoặc multi-container.",
           "importance": "P1",
           "prerequisites": [
@@ -2915,7 +2915,7 @@
           "moduleId": "16-performance-concurrency-profiling",
           "order": 7,
           "slug": "perf-node-permission-model-sandbox",
-          "title": "Node 24 Permission Model (--permission) & Sandboxing Child Processes",
+          "title": "Giới hạn quyền của tiến trình Node.js",
           "description": "Giới hạn quyền FS/child_process/worker bằng --permission của Node 24.",
           "importance": "P2",
           "prerequisites": [
@@ -2931,7 +2931,7 @@
           "moduleId": "16-performance-concurrency-profiling",
           "order": 8,
           "slug": "perf-caching-lru-etag-stampede",
-          "title": "In-Memory Caching (LRU), HTTP ETag & Chống Cache Stampede",
+          "title": "Bộ nhớ đệm và chống quá tải cache",
           "description": "Thiết kế bounded LRU cache và phòng chống cache stampede.",
           "importance": "P1",
           "prerequisites": [
@@ -2947,7 +2947,7 @@
           "moduleId": "16-performance-concurrency-profiling",
           "order": 9,
           "slug": "perf-optimization-lab",
-          "title": "Mini-Lab: Offload CPU Endpoint sang Worker Pool & Đo lại p95",
+          "title": "Thực hành: Tăng tốc endpoint",
           "description": "Thực hành đo p95 latency trước và sau khi offload sang worker pool.",
           "importance": "P2",
           "prerequisites": [
@@ -2973,7 +2973,7 @@
           "moduleId": "17-redis-bullmq-scaling",
           "order": 1,
           "slug": "redis-architecture-data-structures",
-          "title": "Redis Architecture, Data Structures (String/Hash/SortedSet) & TTL",
+          "title": "Redis lưu dữ liệu như thế nào?",
           "description": "Nắm vững các cấu trúc dữ liệu cốt lõi và cơ chế TTL trong Redis.",
           "importance": "P0",
           "prerequisites": [
@@ -2988,7 +2988,7 @@
           "moduleId": "17-redis-bullmq-scaling",
           "order": 2,
           "slug": "redis-caching-patterns-invalidation",
-          "title": "Caching Patterns: Cache-Aside, Write-Through & Cache Invalidation",
+          "title": "Lưu cache và làm mới dữ liệu",
           "description": "Áp dụng Cache-Aside và xử lý invalidation tránh stale data.",
           "importance": "P0",
           "prerequisites": [
@@ -3004,7 +3004,7 @@
           "moduleId": "17-redis-bullmq-scaling",
           "order": 3,
           "slug": "redis-distributed-rate-limit-locks",
-          "title": "Distributed Rate Limiting & Distributed Locks (SET NX PX) với Redis",
+          "title": "Giới hạn request trên nhiều server",
           "description": "Triển khai rate limit và lock phân tán qua nhiều instances.",
           "importance": "P1",
           "prerequisites": [
@@ -3020,7 +3020,7 @@
           "moduleId": "17-redis-bullmq-scaling",
           "order": 4,
           "slug": "redis-pubsub-vs-streams",
-          "title": "Redis Pub/Sub vs Redis Streams: Độ bền thông điệp",
+          "title": "Pub/Sub và Redis Streams",
           "description": "Phân biệt fire-and-forget Pub/Sub với persistent Redis Streams.",
           "importance": "P2",
           "prerequisites": [
@@ -3035,7 +3035,7 @@
           "moduleId": "17-redis-bullmq-scaling",
           "order": 5,
           "slug": "bullmq-queues-workers-concurrency",
-          "title": "Background Job Queues với BullMQ: Producers, Workers & Concurrency",
+          "title": "Xử lý tác vụ nền với BullMQ",
           "description": "Tách tác vụ nặng sang background workers với BullMQ.",
           "importance": "P0",
           "prerequisites": [
@@ -3051,7 +3051,7 @@
           "moduleId": "17-redis-bullmq-scaling",
           "order": 6,
           "slug": "bullmq-retries-dlq-cron",
-          "title": "BullMQ Retries, Backoff, Dead-Letter Queues (DLQ) & Job Schedulers",
+          "title": "Thử lại và lên lịch tác vụ nền",
           "description": "Xử lý retry, dead-letter queue và repeatable jobs bền bỉ.",
           "importance": "P1",
           "prerequisites": [
@@ -3067,7 +3067,7 @@
           "moduleId": "17-redis-bullmq-scaling",
           "order": 7,
           "slug": "bullmq-flows-monitoring",
-          "title": "BullMQ Flows (Parent-Child Jobs) & Queue Observability",
+          "title": "Kết nối các tác vụ BullMQ",
           "description": "Điều phối chuỗi job phụ thuộc nhau và giám sát queue depth.",
           "importance": "P2",
           "prerequisites": [
@@ -3082,7 +3082,7 @@
           "moduleId": "17-redis-bullmq-scaling",
           "order": 8,
           "slug": "distributed-idempotent-workers-outbox",
-          "title": "Idempotent Consumers & Transactional Outbox Pattern",
+          "title": "Xử lý thông điệp đúng một lần về mặt nghiệp vụ",
           "description": "Đảm bảo tính nhất quán giữa DB transaction và đẩy message vào queue.",
           "importance": "P1",
           "prerequisites": [
@@ -3098,7 +3098,7 @@
           "moduleId": "17-redis-bullmq-scaling",
           "order": 9,
           "slug": "realtime-socketio-redis-adapter",
-          "title": "Scale WebSockets / Socket.IO theo chiều ngang với Redis Adapter",
+          "title": "Mở rộng Socket.IO với Redis",
           "description": "Đồng bộ room events giữa nhiều node Socket.IO bằng Redis Adapter.",
           "importance": "P2",
           "prerequisites": [
@@ -3114,7 +3114,7 @@
           "moduleId": "17-redis-bullmq-scaling",
           "order": 10,
           "slug": "redis-bullmq-pipeline-lab",
-          "title": "Mini-Lab: Async Export & Notification Job Pipeline",
+          "title": "Thực hành: Xuất dữ liệu ở nền",
           "description": "Thiết kế API trả 202 Accepted và stream tiến trình job qua SSE.",
           "importance": "P1",
           "prerequisites": [
@@ -3140,7 +3140,7 @@
           "moduleId": "18-clean-architecture-solid-nestjs",
           "order": 1,
           "slug": "arch-solid-principles-ts",
-          "title": "SOLID Principles áp dụng thực tế trong Node.js / TypeScript",
+          "title": "Viết code dễ thay đổi với SOLID",
           "description": "Áp dụng SOLID và Dependency Inversion để tách domain khỏi framework.",
           "importance": "P1",
           "prerequisites": [
@@ -3156,7 +3156,7 @@
           "moduleId": "18-clean-architecture-solid-nestjs",
           "order": 2,
           "slug": "arch-clean-hexagonal-ports-adapters",
-          "title": "Clean Architecture & Hexagonal (Ports & Adapters)",
+          "title": "Tách nghiệp vụ khỏi công nghệ",
           "description": "Tổ chức UseCases, Domain Ports và Infrastructure Adapters.",
           "importance": "P1",
           "prerequisites": [
@@ -3171,7 +3171,7 @@
           "moduleId": "18-clean-architecture-solid-nestjs",
           "order": 3,
           "slug": "arch-dependency-injection-ioc",
-          "title": "Dependency Injection & IoC Containers (Manual DI vs Framework DI)",
+          "title": "Truyền phụ thuộc vào hàm và class",
           "description": "Thực hành Manual DI trước khi dùng IoC container của NestJS.",
           "importance": "P1",
           "prerequisites": [
@@ -3186,7 +3186,7 @@
           "moduleId": "18-clean-architecture-solid-nestjs",
           "order": 4,
           "slug": "arch-ddd-entities-value-objects",
-          "title": "Domain-Driven Design cơ bản: Entities, Value Objects & Aggregates",
+          "title": "Mô hình hóa nghiệp vụ",
           "description": "Đóng gói business invariants vào Entities và Value Objects.",
           "importance": "P2",
           "prerequisites": [
@@ -3201,7 +3201,7 @@
           "moduleId": "18-clean-architecture-solid-nestjs",
           "order": 5,
           "slug": "nestjs-core-modules-controllers-providers",
-          "title": "NestJS Core Architecture: Modules, Controllers & Injectable Providers",
+          "title": "Bắt đầu với NestJS",
           "description": "Kiến trúc module hóa và Dependency Injection trong NestJS.",
           "importance": "P2",
           "prerequisites": [
@@ -3216,7 +3216,7 @@
           "moduleId": "18-clean-architecture-solid-nestjs",
           "order": 6,
           "slug": "nestjs-pipes-guards-interceptors-filters",
-          "title": "NestJS Request Lifecycle: Pipes, Guards, Interceptors & Exception Filters",
+          "title": "Request đi qua NestJS thế nào?",
           "description": "Nắm rõ vòng đời request xuyên qua Guards, Interceptors, Pipes và Filters.",
           "importance": "P2",
           "prerequisites": [
@@ -3231,7 +3231,7 @@
           "moduleId": "18-clean-architecture-solid-nestjs",
           "order": 7,
           "slug": "nestjs-config-validation-database",
-          "title": "NestJS ConfigModule, Zod/ValidationPipe & Database Integration",
+          "title": "Cấu hình và database trong NestJS",
           "description": "Cấu hình validation và kết nối DB chuẩn trong NestJS.",
           "importance": "P2",
           "prerequisites": [
@@ -3246,7 +3246,7 @@
           "moduleId": "18-clean-architecture-solid-nestjs",
           "order": 8,
           "slug": "nestjs-testing-e2e-di-override",
-          "title": "Testing trong NestJS: Test.createTestingModule & Provider Overrides",
+          "title": "Kiểm thử ứng dụng NestJS",
           "description": "Tận dụng DI override để viết unit và E2E test nhanh trong NestJS.",
           "importance": "P2",
           "prerequisites": [
@@ -3262,7 +3262,7 @@
           "moduleId": "18-clean-architecture-solid-nestjs",
           "order": 9,
           "slug": "arch-cqrs-modular-monolith",
-          "title": "Modular Monolith & CQRS nhẹ trong Node.js",
+          "title": "Tổ chức ứng dụng thành các module",
           "description": "Tách biệt Read/Write model và module boundaries trong Modular Monolith.",
           "importance": "P3",
           "prerequisites": [
@@ -3277,7 +3277,7 @@
           "moduleId": "18-clean-architecture-solid-nestjs",
           "order": 10,
           "slug": "arch-modular-monolith-lab",
-          "title": "Mini-Lab: Refactor Feature sang Clean Ports & Adapters",
+          "title": "Thực hành: Tách lớp nghiệp vụ",
           "description": "Tách UseCase khỏi Express và SQLite adapter với unit test siêu nhanh.",
           "importance": "P2",
           "prerequisites": [
@@ -3303,7 +3303,7 @@
           "moduleId": "19-system-design-kafka-observability",
           "order": 1,
           "slug": "sysdesign-cap-consistency-throughput",
-          "title": "System Design Fundamentals: CAP, Consistency & Latency vs Throughput",
+          "title": "Thiết kế hệ thống từ yêu cầu",
           "description": "Đánh đổi Consistency, Availability, Latency và Throughput.",
           "importance": "P1",
           "prerequisites": [
@@ -3319,7 +3319,7 @@
           "moduleId": "19-system-design-kafka-observability",
           "order": 2,
           "slug": "sysdesign-load-balancing-api-gateway",
-          "title": "Load Balancing (L4 vs L7), Sticky Sessions & API Gateway",
+          "title": "Cân bằng tải và API Gateway",
           "description": "Cân bằng tải traffic vào cụm stateless Node.js servers.",
           "importance": "P1",
           "prerequisites": [
@@ -3335,7 +3335,7 @@
           "moduleId": "19-system-design-kafka-observability",
           "order": 3,
           "slug": "sysdesign-database-scaling-replication-sharding",
-          "title": "Database Scaling: Read Replicas, Replication Lag, Partitioning & Sharding",
+          "title": "Mở rộng database",
           "description": "Mở rộng tầng database khi tối ưu index và cache không còn đủ.",
           "importance": "P2",
           "prerequisites": [
@@ -3351,7 +3351,7 @@
           "moduleId": "19-system-design-kafka-observability",
           "order": 4,
           "slug": "sysdesign-monolith-vs-microservices",
-          "title": "Monolith vs Modular Monolith vs Microservices: Trade-offs thực chiến",
+          "title": "Khi nào tách microservices?",
           "description": "Ra quyết định khi nào nên giữ Modular Monolith và khi nào tách service.",
           "importance": "P1",
           "prerequisites": [
@@ -3366,7 +3366,7 @@
           "moduleId": "19-system-design-kafka-observability",
           "order": 5,
           "slug": "sysdesign-sync-vs-async-communication",
-          "title": "Giao tiếp giữa Services: REST vs gRPC vs Event-Driven Messaging",
+          "title": "Các dịch vụ giao tiếp thế nào?",
           "description": "Chọn giao thức đồng bộ gRPC/REST hay bất đồng bộ event-driven.",
           "importance": "P2",
           "prerequisites": [
@@ -3381,7 +3381,7 @@
           "moduleId": "19-system-design-kafka-observability",
           "order": 6,
           "slug": "kafka-architecture-topics-partitions",
-          "title": "Apache Kafka Architecture: Brokers, Topics, Partitions, Consumer Groups & Offsets",
+          "title": "Kafka tổ chức thông điệp thế nào?",
           "description": "Hiểu kiến trúc commit log, partition key và consumer group trong Kafka.",
           "importance": "P2",
           "prerequisites": [
@@ -3396,7 +3396,7 @@
           "moduleId": "19-system-design-kafka-observability",
           "order": 7,
           "slug": "kafka-nodejs-producer-consumer-guarantees",
-          "title": "Kafka trong Node.js (kafkajs) & Delivery Semantics (At-Least-Once)",
+          "title": "Gửi và nhận thông điệp với Kafka",
           "description": "Xử lý offset commits, partition ordering và consumer idempotency.",
           "importance": "P2",
           "prerequisites": [
@@ -3412,7 +3412,7 @@
           "moduleId": "19-system-design-kafka-observability",
           "order": 8,
           "slug": "sysdesign-saga-eventual-consistency",
-          "title": "Distributed Transactions: Saga Pattern (Choreography vs Orchestration)",
+          "title": "Giao dịch qua nhiều dịch vụ",
           "description": "Điều phối giao dịch phân tán với compensating transactions.",
           "importance": "P3",
           "prerequisites": [
@@ -3427,7 +3427,7 @@
           "moduleId": "19-system-design-kafka-observability",
           "order": 9,
           "slug": "observability-metrics-prometheus-otel",
-          "title": "3 Trụ cột Observability: Logs, Metrics (Prometheus) & Tracing (OpenTelemetry)",
+          "title": "Quan sát hệ thống qua log và số liệu",
           "description": "Giám sát hệ thống phân tán bằng Prometheus metrics và OpenTelemetry tracing.",
           "importance": "P1",
           "prerequisites": [
@@ -3443,7 +3443,7 @@
           "moduleId": "19-system-design-kafka-observability",
           "order": 10,
           "slug": "sysdesign-case-study-url-shortener",
-          "title": "Case Study: Thiết kế URL Shortener / Notification Engine 10k RPS",
+          "title": "Thực hành: Thiết kế dịch vụ rút gọn URL",
           "description": "Tổng hợp Load Balancer, Redis, DB Indexing và Async Queue vào thiết kế 10k RPS.",
           "importance": "P2",
           "prerequisites": [
@@ -3470,7 +3470,7 @@
           "moduleId": "20-capstone-project",
           "order": 1,
           "slug": "capstone-architecture-spec",
-          "title": "Capstone 1: Yêu cầu Hệ thống, ERD & Architecture Decision Record",
+          "title": "Dự án cuối khóa: Thiết kế hệ thống",
           "description": "Chốt phạm vi nghiệp vụ, ERD và ADR trước khi code Capstone.",
           "importance": "P0",
           "prerequisites": [
@@ -3486,7 +3486,7 @@
           "moduleId": "20-capstone-project",
           "order": 2,
           "slug": "capstone-ts-db-migrations-setup",
-          "title": "Capstone 2: Strict TypeScript Monorepo, Env Validation & DB Migrations",
+          "title": "Dự án cuối khóa: Dựng nền tảng TypeScript",
           "description": "Khởi tạo cấu trúc dự án strict TS với Zod env schema và migrations.",
           "importance": "P0",
           "prerequisites": [
@@ -3503,7 +3503,7 @@
           "moduleId": "20-capstone-project",
           "order": 3,
           "slug": "capstone-auth-rbac-validation",
-          "title": "Capstone 3: Auth (Argon2 + JWT Rotation + RBAC) & Zod v4 Validation",
+          "title": "Dự án cuối khóa: Đăng nhập và phân quyền",
           "description": "Hoàn thiện hệ thống xác thực, rotation và phân quyền RBAC/ownership.",
           "importance": "P0",
           "prerequisites": [
@@ -3520,7 +3520,7 @@
           "moduleId": "20-capstone-project",
           "order": 4,
           "slug": "capstone-core-apis-transactions",
-          "title": "Capstone 4: Core Domain APIs, Atomic Transactions & Cursor Pagination",
+          "title": "Dự án cuối khóa: API và giao dịch",
           "description": "Xây dựng các API nghiệp vụ cốt lõi với ACID transactions và cursor pagination.",
           "importance": "P0",
           "prerequisites": [
@@ -3537,7 +3537,7 @@
           "moduleId": "20-capstone-project",
           "order": 5,
           "slug": "capstone-async-jobs-sse-webhooks",
-          "title": "Capstone 5: Background Jobs, Idempotent Webhooks & Realtime SSE",
+          "title": "Dự án cuối khóa: Tác vụ nền và thông báo",
           "description": "Tích hợp tác vụ nền, HMAC webhooks và thông báo tiến trình qua SSE.",
           "importance": "P1",
           "prerequisites": [
@@ -3554,7 +3554,7 @@
           "moduleId": "20-capstone-project",
           "order": 6,
           "slug": "capstone-automated-test-suite",
-          "title": "Capstone 6: Full Automated Test Suite (Unit + Supertest Integration)",
+          "title": "Dự án cuối khóa: Viết bộ test",
           "description": "Xây dựng bộ test unit + integration bao phủ toàn bộ luồng nghiệp vụ và lỗi.",
           "importance": "P0",
           "prerequisites": [
@@ -3570,7 +3570,7 @@
           "moduleId": "20-capstone-project",
           "order": 7,
           "slug": "capstone-security-logging-shutdown",
-          "title": "Capstone 7: OWASP Security Hardening, Pino Logging & Graceful Shutdown",
+          "title": "Dự án cuối khóa: Bảo mật và vận hành",
           "description": "Tăng cường bảo mật Helmet, Rate Limit, Pino redaction và SIGTERM shutdown.",
           "importance": "P0",
           "prerequisites": [
@@ -3587,7 +3587,7 @@
           "moduleId": "20-capstone-project",
           "order": 8,
           "slug": "capstone-docker-ci-final-audit",
-          "title": "Capstone 8: Docker Compose, GitHub Actions CI & Final Release Audit",
+          "title": "Dự án cuối khóa: Đóng gói và phát hành",
           "description": "Đóng gói Docker Compose, cấu hình GitHub Actions CI và nghiệm thu tổng thể.",
           "importance": "P1",
           "prerequisites": [

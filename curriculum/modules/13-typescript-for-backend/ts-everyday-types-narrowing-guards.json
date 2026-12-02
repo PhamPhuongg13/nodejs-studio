@@ -3,7 +3,7 @@
   "moduleId": "13-typescript-for-backend",
   "order": 3,
   "slug": "ts-everyday-types-narrowing-guards",
-  "title": "Interfaces vs Types, Unions, Discriminated Unions & Type Guards",
+  "title": "Các kiểu dữ liệu thường dùng",
   "description": "Mô hình hóa trạng thái nghiệp vụ bằng discriminated unions an toàn.",
   "prerequisites": [
     "ts-tsconfig-strict-nodenext"

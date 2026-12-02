@@ -3,7 +3,7 @@
   "moduleId": "00-js-backend-foundations",
   "order": 13,
   "slug": "js-backend-fundamentals-lab",
-  "title": "Mini-Lab: Async Task Scheduler & Retry Utility",
+  "title": "Thực hành: Lập lịch tác vụ",
   "description": "Tổng hợp closures, Promises, AbortController và custom Errors vào một module thực tế.",
   "prerequisites": [
     "js-promise-combinators",

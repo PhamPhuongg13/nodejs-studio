@@ -1,3 +1,19 @@
+# V2 Independent QA checkpoint — 2026-12-02
+
+**Verdict: REVIEW PENDING.** The three calibration lessons require Educational Director review. The prior 96/100 score below applies to the V1 release; it is not a V2 approval.
+
+| Check | Observed result |
+| --- | --- |
+| Title and identity preservation | 21 modules, 218 lesson JSONs; zero index/lesson title, ID, slug, or prerequisite mismatches in independent Node scan. |
+| Curriculum schema and graph | `node --import tsx scripts/validate-curriculum.ts` passed: 21 modules, 218 indexed and loaded lessons. `npm run validate:curriculum` could not start because this sandbox denies tsx's local IPC socket; the direct import is equivalent validation. |
+| Unit/API/sandbox tests | `npm test`: 18/24 passed. Four API tests failed at local server bind; two sandbox tests requiring HTTP/Express bind returned unsuccessful results. These failures occurred under restricted local networking and do not establish a V2 regression. |
+| Roadmap source review | Top navigation order is Workspace, Roadmap, Dashboard; Roadmap reads the existing curriculum and progress store, groups all 21 modules, shows module completion and P0/P1 counts, displays prerequisites, and opens lessons in Workspace. |
+| Desktop browser check | Not run. The environment did not permit local HTTP binding for the test server. Visual fit and interactions remain unverified in a live browser. |
+
+**Open V2 gate:** Educational Director must review the three calibration lessons; desktop Roadmap interaction should be checked in an environment that permits local server binding. No product source was changed by independent QA.
+
+---
+
 # Node.js Studio — Final Independent Release QA Report
 
 - **Project**: Node.js Studio (*Learn. Understand. Build. Master.*)

@@ -3,7 +3,7 @@
   "moduleId": "02-node-core-events-streams",
   "order": 5,
   "slug": "node-fs-directories-atomic-writes",
-  "title": "Thao tác Thư mục, stat/readdir & Atomic File Writes",
+  "title": "Quản lý thư mục và ghi file an toàn",
   "description": "Ghi file an toàn theo mô hình write-temp-then-rename.",
   "prerequisites": [
     "node-fs-promises-crud"

@@ -3,7 +3,7 @@
   "moduleId": "14-automated-testing",
   "order": 7,
   "slug": "test-fixtures-factories-seeds",
-  "title": "Test Data Factories, Builders & Deterministic Seeds",
+  "title": "Tạo dữ liệu kiểm thử",
   "description": "Tạo dữ liệu test tái sử dụng gọn nhẹ và ổn định.",
   "objectives": [
     "Giải thích vai trò của Test Data Factories, Builders & Deterministic Seeds trong chất lượng backend.",

@@ -3,7 +3,7 @@
   "moduleId": "16-performance-concurrency-profiling",
   "order": 1,
   "slug": "perf-latency-percentiles-load-testing",
-  "title": "Đo Latency (p50/p95/p99), Throughput & Load Testing (autocannon)",
+  "title": "Đo tốc độ của API",
   "description": "Đo đạc tail latency p95/p99 và benchmark API đúng phương pháp thay vì tin vào giá trị trung bình.",
   "objectives": [
     "Phân biệt Throughput (RPS), Average Latency và Tail Latency (p95, p99).",

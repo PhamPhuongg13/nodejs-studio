@@ -3,7 +3,7 @@
   "moduleId": "05-express5-fundamentals-routing",
   "order": 2,
   "slug": "express5-req-res-helpers",
-  "title": "Request & Response Helpers: res.json, res.status, res.sendStatus",
+  "title": "Nhận request và gửi response",
   "description": "Sử dụng đúng APIs của Express 5 và tránh các chữ ký deprecated đã bị loại bỏ.",
   "prerequisites": [
     "express5-bootstrap-lifecycle"

@@ -3,7 +3,7 @@
   "moduleId": "12-owasp-backend-security",
   "order": 7,
   "slug": "sec-ssrf-open-redirect-path-traversal",
-  "title": "Phòng chống SSRF, Open Redirect & Path Traversal",
+  "title": "Chặn truy cập URL và đường dẫn nguy hiểm",
   "description": "Chặn đọc file hệ thống và gọi địa chỉ IP nội bộ qua URL/path đầu vào.",
   "prerequisites": [
     "http-native-fetch-client",

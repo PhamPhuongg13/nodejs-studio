@@ -3,7 +3,7 @@
   "moduleId": "18-clean-architecture-solid-nestjs",
   "order": 7,
   "slug": "nestjs-config-validation-database",
-  "title": "NestJS ConfigModule, Zod/ValidationPipe & Database Integration",
+  "title": "Cấu hình và database trong NestJS",
   "description": "Validate cấu hình môi trường lúc boot bằng ConfigModule + Zod v4, dùng ZodValidationPipe thay thế hoặc kết hợp class-validator và tích hợp DB repository sạch sẽ.",
   "objectives": [
     "Cấu hình `ConfigModule.forRoot({ isGlobal: true, validate })` kết hợp `zod` v4 để fail-fast lúc khởi động.",

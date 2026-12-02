@@ -3,7 +3,7 @@
   "moduleId": "17-redis-bullmq-scaling",
   "order": 6,
   "slug": "bullmq-retries-dlq-cron",
-  "title": "BullMQ Retries, Backoff, Dead-Letter Queues (DLQ) & Job Schedulers",
+  "title": "Thử lại và lên lịch tác vụ nền",
   "description": "Cấu hình retry với Exponential Backoff, phân biệt lỗi transient vs permanent (`UnrecoverableError`), Dead-Letter Queue (DLQ) và Job Schedulers.",
   "objectives": [
     "Cấu hình `attempts` và `backoff: { type: 'exponential', delay }` trong BullMQ.",

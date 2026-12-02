@@ -3,7 +3,7 @@
   "moduleId": "19-system-design-kafka-observability",
   "order": 6,
   "slug": "kafka-architecture-topics-partitions",
-  "title": "Apache Kafka Architecture: Brokers, Topics, Partitions, Consumer Groups & Offsets",
+  "title": "Kafka tổ chức thông điệp thế nào?",
   "description": "Hiểu bản chất Distributed Commit Log, cách chia Partition theo Key và cơ chế chia tải trong Consumer Group.",
   "objectives": [
     "Hiểu Kafka là Distributed Append-Only Log (không xóa message ngay khi đọc như queue truyền thống).",

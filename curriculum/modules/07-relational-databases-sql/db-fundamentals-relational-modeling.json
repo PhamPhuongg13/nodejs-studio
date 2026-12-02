@@ -3,7 +3,7 @@
   "moduleId": "07-relational-databases-sql",
   "order": 1,
   "slug": "db-fundamentals-relational-modeling",
-  "title": "Database Fundamentals, Normalization (1NF–3NF) & ERD",
+  "title": "Thiết kế dữ liệu quan hệ",
   "description": "Thiết kế bảng quan hệ, khóa ngoại và chuẩn hóa 1NF–3NF.",
   "prerequisites": [],
   "importance": "P0",

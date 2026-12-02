@@ -1,5 +1,17 @@
 # TASK_BOARD.md — Node.js Studio Task Board
 
+## V2 educational quality checkpoint — 2026-12-02
+
+| Task | Status | Evidence |
+| --- | --- | --- |
+| Simplify 218 lesson titles | DONE | Index and 218 lesson JSON titles match; IDs/slugs/prerequisites retained |
+| Write three calibration lessons | DONE, review pending | JavaScript execution, Closure, Event Loop JSONs; eight code examples checked |
+| Add dedicated Roadmap | DONE, QA pending | Top nav and `RoadmapView` use existing curriculum/progress |
+| Verify Neon deployment | SOURCE AUDIT DONE, live status unknown | Conditional PostgreSQL adapter; production environment/health unavailable |
+| Independent QA | REVIEW PENDING | Agent E: curriculum pass; 18/24 tests pass, six local HTTP bind failures in restricted sandbox; desktop browser check unavailable |
+| Educational Director review | PENDING | `EDUCATIONAL_REVIEW.md` lists paths and decisions |
+
+
 | Task ID | Owner | Description | Dependencies | Deliverables | Acceptance Criteria | Status | Evidence |
 |---|---|---|---|---|---|---|---|
 | `T-001` | AGY | Inspect workspace, Node, Git, Codex CLI, RAM | - | Env verification | Node 24.18, Git repo, tools verified | `DONE` | Verified in Phase 0 |

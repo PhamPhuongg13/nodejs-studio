@@ -3,7 +3,7 @@
   "moduleId": "05-express5-fundamentals-routing",
   "order": 1,
   "slug": "express5-bootstrap-lifecycle",
-  "title": "Tại sao dùng Express 5 & Khởi tạo Server đầu tiên",
+  "title": "Bắt đầu với Express 5",
   "description": "Khởi tạo Express 5 app và hiểu những vấn đề Express giải quyết so với node:http thuần.",
   "prerequisites": [
     "http-native-server-routing",

@@ -3,13 +3,12 @@
   "moduleId": "00-js-backend-foundations",
   "order": 2,
   "slug": "js-closures-factories",
-  "title": "Closures & Module/Middleware Factory Pattern",
-  "description": "Ứng dụng closures xây dựng middleware factories, memoization và private state an toàn.",
+  "title": "Closure",
+  "description": "Hiểu vì sao hàm nhớ được biến nơi nó được tạo và cách tạo trạng thái riêng.",
   "objectives": [
-    "Closure là hàm cùng quyền truy cập các binding trong lexical scope nơi nó được tạo. Sau khi outer function trả về, inner function vẫn đọc và cập nhật được binding cần thiết. Nó giữ binding chứ không chụp bản sao giá trị tại thời điểm tạo.",
-    "Factory trả về function được cấu hình sẵn: `makeLimiter(limit)` có thể giữ counter riêng cho từng instance; `makeMiddleware(config)` giữ cấu hình mà không dùng biến global. Hai lần gọi factory tạo hai environment độc lập.",
-    "Đặt state trong factory và chỉ trả những hàm được phép thao tác. `const` ngăn gán lại binding nhưng object bên trong vẫn có thể thay đổi. Nếu cần bảo vệ hoàn toàn, trả snapshot mới hoặc đóng băng giá trị thích hợp.",
-    "`var` trong vòng lặp tạo một binding dùng chung; callback chạy sau vòng lặp thường thấy giá trị cuối. `let` trong `for` tạo binding riêng mỗi lần lặp. Closure giữ dữ liệu còn reachable, vì thế không giữ cache lớn hoặc request object quá lâu; bỏ tham chiếu khi không cần."
+    "Nhận ra hàm dùng biến của phạm vi bao quanh.",
+    "Tạo hai bộ đếm độc lập bằng factory.",
+    "Giải thích lỗi callback trong vòng lặp dùng var."
   ],
   "prerequisites": [
     "js-execution-context-hoisting"
@@ -18,50 +17,65 @@
   "importanceReason": "Nền tảng bắt buộc để viết và gỡ lỗi JavaScript backend; hiểu sai sẽ gây lỗi hành vi khó thấy trong nhiều module tiếp theo.",
   "estimatedStudyMinutes": 30,
   "learnContent": {
-    "whyThisMatters": "Factory dùng closure là cách gọn để tạo middleware, bộ đếm và bộ nhớ riêng cho từng cấu hình mà không làm bẩn global state.",
+    "whyThisMatters": "Bạn cần hai bộ đếm, mỗi bộ nhớ số riêng mà không dùng biến toàn cục. Hàm được trả về vẫn nhớ số ấy sau khi hàm tạo kết thúc bằng cách nào?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Closure giữ lexical environment",
-        "content": "Closure là hàm cùng quyền truy cập các binding trong lexical scope nơi nó được tạo. Sau khi outer function trả về, inner function vẫn đọc và cập nhật được binding cần thiết. Nó giữ binding chứ không chụp bản sao giá trị tại thời điểm tạo.",
-        "calloutType": "concept"
+        "title": "Mở đầu: một hàm nhớ điều gì?",
+        "content": "Hàm dem được viết trong taoBoDem. Sau khi taoBoDem trả về, dem vẫn đọc và thay đổi biến so. Một hàm còn truy cập biến ở nơi nó được tạo như vậy gọi là closure. Nó giữ liên hệ với biến, không chụp một bản sao giá trị cũ."
       },
       {
         "id": "section-2",
-        "title": "Factory cho backend",
-        "content": "Factory trả về function được cấu hình sẵn: `makeLimiter(limit)` có thể giữ counter riêng cho từng instance; `makeMiddleware(config)` giữ cấu hình mà không dùng biến global. Hai lần gọi factory tạo hai environment độc lập.",
-        "calloutType": "concept"
+        "title": "Hai bộ đếm, hai trạng thái",
+        "content": "Mỗi lần gọi taoBoDem tạo một biến so mới. Vì vậy a và b không chia sẻ số đếm. Đoán kết quả của a(), a(), b() trước khi chạy: 1, 2, 1. Một factory là hàm tạo ra hàm khác, thường với cấu hình hoặc trạng thái riêng."
       },
       {
         "id": "section-3",
-        "title": "Private state và biến đổi",
-        "content": "Đặt state trong factory và chỉ trả những hàm được phép thao tác. `const` ngăn gán lại binding nhưng object bên trong vẫn có thể thay đổi. Nếu cần bảo vệ hoàn toàn, trả snapshot mới hoặc đóng băng giá trị thích hợp.",
-        "calloutType": "concept"
+        "title": "Dùng closure trong backend",
+        "content": "Factory có thể nhận vai trò cần kiểm tra rồi trả về hàm kiểm tra người dùng. Trong Express, cùng ý tưởng ấy giúp tạo middleware được cấu hình riêng mà không dùng biến global. Nếu closure sống lâu, chỉ giữ dữ liệu cần thiết; giữ cả request hoặc buffer lớn có thể khiến chúng không được giải phóng sớm. Cùng cách đó, bạn có thể nhớ kết quả tính toán cũ (memoization) trong một biến riêng của factory để lần gọi sau khỏi tính lại. Chỉ trả ra các hàm được phép đọc hoặc đổi trạng thái nếu muốn giữ biến ấy kín với code bên ngoài."
       },
       {
         "id": "section-4",
-        "title": "Vòng lặp, timer và vòng đời bộ nhớ",
-        "content": "`var` trong vòng lặp tạo một binding dùng chung; callback chạy sau vòng lặp thường thấy giá trị cuối. `let` trong `for` tạo binding riêng mỗi lần lặp. Closure giữ dữ liệu còn reachable, vì thế không giữ cache lớn hoặc request object quá lâu; bỏ tham chiếu khi không cần.",
-        "calloutType": "tip"
+        "title": "Lỗi thường gặp: callback trong vòng lặp",
+        "content": "var trong vòng lặp for tạo một binding i dùng chung. Timer chạy sau vòng lặp nên cả ba callback có thể cùng thấy 3. let tạo binding i riêng cho từng vòng, nên kết quả là 0, 1, 2. Closure không chụp con số; chính các binding khác nhau tạo kết quả khác nhau."
+      },
+      {
+        "id": "section-5",
+        "title": "Chốt kiến thức – Ghi vào vở",
+        "content": "Closure là hàm còn quyền truy cập biến ở nơi nó được tạo. Mỗi lần gọi factory có trạng thái riêng. Dùng let khi callback cần nhớ giá trị từng vòng; đừng giữ dữ liệu lớn trong closure sống lâu."
       }
     ],
-    "underTheHood": "Closure là hàm cùng quyền truy cập các binding trong lexical scope nơi nó được tạo. Sau khi outer function trả về, inner function vẫn đọc và cập nhật được binding cần thiết. Nó giữ binding chứ không chụp bản sao giá trị tại thời điểm tạo.",
+    "underTheHood": "Môi trường chứa binding được giữ khi một hàm còn tham chiếu đến nó. const ngăn gán lại tên biến, nhưng không tự đóng băng object được tham chiếu.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Factory độc lập",
+        "title": "Bộ đếm độc lập",
         "language": "javascript",
-        "code": "function makeGreeter(name) { return () => `Hello ${name}`; }\nconsole.log(makeGreeter(\"An\")());",
-        "explanation": "Hàm trả về vẫn đọc name sau khi factory kết thúc.",
+        "code": "function taoBoDem() {\n  let so = 0;\n  return function dem() { return ++so; };\n}\nconst a = taoBoDem();\nconst b = taoBoDem();\nconsole.log(a(), a(), b()); // 1 2 1",
+        "explanation": "1. Lần tạo a có so riêng. 2. Hai lần gọi a tăng nó lên 1 rồi 2. 3. b dùng so của lần tạo thứ hai nên bắt đầu từ 1.",
+        "runnable": true
+      },
+      {
+        "id": "example-2",
+        "title": "Cấu hình hàm kiểm tra",
+        "language": "javascript",
+        "code": "function taoKiemTraVaiTro(vaiTroCanCo) {\n  return (nguoiDung) => nguoiDung.vaiTro === vaiTroCanCo;\n}\nconst laAdmin = taoKiemTraVaiTro('admin');\nconsole.log(laAdmin({ vaiTro: 'admin' })); // true\nconsole.log(laAdmin({ vaiTro: 'guest' })); // false",
+        "explanation": "Hàm laAdmin nhớ vaiTroCanCo là admin. Mỗi lần kiểm tra chỉ cần truyền người dùng.",
         "runnable": true
       }
     ],
     "commonMistakes": [
       {
-        "title": "Dùng var trong callback vòng lặp",
-        "wrongCode": "for (var i=0;i<3;i++) setTimeout(()=>console.log(i),0);",
-        "rightCode": "for (let i=0;i<3;i++) setTimeout(()=>console.log(i),0);",
-        "explanation": "`var` dùng chung binding nên thường in 3,3,3; `let` cho binding riêng."
+        "title": "Dùng var trong callback chạy sau",
+        "wrongCode": "for (var i = 0; i < 3; i++) setTimeout(() => console.log(i), 0);",
+        "rightCode": "for (let i = 0; i < 3; i++) setTimeout(() => console.log(i), 0);",
+        "explanation": "var dùng chung i nên thường in 3 ba lần; let tạo i riêng nên in 0, 1, 2."
+      },
+      {
+        "title": "Giữ cả request quá lâu",
+        "wrongCode": "function taoListener(request) { return () => console.log(request.user.id); }",
+        "rightCode": "function taoListener(request) { const id = request.user.id; return () => console.log(id); }",
+        "explanation": "Nếu listener được lưu lâu, chỉ giữ id cần dùng để tránh giữ các dữ liệu khác của request."
       }
     ]
   },
@@ -317,9 +331,9 @@
     }
   ],
   "summary": [
-    "Closure giữ quyền truy cập binding của lexical environment.",
-    "Mỗi lời gọi factory có state riêng.",
-    "Dùng let cho callback trong vòng lặp và quản lý tuổi thọ dữ liệu bị giữ."
+    "Closure giữ quyền truy cập binding ở nơi hàm được tạo.",
+    "Mỗi lần gọi factory tạo trạng thái riêng.",
+    "Dùng let cho callback trong vòng lặp và chỉ giữ dữ liệu cần thiết."
   ],
   "technologyVersions": {
     "node": "24",

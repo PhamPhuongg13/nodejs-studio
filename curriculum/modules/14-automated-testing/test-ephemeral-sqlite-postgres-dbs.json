@@ -3,7 +3,7 @@
   "moduleId": "14-automated-testing",
   "order": 6,
   "slug": "test-ephemeral-sqlite-postgres-dbs",
-  "title": "Testing Database cô lập: :memory: SQLite & Ephemeral Test DBs",
+  "title": "Tạo database riêng cho bài test",
   "description": "Chạy integration tests trên DB sạch riêng biệt tránh đụng dữ liệu.",
   "objectives": [
     "Giải thích vai trò của Testing Database cô lập: :memory: SQLite & Ephemeral Test DBs trong chất lượng backend.",

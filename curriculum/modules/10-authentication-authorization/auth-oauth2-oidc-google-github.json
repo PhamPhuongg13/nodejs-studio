@@ -3,7 +3,7 @@
   "moduleId": "10-authentication-authorization",
   "order": 11,
   "slug": "auth-oauth2-oidc-google-github",
-  "title": "OAuth 2.0 Authorization Code + PKCE & Social Login (Google/GitHub)",
+  "title": "Đăng nhập với Google hoặc GitHub",
   "description": "Hiểu OAuth 2.0 Authorization Code flow, PKCE và state chống CSRF.",
   "prerequisites": [
     "auth-hybrid-session-jwt-revocation",

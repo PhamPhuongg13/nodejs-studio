@@ -3,7 +3,7 @@
   "moduleId": "01-web-node-runtime",
   "order": 3,
   "slug": "node-what-is-nodejs-v8-libuv",
-  "title": "Node.js là gì? Kiến trúc V8, libuv & Server vs Browser",
+  "title": "Node.js là gì?",
   "description": "Phân biệt môi trường Node.js với browser và vai trò V8 + libuv.",
   "prerequisites": [
     "js-event-loop-promises",

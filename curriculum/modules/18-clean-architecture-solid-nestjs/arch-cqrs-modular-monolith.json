@@ -3,7 +3,7 @@
   "moduleId": "18-clean-architecture-solid-nestjs",
   "order": 9,
   "slug": "arch-cqrs-modular-monolith",
-  "title": "Modular Monolith & CQRS nhẹ trong Node.js",
+  "title": "Tổ chức ứng dụng thành các module",
   "description": "Tổ chức Modular Monolith với ranh giới module chặt chẽ (giao tiếp qua public API/Domain Events) và tách Command/Query nhẹ theo CQRS.",
   "objectives": [
     "Hiểu tại sao Modular Monolith là bước trung gian tối ưu trước khi nghĩ tới Microservices.",

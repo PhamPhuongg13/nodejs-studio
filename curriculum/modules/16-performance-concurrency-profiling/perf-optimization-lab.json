@@ -3,7 +3,7 @@
   "moduleId": "16-performance-concurrency-profiling",
   "order": 9,
   "slug": "perf-optimization-lab",
-  "title": "Mini-Lab: Offload CPU Endpoint sang Worker Pool & Đo lại p95",
+  "title": "Thực hành: Tăng tốc endpoint",
   "description": "Tổng hợp đo Event Loop Lag, Single-Flight LRU Cache và Task Pool vào một endpoint phân tích hiệu năng Express 5.",
   "objectives": [
     "Kết hợp Bounded Task Pool + Single-Flight LRU Cache + `node:perf_hooks` trong Express 5.",

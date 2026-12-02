@@ -3,7 +3,7 @@
   "moduleId": "03-async-libuv-internals",
   "order": 2,
   "slug": "async-event-loop-6-phases",
-  "title": "6 Phases của Node.js Event Loop, nextTick & setImmediate",
+  "title": "Các giai đoạn của Event Loop trong Node.js",
   "description": "Nắm thứ tự Timers, Poll, Check (setImmediate) và ưu tiên nextTick vs microtasks.",
   "prerequisites": [
     "js-event-loop-promises",

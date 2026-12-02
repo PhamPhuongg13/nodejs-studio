@@ -3,7 +3,7 @@
   "moduleId": "02-node-core-events-streams",
   "order": 6,
   "slug": "node-streams-fundamentals",
-  "title": "Streams Fundamentals: Readable, Writable & Duplex",
+  "title": "Đọc và ghi dữ liệu theo luồng",
   "description": "Xử lý file lớn theo chunk để giữ mức RAM ổn định.",
   "prerequisites": [
     "node-event-emitter-pattern",

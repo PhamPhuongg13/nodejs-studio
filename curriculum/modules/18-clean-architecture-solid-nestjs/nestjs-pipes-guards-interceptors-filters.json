@@ -3,7 +3,7 @@
   "moduleId": "18-clean-architecture-solid-nestjs",
   "order": 6,
   "slug": "nestjs-pipes-guards-interceptors-filters",
-  "title": "NestJS Request Lifecycle: Pipes, Guards, Interceptors & Exception Filters",
+  "title": "Request đi qua NestJS thế nào?",
   "description": "Nắm chính xác thứ tự thực thi của NestJS Request Lifecycle: Middleware -> Guards -> Interceptors (pre) -> Pipes -> Handler -> Interceptors (post) -> Exception Filters.",
   "objectives": [
     "Thuộc lòng thứ tự chạy của 5 thành phần trong NestJS Request Lifecycle.",

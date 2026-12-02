@@ -3,7 +3,7 @@
   "moduleId": "19-system-design-kafka-observability",
   "order": 1,
   "slug": "sysdesign-cap-consistency-throughput",
-  "title": "System Design Fundamentals: CAP, Consistency & Latency vs Throughput",
+  "title": "Thiết kế hệ thống từ yêu cầu",
   "description": "Đánh đổi Consistency, Availability, Latency và Throughput trong hệ thống phân tán.",
   "objectives": [
     "Phân biệt chính xác CP vs AP theo định lý CAP (và PACELC) khi xảy ra chia cắt mạng (Network Partition).",

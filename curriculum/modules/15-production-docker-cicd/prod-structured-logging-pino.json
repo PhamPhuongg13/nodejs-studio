@@ -3,7 +3,7 @@
   "moduleId": "15-production-docker-cicd",
   "order": 2,
   "slug": "prod-structured-logging-pino",
-  "title": "Structured JSON Logging với Pino, Redaction & Correlation IDs",
+  "title": "Ghi log có cấu trúc",
   "description": "Ghi log JSON hiệu năng cao kèm redaction tự động cho secrets/tokens.",
   "prerequisites": [
     "middleware-request-logger-id",

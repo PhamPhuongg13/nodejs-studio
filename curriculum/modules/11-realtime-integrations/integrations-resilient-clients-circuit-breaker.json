@@ -3,7 +3,7 @@
   "moduleId": "11-realtime-integrations",
   "order": 7,
   "slug": "integrations-resilient-clients-circuit-breaker",
-  "title": "Resilient HTTP Clients: Timeouts, Retries & Circuit Breaker",
+  "title": "Gọi API bên ngoài bền vững",
   "description": "Ngăn cascading failure bằng Circuit Breaker pattern khi dịch vụ ngoài lỗi.",
   "prerequisites": [
     "http-native-fetch-client",

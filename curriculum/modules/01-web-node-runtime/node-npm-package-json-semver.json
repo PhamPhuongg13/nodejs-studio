@@ -3,7 +3,7 @@
   "moduleId": "01-web-node-runtime",
   "order": 6,
   "slug": "node-npm-package-json-semver",
-  "title": "package.json, NPM Commands, Lockfile & SemVer",
+  "title": "Quản lý dự án với npm",
   "description": "Quản lý dependencies, scripts, package-lock.json và semantic versioning.",
   "prerequisites": [
     "node-install-repl-watch-mode"

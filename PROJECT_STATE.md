@@ -1,5 +1,15 @@
 # PROJECT_STATE.md — Shared Source of Truth
 
+## V2 educational quality checkpoint — 2026-12-02
+
+- **Current phase:** Educational Director review pending for three calibration lessons. Do not mass-rewrite the other 215 lessons.
+- **Implemented:** 218 shorter lesson titles (index and lesson JSON aligned); tutor-style lessons for JavaScript execution, Closure, Event Loop; dedicated Roadmap view with 21 modules, five stages, prerequisites, priorities and live progress.
+- **Neon:** PostgreSQL adapter exists behind `DATABASE_URL`/`POSTGRES_URL`, but deployed activation was not verified. No versioned migrations or user isolation. See `EDUCATIONAL_REVIEW.md`.
+- **Preservation:** IDs, slugs, prerequisites, videos, exercises and progress keys unchanged. Existing uncommitted curriculum edits found at task start were preserved.
+- **Review docs:** `TEACHING_GUIDELINES.md` and `EDUCATIONAL_REVIEW.md`.
+- **Independent V2 QA:** Curriculum and web TypeScript checks pass. `npm test` passed 18/24; six tests require local HTTP binding denied by this sandbox. Desktop Roadmap browser check and V2 approval remain open; V1 96/100 score below is historical.
+
+
 - **Last Updated**: 2026-12-02
 - **Current Phase**: **RELEASE READY — Independent QA APPROVED (`96.0 / 100`)**
 - **Owner scope update**: Desktop-first approved (`1440×900`, `1280×800`, Light & Dark themes); Mobile (`390×844`) was marked `DEFERRED_BY_OWNER`, and historical `UIUX-01`/`UIUX-02` fixes were nonetheless verified resolved cleanly in browser screenshots.

@@ -3,7 +3,7 @@
   "moduleId": "11-realtime-integrations",
   "order": 9,
   "slug": "realtime-notifications-lab",
-  "title": "Mini-Lab: Live Notification Feed (SSE + Authenticated Socket)",
+  "title": "Thực hành: Luồng thông báo",
   "description": "Thực hành đẩy thông báo realtime và dọn kết nối sạch khi client đóng tab.",
   "prerequisites": [
     "realtime-sse-express5",

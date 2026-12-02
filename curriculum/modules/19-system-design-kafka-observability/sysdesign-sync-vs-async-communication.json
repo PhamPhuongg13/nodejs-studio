@@ -3,7 +3,7 @@
   "moduleId": "19-system-design-kafka-observability",
   "order": 5,
   "slug": "sysdesign-sync-vs-async-communication",
-  "title": "Giao tiếp giữa Services: REST vs gRPC vs Event-Driven Messaging",
+  "title": "Các dịch vụ giao tiếp thế nào?",
   "description": "So sánh chi tiết REST/JSON, gRPC/Protobuf và Message Broker bất đồng bộ để chọn đúng kênh giao tiếp.",
   "objectives": [
     "Phân biệt Synchronous Request-Response (REST, gRPC) và Asynchronous Event-Driven Messaging.",

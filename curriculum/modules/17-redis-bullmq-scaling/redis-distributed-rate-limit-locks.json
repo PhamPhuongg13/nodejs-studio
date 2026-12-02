@@ -3,7 +3,7 @@
   "moduleId": "17-redis-bullmq-scaling",
   "order": 3,
   "slug": "redis-distributed-rate-limit-locks",
-  "title": "Distributed Rate Limiting & Distributed Locks (SET NX PX) với Redis",
+  "title": "Giới hạn request trên nhiều server",
   "description": "Xây dựng Rate Limiter phân tán (Sliding Window / Token Bucket) và Distributed Lock an toàn bằng token sở hữu + Lua compare-and-delete.",
   "objectives": [
     "Hiểu lý do rate limit in-memory thất bại khi chạy nhiều backend instances.",

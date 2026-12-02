@@ -3,7 +3,7 @@
   "moduleId": "09-rest-api-validation",
   "order": 1,
   "slug": "rest-resource-modeling-naming",
-  "title": "RESTful Resource Modeling & Chuẩn đặt tên Endpoint",
+  "title": "Thiết kế tài nguyên cho REST API",
   "description": "Thiết kế URL theo danh từ tài nguyên và nested resources chuẩn REST.",
   "prerequisites": [
     "express5-mvc-layered-architecture",

@@ -3,7 +3,7 @@
   "moduleId": "00-js-backend-foundations",
   "order": 5,
   "slug": "js-higher-order-arrays-immutability",
-  "title": "Higher-Order Functions, Array Methods & Immutability",
+  "title": "Hàm xử lý array",
   "description": "Biến đổi dữ liệu API bất biến để tránh race condition khi xử lý shared state.",
   "objectives": [
     "JavaScript cho phép truyền function như argument hoặc trả function từ function khác. Hàm nhận/trả function là higher-order function (HOF). Callback của `map`, `filter`, `reduce` chạy đồng bộ cho từng phần tử; chúng không tự chờ Promise.",

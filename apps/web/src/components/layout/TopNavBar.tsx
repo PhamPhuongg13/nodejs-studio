@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   Menu,
   Moon,
+  Map,
   Search,
   Settings,
   Sun,
@@ -97,7 +98,7 @@ export function TopNavBar() {
           </div>
         </button>
 
-        {/* View Toggle: Workspace | Dashboard */}
+        {/* View Toggle */}
         <nav
           aria-label="Chuyển chế độ xem"
           className="flex items-center rounded-lg p-0.5 border"
@@ -119,6 +120,19 @@ export function TopNavBar() {
           >
             <BookOpen className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Workspace</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveView('roadmap')}
+            aria-pressed={activeView === 'roadmap'}
+            className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[12px] font-medium transition-colors cursor-pointer"
+            style={{
+              backgroundColor: activeView === 'roadmap' ? '#2563eb' : 'transparent',
+              color: activeView === 'roadmap' ? '#ffffff' : '#94a3b8',
+            }}
+          >
+            <Map className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Roadmap</span>
           </button>
           <button
             type="button"

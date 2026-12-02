@@ -3,7 +3,7 @@
   "moduleId": "13-typescript-for-backend",
   "order": 4,
   "slug": "ts-generics-utility-types",
-  "title": "Generics & Utility Types (Pick, Omit, Partial, Record, Awaited)",
+  "title": "Tạo kiểu tái sử dụng",
   "description": "Tái sử dụng DTOs, Paginated<T> và Repository interfaces với Generics.",
   "prerequisites": [
     "ts-everyday-types-narrowing-guards"

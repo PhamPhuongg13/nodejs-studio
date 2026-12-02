@@ -3,7 +3,7 @@
   "moduleId": "02-node-core-events-streams",
   "order": 9,
   "slug": "node-web-streams-interop",
-  "title": "WHATWG Web Streams & Chuyển đổi với Node Streams",
+  "title": "Dùng Web Streams trong Node.js",
   "description": "Chuyển đổi qua lại giữa Web ReadableStream của fetch() và Node Streams.",
   "prerequisites": [
     "node-fs-streams-pipeline"

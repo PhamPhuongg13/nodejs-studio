@@ -3,7 +3,7 @@
   "moduleId": "05-express5-fundamentals-routing",
   "order": 6,
   "slug": "express5-static-files-path-safety",
-  "title": "Phục vụ Static Files (express.static) & Path Traversal Safety",
+  "title": "Phục vụ file tĩnh an toàn",
   "description": "Serve static assets an toàn với import.meta.dirname.",
   "prerequisites": [
     "express5-req-res-helpers",

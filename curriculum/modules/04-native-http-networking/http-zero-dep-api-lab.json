@@ -3,7 +3,7 @@
   "moduleId": "04-native-http-networking",
   "order": 10,
   "slug": "http-zero-dep-api-lab",
-  "title": "Mini-Lab: Zero-Dependency CRUD JSON API với node:http",
+  "title": "Thực hành: API không dùng framework",
   "description": "Xây dựng REST API hoàn chỉnh chỉ dùng built-in node:http trước khi học Express.",
   "prerequisites": [
     "http-body-streaming-payload-limits"

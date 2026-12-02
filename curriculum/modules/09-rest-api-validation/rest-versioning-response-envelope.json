@@ -3,7 +3,7 @@
   "moduleId": "09-rest-api-validation",
   "order": 3,
   "slug": "rest-versioning-response-envelope",
-  "title": "API Versioning (/api/v1) & Response/Error Envelope chuẩn",
+  "title": "Quản lý phiên bản API",
   "description": "Thiết kế API versioning và JSON response/error contract nhất quán.",
   "prerequisites": [
     "rest-resource-modeling-naming",

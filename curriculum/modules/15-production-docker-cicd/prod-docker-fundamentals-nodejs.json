@@ -3,7 +3,7 @@
   "moduleId": "15-production-docker-cicd",
   "order": 4,
   "slug": "prod-docker-fundamentals-nodejs",
-  "title": "Docker Fundamentals cho Node.js: Images, Containers, Layers & .dockerignore",
+  "title": "Bắt đầu với Docker",
   "description": "Đóng gói ứng dụng Node.js và tối ưu Docker layer caching.",
   "prerequisites": [
     "prod-healthchecks-graceful-shutdown"

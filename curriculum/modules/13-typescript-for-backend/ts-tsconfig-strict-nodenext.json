@@ -3,7 +3,7 @@
   "moduleId": "13-typescript-for-backend",
   "order": 2,
   "slug": "ts-tsconfig-strict-nodenext",
-  "title": "Cấu hình tsconfig.json Strict Mode & Module NodeNext",
+  "title": "Cấu hình TypeScript chặt chẽ",
   "description": "Thiết lập strict, noUncheckedIndexedAccess và module resolution chuẩn Node.",
   "prerequisites": [
     "ts-node24-native-type-stripping"

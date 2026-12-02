@@ -3,7 +3,7 @@
   "moduleId": "12-owasp-backend-security",
   "order": 2,
   "slug": "sec-helmet-security-headers-csp",
-  "title": "HTTP Security Headers với Helmet & Content-Security-Policy",
+  "title": "Thêm header bảo mật",
   "description": "Thiết lập các security headers chuẩn chống clickjacking, sniffing và XSS.",
   "prerequisites": [
     "sec-owasp-top10-api-overview",

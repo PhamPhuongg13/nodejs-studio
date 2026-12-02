@@ -3,7 +3,7 @@
   "moduleId": "07-relational-databases-sql",
   "order": 2,
   "slug": "sql-ddl-constraints-types",
-  "title": "SQL DDL: Tables, Primary/Foreign Keys, Constraints & Data Types",
+  "title": "Tạo bảng và ràng buộc dữ liệu",
   "description": "Áp đặt ràng buộc dữ liệu trực tiếp ở tầng database.",
   "prerequisites": [
     "db-fundamentals-relational-modeling"

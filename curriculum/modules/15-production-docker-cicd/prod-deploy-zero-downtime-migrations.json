@@ -3,7 +3,7 @@
   "moduleId": "15-production-docker-cicd",
   "order": 9,
   "slug": "prod-deploy-zero-downtime-migrations",
-  "title": "Zero-Downtime Deployments & Expand-Contract DB Migrations",
+  "title": "Triển khai không gián đoạn",
   "description": "Triển khai phiên bản mới và migrate schema không gây gián đoạn.",
   "prerequisites": [
     "prod-github-actions-cicd",

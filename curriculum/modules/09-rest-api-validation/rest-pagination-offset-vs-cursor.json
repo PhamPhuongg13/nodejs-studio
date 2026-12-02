@@ -3,7 +3,7 @@
   "moduleId": "09-rest-api-validation",
   "order": 6,
   "slug": "rest-pagination-offset-vs-cursor",
-  "title": "Pagination: Offset/Limit vs Cursor-Based (Keyset)",
+  "title": "Phân trang dữ liệu",
   "description": "So sánh Offset pagination và Cursor pagination ở quy mô dữ liệu lớn.",
   "prerequisites": [
     "rest-zod-validation-sqlite",

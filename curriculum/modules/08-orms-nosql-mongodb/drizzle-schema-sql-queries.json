@@ -3,7 +3,7 @@
   "moduleId": "08-orms-nosql-mongodb",
   "order": 4,
   "slug": "drizzle-schema-sql-queries",
-  "title": "Drizzle ORM: SQL-like Queries & Zero-Overhead Type Safety",
+  "title": "Truy vấn với Drizzle",
   "description": "Định nghĩa bảng bằng TypeScript và viết query sát SQL với Drizzle ORM.",
   "prerequisites": [
     "orm-raw-sql-vs-query-builder-vs-orm"

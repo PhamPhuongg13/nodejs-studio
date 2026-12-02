@@ -3,7 +3,7 @@
   "moduleId": "17-redis-bullmq-scaling",
   "order": 7,
   "slug": "bullmq-flows-monitoring",
-  "title": "BullMQ Flows (Parent-Child Jobs) & Queue Observability",
+  "title": "Kết nối các tác vụ BullMQ",
   "description": "Điều phối chuỗi tác vụ phụ thuộc nhau (DAG Parent-Child) với BullMQ FlowProducer và giám sát queue depth, wait time, failed rates.",
   "objectives": [
     "Hiểu cơ chế Parent-Child Flow (`FlowProducer`): Parent job chỉ chuyển sang `waiting` khi TẤT CẢ các Child jobs đã hoàn tất.",

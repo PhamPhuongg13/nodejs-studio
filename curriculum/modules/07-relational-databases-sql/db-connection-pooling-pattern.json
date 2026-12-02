@@ -3,7 +3,7 @@
   "moduleId": "07-relational-databases-sql",
   "order": 8,
   "slug": "db-connection-pooling-pattern",
-  "title": "Connection Cost & Connection Pooling Pattern",
+  "title": "Dùng connection pool",
   "description": "Tái sử dụng kết nối DB an toàn qua connection pool.",
   "prerequisites": [
     "sql-transactions-acid-isolation"

@@ -3,7 +3,7 @@
   "moduleId": "16-performance-concurrency-profiling",
   "order": 7,
   "slug": "perf-node-permission-model-sandbox",
-  "title": "Node 24 Permission Model (--permission) & Sandboxing Child Processes",
+  "title": "Giới hạn quyền của tiến trình Node.js",
   "description": "Áp dụng Principle of Least Privilege bằng Node 24 Permission Model (--permission) và kiểm soát chặt chẽ child_process.",
   "objectives": [
     "Hiểu cách `--permission`, `--allow-fs-read`, `--allow-fs-write`, `--allow-child-process`, `--allow-worker` hoạt động trong Node 24.",

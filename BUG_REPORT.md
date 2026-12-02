@@ -1,3 +1,11 @@
+# V2 QA observations — 2026-12-02
+
+- **V2-ENV-01 (verification gap):** Browser Roadmap interaction was not verified because local HTTP server binding is denied in this sandbox. Static structure and curriculum/progress wiring were reviewed. Recheck at desktop size in a browser with a disposable database.
+- **V2-DATA-01 (deployment risk):** The app currently has no per-user data isolation. This is a pre-existing architectural limitation; Neon activation alone does not make public multiuser learning data private. See `EDUCATIONAL_REVIEW.md`.
+- No new source-level Roadmap or title defect was confirmed by the independent checks below.
+
+---
+
 # Node.js Studio — Independent Defect Tracker
 
 - **Reviewer**: Agent E (`independent-qa-tester`)

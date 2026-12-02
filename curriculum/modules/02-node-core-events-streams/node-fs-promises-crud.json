@@ -3,7 +3,7 @@
   "moduleId": "02-node-core-events-streams",
   "order": 4,
   "slug": "node-fs-promises-crud",
-  "title": "node:fs/promises: Đọc/Ghi File & FileHandle hiện đại",
+  "title": "Đọc và ghi file với Promise",
   "description": "Thao tác file sạch sẽ bằng async/await với node:fs/promises.",
   "prerequisites": [
     "node-fs-sync-vs-callback"

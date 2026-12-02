@@ -3,7 +3,7 @@
   "moduleId": "10-authentication-authorization",
   "order": 5,
   "slug": "auth-jwt-anatomy-pitfalls",
-  "title": "JWT Anatomy (Header/Payload/Signature) & Các bẫy bảo mật",
+  "title": "JWT hoạt động thế nào?",
   "description": "Hiểu cấu trúc JWT và phòng tránh lỗi alg:none, thiếu kiểm tra iss/aud/exp.",
   "prerequisites": [
     "auth-password-hashing-argon2-bcrypt"

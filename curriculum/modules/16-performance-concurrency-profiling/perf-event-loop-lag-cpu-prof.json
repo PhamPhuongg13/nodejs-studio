@@ -3,7 +3,7 @@
   "moduleId": "16-performance-concurrency-profiling",
   "order": 2,
   "slug": "perf-event-loop-lag-cpu-prof",
-  "title": "Đo Event Loop Lag (monitorEventLoopDelay) & CPU Flamegraphs (--cpu-prof)",
+  "title": "Tìm nguyên nhân Event Loop chậm",
   "description": "Phát hiện bottleneck CPU làm nghẽn Event Loop bằng perf_hooks và CPU profiling (.cpuprofile).",
   "objectives": [
     "Sử dụng `monitorEventLoopDelay` từ `node:perf_hooks` để đo độ trễ vòng lặp sự kiện.",

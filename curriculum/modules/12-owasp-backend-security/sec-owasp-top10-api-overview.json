@@ -3,7 +3,7 @@
   "moduleId": "12-owasp-backend-security",
   "order": 1,
   "slug": "sec-owasp-top10-api-overview",
-  "title": "OWASP Top 10 & OWASP API Security Top 10 cho Node.js",
+  "title": "Những rủi ro bảo mật phổ biến",
   "description": "Tổng quan các lỗ hổng trọng yếu nhất trên REST API hiện đại.",
   "prerequisites": [
     "auth-rbac-abac-middleware",

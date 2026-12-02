@@ -3,7 +3,7 @@
   "moduleId": "06-middleware-error-handling",
   "order": 3,
   "slug": "middleware-request-logger-id",
-  "title": "Custom Middleware: Request Timing & Correlation ID",
+  "title": "Ghi log và gắn ID cho request",
   "description": "Gắn X-Request-Id và đo thời gian xử lý từng request.",
   "prerequisites": [
     "middleware-pipeline-next-flow",

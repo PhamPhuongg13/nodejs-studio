@@ -3,7 +3,7 @@
   "moduleId": "08-orms-nosql-mongodb",
   "order": 7,
   "slug": "mongodb-crud-aggregation-basics",
-  "title": "MongoDB CRUD & Aggregation Pipeline cơ bản",
+  "title": "Đọc, ghi và tổng hợp trong MongoDB",
   "description": "Thao tác document và aggregation stages $match, $group, $project.",
   "prerequisites": [
     "nosql-mongodb-principles"

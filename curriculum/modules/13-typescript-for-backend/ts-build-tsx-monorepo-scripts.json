@@ -3,7 +3,7 @@
   "moduleId": "13-typescript-for-backend",
   "order": 9,
   "slug": "ts-build-tsx-monorepo-scripts",
-  "title": "Dev Workflow (tsx) vs Production Build (tsc) & Shared Packages",
+  "title": "Chạy và build dự án TypeScript",
   "description": "Tổ chức workspace packages/shared dùng chung giữa frontend và backend.",
   "prerequisites": [
     "ts-tsconfig-strict-nodenext"

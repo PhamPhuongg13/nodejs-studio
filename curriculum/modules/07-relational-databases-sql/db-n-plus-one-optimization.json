@@ -3,7 +3,7 @@
   "moduleId": "07-relational-databases-sql",
   "order": 12,
   "slug": "db-n-plus-one-optimization",
-  "title": "Nhận diện & Khắc phục N+1 Query Problem",
+  "title": "Tránh truy vấn N+1",
   "description": "Phát hiện và loại bỏ lỗi N+1 queries bằng JOIN hoặc batch loading.",
   "prerequisites": [
     "sql-joins-subqueries",

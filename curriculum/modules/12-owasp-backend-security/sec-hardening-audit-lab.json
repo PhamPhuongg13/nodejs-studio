@@ -3,7 +3,7 @@
   "moduleId": "12-owasp-backend-security",
   "order": 11,
   "slug": "sec-hardening-audit-lab",
-  "title": "Mini-Lab: Security Audit & Vá lỗ hổng Express API",
+  "title": "Thực hành: Kiểm tra bảo mật API",
   "description": "Phát hiện và vá 6 lỗ hổng OWASP phổ biến trên Express 5 API.",
   "prerequisites": [
     "sec-helmet-security-headers-csp",

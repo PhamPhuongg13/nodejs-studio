@@ -3,7 +3,7 @@
   "moduleId": "06-middleware-error-handling",
   "order": 5,
   "slug": "error-custom-apperror-hierarchy",
-  "title": "Thiết kế Custom AppError Hierarchy & Domain Error Codes",
+  "title": "Tạo lỗi riêng cho ứng dụng",
   "description": "Chuẩn hóa NotFoundError, ValidationError, UnauthorizedError và ConflictError.",
   "prerequisites": [
     "express5-async-error-middleware"

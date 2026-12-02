@@ -3,7 +3,7 @@
   "moduleId": "03-async-libuv-internals",
   "order": 8,
   "slug": "async-promisify-legacy-interop",
-  "title": "util.promisify & Bọc Legacy Callback APIs an toàn",
+  "title": "Chuyển callback sang Promise",
   "description": "Chuyển đổi legacy callback APIs sang Promise bằng util.promisify.",
   "prerequisites": [
     "js-callbacks-timers",

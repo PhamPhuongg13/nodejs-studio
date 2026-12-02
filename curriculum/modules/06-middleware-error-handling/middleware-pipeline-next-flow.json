@@ -3,7 +3,7 @@
   "moduleId": "06-middleware-error-handling",
   "order": 1,
   "slug": "middleware-pipeline-next-flow",
-  "title": "Middleware Pipeline & Cơ chế thực thi next()",
+  "title": "Middleware hoạt động thế nào?",
   "description": "Hiểu dòng chảy middleware từ trên xuống dưới và cơ chế short-circuiting.",
   "prerequisites": [
     "express5-bootstrap-lifecycle"

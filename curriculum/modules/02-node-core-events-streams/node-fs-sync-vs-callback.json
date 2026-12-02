@@ -3,7 +3,7 @@
   "moduleId": "02-node-core-events-streams",
   "order": 3,
   "slug": "node-fs-sync-vs-callback",
-  "title": "node:fs Sync vs Async Callback & Khi nào không dùng Sync",
+  "title": "Đọc file: đồng bộ hay bất đồng bộ?",
   "description": "Phân biệt blocking sync I/O và non-blocking async I/O.",
   "prerequisites": [
     "js-event-loop-promises",

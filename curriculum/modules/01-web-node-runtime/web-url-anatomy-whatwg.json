@@ -3,7 +3,7 @@
   "moduleId": "01-web-node-runtime",
   "order": 2,
   "slug": "web-url-anatomy-whatwg",
-  "title": "Cấu trúc URL & WHATWG URL API trong Node.js",
+  "title": "Hiểu cấu trúc URL",
   "description": "Phân tích pathname và searchParams an toàn bằng new URL().",
   "prerequisites": [
     "web-client-server-dns-http"

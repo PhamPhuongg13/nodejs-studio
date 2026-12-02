@@ -3,7 +3,7 @@
   "moduleId": "12-owasp-backend-security",
   "order": 10,
   "slug": "sec-prototype-pollution-redos-supply-chain",
-  "title": "Prototype Pollution, ReDoS & NPM Supply Chain (npm audit)",
+  "title": "Rủi ro từ dữ liệu và gói npm",
   "description": "Phòng chống __proto__ pollution, regex ReDoS và lỗ hổng dependency.",
   "prerequisites": [
     "js-this-prototypes-classes",

@@ -3,7 +3,7 @@
   "moduleId": "17-redis-bullmq-scaling",
   "order": 2,
   "slug": "redis-caching-patterns-invalidation",
-  "title": "Caching Patterns: Cache-Aside, Write-Through & Cache Invalidation",
+  "title": "Lưu cache và làm mới dữ liệu",
   "description": "Áp dụng Cache-Aside, Write-Through và chiến lược vô hiệu hóa cache (Invalidation + Negative Caching + Jittered TTL) tránh stale data.",
   "objectives": [
     "Phân biệt Cache-Aside (Lazy Loading), Read-Through, Write-Through và Write-Behind.",

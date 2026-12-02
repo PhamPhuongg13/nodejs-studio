@@ -3,7 +3,7 @@
   "moduleId": "13-typescript-for-backend",
   "order": 5,
   "slug": "ts-typing-express5-handlers",
-  "title": "Typing Express 5: Request, Response, Locals & Augmentations",
+  "title": "Đặt kiểu cho Express 5",
   "description": "Khai báo type cho req.user, req.params, req.body và error handlers.",
   "prerequisites": [
     "ts-generics-utility-types",

@@ -3,7 +3,7 @@
   "moduleId": "20-capstone-project",
   "order": 1,
   "slug": "capstone-architecture-spec",
-  "title": "Capstone 1: Yêu cầu Hệ thống, ERD & Architecture Decision Record",
+  "title": "Dự án cuối khóa: Thiết kế hệ thống",
   "description": "Chốt phạm vi nghiệp vụ, thiết kế ERD chuẩn hóa và viết Architecture Decision Record (ADR) trước khi lập trình Capstone.",
   "objectives": [
     "Xác định Functional & Non-Functional Requirements (SLA, bảo mật, nhất quán dữ liệu) cho dự án OrderFlow Backend.",

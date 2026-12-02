@@ -3,7 +3,7 @@
   "moduleId": "15-production-docker-cicd",
   "order": 6,
   "slug": "prod-docker-compose-stack",
-  "title": "Docker Compose: Orchestrate Node API + PostgreSQL + Redis cục bộ",
+  "title": "Chạy nhiều dịch vụ với Docker Compose",
   "description": "Khởi chạy stack multi-container local với healthchecks và volumes.",
   "prerequisites": [
     "prod-docker-multistage-nonroot"

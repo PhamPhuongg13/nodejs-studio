@@ -3,7 +3,7 @@
   "moduleId": "11-realtime-integrations",
   "order": 4,
   "slug": "realtime-socketio-rooms-auth",
-  "title": "Socket.IO: Rooms, Namespaces & Handshake Authentication",
+  "title": "Làm việc với Socket.IO",
   "description": "Xây dựng chat rooms và xác thực JWT trong handshake.",
   "prerequisites": [
     "realtime-websockets-ws-heartbeats",

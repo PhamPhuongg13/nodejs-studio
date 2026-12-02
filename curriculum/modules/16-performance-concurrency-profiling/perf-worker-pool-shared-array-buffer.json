@@ -3,7 +3,7 @@
   "moduleId": "16-performance-concurrency-profiling",
   "order": 5,
   "slug": "perf-worker-pool-shared-array-buffer",
-  "title": "Thiết kế Worker Pool & SharedArrayBuffer / Transferables",
+  "title": "Quản lý nhóm worker thread",
   "description": "Xây dựng Worker Pool có hàng đợi bounded queue và truyền dữ liệu nhị phân zero-copy bằng Transferables & SharedArrayBuffer.",
   "objectives": [
     "Thiết kế Worker Pool với số worker cố định, hàng đợi tác vụ (bounded queue) và backpressure.",

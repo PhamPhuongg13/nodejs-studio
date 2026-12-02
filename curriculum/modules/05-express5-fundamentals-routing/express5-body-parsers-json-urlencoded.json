@@ -3,7 +3,7 @@
   "moduleId": "05-express5-fundamentals-routing",
   "order": 5,
   "slug": "express5-body-parsers-json-urlencoded",
-  "title": "Built-in Body Parsers: express.json() & express.urlencoded()",
+  "title": "Đọc dữ liệu JSON và form",
   "description": "Parse JSON/Form body kèm giới hạn limit chống payload lớn.",
   "prerequisites": [
     "express5-req-res-helpers",

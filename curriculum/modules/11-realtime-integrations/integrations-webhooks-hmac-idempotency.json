@@ -3,7 +3,7 @@
   "moduleId": "11-realtime-integrations",
   "order": 5,
   "slug": "integrations-webhooks-hmac-idempotency",
-  "title": "Webhooks Production: Raw Body HMAC Verification & Idempotency",
+  "title": "Nhận webhook an toàn",
   "description": "Xác thực chữ ký webhook trên raw body bằng timingSafeEqual và chống xử lý trùng.",
   "prerequisites": [
     "node-crypto-hashing-uuid",

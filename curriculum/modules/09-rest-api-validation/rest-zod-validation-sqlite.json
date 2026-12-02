@@ -3,7 +3,7 @@
   "moduleId": "09-rest-api-validation",
   "order": 5,
   "slug": "rest-zod-validation-sqlite",
-  "title": "REST API Input Validation với Zod v4 + Parameterized SQLite (node:sqlite)",
+  "title": "Kiểm tra đầu vào trước khi ghi database",
   "description": "Kết hợp Zod v4 (safeParse, coercion, structured errors) với built-in node:sqlite (DatabaseSync & prepared statements) để xây dựng REST API có validation rõ ràng và giảm rủi ro SQL Injection.",
   "objectives": [
     "Thiết kế Zod v4 schemas cho cả JSON request body lẫn query/route params (sử dụng safeParse, trim, enum và z.coerce).",

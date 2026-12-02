@@ -3,7 +3,7 @@
   "moduleId": "04-native-http-networking",
   "order": 2,
   "slug": "http-status-codes-idempotency",
-  "title": "HTTP Status Codes (2xx–5xx) & Idempotency",
+  "title": "Mã trạng thái HTTP và yêu cầu lặp lại",
   "description": "Chọn đúng status code và hiểu tính chất idempotent của HTTP methods.",
   "prerequisites": [
     "http-methods-anatomy-transaction"

@@ -3,7 +3,7 @@
   "moduleId": "06-middleware-error-handling",
   "order": 2,
   "slug": "middleware-scopes-app-router-route",
-  "title": "App-level, Router-level & Route-level Middleware",
+  "title": "Middleware chạy ở đâu?",
   "description": "Áp dụng middleware đúng phạm vi cho từng nhóm route.",
   "prerequisites": [
     "middleware-pipeline-next-flow",

@@ -3,7 +3,7 @@
   "moduleId": "00-js-backend-foundations",
   "order": 3,
   "slug": "js-this-prototypes-classes",
-  "title": "this Binding, Prototypes & ES6 Classes",
+  "title": "this, prototype và class",
   "description": "Cơ chế prototype chain, this binding và ES6 classes cho custom Error và services.",
   "objectives": [
     "Trong method thường, `obj.method()` đặt `this` thành obj. Tách method ra rồi gọi độc lập trong ESM/strict mode sẽ mất receiver và `this` là undefined. `call`, `apply`, `bind` đặt receiver tường minh; arrow function không có this riêng mà lấy từ scope ngoài.",

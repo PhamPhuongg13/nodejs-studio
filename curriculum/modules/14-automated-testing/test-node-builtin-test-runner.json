@@ -3,7 +3,7 @@
   "moduleId": "14-automated-testing",
   "order": 2,
   "slug": "test-node-builtin-test-runner",
-  "title": "Built-in Node Test Runner (node:test & node:assert/strict)",
+  "title": "Kiểm thử với node:test",
   "description": "Viết và chạy unit tests không cần thư viện ngoài với node --test.",
   "objectives": [
     "Giải thích vai trò của Built-in Node Test Runner (node:test & node:assert/strict) trong chất lượng backend.",

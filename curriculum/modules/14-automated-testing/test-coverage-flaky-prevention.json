@@ -3,7 +3,7 @@
   "moduleId": "14-automated-testing",
   "order": 9,
   "slug": "test-coverage-flaky-prevention",
-  "title": "Code Coverage (--experimental-test-coverage / v8) & Chống Flaky Tests",
+  "title": "Đo độ bao phủ và tránh test chập chờn",
   "description": "Đo coverage và loại bỏ timer leaks, port conflicts gây flaky CI.",
   "objectives": [
     "Giải thích vai trò của Code Coverage (--experimental-test-coverage / v8) & Chống Flaky Tests trong chất lượng backend.",

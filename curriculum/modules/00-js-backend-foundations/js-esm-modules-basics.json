@@ -3,7 +3,7 @@
   "moduleId": "00-js-backend-foundations",
   "order": 12,
   "slug": "js-esm-modules-basics",
-  "title": "ES Modules (import/export) & Dynamic Imports",
+  "title": "Modules — import và export",
   "description": "Tổ chức codebase hiện đại với ESM static imports và dynamic imports.",
   "prerequisites": [
     "js-execution-context-hoisting"

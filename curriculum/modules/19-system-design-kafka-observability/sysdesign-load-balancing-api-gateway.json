@@ -3,7 +3,7 @@
   "moduleId": "19-system-design-kafka-observability",
   "order": 2,
   "slug": "sysdesign-load-balancing-api-gateway",
-  "title": "Load Balancing (L4 vs L7), Sticky Sessions & API Gateway",
+  "title": "Cân bằng tải và API Gateway",
   "description": "Cân bằng tải traffic vào cụm stateless Node.js servers, chọn thuật toán phân phối và thiết kế API Gateway.",
   "objectives": [
     "Phân biệt L4 (TCP/IP) và L7 (HTTP/HTTPS) Load Balancer trong phân phối traffic.",

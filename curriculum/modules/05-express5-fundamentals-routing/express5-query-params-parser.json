@@ -3,7 +3,7 @@
   "moduleId": "05-express5-fundamentals-routing",
   "order": 4,
   "slug": "express5-query-params-parser",
-  "title": "Query Parameters (req.query) & Express 5 Simple Query Parser",
+  "title": "Tham số truy vấn",
   "description": "Hiểu hành vi query parser mặc định simple mới trong Express 5.",
   "prerequisites": [
     "express5-req-res-helpers"

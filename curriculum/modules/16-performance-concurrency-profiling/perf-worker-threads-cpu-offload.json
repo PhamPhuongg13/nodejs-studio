@@ -3,7 +3,7 @@
   "moduleId": "16-performance-concurrency-profiling",
   "order": 4,
   "slug": "perf-worker-threads-cpu-offload",
-  "title": "node:worker_threads cho Tác vụ CPU-Bound & MessagePort",
+  "title": "Chuyển việc nặng sang worker thread",
   "description": "Đẩy tác vụ CPU-bound nặng ra khỏi main Event Loop sang node:worker_threads và giao tiếp qua MessagePort.",
   "objectives": [
     "Phân biệt khi nào nên dùng Event Loop (I/O-bound) vs `node:worker_threads` (CPU-bound).",

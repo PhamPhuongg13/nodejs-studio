@@ -3,7 +3,7 @@
   "moduleId": "01-web-node-runtime",
   "order": 9,
   "slug": "node-crypto-hashing-uuid",
-  "title": "node:crypto: Hashing, HMAC, randomUUID & timingSafeEqual",
+  "title": "Mã hóa và tạo mã định danh",
   "description": "Tạo token CSPRNG, ký HMAC webhook và so sánh chống timing attack.",
   "prerequisites": [
     "node-cjs-vs-esm-interop"

@@ -3,7 +3,7 @@
   "moduleId": "03-async-libuv-internals",
   "order": 6,
   "slug": "async-timeouts-abortsignal",
-  "title": "Timeouts & Cancellation với AbortSignal.timeout / any",
+  "title": "Đặt thời hạn và hủy tác vụ",
   "description": "Áp đặt timeout bắt buộc cho mọi external I/O bằng AbortSignal.",
   "prerequisites": [
     "js-async-iterators-abortcontroller"

@@ -3,7 +3,7 @@
   "moduleId": "15-production-docker-cicd",
   "order": 7,
   "slug": "prod-nginx-reverse-proxy-tls",
-  "title": "Reverse Proxy với Nginx: TLS, Gzip, Proxy Headers & Rate Limit",
+  "title": "Đặt Nginx trước API",
   "description": "Đặt Node.js sau Nginx reverse proxy và cấu hình trust proxy.",
   "prerequisites": [
     "http-https-tls-reverse-proxy",

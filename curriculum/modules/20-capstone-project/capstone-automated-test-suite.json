@@ -3,7 +3,7 @@
   "moduleId": "20-capstone-project",
   "order": 6,
   "slug": "capstone-automated-test-suite",
-  "title": "Capstone 6: Full Automated Test Suite (Unit + Integration Harness)",
+  "title": "Dự án cuối khóa: Viết bộ test",
   "description": "Xây dựng bộ kiểm thử tự động độc lập cho Capstone: Database cô lập cho từng test case, fixture factories và assertion toàn diện (Happy Path + Edge/Auth Failures).",
   "objectives": [
     "Thiết kế Isolated DB Test Harness (mỗi test case chạy trên SQLite `:memory:` hoặc temp file sạch sẽ riêng, teardown dọn tài nguyên chuẩn).",

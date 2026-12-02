@@ -3,7 +3,7 @@
   "moduleId": "10-authentication-authorization",
   "order": 7,
   "slug": "auth-hybrid-session-jwt-revocation",
-  "title": "Hybrid Auth (Sessions + JWT), Logout & Token Revocation",
+  "title": "Đăng xuất và thu hồi token",
   "description": "Thu hồi phiên đăng nhập tức thì trên đa thiết bị với session table + JWT.",
   "prerequisites": [
     "auth-access-refresh-token-rotation",

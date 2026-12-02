@@ -5,6 +5,7 @@ import { isEditableElement } from './lib/shortcuts.ts';
 import { TopNavBar } from './components/layout/TopNavBar.tsx';
 import { IdeWorkspace } from './components/layout/IdeWorkspace.tsx';
 import { DashboardView } from './components/dashboard/DashboardView.tsx';
+import { RoadmapView } from './components/roadmap/RoadmapView.tsx';
 import { SearchCommandModal } from './components/modals/SearchCommandModal.tsx';
 import { ShortcutsModal } from './components/modals/ShortcutsModal.tsx';
 import { SettingsBackupModal } from './components/modals/SettingsBackupModal.tsx';
@@ -197,6 +198,8 @@ export function App() {
         </div>
       ) : activeView === 'dashboard' ? (
         <DashboardView />
+      ) : activeView === 'roadmap' ? (
+        <RoadmapView />
       ) : (
         <IdeWorkspace />
       )}

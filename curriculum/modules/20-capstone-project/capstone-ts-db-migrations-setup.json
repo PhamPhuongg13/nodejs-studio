@@ -3,7 +3,7 @@
   "moduleId": "20-capstone-project",
   "order": 2,
   "slug": "capstone-ts-db-migrations-setup",
-  "title": "Capstone 2: Strict TypeScript Monorepo, Env Validation & DB Migrations",
+  "title": "Dự án cuối khóa: Dựng nền tảng TypeScript",
   "description": "Khởi tạo nền tảng dự án TypeScript strict với Zod v4 env validation và bộ chạy SQL migrations tuần tự bất biến.",
   "objectives": [
     "Parse và kiểm chứng biến môi trường (`PORT`, `NODE_ENV`, `DB_PATH`, `JWT_SECRET`) lúc khởi động theo chuẩn 12-Factor.",

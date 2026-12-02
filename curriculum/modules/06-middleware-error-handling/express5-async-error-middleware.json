@@ -3,7 +3,7 @@
   "moduleId": "06-middleware-error-handling",
   "order": 4,
   "slug": "express5-async-error-middleware",
-  "title": "Express 5 Native Async Error Handling, Middleware Chain & Global Error Handler",
+  "title": "Bắt lỗi bất đồng bộ trong Express 5",
   "description": "Thiết kế chuỗi Middleware, 404 catch-all và Global Error Handler 4 tham số chuẩn Express 5 — tự động bắt rejected promises từ async route handlers mà không cần express-async-errors.",
   "objectives": [
     "Hiểu chính xác thứ tự thực thi của chuỗi Middleware, route handlers, 404 catch-all và Error-Handling Middleware 4 tham số (err, req, res, next).",

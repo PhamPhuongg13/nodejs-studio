@@ -3,7 +3,7 @@
   "moduleId": "02-node-core-events-streams",
   "order": 11,
   "slug": "node-stream-log-processor-lab",
-  "title": "Mini-Lab: Streaming Large NDJSON Log Analyzer",
+  "title": "Thực hành: Phân tích log lớn",
   "description": "Ứng dụng createReadStream, Transform stream và pipeline() tổng hợp log lớn.",
   "prerequisites": [
     "node-transform-streams-custom"

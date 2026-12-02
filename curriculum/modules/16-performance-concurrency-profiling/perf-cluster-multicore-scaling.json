@@ -3,7 +3,7 @@
   "moduleId": "16-performance-concurrency-profiling",
   "order": 6,
   "slug": "perf-cluster-multicore-scaling",
-  "title": "node:cluster & Tận dụng Đa nhân CPU (SO_REUSEPORT / PM2 vs K8s)",
+  "title": "Dùng nhiều lõi CPU",
   "description": "Hiểu cách nhân bản Node.js HTTP processes trên nhiều CPU cores bằng node:cluster và so sánh với Kubernetes/Docker replicas.",
   "objectives": [
     "Giải thích tại sao 1 process Node.js chỉ dùng 1 CPU core cho main JS thread và cách `node:cluster` chia tải.",

@@ -3,7 +3,7 @@
   "moduleId": "00-js-backend-foundations",
   "order": 7,
   "slug": "js-error-handling-custom-errors",
-  "title": "Error Handling, try/catch/finally & Custom Error Classes",
+  "title": "Xử lý lỗi",
   "description": "Thiết kế error hierarchy rõ ràng phân biệt lỗi nghiệp vụ và lỗi hệ thống.",
   "objectives": [
     "`throw` chuyển luồng sang catch gần nhất trên call stack đồng bộ. Nên throw Error object để có message và stack; không throw string. Catch chỉ bắt lỗi trong phạm vi try tương ứng. Nếu không xử lý được, ném lại để tầng trên quyết định.",

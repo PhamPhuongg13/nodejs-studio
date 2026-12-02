@@ -3,7 +3,7 @@
   "moduleId": "20-capstone-project",
   "order": 5,
   "slug": "capstone-async-jobs-sse-webhooks",
-  "title": "Capstone 5: Background Jobs, Idempotent Webhooks & Realtime SSE",
+  "title": "Dự án cuối khóa: Tác vụ nền và thông báo",
   "description": "Tích hợp nhận HMAC-signed webhooks chống replay + idempotent, đẩy tác vụ email/hóa đơn vào queue và phát tiến trình realtime qua SSE.",
   "objectives": [
     "Xác thực chữ ký HMAC-SHA256 trên rawBody webhook kết hợp chống replay theo timestamp window và `timingSafeEqual`.",

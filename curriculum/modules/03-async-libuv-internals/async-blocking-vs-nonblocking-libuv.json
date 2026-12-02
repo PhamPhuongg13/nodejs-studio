@@ -3,7 +3,7 @@
   "moduleId": "03-async-libuv-internals",
   "order": 1,
   "slug": "async-blocking-vs-nonblocking-libuv",
-  "title": "Blocking vs Non-Blocking I/O & libuv Thread Pool",
+  "title": "Khi nào code làm Node.js bị chặn?",
   "description": "Phân biệt OS kernel async I/O và tác vụ chạy trên libuv thread pool.",
   "prerequisites": [
     "node-what-is-nodejs-v8-libuv",

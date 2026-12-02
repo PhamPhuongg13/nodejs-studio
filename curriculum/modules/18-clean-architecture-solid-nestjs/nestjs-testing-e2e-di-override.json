@@ -3,7 +3,7 @@
   "moduleId": "18-clean-architecture-solid-nestjs",
   "order": 8,
   "slug": "nestjs-testing-e2e-di-override",
-  "title": "Testing trong NestJS: Test.createTestingModule & Provider Overrides",
+  "title": "Kiểm thử ứng dụng NestJS",
   "description": "Tận dụng IoC Container của NestJS để viết Unit Test và E2E Test nhanh bằng overrideProvider().useValue() hoặc ephemeral SQLite DB.",
   "objectives": [
     "Hiểu cách `Test.createTestingModule(...).overrideProvider(Port).useValue(fake).compile()` thay thế hạ tầng bên ngoài trong test.",

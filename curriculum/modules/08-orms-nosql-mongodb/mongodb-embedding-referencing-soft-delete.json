@@ -3,7 +3,7 @@
   "moduleId": "08-orms-nosql-mongodb",
   "order": 9,
   "slug": "mongodb-embedding-referencing-soft-delete",
-  "title": "Data Modeling: Embedding vs Referencing & Soft Delete Pattern",
+  "title": "Nhúng hay tham chiếu dữ liệu?",
   "description": "Thiết kế document hiệu năng cao và cơ chế soft delete với deletedAt.",
   "prerequisites": [
     "mongoose-schemas-models-hooks"

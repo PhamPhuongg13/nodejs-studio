@@ -3,63 +3,85 @@
   "moduleId": "00-js-backend-foundations",
   "order": 1,
   "slug": "js-execution-context-hoisting",
-  "title": "Execution Context, Call Stack & Lexical Scope",
-  "description": "Hiểu cách V8 thực thi hàm, cấp phát lexical scope và trace call stack khi debug backend.",
+  "title": "JavaScript thực thi code như thế nào?",
+  "description": "Theo dõi lời gọi hàm, tìm nguồn của biến và hiểu lỗi khi dùng biến quá sớm.",
   "objectives": [
-    "Khi script chạy, JavaScript tạo execution context cho mã ngoài cùng. Mỗi lần gọi hàm tạo một context mới, đặt trên call stack; khi hàm trả về, frame bị lấy ra. Local binding của lần gọi này không phải binding của lần gọi khác. Trong Node ESM, top-level là module scope; đừng giả định `this` hoặc biến top-level giống browser script.",
-    "Trước khi chạy các câu lệnh trong một scope, engine chuẩn bị các binding. Function declaration gọi được trước dòng khai báo. `var` tồn tại với giá trị `undefined` trước phép gán. `let`, `const` và `class` tồn tại nhưng không thể truy cập trước khi khởi tạo: đó là temporal dead zone (TDZ), truy cập sẽ ném `ReferenceError`. Hoisting là cách mô tả hành vi, không phải engine di chuyển dòng mã.",
-    "Vị trí viết hàm quyết định scope cha của nó. Khi đọc một tên, engine tìm trong scope hiện tại rồi đi ra các scope bao ngoài; không đi theo nơi gọi hàm. Một binding cùng tên ở scope trong che binding ngoài (shadowing). `let`/`const` theo block, còn `var` theo function. Dùng `const` mặc định, `let` khi cần gán lại.",
-    "Khi stack trace báo lỗi trong handler, lần theo frame từ hàm hiện tại về caller; tách câu hỏi “tên này được khai báo ở đâu?” khỏi “hàm này được gọi từ đâu?”. Tránh dùng binding trước khi khởi tạo và tránh `var` trong code mới. Các closure ở bài sau sẽ giữ tham chiếu đến lexical environment ngay cả khi frame gọi ban đầu đã kết thúc."
+    "Theo dõi thứ tự gọi hàm trên call stack.",
+    "Giải thích hàm tìm biến theo nơi được viết.",
+    "Phân biệt function, var và let/const trước khai báo."
   ],
   "prerequisites": [],
   "importance": "P0",
   "importanceReason": "Nền tảng bắt buộc để viết và gỡ lỗi JavaScript backend; hiểu sai sẽ gây lỗi hành vi khó thấy trong nhiều module tiếp theo.",
   "estimatedStudyMinutes": 25,
   "learnContent": {
-    "whyThisMatters": "Scope và call stack quyết định giá trị biến mà handler Node.js đọc được và vị trí lỗi xuất hiện trong stack trace. Hiểu hoisting giúp tránh lỗi `undefined` và TDZ khi tái cấu trúc module.",
+    "whyThisMatters": "Khi một hàm gọi hàm khác rồi báo lỗi, JavaScript biết đang ở đâu bằng cách nào? Hiểu đường chạy ấy giúp bạn đọc stack trace và sửa lỗi mà không phải đoán.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Execution context và call stack",
-        "content": "Khi script chạy, JavaScript tạo execution context cho mã ngoài cùng. Mỗi lần gọi hàm tạo một context mới, đặt trên call stack; khi hàm trả về, frame bị lấy ra. Local binding của lần gọi này không phải binding của lần gọi khác. Trong Node ESM, top-level là module scope; đừng giả định `this` hoặc biến top-level giống browser script.",
-        "calloutType": "concept"
+        "title": "Mở đầu: chương trình đang ở hàm nào?",
+        "content": "Hãy tưởng tượng mỗi lời gọi hàm là một tờ giấy đặt lên chồng. Hàm chạy xong thì lấy tờ trên cùng ra. Chồng này gọi là call stack (ngăn xếp lời gọi). Mỗi lần gọi có tham số và biến cục bộ riêng; đó là execution context (ngữ cảnh thực thi). Gọi cùng hàm hai lần vẫn tạo hai ngữ cảnh."
       },
       {
         "id": "section-2",
-        "title": "Hoisting thực chất là khởi tạo binding",
-        "content": "Trước khi chạy các câu lệnh trong một scope, engine chuẩn bị các binding. Function declaration gọi được trước dòng khai báo. `var` tồn tại với giá trị `undefined` trước phép gán. `let`, `const` và `class` tồn tại nhưng không thể truy cập trước khi khởi tạo: đó là temporal dead zone (TDZ), truy cập sẽ ném `ReferenceError`. Hoisting là cách mô tả hành vi, không phải engine di chuyển dòng mã.",
-        "calloutType": "concept"
+        "title": "Đi theo từng bước",
+        "content": "Trong ví dụ chao() bên dưới: chao vào stack và in dòng đầu; ten vào trên chao và in tên; ten rời stack; chao in dòng cuối rồi rời stack. Nếu ten gây lỗi, stack trace cho thấy ten ở trên và chao ở dưới. Hãy thử đoán ba dòng in ra trước khi nhìn chú thích trong code."
       },
       {
         "id": "section-3",
-        "title": "Lexical scope và shadowing",
-        "content": "Vị trí viết hàm quyết định scope cha của nó. Khi đọc một tên, engine tìm trong scope hiện tại rồi đi ra các scope bao ngoài; không đi theo nơi gọi hàm. Một binding cùng tên ở scope trong che binding ngoài (shadowing). `let`/`const` theo block, còn `var` theo function. Dùng `const` mặc định, `let` khi cần gán lại.",
-        "calloutType": "concept"
+        "title": "Biến được tìm ở đâu?",
+        "content": "Hàm tìm tên biến trong chính nó, rồi trong những phạm vi bao quanh nơi hàm được viết. Đó là lexical scope (phạm vi theo vị trí viết). Nơi gọi hàm không đổi được quy tắc này. Nếu biến trong và ngoài trùng tên, biến trong che biến ngoài. Trong ES module của Node.js, biến ở đầu tệp thuộc phạm vi module."
       },
       {
         "id": "section-4",
-        "title": "Áp dụng khi debug backend",
-        "content": "Khi stack trace báo lỗi trong handler, lần theo frame từ hàm hiện tại về caller; tách câu hỏi “tên này được khai báo ở đâu?” khỏi “hàm này được gọi từ đâu?”. Tránh dùng binding trước khi khởi tạo và tránh `var` trong code mới. Các closure ở bài sau sẽ giữ tham chiếu đến lexical environment ngay cả khi frame gọi ban đầu đã kết thúc.",
-        "calloutType": "tip"
+        "title": "Vì sao có thể dùng tên trước khai báo?",
+        "content": "Trước khi chạy các dòng trong một phạm vi, JavaScript chuẩn bị tên khai báo. Function declaration gọi được trước dòng khai báo. var có giá trị ban đầu undefined. let, const và class chưa đọc được trước dòng khởi tạo: đọc sớm gây ReferenceError; khoảng ấy gọi là TDZ. Hoisting chỉ là tên mô tả hành vi, không có dòng code nào được chuyển chỗ."
+      },
+      {
+        "id": "section-5",
+        "title": "Ứng dụng và ghi vào vở",
+        "content": "Khi handler Node.js lỗi, đọc stack trace để biết đường gọi; xem chỗ viết hàm để biết biến đến từ đâu; kiểm tra biến đã được khởi tạo chưa. Ghi nhớ: stack trả lời đang chạy hàm nào; scope trả lời hàm nhìn thấy biến nào. Khai báo trước khi dùng giúp code dễ đọc."
       }
     ],
-    "underTheHood": "Khi script chạy, JavaScript tạo execution context cho mã ngoài cùng. Mỗi lần gọi hàm tạo một context mới, đặt trên call stack; khi hàm trả về, frame bị lấy ra. Local binding của lần gọi này không phải binding của lần gọi khác. Trong Node ESM, top-level là module scope; đừng giả định `this` hoặc biến top-level giống browser script.",
+    "underTheHood": "Call stack chứa các lời gọi đang hoạt động. Execution context giữ trạng thái của từng lần gọi. Lexical scope theo cấu trúc mã nguồn, không theo thứ tự gọi.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Function declaration và var",
+        "title": "Ba dòng theo thứ tự nào?",
         "language": "javascript",
-        "code": "console.log(greet());\nfunction greet() { return \"hi\"; }\nconsole.log(count);\nvar count = 2;",
-        "explanation": "Function declaration sẵn sàng trước dòng khai báo; `var` là undefined trước phép gán.",
+        "code": "function ten() { console.log('An'); }\nfunction chao() {\n  console.log('Xin chào');\n  ten();\n  console.log('Hẹn gặp lại');\n}\nchao();\n// Xin chào\n// An\n// Hẹn gặp lại",
+        "explanation": "1. chao in Xin chào. 2. Nó gọi ten nên ten in An. 3. ten xong, chao tiếp tục in Hẹn gặp lại.",
+        "runnable": true
+      },
+      {
+        "id": "example-2",
+        "title": "Scope theo nơi viết",
+        "language": "javascript",
+        "code": "const mon = 'JavaScript';\nfunction xem() { console.log(mon); }\nfunction goi() { const mon = 'Node.js'; xem(); }\ngoi(); // JavaScript",
+        "explanation": "xem được viết ngoài goi, nên nó dùng mon bên ngoài. Biến mon trong goi không ảnh hưởng.",
+        "runnable": true
+      },
+      {
+        "id": "example-3",
+        "title": "Đọc biến quá sớm",
+        "language": "javascript",
+        "code": "console.log(typeof so); // undefined\nvar so = 3;\ntry { console.log(port); }\ncatch (error) { console.log(error.name); } // ReferenceError\nlet port = 3000;",
+        "explanation": "var so đã có giá trị undefined. let port chưa được khởi tạo khi đọc, nên phát sinh ReferenceError.",
         "runnable": true
       }
     ],
     "commonMistakes": [
       {
-        "title": "Nhầm `var` với `let`",
-        "wrongCode": "console.log(x); let x = 1;",
-        "rightCode": "let x = 1; console.log(x);",
-        "explanation": "`let` trong TDZ trước dòng khởi tạo, không trả undefined."
+        "title": "Tưởng hàm thấy biến ở nơi được gọi",
+        "wrongCode": "function xem() { console.log(ten); }\nfunction goi() { const ten = 'An'; xem(); }",
+        "rightCode": "function goi() { const ten = 'An'; function xem() { console.log(ten); } xem(); }",
+        "explanation": "Hàm xem phải được viết trong phạm vi có ten, hoặc nhận ten qua tham số."
+      },
+      {
+        "title": "Dùng let trước khởi tạo",
+        "wrongCode": "console.log(port);\nlet port = 3000;",
+        "rightCode": "let port = 3000;\nconsole.log(port);",
+        "explanation": "Chuyển khai báo lên trước phép đọc."
       }
     ]
   },
@@ -319,9 +341,9 @@
     }
   ],
   "summary": [
-    "Mỗi lời gọi hàm tạo execution context trên call stack.",
-    "Function declaration gọi được sớm; var là undefined; let/const có TDZ.",
-    "Lexical scope theo nơi định nghĩa hàm."
+    "Stack cho biết hàm nào đang chạy và ai đã gọi nó.",
+    "Scope theo nơi viết hàm, không theo nơi gọi.",
+    "Function, var và let/const có hành vi khác nhau trước khai báo; hãy khai báo trước khi dùng."
   ],
   "technologyVersions": {
     "node": "24",

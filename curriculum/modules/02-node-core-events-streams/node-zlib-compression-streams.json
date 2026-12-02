@@ -3,7 +3,7 @@
   "moduleId": "02-node-core-events-streams",
   "order": 10,
   "slug": "node-zlib-compression-streams",
-  "title": "Nén dữ liệu bằng node:zlib (Gzip/Brotli) qua Pipeline",
+  "title": "Nén dữ liệu theo luồng",
   "description": "Nén và giải nén stream bằng node:zlib qua pipeline().",
   "prerequisites": [
     "node-fs-streams-pipeline"

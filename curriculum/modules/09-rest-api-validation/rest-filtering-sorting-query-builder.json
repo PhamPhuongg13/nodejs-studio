@@ -3,7 +3,7 @@
   "moduleId": "09-rest-api-validation",
   "order": 7,
   "slug": "rest-filtering-sorting-query-builder",
-  "title": "Dynamic Filtering, Sorting & Whitelist Field Selection",
+  "title": "Lọc và sắp xếp dữ liệu an toàn",
   "description": "Cho phép filter và sort an toàn bằng whitelist cột hợp lệ.",
   "prerequisites": [
     "rest-pagination-offset-vs-cursor"

@@ -3,7 +3,7 @@
   "moduleId": "18-clean-architecture-solid-nestjs",
   "order": 4,
   "slug": "arch-ddd-entities-value-objects",
-  "title": "Domain-Driven Design cơ bản: Entities, Value Objects & Aggregates",
+  "title": "Mô hình hóa nghiệp vụ",
   "description": "Đưa quy tắc bất biến (business invariants) vào Domain Entities, bất biến hóa Value Objects (Money, Email) và bảo vệ ranh giới Aggregate.",
   "objectives": [
     "Phân biệt **Entity** (định danh theo ID, có vòng đời thay đổi) với **Value Object** (định danh theo giá trị, bất biến/immutable).",

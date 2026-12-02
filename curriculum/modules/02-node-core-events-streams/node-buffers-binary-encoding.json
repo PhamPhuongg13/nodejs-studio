@@ -3,7 +3,7 @@
   "moduleId": "02-node-core-events-streams",
   "order": 2,
   "slug": "node-buffers-binary-encoding",
-  "title": "Buffer, TypedArrays & Binary Encoding (UTF-8, Base64, Hex)",
+  "title": "Dữ liệu nhị phân và Buffer",
   "description": "Thao tác dữ liệu nhị phân qua Buffer và Uint8Array.",
   "prerequisites": [
     "node-cjs-vs-esm-interop"

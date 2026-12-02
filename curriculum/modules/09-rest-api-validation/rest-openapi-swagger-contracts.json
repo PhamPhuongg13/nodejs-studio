@@ -3,7 +3,7 @@
   "moduleId": "09-rest-api-validation",
   "order": 9,
   "slug": "rest-openapi-swagger-contracts",
-  "title": "Tài liệu hóa API với OpenAPI 3.1 / Swagger",
+  "title": "Viết tài liệu API với OpenAPI",
   "description": "Tạo và kiểm thử hợp đồng API chuẩn OpenAPI 3.1.",
   "prerequisites": [
     "rest-versioning-response-envelope",

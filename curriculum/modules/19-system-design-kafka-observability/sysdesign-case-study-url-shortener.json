@@ -3,7 +3,7 @@
   "moduleId": "19-system-design-kafka-observability",
   "order": 10,
   "slug": "sysdesign-case-study-url-shortener",
-  "title": "Case Study: Thiết kế URL Shortener / Notification Engine 10k RPS",
+  "title": "Thực hành: Thiết kế dịch vụ rút gọn URL",
   "description": "Tổng hợp Load Balancing, Base62 Encoding, Redis Cache, DB Indexing, Async Analytics và Rate Limiting vào bài toán 10k RPS.",
   "objectives": [
     "Thực hiện Back-of-the-envelope estimation cho QPS đọc/ghi, dung lượng lưu trữ 5 năm và băng thông cache.",

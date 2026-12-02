@@ -3,7 +3,7 @@
   "moduleId": "04-native-http-networking",
   "order": 8,
   "slug": "http-cookies-caching-etag",
-  "title": "HTTP Cookies Mechanics & Caching (ETag, Cache-Control, 304)",
+  "title": "Cookie và bộ nhớ đệm HTTP",
   "description": "Quản lý Set-Cookie, ETag và conditional requests 304 Not Modified.",
   "prerequisites": [
     "http-headers-content-negotiation"

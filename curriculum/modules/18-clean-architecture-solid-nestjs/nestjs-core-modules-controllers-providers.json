@@ -3,7 +3,7 @@
   "moduleId": "18-clean-architecture-solid-nestjs",
   "order": 5,
   "slug": "nestjs-core-modules-controllers-providers",
-  "title": "NestJS Core Architecture: Modules, Controllers & Injectable Providers",
+  "title": "Bắt đầu với NestJS",
   "description": "Hiểu kiến trúc module hóa của NestJS: @Module (imports/exports/providers), @Controller routing và @Injectable IoC Container.",
   "objectives": [
     "Hiểu vai trò của 3 khối cốt lõi trong NestJS: `@Module()`, `@Controller()`, và `@Injectable()` Provider.",

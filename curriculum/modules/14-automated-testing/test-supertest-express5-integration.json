@@ -3,7 +3,7 @@
   "moduleId": "14-automated-testing",
   "order": 5,
   "slug": "test-supertest-express5-integration",
-  "title": "Integration Testing Express 5 APIs với Supertest",
+  "title": "Kiểm thử API Express",
   "description": "Kiểm thử toàn bộ route, middleware, status code và headers qua app thật.",
   "objectives": [
     "Giải thích vai trò của Integration Testing Express 5 APIs với Supertest trong chất lượng backend.",

@@ -3,7 +3,7 @@
   "moduleId": "17-redis-bullmq-scaling",
   "order": 8,
   "slug": "distributed-idempotent-workers-outbox",
-  "title": "Idempotent Consumers & Transactional Outbox Pattern",
+  "title": "Xử lý thông điệp đúng một lần về mặt nghiệp vụ",
   "description": "Khắc phục lỗi Dual-Write giữa Database và Redis/BullMQ bằng Transactional Outbox Pattern trong node:sqlite và Idempotent Workers.",
   "objectives": [
     "Nhận diện bài toán Dual-Write (lưu DB thành công nhưng đẩy message Redis thất bại hoặc ngược lại).",

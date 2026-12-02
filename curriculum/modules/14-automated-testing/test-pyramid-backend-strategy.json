@@ -3,7 +3,7 @@
   "moduleId": "14-automated-testing",
   "order": 1,
   "slug": "test-pyramid-backend-strategy",
-  "title": "Testing Pyramid & Chiến lược Test Backend (Unit vs Integration vs E2E)",
+  "title": "Nên kiểm thử backend như thế nào?",
   "description": "Phân bổ tỷ lệ unit, integration và E2E tests hiệu quả cho backend.",
   "objectives": [
     "Giải thích vai trò của Testing Pyramid & Chiến lược Test Backend (Unit vs Integration vs E2E) trong chất lượng backend.",

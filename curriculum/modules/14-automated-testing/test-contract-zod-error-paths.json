@@ -3,7 +3,7 @@
   "moduleId": "14-automated-testing",
   "order": 8,
   "slug": "test-contract-zod-error-paths",
-  "title": "Contract Testing & Kiểm thử Edge Cases / Error Paths",
+  "title": "Kiểm tra hợp đồng và trường hợp lỗi",
   "description": "Kiểm chứng các nhánh lỗi 400/401/403/404/409 và concurrency.",
   "objectives": [
     "Giải thích vai trò của Contract Testing & Kiểm thử Edge Cases / Error Paths trong chất lượng backend.",

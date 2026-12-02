@@ -3,7 +3,7 @@
   "moduleId": "07-relational-databases-sql",
   "order": 4,
   "slug": "sql-joins-subqueries",
-  "title": "SQL Joins (INNER, LEFT, RIGHT, FULL) & Subqueries",
+  "title": "Ghép dữ liệu từ nhiều bảng",
   "description": "Truy vấn liên kết nhiều bảng chính xác với JOIN và subquery.",
   "prerequisites": [
     "sql-crud-filtering-pagination"

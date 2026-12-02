@@ -3,7 +3,7 @@
   "moduleId": "12-owasp-backend-security",
   "order": 6,
   "slug": "sec-csrf-samesite-patterns",
-  "title": "CSRF Attack Mechanics, SameSite Cookies & Anti-CSRF Tokens",
+  "title": "Chống giả mạo request",
   "description": "Ngăn giả mạo request chéo trang khi backend xác thực bằng cookie.",
   "prerequisites": [
     "auth-stateful-sessions-cookie-flags",

@@ -3,7 +3,7 @@
   "moduleId": "03-async-libuv-internals",
   "order": 9,
   "slug": "async-unhandled-rejections-safety",
-  "title": "UnhandledRejection, UncaughtException & Crash Recovery",
+  "title": "Xử lý lỗi bất đồng bộ chưa được bắt",
   "description": "Xử lý lỗi chưa bắt và fail-fast an toàn trước khi restart process.",
   "prerequisites": [
     "async-event-loop-6-phases",

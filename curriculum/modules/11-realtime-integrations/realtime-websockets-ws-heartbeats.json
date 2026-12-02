@@ -3,7 +3,7 @@
   "moduleId": "11-realtime-integrations",
   "order": 3,
   "slug": "realtime-websockets-ws-heartbeats",
-  "title": "WebSockets thuần với thư viện ws & Ping/Pong Heartbeats",
+  "title": "Kết nối WebSocket",
   "description": "Hiểu HTTP 101 Upgrade và dọn zombie connections bằng ping/pong.",
   "prerequisites": [
     "realtime-polling-sse-websockets"

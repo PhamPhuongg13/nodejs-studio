@@ -3,7 +3,7 @@
   "moduleId": "00-js-backend-foundations",
   "order": 6,
   "slug": "js-map-set-weakmap",
-  "title": "Map, Set, WeakMap & WeakSet cho Caching/Lookup",
+  "title": "Map, Set và bộ nhớ tra cứu",
   "description": "Tối ưu lookup O(1) cho in-memory cache, deduplication và metadata không gây memory leak.",
   "objectives": [
     "Map lưu key thuộc nhiều kiểu, duy trì thứ tự chèn và có `get`, `set`, `has`, `delete`. Dùng Map khi cần tra cứu theo ID hoặc key không phải string. `map.get(k)` trả undefined khi key vắng mặt hoặc value thực sự là undefined; dùng `has` để phân biệt.",

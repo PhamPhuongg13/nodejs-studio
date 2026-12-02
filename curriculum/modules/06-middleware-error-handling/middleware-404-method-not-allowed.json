@@ -3,7 +3,7 @@
   "moduleId": "06-middleware-error-handling",
   "order": 7,
   "slug": "middleware-404-method-not-allowed",
-  "title": "Xử lý 404 Not Found & 405 Method Not Allowed đúng chuẩn JSON",
+  "title": "Trả lỗi 404 và 405",
   "description": "Đảm bảo API luôn trả JSON chuẩn khi sai route hoặc sai method.",
   "prerequisites": [
     "express5-async-error-middleware"

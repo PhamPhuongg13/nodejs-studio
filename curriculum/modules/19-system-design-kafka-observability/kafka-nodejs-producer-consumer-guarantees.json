@@ -3,7 +3,7 @@
   "moduleId": "19-system-design-kafka-observability",
   "order": 7,
   "slug": "kafka-nodejs-producer-consumer-guarantees",
-  "title": "Kafka trong Node.js (kafkajs) & Delivery Semantics (At-Least-Once)",
+  "title": "Gửi và nhận thông điệp với Kafka",
   "description": "Xử lý offset commits, partition ordering, poison pills (DLQ) và consumer idempotency trong Node.js.",
   "objectives": [
     "Hiểu ba ngữ nghĩa truyền nhận: At-Most-Once, At-Least-Once và Exactly-Once Processing.",

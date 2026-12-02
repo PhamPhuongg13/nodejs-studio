@@ -3,7 +3,7 @@
   "moduleId": "16-performance-concurrency-profiling",
   "order": 3,
   "slug": "perf-v8-gc-memory-leaks",
-  "title": "V8 Heap, Garbage Collection & Săn Memory Leaks (Heap Snapshots)",
+  "title": "Tìm lỗi rò rỉ bộ nhớ",
   "description": "Hiểu cơ chế New Space / Old Space của V8 Garbage Collector và cách săn Memory Leaks bằng Heap Snapshots & WeakRef.",
   "objectives": [
     "Phân biệt `rss`, `heapTotal`, `heapUsed`, `external` và `arrayBuffers` trong `process.memoryUsage()`.",

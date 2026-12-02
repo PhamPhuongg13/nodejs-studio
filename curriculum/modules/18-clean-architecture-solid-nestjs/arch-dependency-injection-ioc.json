@@ -3,7 +3,7 @@
   "moduleId": "18-clean-architecture-solid-nestjs",
   "order": 3,
   "slug": "arch-dependency-injection-ioc",
-  "title": "Dependency Injection & IoC Containers (Manual DI vs Framework DI)",
+  "title": "Truyền phụ thuộc vào hàm và class",
   "description": "Hiểu cơ chế Dependency Injection (Composition Root), thiết kế IoC Container đơn giản bằng tay trước khi dùng NestJS DI.",
   "objectives": [
     "Phân biệt Dependency Injection (DI) và IoC Container.",

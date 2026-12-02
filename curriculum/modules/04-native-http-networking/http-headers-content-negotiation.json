@@ -3,7 +3,7 @@
   "moduleId": "04-native-http-networking",
   "order": 3,
   "slug": "http-headers-content-negotiation",
-  "title": "HTTP Headers, Content-Type & Content Negotiation",
+  "title": "Header và kiểu dữ liệu trả về",
   "description": "Làm chủ Authorization, Accept, Content-Type và Cache-Control headers.",
   "prerequisites": [
     "http-methods-anatomy-transaction"

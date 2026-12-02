@@ -3,7 +3,7 @@
   "moduleId": "17-redis-bullmq-scaling",
   "order": 10,
   "slug": "redis-bullmq-pipeline-lab",
-  "title": "Mini-Lab: Async Export & Notification Job Pipeline",
+  "title": "Thực hành: Xuất dữ liệu ở nền",
   "description": "Xây dựng Express 5 Async Job Pipeline hoàn chỉnh: POST /exports trả 202 Accepted -> Outbox/Queue Worker -> GET /exports/:id & SSE stream tiến trình.",
   "objectives": [
     "Kết nối Express 5 API (`202 Accepted`) với Background Job Worker và SSE/Polling status endpoint.",

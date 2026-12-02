@@ -3,7 +3,7 @@
   "moduleId": "18-clean-architecture-solid-nestjs",
   "order": 2,
   "slug": "arch-clean-hexagonal-ports-adapters",
-  "title": "Clean Architecture & Hexagonal (Ports & Adapters)",
+  "title": "Tách nghiệp vụ khỏi công nghệ",
   "description": "Tổ chức Domain Entities, UseCases, Ports (Interfaces) và Infrastructure Adapters theo Dependency Rule hướng vào trong.",
   "objectives": [
     "Hiểu Dependency Rule trong Clean Architecture: vòng ngoài phụ thuộc vào vòng trong, tuyệt đối không ngược lại.",

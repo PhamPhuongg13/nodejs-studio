@@ -3,7 +3,7 @@
   "moduleId": "20-capstone-project",
   "order": 3,
   "slug": "capstone-auth-rbac-validation",
-  "title": "Capstone 3: Auth (Argon2/Scrypt + JWT Rotation + RBAC) & Zod v4 Validation",
+  "title": "Dự án cuối khóa: Đăng nhập và phân quyền",
   "description": "Hoàn thiện tầng xác thực an toàn với password hashing chống timing attack, JWT + Refresh Token Rotation, Reuse Detection và RBAC.",
   "objectives": [
     "Băm và kiểm tra mật khẩu an toàn bằng per-user random salt (`crypto.scryptSync` / Argon2id) kết hợp `crypto.timingSafeEqual`.",

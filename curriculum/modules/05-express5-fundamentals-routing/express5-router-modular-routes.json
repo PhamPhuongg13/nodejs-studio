@@ -3,7 +3,7 @@
   "moduleId": "05-express5-fundamentals-routing",
   "order": 7,
   "slug": "express5-router-modular-routes",
-  "title": "express.Router() & Tổ chức Routes theo Feature",
+  "title": "Tổ chức route với Router",
   "description": "Tách routes theo domain module với express.Router().",
   "prerequisites": [
     "express5-route-params-path-syntax",

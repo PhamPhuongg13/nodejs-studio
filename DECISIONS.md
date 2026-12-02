@@ -1,5 +1,11 @@
 # DECISIONS.md — Technical & Product Decisions Log
 
+## DEC-009: V2 educational calibration — 2026-12-02
+- **Status:** IMPLEMENTED, Educational Director review pending.
+- **Decision:** Shorten all 218 lesson titles while retaining curriculum IDs and progress keys. Use three rewritten P0 lessons to calibrate a patient Vietnamese tutor style before editing the other 215 lesson bodies. Add a Roadmap view over existing curriculum and progress, grouped into five stages without duplicating lesson data.
+- **Persistence finding:** Keep current storage unchanged in this checkpoint. PostgreSQL support is conditional and live Neon activation could not be verified; user isolation and versioned migrations remain open decisions.
+
+
 ## DEC-001: Runtime & Target Node.js LTS
 - **Date**: 2026-12-02
 - **Status**: ACCEPTED

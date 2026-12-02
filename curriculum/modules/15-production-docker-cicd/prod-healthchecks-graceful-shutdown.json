@@ -3,7 +3,7 @@
   "moduleId": "15-production-docker-cicd",
   "order": 3,
   "slug": "prod-healthchecks-graceful-shutdown",
-  "title": "Health Checks (/healthz, /readyz) & Graceful Shutdown (SIGTERM/SIGINT)",
+  "title": "Kiểm tra sức khỏe và tắt server an toàn",
   "description": "Đóng server và connection pool an toàn khi container restart.",
   "prerequisites": [
     "prod-structured-logging-pino",

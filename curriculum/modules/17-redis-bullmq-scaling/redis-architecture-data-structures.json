@@ -3,7 +3,7 @@
   "moduleId": "17-redis-bullmq-scaling",
   "order": 1,
   "slug": "redis-architecture-data-structures",
-  "title": "Redis Architecture, Data Structures (String/Hash/SortedSet) & TTL",
+  "title": "Redis lưu dữ liệu như thế nào?",
   "description": "Hiểu mô hình single-threaded in-memory của Redis, các cấu trúc dữ liệu String/Hash/List/Set/Sorted Set và chiến lược TTL/Eviction.",
   "objectives": [
     "Giải thích tại sao Redis đơn luồng vẫn đạt hàng trăm nghìn ops/giây nhờ cấu trúc dữ liệu tối ưu và I/O multiplexing.",

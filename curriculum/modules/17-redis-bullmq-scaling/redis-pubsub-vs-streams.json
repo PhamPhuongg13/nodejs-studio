@@ -3,7 +3,7 @@
   "moduleId": "17-redis-bullmq-scaling",
   "order": 4,
   "slug": "redis-pubsub-vs-streams",
-  "title": "Redis Pub/Sub vs Redis Streams: Độ bền thông điệp",
+  "title": "Pub/Sub và Redis Streams",
   "description": "So sánh cơ chế Fire-and-Forget của Redis Pub/Sub với Redis Streams (append-only log, Consumer Groups, XACK) để không mất message.",
   "objectives": [
     "Hiểu đặc tính Fire-and-Forget (at-most-once) của Redis Pub/Sub và trường hợp phù hợp.",

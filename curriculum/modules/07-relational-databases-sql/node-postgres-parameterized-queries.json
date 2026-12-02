@@ -3,7 +3,7 @@
   "moduleId": "07-relational-databases-sql",
   "order": 10,
   "slug": "node-postgres-parameterized-queries",
-  "title": "PostgreSQL với node-postgres (pg) & Parameterized Queries",
+  "title": "Kết nối PostgreSQL an toàn",
   "description": "Kết nối PostgreSQL an toàn và chống SQL Injection bằng parameterized queries.",
   "prerequisites": [
     "db-connection-pooling-pattern"

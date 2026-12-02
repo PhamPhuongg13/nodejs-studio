@@ -3,7 +3,7 @@
   "moduleId": "01-web-node-runtime",
   "order": 10,
   "slug": "node-debugging-inspector",
-  "title": "Debugging Node.js với --inspect, Chrome DevTools & VS Code",
+  "title": "Gỡ lỗi chương trình Node.js",
   "description": "Đặt breakpoint và inspect call stack thực tế thay cho console.log.",
   "prerequisites": [
     "node-install-repl-watch-mode"

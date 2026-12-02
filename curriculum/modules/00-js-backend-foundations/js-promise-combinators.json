@@ -3,7 +3,7 @@
   "moduleId": "00-js-backend-foundations",
   "order": 10,
   "slug": "js-promise-combinators",
-  "title": "Promise Combinators: all, allSettled, race & any",
+  "title": "Làm việc với nhiều Promise",
   "description": "Chạy song song I/O queries hoặc external API calls đúng cách thay vì await tuần tự.",
   "objectives": [
     "`Promise.all(promises)` trả kết quả theo thứ tự input khi tất cả fulfill; reject ngay khi một Promise reject. Các tác vụ đã khởi động không bị tự động hủy. Dùng cho query độc lập đều cần để trả response.",

@@ -3,7 +3,7 @@
   "moduleId": "20-capstone-project",
   "order": 4,
   "slug": "capstone-core-apis-transactions",
-  "title": "Capstone 4: Core Domain APIs, Atomic Transactions & Cursor Pagination",
+  "title": "Dự án cuối khóa: API và giao dịch",
   "description": "Xây dựng các nghiệp vụ đặt đơn đa sản phẩm nguyên tử với SQLite ACID Transactions và Keyset Cursor Pagination.",
   "objectives": [
     "Trừ tồn kho và tạo `orders` + `order_items` trong một SQLite `BEGIN IMMEDIATE` Transaction chống oversell.",

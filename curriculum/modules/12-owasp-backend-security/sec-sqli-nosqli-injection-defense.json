@@ -3,7 +3,7 @@
   "moduleId": "12-owasp-backend-security",
   "order": 4,
   "slug": "sec-sqli-nosqli-injection-defense",
-  "title": "Chống SQL Injection & NoSQL Injection ($ne/$gt) tận gốc",
+  "title": "Ngăn chèn lệnh vào truy vấn",
   "description": "Chặn injection bằng prepared statements và Zod strict schema.",
   "prerequisites": [
     "node-postgres-parameterized-queries",

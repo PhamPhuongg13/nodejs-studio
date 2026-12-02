@@ -3,7 +3,7 @@
   "moduleId": "01-web-node-runtime",
   "order": 5,
   "slug": "node-cjs-vs-esm-interop",
-  "title": "CommonJS vs ES Modules, import.meta.dirname & Top-Level Await",
+  "title": "Hai cách dùng module trong Node.js",
   "description": "Khắc phục lỗi ESM/CJS interop, __dirname và sử dụng node: prefix.",
   "prerequisites": [
     "js-esm-modules-basics",

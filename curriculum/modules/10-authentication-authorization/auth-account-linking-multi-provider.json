@@ -3,7 +3,7 @@
   "moduleId": "10-authentication-authorization",
   "order": 12,
   "slug": "auth-account-linking-multi-provider",
-  "title": "Account Linking & Quản lý nhiều phương thức đăng nhập",
+  "title": "Liên kết nhiều cách đăng nhập",
   "description": "Liên kết email/password với Google/GitHub an toàn tránh account takeover.",
   "prerequisites": [
     "auth-oauth2-oidc-google-github"

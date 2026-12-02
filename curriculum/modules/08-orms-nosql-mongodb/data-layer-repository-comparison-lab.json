@@ -3,7 +3,7 @@
   "moduleId": "08-orms-nosql-mongodb",
   "order": 11,
   "slug": "data-layer-repository-comparison-lab",
-  "title": "Mini-Lab: Hoán đổi Repository (node:sqlite vs Drizzle/Prisma)",
+  "title": "Thực hành: Đổi lớp truy cập dữ liệu",
   "description": "Tách rời business service khỏi chi tiết DB bằng Repository Pattern.",
   "prerequisites": [
     "prisma-relations-transactions",

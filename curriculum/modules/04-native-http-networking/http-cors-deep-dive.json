@@ -3,7 +3,7 @@
   "moduleId": "04-native-http-networking",
   "order": 7,
   "slug": "http-cors-deep-dive",
-  "title": "CORS Deep Dive: Same-Origin Policy, Preflight OPTIONS & Credentials",
+  "title": "Hiểu CORS",
   "description": "Hiểu cơ chế CORS, preflight OPTIONS và cấu hình Access-Control-* an toàn.",
   "prerequisites": [
     "http-headers-content-negotiation"

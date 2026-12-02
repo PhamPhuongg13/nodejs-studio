@@ -3,7 +3,7 @@
   "moduleId": "07-relational-databases-sql",
   "order": 7,
   "slug": "sql-transactions-acid-isolation",
-  "title": "Transactions, ACID, Locks & Isolation Levels",
+  "title": "Giao dịch và tính toàn vẹn",
   "description": "Bảo vệ toàn vẹn dữ liệu giao dịch bằng ACID transactions và locks.",
   "prerequisites": [
     "sql-crud-filtering-pagination"

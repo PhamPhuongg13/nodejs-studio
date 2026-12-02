@@ -3,7 +3,7 @@
   "moduleId": "04-native-http-networking",
   "order": 6,
   "slug": "http-native-fetch-client",
-  "title": "Native fetch() trong Node 24+, Undici & Timeout Handling",
+  "title": "Gửi request với fetch",
   "description": "Gọi downstream APIs với native fetch() và AbortSignal.timeout().",
   "prerequisites": [
     "async-timeouts-abortsignal",

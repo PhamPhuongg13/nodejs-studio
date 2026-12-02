@@ -3,7 +3,7 @@
   "moduleId": "13-typescript-for-backend",
   "order": 8,
   "slug": "ts-typed-database-layers",
-  "title": "Typed Database Layers: node:sqlite Rows, Drizzle & Prisma Types",
+  "title": "Đặt kiểu cho dữ liệu database",
   "description": "Loại bỏ any ở tầng truy vấn cơ sở dữ liệu.",
   "prerequisites": [
     "ts-generics-utility-types",

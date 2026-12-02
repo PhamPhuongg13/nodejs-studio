@@ -3,7 +3,7 @@
   "moduleId": "01-web-node-runtime",
   "order": 1,
   "slug": "web-client-server-dns-http",
-  "title": "Client-Server Model, DNS, TCP/TLS & HTTP Overview",
+  "title": "Trình duyệt giao tiếp với server",
   "description": "Đường đi của một request từ browser qua DNS, TCP/TLS đến backend server.",
   "prerequisites": [],
   "importance": "P0",

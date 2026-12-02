@@ -3,7 +3,7 @@
   "moduleId": "18-clean-architecture-solid-nestjs",
   "order": 1,
   "slug": "arch-solid-principles-ts",
-  "title": "SOLID Principles áp dụng thực tế trong Node.js / TypeScript",
+  "title": "Viết code dễ thay đổi với SOLID",
   "description": "Áp dụng 5 nguyên lý SOLID vào backend Node.js/TypeScript: tách trách nhiệm controller/service, Open/Closed strategy và Dependency Inversion.",
   "objectives": [
     "Hiểu rõ S (SRP), O (OCP), L (LSP), I (ISP) và D (DIP) dưới góc nhìn Backend Engineering thực tế.",

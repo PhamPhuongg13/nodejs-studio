@@ -3,7 +3,7 @@
   "moduleId": "04-native-http-networking",
   "order": 5,
   "slug": "http-body-streaming-payload-limits",
-  "title": "Request Timeouts, Stream Backpressure & Multipart/Chunked Body Parsing",
+  "title": "Đọc request lớn và giới hạn dung lượng",
   "description": "Bảo vệ server trước Slowloris bằng headersTimeout/requestTimeout, kiểm soát backpressure và chunked transfer.",
   "prerequisites": [
     "http-native-server-routing",

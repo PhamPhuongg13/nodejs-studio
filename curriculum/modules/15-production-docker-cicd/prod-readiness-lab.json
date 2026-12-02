@@ -3,7 +3,7 @@
   "moduleId": "15-production-docker-cicd",
   "order": 10,
   "slug": "prod-readiness-lab",
-  "title": "Mini-Lab: Đóng gói & Kiểm thử Production Readiness cho Express API",
+  "title": "Thực hành: Chuẩn bị API để triển khai",
   "description": "Tích hợp env validation, Pino, /readyz, SIGTERM shutdown và multi-stage Dockerfile.",
   "prerequisites": [
     "prod-nginx-reverse-proxy-tls",

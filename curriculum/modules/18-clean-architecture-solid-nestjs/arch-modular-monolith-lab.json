@@ -3,7 +3,7 @@
   "moduleId": "18-clean-architecture-solid-nestjs",
   "order": 10,
   "slug": "arch-modular-monolith-lab",
-  "title": "Mini-Lab: Refactor Feature sang Clean Ports & Adapters",
+  "title": "Thực hành: Tách lớp nghiệp vụ",
   "description": "Thực hành tách hoàn toàn nghiệp vụ Quản lý Ví/Thanh toán sang Domain + UseCase + Ports và lắp với SQLite Driven Adapter (node:sqlite) + Express 5 Driving Adapter.",
   "objectives": [
     "Lắp ráp trọn vẹn một Feature theo Clean Architecture: Domain Entity + Port Interface + UseCase + `node:sqlite` Adapter + Express 5 Router.",

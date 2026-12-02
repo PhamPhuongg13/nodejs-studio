@@ -3,7 +3,7 @@
   "moduleId": "19-system-design-kafka-observability",
   "order": 8,
   "slug": "sysdesign-saga-eventual-consistency",
-  "title": "Distributed Transactions: Saga Pattern (Choreography vs Orchestration)",
+  "title": "Giao dịch qua nhiều dịch vụ",
   "description": "Điều phối giao dịch xuyên nhiều services bằng chuỗi bước cục bộ và hành động bù trừ (Compensating Transactions).",
   "objectives": [
     "Hiểu tại sao Two-Phase Commit (2PC) khó dùng ở quy mô microservices hiện đại.",

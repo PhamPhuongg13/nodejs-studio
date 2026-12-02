@@ -3,7 +3,7 @@
   "moduleId": "14-automated-testing",
   "order": 10,
   "slug": "test-e2e-playwright-api-smoke",
-  "title": "E2E API & Smoke Testing với Playwright APIRequestContext",
+  "title": "Kiểm thử API từ đầu đến cuối",
   "description": "Kiểm tra server chạy thật sau build bằng Playwright.",
   "objectives": [
     "Giải thích vai trò của E2E API & Smoke Testing với Playwright APIRequestContext trong chất lượng backend.",

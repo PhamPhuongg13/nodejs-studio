@@ -3,7 +3,7 @@
   "moduleId": "08-orms-nosql-mongodb",
   "order": 3,
   "slug": "prisma-relations-transactions",
-  "title": "Prisma Relations, Interactive Transactions & Nested Writes",
+  "title": "Quan hệ và giao dịch trong Prisma",
   "description": "Xử lý quan hệ 1-N, N-N và interactive transactions trong Prisma.",
   "prerequisites": [
     "prisma-schema-migrations-client"

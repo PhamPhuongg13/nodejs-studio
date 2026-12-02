@@ -3,7 +3,7 @@
   "moduleId": "00-js-backend-foundations",
   "order": 4,
   "slug": "js-destructuring-spread-rest",
-  "title": "Destructuring, Rest/Spread & Optional Chaining",
+  "title": "Lấy dữ liệu từ object và array",
   "description": "Thao tác gọn và an toàn với req.body, config objects và DTOs.",
   "objectives": [
     "`const { id, name: displayName = \"Guest\" } = user` lấy thuộc tính và đổi tên binding. Array destructuring lấy theo vị trí, bỏ qua phần tử bằng dấu phẩy. Default chỉ áp dụng khi giá trị là undefined; null được giữ nguyên.",

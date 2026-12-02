@@ -3,7 +3,7 @@
   "moduleId": "07-relational-databases-sql",
   "order": 6,
   "slug": "sql-indexes-btrees-explain",
-  "title": "Indexes, B-Trees & Phân tích truy vấn với EXPLAIN ANALYZE",
+  "title": "Tăng tốc truy vấn với index",
   "description": "Tối ưu truy vấn chậm bằng B-Tree index và đọc query plan.",
   "prerequisites": [
     "sql-joins-subqueries"

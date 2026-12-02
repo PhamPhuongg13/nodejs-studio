@@ -3,7 +3,7 @@
   "moduleId": "08-orms-nosql-mongodb",
   "order": 5,
   "slug": "drizzle-migrations-relations",
-  "title": "Drizzle Kit Migrations & Relational Queries",
+  "title": "Migration và quan hệ trong Drizzle",
   "description": "Quản lý schema migrations với drizzle-kit và truy vấn quan hệ.",
   "prerequisites": [
     "drizzle-schema-sql-queries"

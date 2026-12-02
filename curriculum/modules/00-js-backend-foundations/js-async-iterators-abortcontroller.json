@@ -3,7 +3,7 @@
   "moduleId": "00-js-backend-foundations",
   "order": 11,
   "slug": "js-async-iterators-abortcontroller",
-  "title": "Async Iterators (for await...of) & AbortController",
+  "title": "Duyệt dữ liệu bất đồng bộ và hủy tác vụ",
   "description": "Đọc streams hiện đại và hủy tác vụ bất đồng bộ khi client ngắt kết nối hoặc timeout.",
   "objectives": [
     "Async iterable cung cấp `Symbol.asyncIterator` trả iterator có `next()` trả Promise của `{value,done}`. Async generator `async function*` đơn giản hóa việc tạo chuỗi giá trị bất đồng bộ.",

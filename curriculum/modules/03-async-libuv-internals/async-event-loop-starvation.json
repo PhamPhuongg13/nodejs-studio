@@ -3,7 +3,7 @@
   "moduleId": "03-async-libuv-internals",
   "order": 3,
   "slug": "async-event-loop-starvation",
-  "title": "Event Loop Starvation, ReDoS & Chiến lược Offload CPU",
+  "title": "Tránh làm Event Loop bị nghẽn",
   "description": "Ngăn vòng lặp nặng, JSON.parse lớn và regex ReDoS làm treo server.",
   "prerequisites": [
     "async-event-loop-6-phases"

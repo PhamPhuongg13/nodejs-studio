@@ -3,7 +3,7 @@
   "moduleId": "12-owasp-backend-security",
   "order": 3,
   "slug": "sec-rate-limiting-brute-force",
-  "title": "Rate Limiting, Sliding Window & Chống Brute-Force (express-rate-limit)",
+  "title": "Giới hạn request và chống dò mật khẩu",
   "description": "Giới hạn tần suất request bảo vệ login và public endpoints.",
   "prerequisites": [
     "sec-owasp-top10-api-overview"

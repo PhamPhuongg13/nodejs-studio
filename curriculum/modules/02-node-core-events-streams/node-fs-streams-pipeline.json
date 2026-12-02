@@ -3,7 +3,7 @@
   "moduleId": "02-node-core-events-streams",
   "order": 7,
   "slug": "node-fs-streams-pipeline",
-  "title": "node:fs/promises, Streams, stream.pipeline & Backpressure",
+  "title": "Xử lý file lớn với pipeline",
   "description": "Xử lý file lớn an toàn bộ nhớ trong Node.js 24+ bằng Readable/Writable/Transform Streams, cơ chế Backpressure và stream/promises pipeline().",
   "objectives": [
     "Phân biệt khi nào dùng fs/promises (file nhỏ) và khi nào bắt buộc dùng Streams (file lớn, HTTP payload, log processing) để tránh tràn RAM.",

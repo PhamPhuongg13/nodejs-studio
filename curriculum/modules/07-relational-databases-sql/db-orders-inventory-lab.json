@@ -3,7 +3,7 @@
   "moduleId": "07-relational-databases-sql",
   "order": 13,
   "slug": "db-orders-inventory-lab",
-  "title": "Mini-Lab: Atomic Order & Inventory Transaction với node:sqlite",
+  "title": "Thực hành: Đặt hàng và tồn kho",
   "description": "Thực hành transaction trừ tồn kho và tạo đơn hàng rollback an toàn.",
   "prerequisites": [
     "node-sqlite-databasesync",

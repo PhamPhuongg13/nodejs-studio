@@ -3,7 +3,7 @@
   "moduleId": "07-relational-databases-sql",
   "order": 9,
   "slug": "node-sqlite-databasesync",
-  "title": "Built-in node:sqlite (DatabaseSync), Prepared Statements & WAL Mode",
+  "title": "Làm việc với SQLite trong Node.js",
   "description": "Sử dụng module node:sqlite tích hợp sẵn trong Node 24 với WAL mode.",
   "prerequisites": [
     "sql-transactions-acid-isolation",

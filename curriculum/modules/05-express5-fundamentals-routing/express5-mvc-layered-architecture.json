@@ -3,7 +3,7 @@
   "moduleId": "05-express5-fundamentals-routing",
   "order": 8,
   "slug": "express5-mvc-layered-architecture",
-  "title": "Kiến trúc MVC & Layered Architecture (Route → Controller → Service → Repo)",
+  "title": "Tách route, controller và service",
   "description": "Tách HTTP layer khỏi business logic để code dễ test và bảo trì.",
   "prerequisites": [
     "express5-router-modular-routes"
