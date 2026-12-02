@@ -1,5 +1,14 @@
 # TASK_BOARD.md — Node.js Studio Task Board
 
+## V2 continuous curriculum rewrite — in progress (Devin)
+
+| Task | Status | Evidence |
+| --- | --- | --- |
+| Rewrite remaining 215 lessons | IN_PROGRESS | Educational Director conditionally approved V2 method; Closure lesson is reference |
+| Module 00-js-backend-foundations (13 lessons) | DONE | `97fa0c5`; verify-all-lessons 93 tests, 0 failed |
+| Module 01-web-node-runtime (11 lessons) | DONE | `ce4b86b`; verify-all-lessons 48 tests, 0 failed |
+| Module 02-node-core-events-streams | PARTIAL 2/11 | `af78958`; DONE: node-event-emitter-pattern, node-buffers-binary-encoding. NEXT UNFINISHED: `node-fs-sync-vs-callback.json` |
+
 ## V2 calibration revision — 2026-12-02
 
 | Task | Status | Evidence |
