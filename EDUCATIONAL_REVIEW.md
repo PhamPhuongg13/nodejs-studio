@@ -35,3 +35,25 @@
 ### Kiểm tra độc lập V2
 
 Agent E xác nhận 218/218 tên bài khớp index, ID/slug/prerequisites giữ nguyên và curriculum validator chạy thành công. Web TypeScript check đạt. Trong sandbox này, `npm test` đạt 18/24; sáu bài cần bind HTTP thất bại do giới hạn môi trường. Kiểm tra trực tiếp Roadmap trên desktop và production build chưa hoàn tất tại checkpoint này. V2 giữ trạng thái **review pending**, không dùng điểm QA V1 làm kết luận V2.
+
+## Educational Director review — checkpoint `89e6d54` (2026-12-02)
+
+**Quyết định: CHƯA DUYỆT ba bài làm mẫu cho đợt viết lại 215 bài.** Mạch giải thích đã tiến bộ và nên giữ làm nền; cần sửa các điểm dưới đây rồi duyệt lại cả Learn, Code và Quiz. Đây là đánh giá nội dung và mã nguồn tại checkpoint, không phải xác nhận trải nghiệm trên trình duyệt.
+
+| Bài | Đánh giá | Việc cần làm trước khi duyệt |
+| --- | --- | --- |
+| JavaScript thực thi code như thế nào? | Ví dụ `chao → ten` và ví dụ scope dễ theo; phân biệt `var` với TDZ đúng hướng. | Thêm một ví dụ chạy được cho **function declaration trước dòng khai báo**, vì đây là mục tiêu đã nêu nhưng ba ví dụ hiện không minh họa. Cho người học xem một stack trace thực tế, chỉ rõ dòng gọi và dòng gây lỗi; hiện bài nói về stack trace nhưng chưa cho họ đọc một trace. Tách phần stack, scope và hoisting thành các bước luyện tập ngắn hơn thay vì dồn ba mô hình vào khoảng 25 phút. |
+| Closure | Bộ đếm `1, 2, 1` làm rõ mỗi lần gọi factory có binding riêng; ví dụ vai trò nối được sang backend. Gần đạt chuẩn mẫu nhất. | Đưa ví dụ `var`/`let` của vòng lặp vào `codeExamples` kèm đầu ra và giải thích từng bước; hiện quy tắc nằm trong văn xuôi và `commonMistakes`, trong khi mục tiêu yêu cầu giải thích được. Đổi cách nói “memory leak” ở quiz thành **giữ bộ nhớ lâu ngoài ý muốn**: việc closure giữ `req` không tự nó là lỗi rò rỉ. Cân nhắc tiêu đề “Hàm nhớ biến (Closure)” để người mới hiểu ngay từ Roadmap. |
+| Event Loop | Các ví dụ `A, C, B, timer` và `A, B, C, D` có đầu ra rõ; bài đã cảnh báo đúng rằng Node.js không có một hàng macrotask duy nhất. | Bài tập `executeWithTimeoutAndMicrotask` đòi thiết kế timeout, `Promise.race`, callback, cleanup và xử lý rejection muộn, vượt xa mục tiêu “dự đoán thứ tự” cho người mới. Tách thành bài tập dự đoán thứ tự bắt buộc và thử thách timeout nâng cao, hoặc dạy kỹ từng bước trước khi kiểm tra. Bỏ gợi ý bắt buộc `taskPromise.catch(() => {})`: `Promise.race` đã gắn rejection handler vào Promise tham gia; gợi ý hiện tạo một quy tắc sai. Quiz về microtask starvation dùng tình huống treo 8 giây nhưng giải thích lại nói “khóa vĩnh viễn”; sửa theo điều kiện “chừng nào chuỗi microtask còn tiếp tục”. Giải thích `nextTick`, pha I/O và `setImmediate` nên là phần mở rộng sau khi người học làm đúng ví dụ cơ bản. |
+
+### Chuẩn giảng dạy và cổng duyệt
+
+`TEACHING_GUIDELINES.md` nêu đúng mạch từ trực giác → thuật ngữ → quy tắc → ứng dụng, nhưng `CONTENT_GUIDELINES.md` yêu cầu **3–5 mục tiêu**, còn chuẩn V2 ghi **2–4**. Chốt một khoảng duy nhất trước khi nhân rộng. Bổ sung tiêu chí duyệt: mỗi mục tiêu có ví dụ hoặc bài tập tương ứng; quiz chỉ kiểm tra kiến thức đã được dạy; mã mẫu chạy đúng đầu ra; nhãn “thử thách nâng cao” tách khỏi đường học bắt buộc. Với P0, độ sâu phải đi kèm các bước nhỏ, không được tăng độ khó đột ngột từ Learn sang Code.
+
+### Roadmap và Neon
+
+`RoadmapView.tsx` đọc `curriculum`, `progress`, `prerequisites`, `importance` và `getModuleCompletion`; năm chặng chỉ là nhóm hiển thị. **Phê duyệt hướng dùng chung nguồn dữ liệu**, nhưng khoảng module `[0,3]`…`[17,20]`, câu “21 module” và phần mô tả kỹ năng đang cố định trong giao diện. Khi curriculum đổi, kiểm tra lại tên/chặng/tổng số. Roadmap **hiển thị** điều kiện học trước, chưa chứng minh nó chặn mở bài thiếu điều kiện; cần tránh lời dẫn khiến người học hiểu đây là khóa học có kiểm soát điều kiện. Kiểm tra desktop trực tiếp vẫn còn mở.
+
+Nhận định Neon của checkpoint là đúng với mã nguồn: `DATABASE_URL`/`POSTGRES_URL` chọn adapter PostgreSQL, thiếu URL thì Vercel dùng SQLite ở `/tmp`; bảng chưa có `user_id` và không thấy migration có phiên bản. `/api/health` báo `database.backend=postgres` sẽ xác nhận **backend PostgreSQL**, không tự chứng minh nhà cung cấp là Neon. Chưa có bằng chứng về cấu hình hoặc dữ liệu production. Trước khi đưa nhiều người học vào cùng bản triển khai, cần định danh và tách dữ liệu theo người dùng; không nên nhập backup chung vào môi trường nhiều tài khoản.
+
+**Điều kiện mở lại đợt 215 bài:** sửa ba bài và hướng dẫn cho thống nhất; chạy lại các ví dụ, bài tập và quiz đã sửa; Educational Director đọc lại trọn bốn phần của cả ba bài. Giữ trạng thái V2 **review pending** cho đến khi cổng này đạt.
