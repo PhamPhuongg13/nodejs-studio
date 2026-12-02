@@ -12,48 +12,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng resource là danh từ trong Node.js.",
-    "Giải thích và áp dụng nested resources có giới hạn trong Node.js.",
-    "Giải thích và áp dụng hợp đồng rõ ràng trong Node.js."
+    "Đặt tên endpoint REST bằng danh từ đại diện cho tài nguyên (`/tasks`, `/tasks/:id`) thay vì động từ (`/getTasks`).",
+    "Dùng nested resource (`/users/:userId/tasks`) hợp lý mà không lồng quá sâu, và dùng query string cho filter/sort/phân trang.",
+    "Chọn đúng HTTP method và status code nhất quán (`201` + `Location`, `400`, `403`, `404`)."
   ],
   "importanceReason": "Mô hình hóa đúng tài nguyên RESTful giúp API trực quan, nhất quán và giảm chi phí tích hợp cho frontend lẫn đối tác.",
   "learnContent": {
-    "whyThisMatters": "Thiết kế URL theo danh từ tài nguyên và nested resources chuẩn REST. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Nếu một dự án có `/getTasks`, `/createNewTask`, `/taskDelete/1`, mỗi người một kiểu đặt tên, đội frontend sẽ phải dò tài liệu liên tục cho từng endpoint.\n\nREST đưa ra một quy ước đơn giản nhưng cực kỳ gọn: **URL chỉ gọi tên tài nguyên (danh từ), còn HTTP Method nói lên hành động**.\n\nVậy những hành động đặc thù như \"hủy đơn hàng\" thì đặt URL thế nào cho chuẩn?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Resource là danh từ",
-        "content": "Thiết kế URL biểu diễn đối tượng: /tasks cho collection, /tasks/:id cho một task. Method quyết định hành động: GET đọc, POST tạo, PUT thay thế, PATCH sửa phần, DELETE xóa. Tránh /getTasks hay /deleteTask/1 vì lặp hành động trong path.",
+        "title": "1. URL là danh từ, Method là động từ",
+        "content": "Hãy dùng danh từ số nhiều nhất quán:\n- `GET /tasks`: lấy danh sách.\n- `POST /tasks`: tạo mới (trả `201 Created` và có thể kèm header `Location: /tasks/123`).\n- `GET /tasks/:id`: lấy chi tiết.\n- `PUT`/`PATCH /tasks/:id`: cập nhật.\n- `DELETE /tasks/:id`: xóa.\n\nNếu có hành động chuyển trạng thái đặc thù như hủy đơn hàng, dùng `POST /orders/:id/cancel` hoặc `PATCH /orders/:id` chứ **không bao giờ dùng `GET /cancelOrder?id=1`**.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Nested resources có giới hạn",
-        "content": "/users/:userId/tasks hợp khi task thuộc user và cần liệt kê theo owner; /tasks/:id vẫn hữu ích khi task có ID riêng. Không lồng quá sâu vì URL trở nên cứng và khó chuyển ownership. Dùng query cho filter/sort/page, không tạo path riêng cho mọi biến thể.",
-        "calloutType": "concept"
+        "title": "2. Nested Resources vừa phải, không lồng quá sâu",
+        "content": "`GET /users/:userId/tasks` rất tự nhiên khi bạn muốn lấy danh sách công việc của một người dùng.\n\nNhưng đừng lồng 3–4 tầng như `/orgs/:orgId/users/:userId/projects/:pid/tasks/:tid`. Khi tài nguyên con đã có ID duy nhất toàn cục, hãy giữ `/tasks/:id` phẳng để dễ dùng và dễ phân quyền.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Hợp đồng rõ ràng",
-        "content": "Collection GET trả array/envelope và item GET trả object; POST thường trả 201 và Location cho resource mới. 404 khi ID không có, 400 khi ID sai shape, 403 khi không có quyền; thứ tự kiểm tra có thể phải tránh lộ sự tồn tại resource. Document method/status/response nhất quán.",
-        "calloutType": "concept"
+        "title": "3. Phân biệt 400, 403 và 404 trong hợp đồng API",
+        "content": "- `400`: Định dạng ID hoặc dữ liệu gửi lên không hợp lệ.\n- `404`: Tài nguyên không tồn tại.\n- `403`: Đã đăng nhập nhưng không có quyền truy cập (đôi khi các hệ thống bảo mật cao cũng trả `404` để không tiết lộ tài nguyên có tồn tại hay không).",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "REST dùng uniform interface của HTTP và stateless requests. URL phải ổn định cho resource; tên số nhiều là convention giúp đọc dễ, không phải luật giao thức. Định danh là path segment, cần encodeURIComponent khi client xây URL và parse/validate ở server.",
+    "underTheHood": "Khi client xây dựng URL động từ ID người dùng, cần `encodeURIComponent(id)` ở phía client, còn ở phía Express 5, `req.params.id` tự động được decode và vẫn cần validate định dạng trước khi truy vấn DB.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Bộ route REST chuẩn danh từ trên Express",
         "language": "javascript",
-        "code": "app.get(\"/tasks/:taskId\",(req,res)=>res.json({id:req.params.taskId}));app.post(\"/tasks\",createTask);",
-        "explanation": "Thiết kế URL biểu diễn đối tượng: /tasks cho collection, /tasks/:id cho một task. Method quyết định hành động: GET đọc, POST tạo, PUT thay thế, PATCH sửa phần, DELETE xóa. Tránh /getTasks hay /deleteTask/1 vì lặp hành động trong path.",
+        "code": "app.get(\"/tasks\", listTasks);\napp.post(\"/tasks\", createTask); // Trả 201 Created\napp.get(\"/tasks/:taskId\", getTaskById);\napp.patch(\"/tasks/:taskId\", updateTask);\napp.delete(\"/tasks/:taskId\", deleteTask); // Trả 204 No Content",
+        "explanation": "1. Chỉ dùng danh từ `/tasks` và `/tasks/:taskId`.\n2. Hành động đọc/tạo/sửa/xóa được phân biệt hoàn toàn bằng HTTP method.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Dùng động từ trong mọi URL",
-        "explanation": "/tasks cùng HTTP method cho hợp đồng nhất quán và dễ dùng."
+        "title": "Nhét động từ vào mọi URL hoặc dùng GET để thay đổi trạng thái",
+        "wrongCode": "app.get(\"/deleteTask/:id\", deleteTask);\napp.post(\"/getTaskList\", listTasks);",
+        "rightCode": "app.delete(\"/tasks/:id\", deleteTask);\napp.get(\"/tasks\", listTasks);",
+        "explanation": "Dùng `GET` để xóa rất nguy hiểm vì trình duyệt prefetch hoặc link preview có thể tự động kích hoạt."
       }
     ]
   },
@@ -271,9 +273,8 @@
     }
   ],
   "summary": [
-    "Thiết kế URL biểu diễn đối tượng: /tasks cho collection, /tasks/:id cho một task.",
-    "/users/:userId/tasks hợp khi task thuộc user và cần liệt kê theo owner; /tasks/:id vẫn hữu ích khi task có ID riêng.",
-    "Collection GET trả array/envelope và item GET trả object; POST thường trả 201 và Location cho resource mới."
+    "REST URL dùng danh từ (`/tasks`, `/tasks/:id`), HTTP method thể hiện hành động; tuyệt đối không dùng `GET` để sửa/xóa.",
+    "Giữ nested resource tối đa 1–2 tầng (`/users/:userId/tasks`) và dùng query string cho filter/sort/pagination."
   ],
   "technologyVersions": {
     "node": "24+",

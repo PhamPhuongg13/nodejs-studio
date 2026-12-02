@@ -11,48 +11,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng values và identifiers khác nhau trong Node.js.",
-    "Giải thích và áp dụng filter có schema trong Node.js.",
-    "Giải thích và áp dụng query plan và pagination trong Node.js."
+    "Phân biệt được giá trị (`values`, bind bằng `?`) và định danh (`identifiers` như tên cột/`ASC`/`DESC`, bắt buộc dùng allowlist).",
+    "Xây dựng câu SQL động có kiểm soát dựa trên schema hợp lệ (tập `status`, cột `sort`, hướng `asc`/`desc`, `limit` có trần).",
+    "Thêm tie-breaker `id` vào `ORDER BY` khi sắp xếp theo cột có thể trùng giá trị để phân trang ổn định."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Cho phép client lọc và sắp xếp linh hoạt mà vẫn chặn đứng SQL Injection qua tên cột ORDER BY.",
   "learnContent": {
-    "whyThisMatters": "Cho phép filter và sort an toàn bằng whitelist cột hợp lệ. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Khi làm API danh sách như `GET /tasks?status=open&sort=title&dir=asc`, nhiều người nhớ dùng `?` cho `status`, nhưng lại tiện tay viết thẳng `ORDER BY ${req.query.sort} ${req.query.dir}`!\n\nBởi vì placeholder `?` của SQL chỉ bind được **giá trị**, không bind được **tên cột hay từ khóa `ASC`/`DESC`**, lỗ hổng SQL Injection lại mở toang ngay tại mệnh đề `ORDER BY`.\n\nLàm sao ghép điều kiện lọc và sắp xếp động mà vẫn an toàn tuyệt đối?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Values và identifiers khác nhau",
-        "content": "Prepared statement bind values như status, limit, ownerId; không bind tên cột hoặc ASC/DESC. Với sort động, ánh xạ user choice sang chuỗi SQL cố định trong allowlist. Không đưa req.query.sort vào template string dù đã dùng placeholders cho filter.",
+        "title": "1. Values dùng Placeholder, Identifiers dùng Allowlist",
+        "content": "Hãy tách bạch rạch ròi hai loại thành phần trong câu SQL:\n- **Giá trị (`status`, `limit`):** Luôn đẩy vào mảng tham số và bind bằng `?`.\n- **Tên cột và hướng sắp xếp (`sort`, `dir`):** Tra qua một bảng ánh xạ cố định trong code (ví dụ `const SORT_MAP = { id: \"id\", title: \"title\" }`), từ chối nếu không nằm trong danh sách.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Filter có schema",
-        "content": "Chỉ nhận status trong tập open/done, sort trong id/title, direction asc/desc, limit bounded. Xây WHERE theo các nhánh cố định và bind param. Nếu có nhiều filter, giữ thứ tự parameter nhất quán và test injection string.",
-        "calloutType": "concept"
+        "title": "2. Xây dựng WHERE động có kiểm soát",
+        "content": "Kiểm tra tham số lọc qua Zod trước (`status` chỉ nhận `open`/`done`, `limit` tối đa 100).\n\nSau đó dựng mảng `conditions` với các chuỗi hằng số (như `\"status = ?\"`) và mảng `params` tương ứng, giữ đúng thứ tự trước khi đưa vào `db.prepare()`.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Query plan và pagination",
-        "content": "Index phù hợp với filter+order giúp tránh sort tạm, nhưng nhiều combo filter có thể cần trade-off. Cho page nhỏ với LIMIT, tránh trả vô hạn. Nếu sort theo title không unique, thêm id tie-breaker để phân trang ổn định.",
-        "calloutType": "concept"
+        "title": "3. Thêm cột id làm tie-breaker khi sắp xếp",
+        "content": "Nếu nhiều task có cùng `title`, thứ tự sắp xếp giữa chúng có thể nhảy lung tung qua từng trang.\n\nHãy luôn gắn thêm `, id ASC` phía sau cột sắp xếp chính (`ORDER BY ${col} ${dir}, id ASC`) để kết quả phân trang luôn ổn định.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "SQL injection qua ORDER BY là có thật vì identifier không được bind. Allowlist chọn identifier đã biết trong code, direction chỉ ASC/DESC. Với SQLite, prepare sẽ parse SQL sau khi chọn fragment cố định; mọi dữ liệu người dùng còn lại vẫn ở bound params.",
+    "underTheHood": "Khi bạn chọn `column` từ một `Record`/`Map` cố định trong mã nguồn, không một ký tự nào từ người dùng đi thẳng vào chuỗi SQL trước khi `db.prepare()` phân tích cú pháp.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Lọc và sắp xếp an toàn với allowlist cột và tie-breaker id",
         "language": "javascript",
-        "code": "const columns={id:\"id\",title:\"title\"};const column=columns[sort];if(!column)throw Error(\"sort\");const rows=db.prepare(`SELECT id,title FROM tasks WHERE status=? ORDER BY ${column} ASC,id ASC LIMIT ?`).all(status,20);",
-        "explanation": "Prepared statement bind values như status, limit, ownerId; không bind tên cột hoặc ASC/DESC. Với sort động, ánh xạ user choice sang chuỗi SQL cố định trong allowlist. Không đưa req.query.sort vào template string dù đã dùng placeholders cho filter.",
+        "code": "const SORT_COLUMNS = { id: \"id\", title: \"title\" };\nconst DIRECTIONS = { asc: \"ASC\", desc: \"DESC\" };\n\nfunction listTasks(db, { status, sort = \"id\", dir = \"asc\", limit = 20 }) {\n  const col = SORT_COLUMNS[sort];\n  const orderDir = DIRECTIONS[dir];\n  if (!col || !orderDir) throw new RangeError(\"Invalid sort option\");\n\n  const sql = `SELECT id, title FROM tasks WHERE status = ? ORDER BY ${col} ${orderDir}, id ASC LIMIT ?`;\n  return db.prepare(sql).all(status, limit);\n}",
+        "explanation": "1. `col` và `orderDir` chỉ có thể nhận giá trị từ hai object allowlist cố định.\n2. `status` và `limit` được bind qua `?`.\n3. `, id ASC` đảm bảo thứ tự ổn định nếu nhiều dòng trùng `title`.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Nội suy sort từ query string vào SQL",
-        "explanation": "Placeholder không cứu được identifier; map từ allowlist cố định."
+        "title": "Nội suy trực tiếp req.query.sort vào mệnh đề ORDER BY",
+        "wrongCode": "const sql = `SELECT id, title FROM tasks ORDER BY ${req.query.sort}`;",
+        "rightCode": "const col = SORT_COLUMNS[req.query.sort];\nif (!col) throw new ValidationError(\"Invalid sort column\");",
+        "explanation": "Kẻ tấn công có thể truyền biểu thức SQL độc hại vào `req.query.sort` vì `ORDER BY` không dùng được placeholder `?`."
       }
     ]
   },
@@ -242,9 +244,8 @@
     }
   ],
   "summary": [
-    "Prepared statement bind values như status, limit, ownerId; không bind tên cột hoặc ASC/DESC.",
-    "Chỉ nhận status trong tập open/done, sort trong id/title, direction asc/desc, limit bounded.",
-    "Index phù hợp với filter+order giúp tránh sort tạm, nhưng nhiều combo filter có thể cần trade-off."
+    "Bind giá trị (`status`, `limit`) bằng `?`, còn tên cột `ORDER BY` và hướng `ASC`/`DESC` bắt buộc phải tra qua allowlist cố định.",
+    "Luôn thêm `, id ASC` làm tie-breaker khi sắp xếp theo cột có thể trùng giá trị."
   ],
   "technologyVersions": {
     "node": "24+",

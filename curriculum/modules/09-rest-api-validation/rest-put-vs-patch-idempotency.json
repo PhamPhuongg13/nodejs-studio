@@ -11,48 +11,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng put thay representation trong Node.js.",
-    "Giải thích và áp dụng patch sửa một phần trong Node.js.",
-    "Giải thích và áp dụng idempotency-key cho post trong Node.js."
+    "Phân biệt được `PUT` (thay thế toàn bộ trạng thái tài nguyên) và `PATCH` (cập nhật một phần với allowlist field).",
+    "Áp dụng được `Idempotency-Key` cho `POST` để client thử lại (retry) khi timeout mà không tạo trùng đơn hàng.",
+    "Kiểm tra trùng khớp payload của cùng `Idempotency-Key` để từ chối nếu key bị dùng lại cho dữ liệu khác."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Hiểu rõ PUT/PATCH và cài đặt Idempotency-Key cho POST giúp tránh ghi đè mất trường dữ liệu hoặc tạo trùng giao dịch khi mạng chập chờn.",
   "learnContent": {
-    "whyThisMatters": "Phân biệt PUT/PATCH và chống trùng lặp giao dịch bằng Idempotency-Key. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Khi người dùng chỉ muốn đổi mỗi trạng thái `done: true` của một công việc, nếu họ dùng `PUT /tasks/1` với `{ \"done\": true }` thì trường `title` có bị xóa mất không?\n\nVà nếu khách hàng bấm \"Thanh toán\" qua `POST /payments`, mạng rớt giữa chừng rồi app di động tự gửi lại request đó lần nữa, làm sao đảm bảo khách không bị trừ tiền hai lần?\n\nCâu trả lời nằm ở sự khác biệt giữa `PUT`/`PATCH` và header `Idempotency-Key`.",
     "sections": [
       {
         "id": "section-1",
-        "title": "PUT thay representation",
-        "content": "PUT gửi trạng thái đầy đủ mong muốn cho resource tại URI. Cùng PUT lặp lại có tác động cuối giống lần đầu theo semantics, dù response có thể khác. Không lặng lẽ coi thiếu field là “giữ nguyên” nếu hợp đồng PUT nói thay thế.",
+        "title": "1. PUT thay thế toàn bộ vs PATCH sửa một phần",
+        "content": "- **`PUT /tasks/1`:** Gửi toàn bộ trạng thái mới của tài nguyên (`{ title: \"A\", done: false }`). Lặp lại cùng lệnh `PUT` nhiều lần luôn cho ra đúng một trạng thái cuối (idempotent).\n- **`PATCH /tasks/1`:** Chỉ gửi những trường cần sửa (`{ done: true }`), giữ nguyên các trường khác. Luôn dùng allowlist những trường được phép sửa để tránh user tự gửi `ownerId` hay `role` (mass assignment).",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "PATCH sửa một phần",
-        "content": "PATCH gửi chỉ thay đổi; dạng patch có thể idempotent (đặt title=\"A\") hoặc không (increment counter). Chỉ nói PATCH luôn idempotent là sai. Validate các field được phép, phân biệt field vắng mặt với null, và bảo vệ lost update bằng ETag/If-Match hoặc version khi cần.",
-        "calloutType": "concept"
+        "title": "2. Idempotency-Key cho POST khi mạng chập chờn",
+        "content": "Vì `POST` không có tính idempotent, client có thể đính kèm một mã duy nhất trong header `Idempotency-Key: <uuid>` cho mỗi thao tác tạo mới.\n\nServer lưu lại `(key, payloadHash, response)` trong storage bền vững:\n- Nếu nhận lại **cùng key và cùng payload**: trả ngay kết quả cũ mà không tạo bản ghi mới.\n- Nếu nhận lại **cùng key nhưng khác payload**: từ chối (`409` hoặc `422`) để tránh sai lệch.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Idempotency-Key cho POST",
-        "content": "Khi client retry POST do timeout, gửi key ổn định cho cùng thao tác. Server lưu key cùng fingerprint request và kết quả trong transaction; cùng key/cùng payload trả kết quả cũ, cùng key/khác payload từ chối. TTL và scope theo user/endpoint tránh xung đột.",
-        "calloutType": "concept"
+        "title": "3. Lưu ý TTL và phạm vi Idempotency-Key",
+        "content": "Trong môi trường nhiều server, bảng lưu `Idempotency-Key` phải nằm trong database hoặc Redis (không dùng `Map` cục bộ) kèm thời hạn hết hạn (TTL) và tách phạm vi theo `userId` + endpoint.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "Idempotent nói về tác động lên server, không yêu cầu byte response giống hệt. PATCH dùng JSON Merge Patch hoặc JSON Patch có semantics riêng; bài tập dùng partial object đơn giản. Cơ chế Idempotency-Key phải atomic ở storage, không dùng Map trong nhiều process production.",
+    "underTheHood": "Để chống hai người cùng ghi đè mất dữ liệu của nhau (lost update) khi dùng `PUT`/`PATCH`, bạn có thể kết hợp `ETag` và header `If-Match` (hoặc cột `version` trong DB): nếu version không khớp, server trả `412 Precondition Failed` hoặc `409 Conflict`.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Minh họa xử lý PATCH an toàn với allowlist trường được phép",
         "language": "javascript",
-        "code": "// PUT: {title:\"A\",done:false} thay toàn bộ task; PATCH: {done:true} giữ title.",
-        "explanation": "PUT gửi trạng thái đầy đủ mong muốn cho resource tại URI. Cùng PUT lặp lại có tác động cuối giống lần đầu theo semantics, dù response có thể khác. Không lặng lẽ coi thiếu field là “giữ nguyên” nếu hợp đồng PUT nói thay thế.",
+        "code": "function applyTaskPatch(existingTask, patchBody) {\n  const next = { ...existingTask };\n  if (typeof patchBody.title === \"string\") next.title = patchBody.title.trim();\n  if (typeof patchBody.done === \"boolean\") next.done = patchBody.done;\n  return next;\n}",
+        "explanation": "1. Chỉ đọc hai trường cho phép (`title`, `done`), bỏ qua mọi trường lạ như `ownerId` hay `id`.\n2. Giữ nguyên các trường không xuất hiện trong `patchBody`.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Áp PATCH bằng Object.assign không allowlist",
-        "explanation": "Client có thể đổi ownerId/role; chỉ cho sửa fields được phép."
+        "title": "Dùng Object.assign(task, req.body) trực tiếp cho PATCH",
+        "wrongCode": "Object.assign(task, req.body); // User gửi { role: \"admin\", ownerId: \"other\" } cũng bị ghi đè!",
+        "rightCode": "// Validate bằng Zod hoặc chỉ gán từng trường nằm trong allowlist",
+        "explanation": "Gán trực tiếp toàn bộ `req.body` gây lỗ hổng Mass Assignment."
       }
     ]
   },
@@ -249,9 +251,8 @@
     }
   ],
   "summary": [
-    "PUT gửi trạng thái đầy đủ mong muốn cho resource tại URI.",
-    "PATCH gửi chỉ thay đổi; dạng patch có thể idempotent (đặt title=\"A\") hoặc không (increment counter).",
-    "Khi client retry POST do timeout, gửi key ổn định cho cùng thao tác."
+    "`PUT` thay thế toàn bộ tài nguyên (idempotent), còn `PATCH` cập nhật từng phần và luôn phải lọc trường theo allowlist.",
+    "Với `POST`, dùng `Idempotency-Key` kèm kiểm tra payload fingerprint để trả lại kết quả cũ khi client retry mà không tạo trùng dữ liệu."
   ],
   "technologyVersions": {
     "node": "24+",

@@ -12,48 +12,50 @@
   "importance": "P2",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng openapi là hợp đồng máy đọc được trong Node.js.",
-    "Giải thích và áp dụng mô tả response chính xác trong Node.js.",
-    "Giải thích và áp dụng giữ spec và code đồng bộ trong Node.js."
+    "Xây dựng được tài liệu OpenAPI 3.1 cơ bản (`openapi`, `info`, `paths`, `components/schemas`) mô tả rõ endpoint và response.",
+    "Hiểu rõ mối quan hệ giữa OpenAPI (chuẩn đặc tả) và Swagger (bộ công cụ hiển thị/thử nghiệm).",
+    "Biết rằng OpenAPI chỉ là tài liệu hợp đồng — server vẫn bắt buộc phải chạy validation và auth middleware thực tế."
   ],
-  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "importanceReason": "Đặc tả OpenAPI 3.1 giúp frontend, mobile và đối tác hiểu chính xác hợp đồng API và có thể sinh SDK hoặc chạy contract test tự động.",
   "learnContent": {
-    "whyThisMatters": "Tạo và kiểm thử hợp đồng API chuẩn OpenAPI 3.1. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Viết tài liệu API bằng Word hay Google Docs rất nhanh bị lỗi thời mỗi khi backend thêm trường mới.\n\n**OpenAPI 3.1** là chuẩn mô tả API bằng JSON/YAML để cả người và máy đều đọc được — từ đó Swagger UI tự dựng trang web thử API trực quan.\n\nNhưng lưu ý: viết tài liệu OpenAPI đẹp không tự động bảo vệ server của bạn nếu code phía sau không validate hay không check quyền!",
     "sections": [
       {
         "id": "section-1",
-        "title": "OpenAPI là hợp đồng máy đọc được",
-        "content": "OpenAPI 3.1 mô tả endpoint, method, tham số, requestBody, response, schema và security. Swagger là họ công cụ dùng hợp đồng đó để hiển thị và thử API. Tài liệu mô tả hành vi kỳ vọng; chỉ viết YAML không khiến server validate hay bảo vệ request.",
+        "title": "1. OpenAPI 3.1 là hợp đồng máy đọc được",
+        "content": "Một file OpenAPI 3.1 chuẩn gồm các phần chính: `openapi: \"3.1.0\"`, `info` (tên, version), `paths` (từng route và method), và `components/schemas` (nơi tái sử dụng định nghĩa object qua `$ref`).\n\nSwagger là bộ công cụ (Swagger UI, Swagger Editor) đọc file OpenAPI này để hiển thị giao diện tương tác.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Mô tả response chính xác",
-        "content": "GET /tasks nên khai báo 200 với application/json và array items; POST /tasks khai báo requestBody required, 201 trả đối tượng mới, 400 cho body sai. JSON Schema trong components/schemas cho phép tái sử dụng bằng $ref, nhưng cần kiểm mapping field, nullability và error shape theo implementation thực.",
-        "calloutType": "concept"
+        "title": "2. Mô tả đầy đủ Request Body và các nhánh Response",
+        "content": "Mỗi endpoint cần khai báo rõ cả nhánh thành công lẫn nhánh lỗi: ví dụ `POST /tasks` có `requestBody` (`required: true`), phản hồi `201` trả đối tượng mới và `400` cho dữ liệu không hợp lệ.\n\nNếu endpoint yêu cầu token, khai báo `securitySchemes` và `security` ở operation — nhưng tuyệt đối không đặt token thật vào phần `example`.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Giữ spec và code đồng bộ",
-        "content": "Có thể sinh spec từ schema/route hoặc viết contract trước và kiểm bằng contract tests. Version spec rõ, review breaking changes, và không đưa secrets trong examples. Nếu API yêu cầu Bearer auth, khai báo securitySchemes và security ở operation; spec không tự thực thi auth.",
-        "calloutType": "concept"
+        "title": "3. Giữ tài liệu đồng bộ với code thật",
+        "content": "Tài liệu chỉ có giá trị khi khớp với code đang chạy. Bạn có thể sinh OpenAPI từ Zod schema hoặc viết contract test kiểm tra response thật khớp với schema OpenAPI.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "OpenAPI 3.1 dựa trên JSON Schema 2020-12 ở các vị trí Schema Object. Ở đây tạo document JS bình thường rồi kiểm cấu trúc cần thiết; test này chứng minh tài liệu có shape chính, chưa thay validator đầy đủ của OpenAPI hay contract tests HTTP.",
+    "underTheHood": "OpenAPI 3.1 tương thích hoàn toàn với JSON Schema 2020-12. Việc xây dựng spec dưới dạng object JS trong bài tập giúp kiểm tra nhanh cấu trúc hợp đồng trước khi xuất ra YAML/JSON.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Khai báo OpenAPI 3.1 spec tối giản cho GET /tasks",
         "language": "javascript",
-        "code": "const spec={openapi:\"3.1.0\",info:{title:\"Tasks API\",version:\"1.0.0\"},paths:{\"/tasks\":{get:{responses:{\"200\":{description:\"Danh sách task\"}}}}}};",
-        "explanation": "OpenAPI 3.1 mô tả endpoint, method, tham số, requestBody, response, schema và security. Swagger là họ công cụ dùng hợp đồng đó để hiển thị và thử API. Tài liệu mô tả hành vi kỳ vọng; chỉ viết YAML không khiến server validate hay bảo vệ request.",
+        "code": "const openApiSpec = {\n  openapi: \"3.1.0\",\n  info: { title: \"Tasks API\", version: \"1.0.0\" },\n  paths: {\n    \"/tasks\": {\n      get: {\n        summary: \"Danh sách công việc\",\n        responses: {\n          \"200\": { description: \"Thành công\" },\n        },\n      },\n    },\n  },\n};",
+        "explanation": "1. Khai báo phiên bản chuẩn `openapi: \"3.1.0\"` và thông tin `info`.\n2. Định nghĩa path `/tasks`, method `get` và các mã phản hồi dự kiến.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Nghĩ Swagger UI là kiểm soát truy cập",
-        "explanation": "Spec/GUI chỉ mô tả, server vẫn phải xác thực và phân quyền."
+        "title": "Nghĩ rằng gắn securitySchemes trong OpenAPI/Swagger là API đã được bảo mật",
+        "wrongCode": "// Chỉ khai báo bearerAuth trong openapi.json nhưng route Express không gắn middleware verify JWT",
+        "rightCode": "// Swagger UI chỉ giúp nhập header thử nghiệm; route Express vẫn bắt buộc phải gắn requireAuth middleware",
+        "explanation": "OpenAPI chỉ là bản mô tả; việc xác thực và phân quyền phải được thực thi trong code Express."
       }
     ]
   },
@@ -243,8 +245,8 @@
     }
   ],
   "summary": [
-    "GET /tasks nên khai báo 200 với application/json và array items; POST /tasks khai báo requestBody required, 201 trả đối tượng mới, 400 cho body sai.",
-    "Có thể sinh spec từ schema/route hoặc viết contract trước và kiểm bằng contract tests."
+    "OpenAPI 3.1 mô tả endpoint, schema và các nhánh response (`200`, `201`, `400`) theo chuẩn máy đọc được cho Swagger UI.",
+    "Tài liệu OpenAPI chỉ mô tả hợp đồng; server vẫn phải tự thực thi validation và authentication trong code."
   ],
   "technologyVersions": {
     "node": "24+",

@@ -11,48 +11,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 55,
   "objectives": [
-    "Giải thích và áp dụng thiết kế hợp đồng trước khi code trong Node.js.",
-    "Giải thích và áp dụng transaction bảo vệ tồn kho trong Node.js.",
-    "Giải thích và áp dụng tách route core khỏi http transport trong Node.js."
+    "Tổng hợp được Zod v4 validation, lọc/phân trang an toàn và `node:sqlite` transaction vào một API kho hàng hoàn chỉnh.",
+    "Tách lõi nghiệp vụ nhận `db` + dữ liệu đã parse khỏi lớp Express HTTP handler ánh xạ lỗi `400`/`404`/`409`.",
+    "Kiểm chứng được transaction trừ kho nguyên tử (`UPDATE ... WHERE stock >= ?`) và rollback khi tạo đơn thất bại."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Bài lab tổng hợp toàn bộ kỹ năng thiết kế REST API, validation bằng Zod v4 và bảo vệ giao dịch bằng SQLite transaction.",
   "learnContent": {
-    "whyThisMatters": "Hoàn thiện REST API đầy đủ CRUD, Zod v4, SQLite transactions, filtering và pagination. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Đây là lúc ghép tất cả mảnh ghép từ Module 05 đến Module 09 thành một service quản lý sản phẩm và đặt hàng hoàn chỉnh.\n\nBạn sẽ vừa lọc danh sách sản phẩm theo `status`/`limit` với Zod v4 và prepared statements, vừa xử lý đặt hàng trong transaction để không bao giờ bán âm tồn kho.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Thiết kế hợp đồng trước khi code",
-        "content": "Mini-lab gom kiến thức REST thành API kho hàng: GET /products có limit và status filter, POST /orders tạo đơn khi đủ tồn kho. Body, query, status code, lỗi 400/404/409 phải rõ. Dữ liệu client là unknown, validate bằng Zod v4 trước khi chạm SQL; không lấy giá, tồn kho, tenant từ body rồi tin ngay.",
+        "title": "1. Chốt hợp đồng Input/Output với Zod v4",
+        "content": "Mọi dữ liệu đi vào `GET /products` (filter `status`, `limit`) hay `POST /orders` (`productId`, `qty`) đều phải đi qua Zod `safeParse()` trước khi chạm vào SQL.\n\nTuyệt đối không lấy giá sản phẩm hay số tồn kho từ client gửi lên — luôn tra trực tiếp từ database.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Transaction bảo vệ tồn kho",
-        "content": "Tạo đơn và trừ stock phải cùng transaction: BEGIN, SELECT sản phẩm, UPDATE có điều kiện stock>=qty, INSERT order, COMMIT. Nếu thiếu hàng hoặc lỗi SQL, ROLLBACK để không trừ kho nửa chừng. Prepared statements bind productId/qty; nếu nhiều request/process dùng SQLite, cần xét concurrency, busy timeout và transaction mode.",
-        "calloutType": "concept"
+        "title": "2. Transaction trừ kho nguyên tử và Rollback",
+        "content": "Trong `BEGIN IMMEDIATE`: kiểm tra và trừ kho bằng `UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?`.\n\nNếu `changes !== 1`, kiểm tra xem sản phẩm không tồn tại (`404`) hay không đủ hàng (`409 Conflict`), rồi `ROLLBACK` trước khi ném lỗi.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Tách route core khỏi HTTP transport",
-        "content": "Hàm service nhận db và input đã parse; Express handler chuyển req thành input, gọi service và map lỗi domain sang 400/404/409. Lab chạy SQLite thật trong sandbox, không bind cổng; điều này kiểm SQL/transaction thật nhưng chưa chứng minh integration HTTP hoặc Multer. Test thêm trường hợp stock âm, input sai và rollback.",
-        "calloutType": "concept"
+        "title": "3. Tách Service lõi khỏi tầng HTTP",
+        "content": "Viết các hàm service nhận `(db, input)` để dễ chạy test trực tiếp trên `node:sqlite` `:memory:`; tầng Express chỉ làm nhiệm vụ gọi Zod, gọi service và trả HTTP status `200`/`201`/`400`/`404`/`409` tương ứng.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "Trong SQLite transaction, UPDATE products SET stock=stock-? WHERE id=? AND stock>=? bảo vệ điều kiện tồn kho ngay ở write. Kiểm changes===1 trước INSERT. BEGIN IMMEDIATE lấy write lock sớm để tránh hai writers cùng dựa trên stock cũ; ngoại lệ phải ROLLBACK. Với service thật, dùng integer minor currency units và auth owner scope.",
+    "underTheHood": "Bài lab chạy trên `DatabaseSync` thật trong bộ nhớ nên kiểm chứng được đúng hành vi ràng buộc `CHECK`, prepared statements và `ROLLBACK` của SQLite mà không cần mở cổng HTTP.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Đặt hàng nguyên tử kết hợp kiểm tra tồn kho và Rollback",
         "language": "javascript",
-        "code": "db.exec(\"BEGIN IMMEDIATE\");try{const r=db.prepare(\"UPDATE products SET stock=stock-? WHERE id=? AND stock>=?\").run(qty,id,qty);if(r.changes!==1)throw Error(\"OUT_OF_STOCK\");db.prepare(\"INSERT INTO orders(product_id,qty) VALUES(?,?)\").run(id,qty);db.exec(\"COMMIT\");}catch(e){db.exec(\"ROLLBACK\");throw e;}",
-        "explanation": "Mini-lab gom kiến thức REST thành API kho hàng: GET /products có limit và status filter, POST /orders tạo đơn khi đủ tồn kho. Body, query, status code, lỗi 400/404/409 phải rõ. Dữ liệu client là unknown, validate bằng Zod v4 trước khi chạm SQL; không lấy giá, tồn kho, tenant từ body rồi tin ngay.",
+        "code": "db.exec(\"BEGIN IMMEDIATE\");\ntry {\n  const res = db\n    .prepare(\"UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?\")\n    .run(qty, productId, qty);\n  if (res.changes !== 1) {\n    throw new Error(\"OUT_OF_STOCK\");\n  }\n  db.prepare(\"INSERT INTO orders (product_id, qty) VALUES (?, ?)\").run(productId, qty);\n  db.exec(\"COMMIT\");\n} catch (err) {\n  db.exec(\"ROLLBACK\");\n  throw err;\n}",
+        "explanation": "1. Trừ kho có điều kiện `stock >= ?` ngay trong SQL.\n2. Nếu thiếu hàng hoặc `INSERT` đơn hàng lỗi, `ROLLBACK` giữ nguyên số tồn kho ban đầu.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Trừ kho rồi tạo đơn ngoài transaction",
-        "explanation": "INSERT lỗi sẽ để stock đã bị trừ; dùng một transaction và rollback."
+        "title": "Trừ kho trước rồi mới INSERT order ở ngoài transaction",
+        "wrongCode": "db.prepare(\"UPDATE products ...\").run(...);\ndb.prepare(\"INSERT INTO orders ...\").run(...); // Nếu dòng này lỗi, kho vẫn bị trừ!",
+        "rightCode": "// Đặt cả UPDATE và INSERT trong BEGIN IMMEDIATE ... COMMIT và ROLLBACK trong catch",
+        "explanation": "Không có transaction, lỗi ở bước sau sẽ làm mất cân bằng dữ liệu."
       }
     ]
   },
@@ -256,9 +258,8 @@
     }
   ],
   "summary": [
-    "Mini-lab gom kiến thức REST thành API kho hàng: GET /products có limit và status filter, POST /orders tạo đơn khi đủ tồn kho.",
-    "Tạo đơn và trừ stock phải cùng transaction: BEGIN, SELECT sản phẩm, UPDATE có điều kiện stock>=qty, INSERT order, COMMIT.",
-    "Hàm service nhận db và input đã parse; Express handler chuyển req thành input, gọi service và map lỗi domain sang 400/404/409."
+    "Validate toàn bộ query/body bằng Zod v4 trước khi gọi Service và chỉ dùng prepared statements với `node:sqlite`.",
+    "Gom bước trừ kho có điều kiện và tạo đơn hàng vào cùng `BEGIN IMMEDIATE` ... `COMMIT` và luôn `ROLLBACK` khi gặp lỗi."
   ],
   "technologyVersions": {
     "node": "24+",

@@ -12,48 +12,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng version contract trong Node.js.",
-    "Giải thích và áp dụng json success/error nhất quán trong Node.js.",
-    "Giải thích và áp dụng không over-envelope trong Node.js."
+    "Áp dụng đánh phiên bản `/api/v1` khi có thay đổi phá vỡ tương thích (breaking change) để bảo vệ client cũ.",
+    "Chuẩn hóa cấu trúc JSON phản hồi cho dữ liệu thành công (`{ data, page? }`) và lỗi (`{ error: { code, message, requestId } }`).",
+    "Giữ HTTP status code làm nguồn sự thật thay vì bọc mọi lỗi trong HTTP 200."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Cấu trúc phản hồi nhất quán và chính sách versioning rõ ràng giúp ứng dụng dễ nâng cấp mà không làm hỏng các client đang chạy.",
   "learnContent": {
-    "whyThisMatters": "Thiết kế API versioning và JSON response/error contract nhất quán. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Nếu hôm nay API `/tasks` trả về `{ id, title }`, nhưng tuần sau bạn đổi tên thành `{ taskId, name }`, toàn bộ ứng dụng mobile đang cài trên máy người dùng sẽ hỏng ngay lập tức.\n\nVà nếu endpoint này trả lỗi kiểu `{ msg: \"...\" }` còn endpoint khác lại trả `{ errors: [...] }`, frontend sẽ cực kỳ vất vả để xử lý.\n\nLàm sao để vừa tiến hóa API an toàn, vừa giữ khuôn mẫu JSON gọn gàng nhất quán?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Version contract",
-        "content": "/api/v1 là cách đơn giản để client gắn với hợp đồng major version. Không tăng version cho mọi thay đổi nhỏ; chỉ khi breaking change như đổi field/semantics. Duy trì deprecation window và tài liệu rõ cho client chuyển. Một API cá nhân nhỏ có thể chưa cần nhiều version nhưng nên có hợp đồng ổn định.",
+        "title": "1. Khi nào cần tăng Version (/api/v1 -> /api/v2)?",
+        "content": "Đặt tiền tố `/api/v1` là cách rõ ràng nhất để gắn hợp đồng phiên bản.\n\nBạn **không** cần tăng version khi chỉ thêm một trường mới tùy chọn (backward-compatible). Chỉ tăng lên `/api/v2` khi có **breaking change** (xóa/đổi tên trường, đổi kiểu dữ liệu, đổi quy tắc nghiệp vụ) và giữ `/api/v1` hoạt động trong một khoảng thời gian chuyển tiếp.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "JSON success/error nhất quán",
-        "content": "Success item có thể là {data:{...}}, list có {data:[...],page:{...}}; error là {error:{code,message,requestId}}. Status HTTP vẫn là nguồn sự thật (404/409/500), không trả 200 cho mọi lỗi. Không nhét stack, SQL hoặc secret vào error body.",
-        "calloutType": "concept"
+        "title": "2. Response Envelope gọn nhẹ và đồng nhất",
+        "content": "Hãy thống nhất một cấu trúc JSON đơn giản trên toàn hệ thống:\n- **Thành công (1 item):** `{ data: { ... } }`\n- **Thành công (danh sách):** `{ data: [...], page: { nextCursor, limit } }`\n- **Lỗi:** `{ error: { code: \"TASK_NOT_FOUND\", message: \"...\", requestId } }`\n\nDùng `code` dạng chuỗi in hoa cố định để frontend dịch sang nhiều ngôn ngữ dễ dàng.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Không over-envelope",
-        "content": "Giữ schema vừa đủ: code máy đọc được, message cho người, metadata khi cần. Không lặp status trong nhiều tầng nếu client đã có HTTP status. Document error codes ổn định và kiểm backward compatibility khi thay API.",
-        "calloutType": "concept"
+        "title": "3. Không bọc thừa và không trả HTTP 200 cho lỗi",
+        "content": "Đừng lặp lại `statusCode: 404, success: false` ở nhiều tầng lồng nhau khi HTTP status đã là `404`.\n\nVà tuyệt đối không nhét `stack`, câu lệnh SQL hay secret vào trong `error` trả ra ngoài.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "Version prefix là một lựa chọn thiết kế, không phải yêu cầu của REST. Cache key tự tách theo URL; nếu version bằng header cần Vary phù hợp. Error code ổn định hơn message có thể dịch ngôn ngữ. Request ID giúp nối client report với log server.",
+    "underTheHood": "Khi versioning bằng URL (`/api/v1/...`), CDN và cache tự nhiên tách biệt được bản cache của v1 và v2. Nếu versioning bằng custom header (như `Accept-Version`), bạn phải cấu hình thêm `Vary` header cẩn thận.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Trả error envelope chuẩn kèm requestId và mã lỗi ổn định",
         "language": "javascript",
-        "code": "res.status(404).json({error:{code:\"TASK_NOT_FOUND\",message:\"Task not found\",requestId:req.id}});",
-        "explanation": "/api/v1 là cách đơn giản để client gắn với hợp đồng major version. Không tăng version cho mọi thay đổi nhỏ; chỉ khi breaking change như đổi field/semantics. Duy trì deprecation window và tài liệu rõ cho client chuyển. Một API cá nhân nhỏ có thể chưa cần nhiều version nhưng nên có hợp đồng ổn định.",
+        "code": "res.status(404).json({\n  error: {\n    code: \"TASK_NOT_FOUND\",\n    message: \"Task not found\",\n    requestId: req.id ?? null,\n  },\n});",
+        "explanation": "1. HTTP status là `404` chuẩn xác.\n2. `error.code` ổn định cho code client kiểm tra, `message` dễ đọc cho người, và `requestId` giúp tra log server.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Trả 200 cho lỗi vì body có error",
-        "explanation": "Client, cache và monitoring dựa vào HTTP status; dùng status đúng."
+        "title": "Trả HTTP 200 OK kèm { error: ... } thay vì dùng đúng HTTP status 4xx/5xx",
+        "wrongCode": "res.status(200).json({ ok: false, error: \"Not found\" });",
+        "rightCode": "res.status(404).json({ error: { code: \"NOT_FOUND\", message: \"Not found\" } });",
+        "explanation": "Các công cụ giám sát, cache và `fetch` (`res.ok`) đều dựa vào HTTP status code để nhận biết thành công hay thất bại."
       }
     ]
   },
@@ -243,9 +245,8 @@
     }
   ],
   "summary": [
-    "/api/v1 là cách đơn giản để client gắn với hợp đồng major version.",
-    "Success item có thể là {data:{.",
-    "Giữ schema vừa đủ: code máy đọc được, message cho người, metadata khi cần."
+    "Chỉ tăng major version (`/api/v2`) khi có breaking change; thêm field tùy chọn không cần đổi version.",
+    "Dùng envelope gọn nhẹ `{ data }` cho thành công và `{ error: { code, message, requestId } }` kèm đúng HTTP status code."
   ],
   "technologyVersions": {
     "node": "24+",

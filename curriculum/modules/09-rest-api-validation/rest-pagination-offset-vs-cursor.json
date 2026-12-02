@@ -12,48 +12,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng offset dễ bắt đầu trong Node.js.",
-    "Giải thích và áp dụng keyset dùng vị trí trong Node.js.",
-    "Giải thích và áp dụng cursor api contract trong Node.js."
+    "Hiểu nhược điểm của `OFFSET` trên bảng lớn (quét `O(N)` và dễ trùng/sót dòng khi dữ liệu thay đổi).",
+    "Áp dụng được Keyset/Cursor pagination (`WHERE id > lastId ORDER BY id LIMIT ?`) đạt hiệu năng `O(log N)` qua B-Tree index.",
+    "Thiết kế hợp đồng response `{ items, nextCursor }` (trả `null` khi hết trang) và thêm tie-breaker `id` khi sort theo cột có thể trùng."
   ],
   "importanceReason": "Chuyển sang Cursor/Keyset pagination ở bảng dữ liệu lớn tránh tắc nghẽn O(N) OFFSET và lỗi trùng lặp dữ liệu theo thời gian thực.",
   "learnContent": {
-    "whyThisMatters": "So sánh Offset pagination và Cursor pagination ở quy mô dữ liệu lớn. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Phân trang bằng `?page=1&limit=20` (`LIMIT 20 OFFSET 0`) rất quen thuộc và dễ viết.\n\nNhưng khi người dùng lướt tới trang 25.000 (`OFFSET 500000`), database vẫn phải đọc và đếm bỏ qua 500.000 dòng đầu chỉ để lấy 20 dòng cuối!\n\nTệ hơn, nếu có bài đăng mới vừa được thêm vào đầu danh sách lúc người dùng đang chuyển trang, họ sẽ thấy bài ở cuối trang 1 bị lặp lại ở đầu trang 2. **Cursor/Keyset pagination** giải quyết triệt để hai vấn đề này.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Offset dễ bắt đầu",
-        "content": "LIMIT ? OFFSET ? cho phép nhảy tới page bất kỳ và đơn giản cho bảng nhỏ. Offset sâu có thể buộc DB đọc/bỏ qua nhiều row; khi row mới được chèn/xóa giữa các trang, client có thể thấy trùng hoặc bỏ sót. Luôn ORDER BY rõ và giới hạn limit.",
+        "title": "1. Khi nào Offset ổn và khi nào Offset chậm?",
+        "content": "`LIMIT ? OFFSET ?` hợp với bảng nhỏ hoặc dashboard quản trị cần nhảy thẳng tới \"Trang 5\".\n\nNhưng với bảng hàng triệu dòng hoặc giao diện cuộn vô hạn (infinite scroll), `OFFSET` sâu tiêu tốn I/O theo `O(N)` và dễ trượt vị trí khi có dữ liệu mới chèn vào.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Keyset dùng vị trí",
-        "content": "Với ORDER BY id ASC, page sau dùng WHERE id > lastId ORDER BY id LIMIT ?. DB có index id nên đi tiếp từ khóa, không đếm lại offset lớn. Nếu sort theo createdAt có thể trùng timestamp, dùng cặp (createdAt,id) làm cursor/tie-breaker.",
-        "calloutType": "concept"
+        "title": "2. Keyset / Cursor Pagination: Nhảy thẳng tới vị trí Index",
+        "content": "Thay vì đếm số dòng bỏ qua, ta nhớ vị trí cuối cùng của trang trước (`lastId`) và hỏi: `WHERE id > ? ORDER BY id ASC LIMIT ?`.\n\nNhờ B-Tree index trên `id`, database nhảy thẳng tới `lastId` trong `O(log N)` bất kể bạn đang ở trang thứ 10 hay thứ 100.000.\n\nNếu sắp xếp theo `created_at` (có thể trùng giờ), dùng cặp `(created_at, id)` làm tie-breaker để không bỏ sót dòng.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Cursor API contract",
-        "content": "Trả items và nextCursor từ row cuối, null khi hết. Validate cursor, gắn với filter/sort/tenant và cân nhắc ký opaque token nếu không muốn client sửa. Keyset không nhảy trực tiếp page 100; chọn cách theo UX và workload.",
-        "calloutType": "concept"
+        "title": "3. Hợp đồng API Cursor: items và nextCursor",
+        "content": "Mỗi trang trả về `{ items, nextCursor }` — mẹo hay là truy vấn `limit + 1` dòng: nếu lấy được `limit + 1` dòng nghĩa là còn trang sau (cắt còn `limit` và lấy `id` cuối làm `nextCursor`), ngược lại `nextCursor: null`.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "OFFSET trả vị trí theo tập hiện tại, không phải snapshot trừ khi giữ transaction/snapshot. Keyset ổn định hơn trước inserts phía trước cursor nhưng vẫn cần xử lý deletes/updates và sort key thay đổi. Index phù hợp với WHERE/ORDER BY là yếu tố quan trọng.",
+    "underTheHood": "Cursor phản ánh đúng vị trí khóa sắp xếp tại thời điểm đọc nên không bị lặp dòng khi có bản ghi mới chèn phía trước. Luôn kiểm tra tính hợp lệ của cursor gửi lên và gắn kèm điều kiện lọc (như `owner_id`) để tránh rò rỉ dữ liệu.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Truy vấn Keyset Pagination lấy limit + 1 dòng để xác định nextCursor",
         "language": "javascript",
-        "code": "const rows=db.prepare(\"SELECT id,title FROM tasks WHERE id>? ORDER BY id LIMIT ?\").all(lastId,limit);",
-        "explanation": "LIMIT ? OFFSET ? cho phép nhảy tới page bất kỳ và đơn giản cho bảng nhỏ. Offset sâu có thể buộc DB đọc/bỏ qua nhiều row; khi row mới được chèn/xóa giữa các trang, client có thể thấy trùng hoặc bỏ sót. Luôn ORDER BY rõ và giới hạn limit.",
+        "code": "function listPage(db, lastId = 0, limit = 20) {\n  const rows = db\n    .prepare(\"SELECT id, title FROM tasks WHERE id > ? ORDER BY id ASC LIMIT ?\")\n    .all(lastId, limit + 1);\n\n  const hasMore = rows.length > limit;\n  const items = hasMore ? rows.slice(0, limit) : rows;\n  const nextCursor = hasMore ? items[items.length - 1].id : null;\n  return { items, nextCursor };\n}",
+        "explanation": "1. Yêu cầu `limit + 1` dòng giúp biết ngay còn trang sau hay không mà không cần chạy thêm câu `SELECT COUNT(*)`.\n2. Nếu hết dữ liệu, `nextCursor` trả về `null`.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Chỉ LIMIT/OFFSET không ORDER BY",
-        "explanation": "Thứ tự không bảo đảm, trang có thể dao động ngay cả khi dữ liệu không đổi."
+        "title": "Dùng LIMIT/OFFSET mà không có ORDER BY rõ ràng",
+        "wrongCode": "SELECT id, title FROM tasks LIMIT 20 OFFSET 20; -- Thứ tự không ổn định!",
+        "rightCode": "SELECT id, title FROM tasks ORDER BY id ASC LIMIT 20 OFFSET 20;",
+        "explanation": "Thiếu `ORDER BY`, database có thể trả về thứ tự khác nhau giữa các lần đọc khiến trang bị trùng hoặc sót dòng."
       }
     ]
   },
@@ -271,9 +273,8 @@
     }
   ],
   "summary": [
-    "LIMIT ? OFFSET ? cho phép nhảy tới page bất kỳ và đơn giản cho bảng nhỏ.",
-    "Với ORDER BY id ASC, page sau dùng WHERE id > lastId ORDER BY id LIMIT ?.",
-    "Trả items và nextCursor từ row cuối, null khi hết."
+    "`OFFSET` chậm dần `O(N)` khi phân trang sâu và dễ trùng/sót dòng khi dữ liệu thay đổi; `Keyset/Cursor` giữ `O(log N)` nhờ nhảy trực tiếp theo index.",
+    "Truy vấn `limit + 1` dòng để xác định `nextCursor` (hoặc `null` khi hết) và luôn thêm `id` làm tie-breaker khi sort."
   ],
   "technologyVersions": {
     "node": "24+",

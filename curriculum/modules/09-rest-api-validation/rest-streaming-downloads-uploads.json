@@ -12,48 +12,50 @@
   "importance": "P2",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng tải file theo từng vùng byte trong Node.js.",
-    "Giải thích và áp dụng stream và backpressure trong Node.js.",
-    "Giải thích và áp dụng upload phải bị giới hạn trong Node.js."
+    "Phân tích header `Range: bytes=start-end` để trả về `206 Partial Content` kèm `Content-Range` (hoặc `416` khi vượt kích thước).",
+    "Dùng `fs.createReadStream(path, { start, end })` kết hợp `stream.pipeline()` để stream file lớn không tốn RAM.",
+    "Áp dụng giới hạn kích thước, kiểm tra quyền và đường dẫn an toàn cho cả upload và download."
   ],
-  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "importanceReason": "Streaming và hỗ trợ HTTP Range giúp tải video/file lớn mượt mà với mức RAM tối thiểu và cho phép tua hoặc tải tiếp.",
   "learnContent": {
-    "whyThisMatters": "Trả file lớn qua stream và hỗ trợ HTTP Range requests. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Nếu API cho tải một file video 1GB mà bạn dùng `fs.readFile()`, chỉ cần 5 người tải cùng lúc là server hết sạch RAM ngay.\n\nHơn nữa, khi trình duyệt tua video tới phút thứ 10, nó không tải lại từ đầu mà gửi header `Range: bytes=...` để xin đúng đoạn dữ liệu cần thiết.\n\nLàm sao phục vụ file theo luồng từng vùng byte an toàn?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Tải file theo từng vùng byte",
-        "content": "Client gửi Range: bytes=100-199 để lấy đúng đoạn; server trả 206 Partial Content, Content-Range: bytes 100-199/total, Content-Length: 100 và Accept-Ranges: bytes. Không có Range thì có thể trả toàn bộ bằng 200. Range có start vượt size trả 416 với Content-Range: bytes */total.",
+        "title": "1. HTTP Range Requests: 206 Partial Content và 416",
+        "content": "Khi client gửi `Range: bytes=100-199` trên file có tổng kích thước `1000` byte:\n- Server trả status **`206 Partial Content`**.\n- Gắn các header: `Accept-Ranges: bytes`, `Content-Range: bytes 100-199/1000`, `Content-Length: 100`.\n- Nếu `start >= totalSize` hoặc cú pháp không hợp lệ, trả **`416 Range Not Satisfiable`** kèm `Content-Range: bytes */1000`.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Stream và backpressure",
-        "content": "Sau khi stat file, fs.createReadStream(path,{start,end}) đọc byte theo inclusive end. Dùng pipeline từ file stream tới response để truyền lỗi và giải phóng tài nguyên; với res HTTP đã gửi headers, xử lý lỗi kết nối cẩn thận. Không đọc file lớn bằng readFile rồi giữ toàn bộ trong RAM.",
-        "calloutType": "concept"
+        "title": "2. Stream theo vùng byte với pipeline",
+        "content": "Sau khi lấy kích thước bằng `stat()`, mở `createReadStream(filePath, { start, end })` (lưu ý `start` và `end` trong Node.js đều tính theo chỉ số bắt đầu từ 0 và **bao gồm cả byte `end`**).\n\nNối vào `res` bằng `pipeline()` để truyền backpressure tự động và đóng stream sạch nếu client ngắt kết nối giữa chừng.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Upload phải bị giới hạn",
-        "content": "Multer hoặc multipart parser cần giới hạn kích thước, số file, tên trường; kiểm nội dung thực thay vì tin MIME/đuôi file từ client. Lưu bằng tên do server sinh, ngoài thư mục public nếu cần bảo vệ; tránh path traversal, kiểm quyền download/upload và dọn file tạm khi thất bại.",
-        "calloutType": "concept"
+        "title": "3. An toàn đường dẫn và Upload có giới hạn",
+        "content": "Không bao giờ nối trực tiếp tên file từ URL vào đường dẫn đọc/ghi để tránh lỗ hổng path traversal (`../`). Hãy lưu/tra theo ID, kiểm tra quyền truy cập và dùng tên ngẫu nhiên ở thư mục ngoài `public/`.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "Range có dạng byte positions tính từ 0, end bao gồm byte cuối; suffix bytes=-N lấy tối đa N byte cuối. Bài tập chỉ nhận một byte range; multipart/byteranges là tính năng HTTP riêng không được âm thầm xử lý như một range đơn. Nếu file rỗng, không có range hợp lệ để trả 206.",
+    "underTheHood": "Với `Range: bytes=-500` (suffix range), client muốn lấy tối đa 500 byte cuối cùng của file. Nếu file rỗng (`size === 0`), không có byte range nào hợp lệ nên không thể trả `206`.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Stream đúng đoạn byte được yêu cầu bằng createReadStream và pipeline",
         "language": "javascript",
-        "code": "const {start,end}=parseSingleRange(req.headers.range,stat.size);res.status(206).set({\"Content-Range\":`bytes ${start}-${end}/${stat.size}`,\"Accept-Ranges\":\"bytes\"});pipeline(createReadStream(file,{start,end}),res,handleError);",
-        "explanation": "Client gửi Range: bytes=100-199 để lấy đúng đoạn; server trả 206 Partial Content, Content-Range: bytes 100-199/total, Content-Length: 100 và Accept-Ranges: bytes. Không có Range thì có thể trả toàn bộ bằng 200. Range có start vượt size trả 416 với Content-Range: bytes */total.",
+        "code": "const { start, end } = parseSingleRange(req.headers.range, stat.size);\nconst length = end - start + 1;\n\nres.writeHead(206, {\n  \"Accept-Ranges\": \"bytes\",\n  \"Content-Range\": `bytes ${start}-${end}/${stat.size}`,\n  \"Content-Length\": String(length),\n});\n\npipeline(createReadStream(filePath, { start, end }), res, (err) => {\n  if (err && !res.headersSent) res.sendStatus(500);\n});",
+        "explanation": "1. Tính `length = end - start + 1` vì cả `start` và `end` đều tính gộp.\n2. `pipeline` tự xử lý backpressure và đóng file descriptor khi hoàn tất hoặc lỗi.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Tin đường dẫn file từ request",
-        "explanation": "Nối trực tiếp tên client vào path có thể cho phép đọc/ghi ngoài thư mục dự kiến; dùng ID, kiểm quyền và resolve path an toàn."
+        "title": "Nối thẳng tên file từ req.params hoặc req.query vào fs.createReadStream",
+        "wrongCode": "createReadStream(path.join(uploadDir, req.params.filename));",
+        "rightCode": "// Tra đường dẫn thật từ DB theo fileId sau khi kiểm tra quyền, hoặc resolve + kiểm tra prefix thư mục gốc",
+        "explanation": "Kẻ tấn công có thể gửi `../../.env` để đọc file bí mật trên máy chủ."
       }
     ]
   },
@@ -250,8 +252,8 @@
     }
   ],
   "summary": [
-    "Client gửi Range: bytes=100-199 để lấy đúng đoạn; server trả 206 Partial Content, Content-Range: bytes 100-199/total, Content-Length: 100 và Accept-Ranges: bytes.",
-    "Sau khi stat file, fs.Multer hoặc multipart parser cần giới hạn kích thước, số file, tên trường; kiểm nội dung thực thay vì tin MIME/đuôi file từ client."
+    "Hỗ trợ `Range` trả `206 Partial Content` kèm `Content-Range`, `Accept-Ranges: bytes` và `416` khi vượt kích thước file.",
+    "Dùng `createReadStream(path, { start, end })` kết hợp `pipeline()` để stream file lớn không tốn RAM và luôn chặn path traversal."
   ],
   "technologyVersions": {
     "node": "24+",

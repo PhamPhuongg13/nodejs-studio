@@ -11,48 +11,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng runtime schema tại biên trong Node.js.",
-    "Giải thích và áp dụng coerce và transform có bẫy trong Node.js.",
-    "Giải thích và áp dụng thông báo lỗi an toàn trong Node.js."
+    "Khai báo schema Zod v4 kiểm tra dữ liệu đầu vào tại runtime bằng `.safeParse()` và luôn dùng `result.data`.",
+    "Tránh được các bẫy phổ biến của `z.coerce`: `z.coerce.number(\"\")` ra `0` và `z.coerce.boolean(\"false\")` ra `true`.",
+    "Trả lỗi validation an toàn từ `error.issues` và dùng `.strict()` hoặc strip mặc định để chống Mass Assignment."
   ],
   "importanceReason": "Mọi dữ liệu đi từ mạng vào backend đều là unknown — validate bằng Zod v4 là bắt buộc để bảo vệ nghiệp vụ và đồng bộ kiểu dữ liệu.",
   "learnContent": {
-    "whyThisMatters": "Xác thực payload đầu vào bằng Zod v4 schemas và safeParse. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Nếu bạn dùng TypeScript và khai báo `const body = req.body as CreateTaskInput`, thì khi server chạy thật, kiểu TypeScript hoàn toàn biến mất — nếu client gửi `title: 12345` hay thiếu `title`, JavaScript vẫn cho chạy qua!\n\n**Zod v4** giúp bạn định nghĩa một schema kiểm tra dữ liệu thực sự ngay lúc chạy (runtime), đồng thời chuẩn hóa luôn dữ liệu như `.trim()`.\n\nNhưng coi chừng: `z.coerce.boolean()` có một cái bẫy rất dễ sập với chuỗi `\"false\"`!",
     "sections": [
       {
         "id": "section-1",
-        "title": "Runtime schema tại biên",
-        "content": "TypeScript type biến mất khi chạy; req.body từ client là unknown. Zod v4 schema kiểm shape/constraint ở runtime rồi trả dữ liệu đã parse. `safeParse` không ném lỗi validation mà trả {success,data} hoặc {success:false,error}; controller dùng result.data, không dùng input gốc.",
+        "title": "1. safeParse() và luôn dùng result.data",
+        "content": "Thay vì dùng `.parse()` (ném lỗi), ở tầng HTTP bạn nên dùng `schema.safeParse(req.body)`.\n\nNó trả về `{ success: true, data }` hoặc `{ success: false, error }`.\n\nQuan trọng: sau khi kiểm tra thành công, controller phải đọc từ **`result.data`** (đã được `trim()`, gắn `default()` và lọc bỏ field lạ) chứ không dùng lại `req.body` gốc.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Coerce và transform có bẫy",
-        "content": "z.coerce.number() dùng Number nên \"\" thành 0; thêm int/min/max và cân nhắc reject chuỗi rỗng trước. z.coerce.boolean() dùng Boolean, nên \"false\" thành true; parse boolean string rõ nếu API cần. `z.string().trim().min(1)` vừa chuẩn hóa vừa validate.",
-        "calloutType": "concept"
+        "title": "2. Hai cái bẫy của z.coerce.number và z.coerce.boolean",
+        "content": "- `z.coerce.number()` dùng `Number(val)` bên dưới, nên chuỗi rỗng `\"\"` sẽ biến thành `0`! Hãy kiểm tra chuỗi không rỗng hoặc dùng `.int().min(1)`.\n- `z.coerce.boolean()` dùng `Boolean(val)`, nên chuỗi **`\"false\"` lại biến thành `true`**! Với query string `?active=false`, hãy parse bằng `z.enum([\"true\", \"false\"]).transform((v) => v === \"true\")`.",
+        "calloutType": "note"
       },
       {
         "id": "section-3",
-        "title": "Thông báo lỗi an toàn",
-        "content": "ZodError.issues có path/code/message; map thành lỗi client ngắn, không trả toàn bộ body hay stack. Schema không quyết định authorization hoặc quyền sửa field; dùng `.strict()` hoặc strip theo hợp đồng để tránh mass assignment. Với async refinement dùng safeParseAsync.",
-        "calloutType": "concept"
+        "title": "3. Báo lỗi gọn và chống Mass Assignment",
+        "content": "Mặc định `z.object({...})` tự động loại bỏ các trường lạ không khai báo (hoặc bạn dùng `.strict()` để báo lỗi ngay nếu có trường thừa) — giúp chặn lỗ hổng Mass Assignment.\n\nKhi `result.success === false`, chỉ trích xuất `path` và `message` từ `result.error.issues` để trả `400`, không gửi lại payload gốc hay stack trace.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "Zod parse trả clone/giá trị đã transform, cho phép controller nhận kiểu ổn định. Default được áp khi field undefined, không nhất thiết với null. Schema nên tạo một lần ngoài handler, không tạo lại mỗi request. Validator xử lý payload đã parse JSON; JSON syntax error xảy ra trước safeParse.",
+    "underTheHood": "Khởi tạo các Zod schema một lần ở phạm vi module (ngoài request handler) để không phải tạo lại object schema ở mỗi request. Giá trị `.default(...)` của Zod chỉ áp dụng khi trường đó là `undefined` (nếu client gửi `null`, cần xử lý riêng nếu muốn).",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Validate và chuẩn hóa dữ liệu với Zod v4 safeParse()",
         "language": "javascript",
-        "code": "import {z} from \"zod\";const Task=z.object({title:z.string().trim().min(1),done:z.boolean().default(false)});const result=Task.safeParse(req.body);",
-        "explanation": "TypeScript type biến mất khi chạy; req.body từ client là unknown. Zod v4 schema kiểm shape/constraint ở runtime rồi trả dữ liệu đã parse. `safeParse` không ném lỗi validation mà trả {success,data} hoặc {success:false,error}; controller dùng result.data, không dùng input gốc.",
-        "runnable": false
+        "code": "import { z } from \"zod\";\n\nconst TaskSchema = z.object({\n  title: z.string().trim().min(1).max(120),\n  done: z.boolean().default(false),\n});\n\nconst result = TaskSchema.safeParse({ title: \"  Viết tài liệu  \" });\nif (result.success) {\n  console.log(result.data); // { title: \"Viết tài liệu\", done: false }\n}",
+        "explanation": "1. `TaskSchema` tự động `trim()` khoảng trắng và gán `done: false` nếu thiếu.\n2. `result.data` chứa dữ liệu sạch sẵn sàng đưa xuống Service.",
+        "runnable": true
       }
     ],
     "commonMistakes": [
       {
-        "title": "Dùng z.coerce.boolean cho query \"false\"",
-        "explanation": "Boolean(\"false\") là true; parse string boolean bằng enum/transform rõ."
+        "title": "Dùng z.coerce.boolean() để parse ?active=false trong query string",
+        "wrongCode": "const Q = z.object({ active: z.coerce.boolean() });\nQ.parse({ active: \"false\" }); // Kết quả lại là { active: true }!",
+        "rightCode": "const Q = z.object({\n  active: z.enum([\"true\", \"false\"]).transform((v) => v === \"true\"),\n});",
+        "explanation": "Trong JavaScript, `Boolean(\"false\")` cho kết quả `true` vì đó là một chuỗi khác rỗng."
       }
     ]
   },
@@ -270,9 +272,8 @@
     }
   ],
   "summary": [
-    "TypeScript type biến mất khi chạy; req.body từ client là unknown.",
-    "Zod v4 schema kiểm shape/constraint ở runtime rồi trả dữ liệu đã parse.",
-    "`safeParse` không ném lỗi validation mà trả {success,data} hoặc {success:false,error}; controller dùng result.data, không dùng input gốc."
+    "Dùng `schema.safeParse(input)` ở biên HTTP và luôn lấy dữ liệu sạch từ `result.data` thay vì dùng lại `req.body` gốc.",
+    "Cẩn thận với `z.coerce.number(\"\") === 0` và `z.coerce.boolean(\"false\") === true`; luôn giới hạn khoảng và parse boolean string tường minh."
   ],
   "technologyVersions": {
     "node": "24+",
