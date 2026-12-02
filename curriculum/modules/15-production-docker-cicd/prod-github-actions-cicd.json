@@ -12,48 +12,44 @@
   "importance": "P1",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích workflow là cổng chất lượng trong bối cảnh backend production.",
-    "Áp dụng matrix và cache vào một tình huống thực tế.",
-    "Viết và kiểm thử thực hành: github actions ci/cd: lint, typecheck, test matrix & docker build trong SandboxRunner."
+    "Thiết kế workflow GitHub Actions tự động chạy trên `pull_request` với đầy đủ các bước: `checkout` -> `setup-node` (Node 24) -> `npm ci` -> `lint` -> `typecheck` -> `test` -> `docker build`.",
+    "Hiểu vì sao CI phải dùng `npm ci` thay cho `npm install` và cần giới hạn quyền `permissions: { contents: read }`.",
+    "Biết nguyên tắc bảo mật không cấp secrets cho Pull Request đến từ fork bên ngoài."
   ],
-  "importanceReason": "P1: CI kiểm lỗi trước khi merge, giúp phát hiện build/test khác nhau giữa máy cá nhân và runner sạch.",
+  "importanceReason": "CI giúp mọi Pull Request được kiểm chứng trên một môi trường sạch giống hệt nhau trước khi merge, tránh lỗi do lệch lockfile hoặc quên chạy test.",
   "learnContent": {
-    "whyThisMatters": "Một PR có thể compile ở máy tác giả nhưng fail trên máy sạch do lockfile lệch hoặc script thiếu; CI biến chất lượng thành điều kiện lặp lại.",
+    "whyThisMatters": "Chắc hẳn bạn từng thấy cảnh đồng đội merge code xong thì cả nhánh `main` đỏ rực vì... trên máy bạn ấy quên chạy `typecheck` hoặc lỡ sửa `package.json` mà chưa cập nhật lockfile!\n\n**GitHub Actions CI** đóng vai trò người gác cổng tự động: mỗi khi có Pull Request, một máy ảo sạch sẽ dựng lên, cài đúng phiên bản Node 24, chạy `npm ci`, kiểm tra lint, typecheck, test và build Docker image — xanh hết mới cho phép merge.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Workflow là cổng chất lượng",
-        "content": "Workflow trong .github/workflows chạy trên pull_request. Job nên checkout, setup-node với Node 24, npm ci, lint, typecheck, test rồi docker build. Mỗi bước fail thì job fail.",
+        "title": "1. Các bước chuẩn của một CI Pipeline",
+        "content": "Thứ tự hợp lý cho backend Node.js:\n1. `actions/checkout` lấy mã nguồn.\n2. `actions/setup-node` với đúng phiên bản **Node 24** (có thể bật cache npm).\n3. **`npm ci`**: Cài đặt chính xác theo `package-lock.json` (fail ngay nếu lockfile lệch).\n4. `lint` -> `typecheck` (`tsc --noEmit`) -> `test` -> `docker build`.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Matrix và cache",
-        "content": "Matrix có thể test các Node LTS mà sản phẩm cam kết. Cache npm tăng tốc nhưng không thay npm ci. Tránh cấp secrets cho PR từ fork và dùng permissions tối thiểu cho GITHUB_TOKEN.",
-        "calloutType": "concept"
-      },
-      {
-        "id": "section-3",
-        "title": "Cập nhật hiện đại (Node 24+ / Express 5)",
-        "content": "Nếu runtime dự kiến Node 24, CI phải chạy trên Node 24. Bài tập dùng validator workflow object trong SandboxRunner; GitHub Actions executable chỉ chạy trên GitHub runner.",
-        "calloutType": "modern-update"
+        "title": "2. Bảo mật Workflow (`permissions` & Fork PR)",
+        "content": "- **Quyền tối thiểu**: Khai báo `permissions: { contents: read }` cho `GITHUB_TOKEN` thay vì cấp quyền ghi tràn lan.\n- **PR từ fork ngoài**: Tuyệt đối không truyền secrets (API key, Docker Hub token) vào workflow chạy code từ fork bên ngoài, vì bất kỳ ai mở PR cũng có thể sửa script test để đọc trộm secret.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "GitHub Actions tạo job từ event và matrix; mỗi job chạy trong môi trường runner riêng. npm ci từ lockfile giúp cùng dependency graph.",
+    "underTheHood": "Khác với `npm install` (có thể tự cập nhật `package-lock.json`), `npm ci` xóa sạch `node_modules` cũ và cài đúng từng phiên bản trong lockfile — cực kỳ nhanh và đảm bảo 100% tái lập trên CI.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Mẫu áp dụng",
-        "language": "javascript",
-        "code": "const steps=[\"checkout\",\"setup-node\",\"npm ci\",\"npm test\",\"docker build\"];",
-        "explanation": "Matrix có thể test các Node LTS mà sản phẩm cam kết. Cache npm tăng tốc nhưng không thay npm ci. Tránh cấp secrets cho PR từ fork và dùng permissions tối thiểu cho GITHUB_TOKEN.",
+        "title": "Workflow GitHub Actions chuẩn cho Node 24 API",
+        "language": "yaml",
+        "code": "on: [pull_request]\npermissions:\n  contents: read\njobs:\n  verify:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n        with:\n          node-version: 24\n          cache: npm\n      - run: npm ci\n      - run: npm run lint\n      - run: npm run typecheck\n      - run: npm test\n      - run: docker build -t api:ci .",
+        "explanation": "1. Chạy tự động trên mỗi `pull_request` với quyền tối thiểu `contents: read`.\n2. Dùng Node 24 và `npm ci` để tái lập chính xác dependency từ lockfile trước khi chạy lint, typecheck, test và build Docker.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Sai lầm thường gặp",
-        "explanation": "Chạy npm install trong CI rồi commit lockfile lệch; build không còn phản ánh dependency đã review."
+        "title": "Dùng `npm install` thay cho `npm ci` trong CI",
+        "wrongCode": "- run: npm install",
+        "rightCode": "- run: npm ci",
+        "explanation": "`npm install` không báo lỗi khi `package.json` và `package-lock.json` lệch nhau, làm mất tính tái lập của bản build."
       }
     ]
   },
@@ -243,8 +239,8 @@
     }
   ],
   "summary": [
-    "Matrix có thể test các Node LTS mà sản phẩm cam kết.",
-    "Nếu runtime dự kiến Node 24, CI phải chạy trên Node 24."
+    "Workflow CI chuẩn chạy trên `pull_request` với Node 24, `npm ci`, `lint`, `typecheck`, `test` và `docker build`.",
+    "Áp dụng nguyên tắc quyền tối thiểu (`permissions: contents: read`) và không cấp secrets cho PR từ fork."
   ],
   "technologyVersions": {
     "node": "24+",

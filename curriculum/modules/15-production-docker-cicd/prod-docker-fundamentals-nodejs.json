@@ -11,48 +11,44 @@
   "importance": "P0",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích image và container trong bối cảnh backend production.",
-    "Áp dụng layer cache và build context vào một tình huống thực tế.",
-    "Viết và kiểm thử thực hành: docker fundamentals cho node.js: images, containers, layers & .dockerignore trong SandboxRunner."
+    "Phân biệt rõ Docker Image (khuôn mẫu bất biến) và Container (tiến trình đang chạy) để không lưu dữ liệu bền vững vào writable layer.",
+    "Tối ưu tốc độ build bằng Layer Caching: `COPY package*.json` rồi `npm ci` trước khi `COPY . .`.",
+    "Biết cách dùng `.dockerignore` để loại bỏ `.env`, `.git`, `node_modules` khỏi build context, tránh rò rỉ secret vào lịch sử layer."
   ],
-  "importanceReason": "P0: thiếu hiểu biết image, build context và layer dễ đóng gói source/secret sai hoặc tạo artifact không tái lập được.",
+  "importanceReason": "Viết Dockerfile thiếu `.dockerignore` hoặc sai thứ tự `COPY` sẽ khiến build cực chậm và dễ vô tình đóng gói file `.env` chứa secret vào trong image.",
   "learnContent": {
-    "whyThisMatters": "Image build sai có thể chứa .env hoặc node_modules từ máy tác giả, dẫn đến rò rỉ và lỗi chỉ xảy ra trên server.",
+    "whyThisMatters": "Chắc hẳn bạn từng nghe câu: 'Trên máy em chạy bình thường mà sao lên server lại lỗi?' Docker giải quyết chuyện đó bằng cách đóng gói ứng dụng cùng đúng phiên bản Node.js và thư viện vào một **Image**.\n\nNhưng nếu viết Dockerfile theo thói quen `COPY . .` rồi mới `npm install`, chỉ cần sửa 1 dấu phẩy trong code là Docker phải tải lại toàn bộ `node_modules` từ đầu! Tệ hơn, nếu quên `.dockerignore`, file `.env` chứa mật khẩu thật trên máy bạn sẽ bị đóng gói thẳng vào trong Image.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Image và container",
-        "content": "Image là mẫu bất biến gồm các layer; container là tiến trình và writable layer chạy từ image. Đừng coi container như VM để sửa tay. Build từ Dockerfile, tag image, rồi truyền env khi run.",
+        "title": "1. Image bất biến vs Container tạm thời",
+        "content": "- **Image**: Bản thiết kế bất biến gồm nhiều lớp (layer) xếp chồng lên nhau.\n- **Container**: Tiến trình đang chạy từ Image đó. Dữ liệu ghi vào ổ cứng bên trong container sẽ mất sạch khi container bị thay thế — tuyệt đối không lưu database lâu dài bên trong container mà phải dùng Volume hoặc dịch vụ DB riêng.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Layer cache và build context",
-        "content": "COPY package*.json trước npm ci để layer dependency chỉ invalidated khi lockfile đổi. .dockerignore loại node_modules, .git, .env, logs và test artifacts khỏi build context. Không COPY secret vào image.",
-        "calloutType": "concept"
-      },
-      {
-        "id": "section-3",
-        "title": "Cập nhật hiện đại (Node 24+ / Express 5)",
-        "content": "Pin base image phù hợp Node 24 và dùng npm ci với lockfile. Trong SandboxRunner không có Docker daemon; bài tập kiểm chính sách build context qua các đường dẫn thật, không giả vờ build image.",
-        "calloutType": "modern-update"
+        "title": "2. Tận dụng Layer Cache và `.dockerignore`",
+        "content": "Docker cache từng dòng lệnh trong Dockerfile; nếu một layer thay đổi, mọi layer phía sau nó đều phải chạy lại:\n1. **`COPY package*.json ./`** rồi **`RUN npm ci`**: Chỉ chạy lại khi `package-lock.json` thay đổi.\n2. **`COPY . .`**: Đặt phía sau để sửa code JS/TS không làm mất cache `node_modules`.\n3. **`.dockerignore`**: Phải loại bỏ `node_modules`, `.git`, `.env`, `.env.*`, `logs` ngay trước khi gửi build context cho Docker.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "Docker gửi build context đến builder trước khi chạy COPY. .dockerignore cắt file ngay từ context, còn xóa file ở layer sau không xóa bí mật khỏi lịch sử layer trước.",
+    "underTheHood": "Tại sao không thể `COPY .env` vào image rồi `RUN rm .env` ở dòng sau? Vì Docker lưu lịch sử mọi layer! Ai có image đều có thể xem lại layer cũ và đọc nguyên vẹn nội dung `.env` đã bị xóa. Bí mật luôn phải truyền lúc chạy (`docker run -e ...`).",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Mẫu áp dụng",
-        "language": "javascript",
-        "code": "const ignored = [\"node_modules\", \".git\", \".env\", \"logs\"];",
-        "explanation": "COPY package*.json trước npm ci để layer dependency chỉ invalidated khi lockfile đổi. .dockerignore loại node_modules, .git, .env, logs và test artifacts khỏi build context. Không COPY secret vào image.",
+        "title": "Dockerfile cơ bản tối ưu Layer Cache cho Node 24",
+        "language": "dockerfile",
+        "code": "FROM node:24-bookworm-slim\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci --omit=dev\nCOPY . .\nCMD [\"node\", \"src/index.js\"]",
+        "explanation": "1. Pin phiên bản Node 24 cố định.\n2. Copy `package*.json` và chạy `npm ci` trước để tận dụng Docker layer cache.\n3. Nhờ `.dockerignore`, bước `COPY . .` cuối cùng không mang theo `.env`, `.git` hay `node_modules` từ máy dev.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Sai lầm thường gặp",
-        "explanation": "Thêm .env vào image rồi xóa ở bước RUN: nội dung vẫn có thể nằm trong layer cũ."
+        "title": "Copy toàn bộ thư mục bằng `COPY . .` trước khi cài dependency",
+        "wrongCode": "COPY . .\nRUN npm ci",
+        "rightCode": "COPY package*.json ./\nRUN npm ci\nCOPY . .",
+        "explanation": "Đặt `COPY . .` lên trước khiến mỗi lần sửa 1 dòng code, cache của `npm ci` bị vô hiệu hóa hoàn toàn."
       }
     ]
   },
@@ -266,8 +262,8 @@
     }
   ],
   "summary": [
-    "Image là mẫu bất biến gồm các layer; container là tiến trình và writable layer chạy từ image.",
-    "Pin base image phù hợp Node 24 và dùng npm ci với lockfile."
+    "Luôn `COPY package*.json` và chạy `npm ci` trước `COPY . .` để tận dụng Docker layer cache.",
+    "Dùng `.dockerignore` loại bỏ `.env`, `.git`, `node_modules`, `logs`; không bao giờ nhúng secret vào Docker image."
   ],
   "technologyVersions": {
     "node": "24+",

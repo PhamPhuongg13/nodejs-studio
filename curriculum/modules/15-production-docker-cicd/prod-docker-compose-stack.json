@@ -11,48 +11,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích compose mô tả stack trong bối cảnh backend production.",
-    "Áp dụng startup và dữ liệu vào một tình huống thực tế.",
-    "Viết và kiểm thử thực hành: docker compose: orchestrate node api + postgresql + redis cục bộ trong SandboxRunner."
+    "Hiểu cách `compose.yaml` kết nối nhiều service (Node API, PostgreSQL, Redis) qua DNS nội bộ thay vì `localhost`.",
+    "Biết cách dùng `depends_on` với `condition: service_healthy` để đợi DB sẵn sàng và dùng Named Volume để không mất dữ liệu.",
+    "Sử dụng lệnh hiện đại `docker compose` và tránh gắn volume đè lên `node_modules`."
   ],
-  "importanceReason": "P1: stack API, PostgreSQL và Redis cần service discovery, healthcheck và volume để dev/test không phụ thuộc môi trường máy cá nhân.",
+  "importanceReason": "Chạy API cùng PostgreSQL và Redis bằng Docker Compose giúp cả team có môi trường phát triển/kiểm thử giống hệt nhau, không bị lỗi 'máy em chạy được'.",
   "learnContent": {
-    "whyThisMatters": "API có thể chạy ổn trên máy tác giả nhưng fail trong container vì trỏ database về localhost hoặc DB chưa sẵn sàng.",
+    "whyThisMatters": "Một lỗi kinh điển khi mới đưa Node.js vào Docker Compose: ở máy cá nhân bạn quen kết nối Postgres qua `localhost:5432`, nên khi đóng gói API vào container bạn vẫn để `DB_HOST=localhost`.\n\nKết quả là API báo `ECONNREFUSED`! Lý do: bên trong container của API, `localhost` trỏ vào **chính container API đó**, không phải container Postgres.\n\nDocker Compose tạo một mạng ảo chung nơi mỗi service được gọi bằng **chính tên service** (ví dụ `postgres:5432`, `redis:6379`).",
     "sections": [
       {
         "id": "section-1",
-        "title": "Compose mô tả stack",
-        "content": "compose.yaml khai báo services, networks và volumes. Tên service là hostname trong network mặc định, ví dụ postgres:5432; localhost trong API container trỏ về chính API container.",
+        "title": "1. Service Discovery bằng tên service trong Compose",
+        "content": "Trong `compose.yaml`, các service nằm cùng network mặc định có thể gọi nhau trực tiếp qua tên service (`postgres`, `redis`). Bạn cũng không cần publish port DB ra ngoài host nếu chỉ muốn API nội bộ kết nối.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Startup và dữ liệu",
-        "content": "depends_on với condition: service_healthy đợi healthcheck, nhưng ứng dụng vẫn phải retry kết nối khi dependency mất sau startup. Named volume giữ dữ liệu PostgreSQL qua lần thay container. Không gắn volume cho node_modules từ host tùy tiện.",
-        "calloutType": "concept"
+        "title": "2. Healthcheck, `depends_on` và Named Volume",
+        "content": "- **`depends_on` + `service_healthy`**: Chờ container Postgres khởi động và qua kiểm tra `healthcheck` (như `pg_isready`) trước khi khởi chạy API (nhưng ở code API vẫn nên có retry khi kết nối).\n- **Named Volume**: Gắn volume cho thư mục dữ liệu của Postgres (`/var/lib/postgresql/data`) để khi chạy `docker compose down && up`, dữ liệu không bị mất. Ngược lại, không bind-mount đè lên `node_modules` của container.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Cập nhật hiện đại (Node 24+ / Express 5)",
-        "content": "Compose dùng lệnh docker compose; trường version kiểu cũ không cần thiết. Sandbox không có Docker daemon nên bài tập viết kiểm tra cấu hình service graph để bắt hostname localhost và dependency thiếu.",
+        "title": "3. Lệnh Compose hiện đại",
+        "content": "Dùng `docker compose` (dấu cách, plugin v2 tích hợp sẵn trong Docker) thay cho `docker-compose` cũ, và không cần khai báo dòng `version:` ở đầu `compose.yaml` nữa.",
         "calloutType": "modern-update"
       }
     ],
-    "underTheHood": "DNS nội bộ Compose ánh xạ tên service đến container; cổng container dùng để kết nối giữa services, ports chỉ xuất cổng ra host.",
+    "underTheHood": "Docker tích hợp một DNS server nội bộ ở `127.0.0.11`. Khi API phân giải tên miền `postgres`, Docker trả về IP nội bộ của container `postgres` trong bridge network.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Mẫu áp dụng",
-        "language": "javascript",
-        "code": "const config={api:{dbHost:\"postgres\",dependsOn:[\"postgres\"]},postgres:{}};",
-        "explanation": "depends_on với condition: service_healthy đợi healthcheck, nhưng ứng dụng vẫn phải retry kết nối khi dependency mất sau startup. Named volume giữ dữ liệu PostgreSQL qua lần thay container. Không gắn volume cho node_modules từ host tùy tiện.",
+        "title": "Cấu trúc compose.yaml chuẩn cho API + Postgres + Redis",
+        "language": "yaml",
+        "code": "services:\n  api:\n    build: .\n    environment:\n      DATABASE_URL: postgres://app:secret@postgres:5432/app\n      REDIS_URL: redis://redis:6379\n    depends_on:\n      postgres:\n        condition: service_healthy\n      redis:\n        condition: service_healthy\n  postgres:\n    image: postgres:17-alpine\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U app\"]\n    volumes:\n      - pgdata:/var/lib/postgresql/data\n  redis:\n    image: redis:7-alpine\n    healthcheck:\n      test: [\"CMD\", \"redis-cli\", \"ping\"]\nvolumes:\n  pgdata:",
+        "explanation": "1. Service `api` kết nối tới `postgres` và `redis` bằng tên service thay vì `localhost`.\n2. `depends_on` chờ cả Postgres và Redis đạt trạng thái `service_healthy`.\n3. Named volume `pgdata` bảo toàn dữ liệu Postgres qua các lần khởi động lại container.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Sai lầm thường gặp",
-        "explanation": "Dùng localhost làm DB_HOST trong API container: nó không trỏ tới PostgreSQL service."
+        "title": "Dùng `localhost` làm `DB_HOST` bên trong API container",
+        "wrongCode": "DATABASE_URL=postgres://app:secret@localhost:5432/app",
+        "rightCode": "DATABASE_URL=postgres://app:secret@postgres:5432/app",
+        "explanation": "Trong container `api`, `localhost` là chính container `api`; phải dùng tên service `postgres` do Compose cung cấp."
       }
     ]
   },
@@ -242,9 +244,8 @@
     }
   ],
   "summary": [
-    "Tên service là hostname trong network mặc định, ví dụ postgres:5432; localhost trong API container trỏ về chính API container.",
-    "Named volume giữ dữ liệu PostgreSQL qua lần thay container.",
-    "Không gắn volume cho node_modules từ host tùy tiện."
+    "Trong Docker Compose, các service gọi nhau bằng tên service (ví dụ `postgres:5432`), tuyệt đối không dùng `localhost`.",
+    "Kết hợp `healthcheck` + `depends_on: service_healthy` để khởi động đúng thứ tự và dùng Named Volume để giữ dữ liệu DB."
   ],
   "technologyVersions": {
     "node": "24+",

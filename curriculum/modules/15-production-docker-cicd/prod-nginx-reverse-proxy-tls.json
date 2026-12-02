@@ -12,48 +12,44 @@
   "importance": "P1",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích reverse proxy và tls trong bối cảnh backend production.",
-    "Áp dụng trust proxy theo topology vào một tình huống thực tế.",
-    "Viết và kiểm thử thực hành: reverse proxy với nginx: tls, gzip, proxy headers & rate limit trong SandboxRunner."
+    "Hiểu vai trò của Nginx đứng trước Node.js (Reverse Proxy): xử lý HTTPS/TLS, nén gzip, rate limit và chuyển tiếp request nội bộ.",
+    "Biết cách cấu hình `app.set(\"trust proxy\", ...)` trong Express 5 theo đúng topology (ví dụ `\"loopback\"` hoặc số hop).",
+    "Tránh lỗ hổng giả mạo IP qua header `X-Forwarded-For` khi bật `trust proxy: true` bừa bãi."
   ],
-  "importanceReason": "P1: cấu hình proxy sai có thể làm lộ IP giả, tạo redirect HTTPS vòng lặp hoặc vô hiệu rate limit dựa trên IP.",
+  "importanceReason": "Cấu hình sai `trust proxy` khiến toàn bộ người dùng dùng chung IP của Nginx (khóa oan rate limit) hoặc cho phép hacker tự bịa IP qua header.",
   "learnContent": {
-    "whyThisMatters": "Nếu ứng dụng tin X-Forwarded-For từ mọi client, attacker có thể thay IP liên tục để vượt rate limit hoặc làm sai audit trail.",
+    "whyThisMatters": "Trên production, bạn hiếm khi để Node.js hứng trực tiếp traffic Internet ngoài cổng 80/443. Thường có một **Reverse Proxy** (như Nginx hoặc Cloudflare) đứng phía trước để lo chứng chỉ HTTPS (TLS), nén phản hồi và chặn bớt tấn công.\n\nNhưng khi Nginx chuyển request vào Node.js qua mạng nội bộ, Node.js chỉ thấy địa chỉ IP của Nginx! Làm sao Express biết IP thật và giao thức `https` ban đầu của người dùng? Nhờ các header `X-Forwarded-For` và `X-Forwarded-Proto` — nhưng chỉ khi bạn cấu hình **`trust proxy`** đúng cách.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Reverse proxy và TLS",
-        "content": "Nginx có thể terminate TLS, forward request đến Node nội bộ, thêm X-Forwarded-For/Proto/Host và áp rate limit ở rìa. Node vẫn phải kiểm cấu hình CORS và giới hạn body.",
+        "title": "1. Reverse Proxy và `X-Forwarded-*`",
+        "content": "Nginx tiếp nhận kết nối HTTPS từ người dùng (TLS termination), gắn thêm `X-Forwarded-For` (IP thật của khách) và `X-Forwarded-Proto: https`, rồi chuyển tiếp (proxy_pass) qua HTTP nội bộ tới Node.js. Tuy nhiên, Node.js vẫn phải tự lo CORS, giới hạn kích thước body và logic phân quyền.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Trust proxy theo topology",
-        "content": "Express req.ip và req.protocol chỉ đọc forwarded headers khi trust proxy được cấu hình. Không bật true rộng rãi nếu request có đường đi trực tiếp; cấu hình đúng số hop/subnet và đảm bảo proxy ghi đè header do client gửi.",
-        "calloutType": "concept"
-      },
-      {
-        "id": "section-3",
-        "title": "Cập nhật hiện đại (Node 24+ / Express 5)",
-        "content": "Express 5 vẫn dùng app.set(\"trust proxy\", ...) và req.ip. Bài tập chạy Express thật trong sandbox, kiểm behavior của forwarded headers khi proxy chỉ là loopback.",
-        "calloutType": "modern-update"
+        "title": "2. Cấu hình `trust proxy` khớp với topology",
+        "content": "Mặc định trong Express 5, `trust proxy` là `false` (lấy IP từ TCP socket, bỏ qua header).\n- Nếu Nginx chạy cùng máy (`127.0.0.1`), đặt **`app.set(\"trust proxy\", \"loopback\")`**.\n- Nếu đứng sau 1 lớp load balancer/proxy tin cậy, đặt **`app.set(\"trust proxy\", 1)`** (và cấu hình Nginx ghi đè chứ không nối thêm header giả từ client).\n- **Cấm bật `trust proxy: true`** nếu client có thể gọi thẳng vào cổng Node.js, vì khi đó ai cũng có thể gửi `X-Forwarded-For: 1.2.3.4` để qua mặt rate limit!",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "Express dùng proxy-addr tìm địa chỉ không được trust gần app nhất; nếu trust proxy false, socket address được dùng thay header.",
+    "underTheHood": "Express sử dụng thư viện `proxy-addr` để duyệt ngược danh sách IP trong `X-Forwarded-For` từ phải sang trái và chọn địa chỉ đầu tiên không nằm trong danh sách proxy tin cậy làm `req.ip`.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Mẫu áp dụng",
+        "title": "Cấu hình trust proxy cho Express 5 đứng sau proxy loopback",
         "language": "javascript",
-        "code": "app.set(\"trust proxy\", \"loopback\");",
-        "explanation": "Express req.ip và req.protocol chỉ đọc forwarded headers khi trust proxy được cấu hình. Không bật true rộng rãi nếu request có đường đi trực tiếp; cấu hình đúng số hop/subnet và đảm bảo proxy ghi đè header do client gửi.",
+        "code": "import express from \"express\";\n\nexport function createProxyApp(trustLoopback) {\n  const app = express();\n  if (trustLoopback) {\n    app.set(\"trust proxy\", \"loopback\");\n  }\n\n  app.get(\"/client\", (req, res) => {\n    res.json({ ip: req.ip, protocol: req.protocol });\n  });\n\n  return app;\n}",
+        "explanation": "1. Khi `trustLoopback = true`, `req.ip` và `req.protocol` đọc giá trị từ `X-Forwarded-For` / `X-Forwarded-Proto` nếu request đến từ loopback (`127.0.0.1`/`::1`).\n2. Khi `trustLoopback = false`, Express bỏ qua các header này và trả về địa chỉ socket thật.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Sai lầm thường gặp",
-        "explanation": "Bật trust proxy=true trong khi client có thể truy cập Node trực tiếp; client tự chọn req.ip qua header."
+        "title": "Bật `app.set('trust proxy', true)` một cách mù quáng",
+        "wrongCode": "app.set(\"trust proxy\", true);",
+        "rightCode": "app.set(\"trust proxy\", \"loopback\"); // hoặc số hop cụ thể: 1",
+        "explanation": "`trust proxy: true` tin mọi proxy bất kể nguồn gửi, cho phép attacker giả mạo `X-Forwarded-For` để né rate limit."
       }
     ]
   },
@@ -243,9 +239,8 @@
     }
   ],
   "summary": [
-    "Nginx có thể terminate TLS, forward request đến Node nội bộ, thêm X-Forwarded-For/Proto/Host và áp rate limit ở rìa.",
-    "Node vẫn phải kiểm cấu hình CORS và giới hạn body.",
-    "Express req.ip và req.protocol chỉ đọc forwarded headers khi trust proxy được cấu hình."
+    "Nginx đứng trước Node.js để xử lý HTTPS/TLS, nén gzip và chuyển tiếp `X-Forwarded-For`/`X-Forwarded-Proto`.",
+    "Cấu hình `app.set('trust proxy', ...)` khớp với kiến trúc thật (như `'loopback'` hoặc `1` hop), tránh bật `true` tràn lan."
   ],
   "technologyVersions": {
     "node": "24+",

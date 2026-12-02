@@ -12,48 +12,44 @@
   "importance": "P1",
   "estimatedStudyMinutes": 50,
   "objectives": [
-    "Giải thích production readiness là chuỗi điều kiện trong bối cảnh backend production.",
-    "Áp dụng artifact và gate vào một tình huống thực tế.",
-    "Viết và kiểm thử thực hành: mini-lab: đóng gói & kiểm thử production readiness cho express api trong SandboxRunner."
+    "Kết hợp kiểm tra biến môi trường lúc khởi động (fail-fast) với Express 5 `/healthz` và `/readyz`.",
+    "Đảm bảo trạng thái readiness chỉ trả `200` khi dependency sẵn sàng và chuyển sang `503` vĩnh viễn khi gọi `drain()`.",
+    "Hiểu rằng sẵn sàng production là một chuỗi cổng kiểm tra từ config, healthcheck, non-root Docker đến CI gate."
   ],
-  "importanceReason": "P1: bài lab tích hợp kiểm cùng lúc config, readiness, shutdown và release gate để tránh một hệ thống chỉ “xanh” trên từng mảnh.",
+  "importanceReason": "Bài lab tổng kết ghép các mảnh ghép cấu hình, readiness và shutdown thành một dịch vụ Express 5 hoàn chỉnh sẵn sàng triển khai.",
   "learnContent": {
-    "whyThisMatters": "Một /healthz xanh không chứng minh instance đã đọc config đúng, DB sẵn sàng hoặc có thể shutdown an toàn.",
+    "whyThisMatters": "Một endpoint `/healthz` trả `200 OK` không chứng minh được server của bạn đã sẵn sàng nhận khách! Nếu thiếu `DATABASE_URL`, DB chưa kết nối xong, hoặc server đang trong quá trình tắt (`draining`), nhận thêm request lúc đó sẽ chỉ tạo ra lỗi `500` cho người dùng.\n\nTrong bài lab cuối module này, bạn sẽ xây dựng `createProductionService(env)` kết nối toàn bộ vòng đời đó: kiểm tra env hợp lệ -> khởi tạo Express app với `/healthz` và `/readyz` -> khóa chặt trạng thái `drain()` một chiều.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Production readiness là chuỗi điều kiện",
-        "content": "Một instance chỉ nhận traffic sau khi config hợp lệ và dependency sẵn sàng. Trong lúc shutdown, readiness chuyển 503 trước khi HTTP server đóng. Log phải có request ID và không lộ secret.",
+        "title": "1. Chuỗi điều kiện để sẵn sàng nhận traffic",
+        "content": "- **Lúc boot**: Validate `PORT` và `DATABASE_URL` ngay lập tức (fail-fast).\n- **Chưa sẵn sàng**: Ban đầu `/readyz` trả `503` cho tới khi dependency báo sẵn sàng (`setDependencyReady(true)`).\n- **Khi tắt (`drain()`)**: `/readyz` lập tức chuyển về `503` và **không bao giờ quay lại `200`** ngay cả khi có ai đó gọi nhầm `setDependencyReady(true)` sau đó.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Artifact và gate",
-        "content": "Docker multi-stage chỉ copy dist/runtime dependencies, chạy non-root. CI chạy npm ci, lint, typecheck, test, build trước deploy. Kiểm các điều kiện này bằng checklist có assertion, không dựa vào tên file hay lời hứa.",
-        "calloutType": "concept"
-      },
-      {
-        "id": "section-3",
-        "title": "Cập nhật hiện đại (Node 24+ / Express 5)",
-        "content": "Lab dùng Express 5, validation bằng Node core và kiểm trạng thái HTTP thật trong SandboxRunner. Docker và GitHub runner cần kiểm riêng trong môi trường ngoài sandbox khi triển khai thực.",
-        "calloutType": "modern-update"
+        "title": "2. Kết hợp với CI & Docker Gate",
+        "content": "Ở tầng đóng gói và triển khai, kết hợp thêm Dockerfile multi-stage + `USER node` và GitHub Actions chạy `npm ci`, `lint`, `typecheck`, `test`, `build` trước khi phát hành.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "Readiness state phải đơn điệu khi drain: setDependencyReady(true) sau drain không được làm /readyz xanh lại.",
+    "underTheHood": "Trạng thái `draining` phải mang tính **đơn điệu (monotonic)**: một khi đã chuyển từ `false` sang `true` khi nhận `SIGTERM`, điều kiện `if (!ready || draining)` ở `/readyz` đảm bảo không có bất kỳ callback chậm nào vô tình bật xanh lại server đang tắt.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Mẫu áp dụng",
+        "title": "Khung Production Service tích hợp Env Validation và Readiness",
         "language": "javascript",
-        "code": "const service=createProductionService({PORT:\"3000\",DATABASE_URL:\"postgres://db/app\"});",
-        "explanation": "Docker multi-stage chỉ copy dist/runtime dependencies, chạy non-root. CI chạy npm ci, lint, typecheck, test, build trước deploy. Kiểm các điều kiện này bằng checklist có assertion, không dựa vào tên file hay lời hứa.",
+        "code": "import express from \"express\";\n\nexport function createProductionService(env) {\n  const config = validateEnv(env); // Fail-fast nếu PORT hoặc DATABASE_URL sai\n  let ready = false;\n  let draining = false;\n  const app = express();\n\n  app.get(\"/healthz\", (_req, res) => res.status(200).json({ status: \"alive\" }));\n  app.get(\"/readyz\", (_req, res) => {\n    if (!ready || draining) return res.status(503).json({ status: \"unavailable\" });\n    return res.status(200).json({ status: \"ready\" });\n  });\n\n  return {\n    app,\n    config,\n    setDependencyReady(v) { ready = Boolean(v); },\n    drain() { draining = true; },\n  };\n}",
+        "explanation": "1. `validateEnv(env)` chạy ngay đầu hàm để chặn cấu hình lỗi trước khi mở app.\n2. `/readyz` chỉ trả `200` khi `ready === true` và `draining === false`; sau khi gọi `drain()`, nó giữ `503` vĩnh viễn.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Sai lầm thường gặp",
-        "explanation": "Chỉ kiểm /healthz trước release; route có thể 200 trong khi DB không kết nối hoặc config thiếu."
+        "title": "Chỉ kiểm tra `/healthz` để kết luận service sẵn sàng phục vụ",
+        "wrongCode": "// Load balancer gọi /healthz -> luôn 200 kể cả khi DB chưa sẵn sàng hoặc đang shutdown",
+        "rightCode": "// Load balancer dùng /readyz (chỉ 200 khi dependency OK và chưa draining)",
+        "explanation": "Dùng `/healthz` cho load balancer khiến traffic vẫn đổ vào server khi DB đang lỗi hoặc container đang tắt."
       }
     ]
   },
@@ -248,9 +244,8 @@
     }
   ],
   "summary": [
-    "Một instance chỉ nhận traffic sau khi config hợp lệ và dependency sẵn sàng.",
-    "Docker multi-stage chỉ copy dist/runtime dependencies, chạy non-root.",
-    "Lab dùng Express 5, validation bằng Node core và kiểm trạng thái HTTP thật trong SandboxRunner."
+    "Validate env fail-fast lúc khởi động và tách bạch `/healthz` (200) với `/readyz` (chỉ 200 khi dependency sẵn sàng và chưa drain).",
+    "Trạng thái `drain()` mang tính một chiều: một khi đã bật thì `/readyz` luôn trả `503`."
   ],
   "technologyVersions": {
     "node": "24+",

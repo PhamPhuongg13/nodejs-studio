@@ -12,48 +12,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích config là input từ bên ngoài trong bối cảnh backend production.",
-    "Áp dụng dùng zod ở ranh giới boot vào một tình huống thực tế.",
-    "Viết và kiểm thử thực hành: 12-factor app & validate env vars khi khởi động bằng zod trong SandboxRunner."
+    "Hiểu nguyên tắc 12-Factor App: tách biệt cấu hình môi trường khỏi mã nguồn và Docker image.",
+    "Biết cách validate toàn bộ biến môi trường lúc khởi động (fail-fast) bằng Zod hoặc validator thuần trước khi gọi `app.listen()`.",
+    "Tránh lỗi kinh điển khi parse `process.env` (`Number(\"\") === 0`) và không bao giờ in giá trị secret ra log."
   ],
-  "importanceReason": "P0: cấu hình thiếu hoặc sai có thể khiến server khởi động với cổng, database URL hay secret không hợp lệ; fail-fast chặn lỗi trước khi nhận traffic.",
+  "importanceReason": "Nếu thiếu `DATABASE_URL` hoặc cấu hình sai `PORT` mà server vẫn khởi động, mọi request của người dùng đều sẽ hỏng hoặc ghi nhầm database; fail-fast chặn lỗi ngay từ giây đầu tiên.",
   "learnContent": {
-    "whyThisMatters": "Secret hoặc PORT sai không phải lỗi của một request; nếu server vẫn mở cổng, mọi request đều có thể hỏng hoặc ghi nhầm database.",
+    "whyThisMatters": "Hãy tưởng tượng bạn vừa deploy bản cập nhật lên production lúc nửa đêm, nhưng quên khai báo `DATABASE_URL` hoặc gõ nhầm `PORT=abc`.\n\nNếu server không kiểm tra cấu hình ngay lúc khởi động, có thể nó vẫn mở cổng lên bình thường (hoặc fallback sang cổng 0/database local), khiến healthcheck hiểu nhầm là 'ổn' trong khi mọi request thực tế đều sập!\n\nTheo nguyên tắc **12-Factor App**, cấu hình phải đến từ môi trường lúc chạy, được kiểm tra **một lần duy nhất lúc boot (fail-fast)** rồi đóng băng thành config object cho toàn app dùng.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Config là input từ bên ngoài",
-        "content": "Theo 12-Factor, configuration thay đổi giữa môi trường và được cấp lúc chạy. Đừng hard-code secret trong source hay Docker image. Đọc env đúng một lần khi boot, kiểm tra shape, rồi truyền một config object bất biến cho phần còn lại của app.",
+        "title": "1. Tách cấu hình khỏi mã nguồn (12-Factor Config)",
+        "content": "Mã nguồn và Docker image phải giống hệt nhau ở mọi môi trường (staging, production); chỉ có biến môi trường (`process.env`) là thay đổi.\n\n- Tuyệt đối không hard-code mật khẩu DB hay signing key trong code hoặc Docker image.\n- Đọc `process.env` tập trung tại một file `config.ts/js` lúc khởi động, validate sạch sẽ rồi mới truyền xuống các module khác.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Dùng Zod ở ranh giới boot",
-        "content": "Schema có thể dùng z.object({ PORT: z.coerce.number().int().min(1).max(65535), DATABASE_URL: z.url() }).safeParse(process.env). Khi parse thất bại, log tên biến và dừng tiến trình trước app.listen; không in giá trị secret. Zod xử lý input runtime, còn TypeScript chỉ kiểm code lúc biên dịch.",
+        "title": "2. Fail-Fast tại ranh giới boot với Zod",
+        "content": "Dùng Zod `safeParse(process.env)` (ví dụ `PORT: z.coerce.number().int().min(1).max(65535)`, `DATABASE_URL: z.url()`) ngay trước `app.listen()`.\n\nNếu parse thất bại: **in ra tên biến bị thiếu/sai và dừng tiến trình ngay lập tức (`process.exit(1)`)** — nhưng tuyệt đối không in giá trị secret của biến đó ra log!\n\nNhớ rằng TypeScript bị xóa lúc chạy nên không thay thế được Zod ở đây.",
         "calloutType": "concept"
       },
       {
         "id": "section-3",
-        "title": "Cập nhật hiện đại (Node 24+ / Express 5)",
-        "content": "Node 24 có --env-file để nạp cấu hình trong local; production nên cấp env qua runtime/secrets manager. Bài tập chạy profile node-core nên hiện thực chính bước fail-fast bằng validator thuần Node; cùng contract có thể thay bằng Zod ở ứng dụng thực.",
+        "title": "3. Node 24+ `--env-file` & lưu ý parse thủ công",
+        "content": "Ở máy local, Node 24 hỗ trợ `node --env-file=.env app.js` rất tiện mà không cần cài `dotenv`. Còn trên production, hãy cấp env qua runtime hoặc Secrets Manager.\n\nCảnh giác với `Number(process.env.PORT)` khi viết validator thuần: `Number(\"\")` ra `0` và `Number(\"abc\")` ra `NaN`, nên luôn kiểm tra `Number.isInteger(port) && port >= 1 && port <= 65535`.",
         "calloutType": "modern-update"
       }
     ],
-    "underTheHood": "process.env luôn chứa chuỗi hoặc undefined. Khi ép Number, chuỗi rỗng thành 0 và Number(\"abc\") thành NaN; phải kiểm Number.isInteger cùng biên 1–65535.",
+    "underTheHood": "Mọi giá trị trong `process.env` đều là `string | undefined`. Ngoài bẫy `Number(\"\") === 0`, chuỗi `\"false\"` cũng là truthy trong JS (`Boolean(\"false\") === true`) — luôn parse tường minh từng kiểu dữ liệu.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Mẫu áp dụng",
+        "title": "Validate biến môi trường lúc khởi động (Fail-Fast)",
         "language": "javascript",
-        "code": "const port = Number(process.env.PORT); if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(\"Invalid PORT\");",
-        "explanation": "Schema có thể dùng z.object({ PORT: z.coerce.number().int().min(1).max(65535), DATABASE_URL: z.url() }).safeParse(process.env). Khi parse thất bại, log tên biến và dừng tiến trình trước app.listen; không in giá trị secret. Zod xử lý input runtime, còn TypeScript chỉ kiểm code lúc biên dịch.",
+        "code": "export function loadConfig(env) {\n  const rawPort = env.PORT;\n  const port = typeof rawPort === \"string\" && rawPort.trim() !== \"\" ? Number(rawPort) : NaN;\n  if (!Number.isInteger(port) || port < 1 || port > 65535) {\n    throw new TypeError(\"Invalid PORT: must be an integer between 1 and 65535\");\n  }\n\n  let parsedDb;\n  try {\n    parsedDb = new URL(String(env.DATABASE_URL ?? \"\"));\n  } catch {\n    throw new TypeError(\"Invalid DATABASE_URL\");\n  }\n  if (![\"postgres:\", \"postgresql:\"].includes(parsedDb.protocol) || !parsedDb.hostname) {\n    throw new TypeError(\"DATABASE_URL must be a postgres/postgresql URL with hostname\");\n  }\n\n  return Object.freeze({ port, databaseUrl: parsedDb.toString() });\n}",
+        "explanation": "1. Kiểm tra chuỗi `PORT` không rỗng trước khi ép `Number()`, đảm bảo nằm trong dải cổng hợp lệ `1..65535`.\n2. Parse `DATABASE_URL` bằng `new URL()`, xác nhận protocol và hostname, đồng thời không trả/in secret ra thông báo lỗi.\n3. Trả về `Object.freeze(...)` để cấu hình không bị sửa đổi lung tung ở runtime.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Sai lầm thường gặp",
-        "explanation": "Không dùng Number(value) rồi tin mọi giá trị; NaN, 0 và cổng lớn hơn 65535 đều phải bị từ chối."
+        "title": "Dùng `Number(env.PORT)` mà không kiểm tra chuỗi rỗng hay biên `1..65535`",
+        "wrongCode": "const port = Number(process.env.PORT || 3000);",
+        "rightCode": "// Validate chặt chẽ trước app.listen(): từ chối \"\", \"abc\", 0, 70000",
+        "explanation": "Nếu `PORT=\"abc\"`, `Number(\"abc\")` ra `NaN` làm `app.listen(NaN)` mở một cổng ngẫu nhiên hoặc crash khó hiểu."
       }
     ]
   },
@@ -267,8 +269,8 @@
     }
   ],
   "summary": [
-    "Theo 12-Factor, configuration thay đổi giữa môi trường và được cấp lúc chạy.",
-    "Schema có thể dùng z.Node 24 có --env-file để nạp cấu hình trong local; production nên cấp env qua runtime/secrets manager."
+    "Tách cấu hình khỏi mã nguồn theo 12-Factor App; validate toàn bộ `process.env` một lần lúc khởi động trước khi `app.listen()`.",
+    "Khi lỗi cấu hình, chỉ log tên biến bị sai (tuyệt đối không in giá trị secret) rồi dừng tiến trình ngay (fail-fast)."
   ],
   "technologyVersions": {
     "node": "24+",

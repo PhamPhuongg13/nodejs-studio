@@ -12,48 +12,44 @@
   "importance": "P2",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích rolling deploy có hai phiên bản cùng chạy trong bối cảnh backend production.",
-    "Áp dụng expand, migrate, contract vào một tình huống thực tế.",
-    "Viết và kiểm thử thực hành: zero-downtime deployments & expand-contract db migrations trong SandboxRunner."
+    "Hiểu vì sao trong quá trình rolling deploy, phiên bản code cũ (`v1`) và mới (`v2`) cùng chạy song song trên một database.",
+    "Nắm vững quy trình migration không gián đoạn **Expand – Migrate/Backfill – Contract**.",
+    "Tránh lỗi sập production và hỏng đường rollback do xóa hoặc đổi tên cột cũ cùng lúc với lần deploy code mới."
   ],
-  "importanceReason": "P2: expand-contract trở nên quan trọng khi có nhiều instance cùng hoạt động trong rolling deploy và schema cũ mới chồng lấn.",
+  "importanceReason": "Khi hệ thống đang chạy nhiều container, việc chạy migration xóa cột ngay khi deploy sẽ làm toàn bộ container phiên bản cũ đang xử lý request bị lỗi SQL ngay lập tức.",
   "learnContent": {
-    "whyThisMatters": "Migration không tương thích có thể làm rollout thất bại giữa chừng và rollback cũng hỏng vì schema đã mất cột.",
+    "whyThisMatters": "Giả sử bạn muốn đổi tên cột `full_name` thành `display_name` trong bảng `users`. Nếu bạn viết 1 file migration `ALTER TABLE users RENAME COLUMN full_name TO display_name` và chạy nó lúc deploy:\n\nTrong vài giây/phút rolling deploy, các container bản cũ (`v1`) vẫn đang chạy và truy vấn cột `full_name` — chúng lập tức văng lỗi 500 hàng loạt! Và nếu bản mới (`v2`) có bug cần rollback về `v1`, `v1` cũng chết luôn vì cột cũ đã mất!\n\nKỹ thuật **Expand – Migrate – Contract** giúp bạn nâng cấp schema êm ái mà không sập một giây nào.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Rolling deploy có hai phiên bản cùng chạy",
-        "content": "Trong cửa sổ deploy, v1 và v2 cùng đọc/ghi DB. Migration phá hủy cột cũ trước khi v1 ngừng chạy sẽ làm request v1 lỗi. Chuẩn bị schema additive trước khi rollout code mới.",
+        "title": "1. Ba giai đoạn Expand – Migrate – Contract",
+        "content": "Thay vì đập đi xây lại trong 1 bước, hãy chia làm 3 nhịp an toàn:\n1. **Expand (Mở rộng)**: Chỉ thêm cột mới (`display_name` cho phép `NULL`), giữ nguyên cột cũ (`full_name`).\n2. **Deploy & Backfill**: Deploy code mới (`v2`) ghi vào cả 2 cột (dual-write) và đọc ưu tiên cột mới; chạy script backfill chép dữ liệu cũ sang, rồi **verify** không còn dòng nào thiếu.\n3. **Contract (Thu gọn)**: Chỉ sau khi toàn bộ instance `v1` đã tắt hẳn và qua thời gian an toàn để rollback, mới chạy migration xóa cột cũ `full_name`.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Expand, migrate, contract",
-        "content": "Expand thêm cột/bảng/index tương thích; code mới dual-read/dual-write hoặc backfill; đo số row còn thiếu; chỉ contract xóa cột cũ sau khi toàn bộ instance cũ đã dừng và rollback window kết thúc.",
-        "calloutType": "concept"
-      },
-      {
-        "id": "section-3",
-        "title": "Cập nhật hiện đại (Node 24+ / Express 5)",
-        "content": "Graceful shutdown và readiness của Express giúp rollout chuyển traffic êm. Bài tập kiểm kế hoạch migration dạng sự kiện, không thực thi migration trên production database trong sandbox.",
+        "title": "2. Kết hợp với Graceful Shutdown",
+        "content": "Trong rolling deploy, `/readyz` và graceful shutdown của Express giúp điều phối viên chuyển traffic dần từ `v1` sang `v2` mà không làm rớt request nào.",
         "calloutType": "modern-update"
       }
     ],
-    "underTheHood": "DDL và app rollout là hai hệ thống triển khai khác nhau; thứ tự hành động và thời điểm dừng phiên bản cũ quyết định tính tương thích.",
+    "underTheHood": "Vì database là trạng thái dùng chung duy nhất giữa `v1` và `v2`, mọi thay đổi schema ở bước deploy đầu tiên bắt buộc phải tương thích ngược (backward-compatible) với `v1`.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Mẫu áp dụng",
+        "title": "Thứ tự chuẩn của kế hoạch Expand-Contract Migration",
         "language": "javascript",
-        "code": "const steps=[\"add-new-column\",\"deploy-dual-read\",\"backfill\",\"stop-old-version\",\"drop-old-column\"];",
-        "explanation": "Expand thêm cột/bảng/index tương thích; code mới dual-read/dual-write hoặc backfill; đo số row còn thiếu; chỉ contract xóa cột cũ sau khi toàn bộ instance cũ đã dừng và rollback window kết thúc.",
+        "code": "const MIGRATION_PHASES = [\n  \"expand\",            // Thêm cột mới (nullable), giữ cột cũ\n  \"deploy-compatible\", // Deploy v2 đọc/ghi tương thích cả 2\n  \"backfill\",          // Chép dữ liệu cũ sang cột mới\n  \"verify\",            // Kiểm tra 100% bản ghi đã có dữ liệu mới\n  \"stop-old\",          // Tắt hoàn toàn các container v1\n  \"contract\",          // Lúc này mới an toàn xóa cột cũ\n];",
+        "explanation": "1. Bước `expand` và `deploy-compatible` đảm bảo `v1` và `v2` cùng sống chung hòa bình.\n2. Chỉ thực hiện `contract` (xóa cột cũ) ở bước cuối cùng sau khi `verify` đạt và toàn bộ `v1` đã dừng.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Sai lầm thường gặp",
-        "explanation": "Xóa cột cũ cùng PR deploy code mới; trong rolling deploy, v1 vẫn cần cột đó."
+        "title": "Xóa hoặc đổi tên cột cũ ngay trong cùng lần deploy code mới",
+        "wrongCode": "ALTER TABLE users DROP COLUMN full_name; -- Chạy khi v1 vẫn đang nhận traffic!",
+        "rightCode": "-- Đợt 1: ADD COLUMN display_name; deploy v2 dual-write + backfill\n-- Đợt 2 (sau khi v1 tắt hẳn): DROP COLUMN full_name;",
+        "explanation": "Xóa cột khi `v1` vẫn đang chạy gây lỗi SQL hàng loạt và khiến bạn không thể rollback về `v1` nếu `v2` gặp sự cố."
       }
     ]
   },
@@ -219,9 +215,8 @@
     }
   ],
   "summary": [
-    "Trong cửa sổ deploy, v1 và v2 cùng đọc/ghi DB.",
-    "Expand thêm cột/bảng/index tương thích; code mới dual-read/dual-write hoặc backfill; đo số row còn thiếu; chỉ contract xóa cột cũ sau khi toàn bộ instance cũ đã dừng và rollback window kết thúc.",
-    "Graceful shutdown và readiness của Express giúp rollout chuyển traffic êm."
+    "Trong rolling deploy, `v1` và `v2` chạy song song nên mọi thay đổi DB ban đầu phải tương thích ngược với `v1`.",
+    "Thực hiện theo đúng thứ tự: `expand` -> `deploy-compatible` -> `backfill` -> `verify` -> `stop-old` -> `contract`."
   ],
   "technologyVersions": {
     "node": "24+",

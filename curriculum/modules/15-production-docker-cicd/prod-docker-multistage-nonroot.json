@@ -12,48 +12,44 @@
   "importance": "P1",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích builder và runtime stage trong bối cảnh backend production.",
-    "Áp dụng chọn base và quyền chạy vào một tình huống thực tế.",
-    "Viết và kiểm thử thực hành: multi-stage dockerfile, alpine/slim & non-root user security trong SandboxRunner."
+    "Biết cách dùng Multi-stage Dockerfile (`builder` -> `runner`) để bỏ lại TypeScript compiler và `devDependencies`, giữ image production gọn nhẹ.",
+    "Hiểu sự khác nhau giữa `slim` (glibc) và `alpine` (musl) khi dùng native Node.js modules.",
+    "Áp dụng được `USER node` ở cuối runtime stage để container không chạy bằng quyền `root`."
   ],
-  "importanceReason": "P1: multi-stage và quyền non-root giảm bề mặt tấn công, đặc biệt khi cần biên dịch TypeScript rồi chạy artifact production.",
+  "importanceReason": "Chạy container bằng quyền `root` kèm đầy đủ công cụ build mở rộng bề mặt tấn công nếu ứng dụng gặp lỗ hổng; multi-stage + non-root khắc phục cả hai vấn đề này.",
   "learnContent": {
-    "whyThisMatters": "Image runtime có compiler và chạy root khiến lỗ hổng ứng dụng có thêm công cụ và quyền để khai thác.",
+    "whyThisMatters": "Nếu bạn build một ứng dụng TypeScript bằng Dockerfile 1 bước, image production sẽ phải cõng theo cả `typescript`, `vitest`, mã nguồn `.ts` và chạy bằng quyền `root` cao nhất hệ thống.\n\n**Multi-stage build** chia Dockerfile thành 2 phòng riêng biệt: phòng `builder` có đủ đồ nghề để biên dịch ra `dist/`, sau đó phòng `runner` chỉ nhặt đúng `dist/` cùng `dependencies` cần thiết để chạy và hạ quyền xuống **`USER node`**.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Builder và runtime stage",
-        "content": "Stage builder có compiler/devDependencies để npm run build. Stage runtime chỉ sao chép dist và production dependencies. COPY --from=builder không mang toàn bộ toolchain sang image cuối.",
+        "title": "1. Tách `builder` stage và `runner` stage",
+        "content": "- **Stage 1 (`AS builder`)**: Cài đủ `devDependencies` (`npm ci`) và chạy `npm run build` để sinh `dist/`.\n- **Stage 2 (runtime)**: Bắt đầu từ một `FROM` sạch mới, chỉ chạy `npm ci --omit=dev` và dùng `COPY --from=builder /app/dist ./dist`.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Chọn base và quyền chạy",
-        "content": "slim thường tương thích native module glibc hơn Alpine/musl; đo kích thước và test dependency trước khi chọn. Tạo/cấp quyền thư mục cần ghi, rồi USER node hoặc UID riêng trước CMD.",
-        "calloutType": "concept"
-      },
-      {
-        "id": "section-3",
-        "title": "Cập nhật hiện đại (Node 24+ / Express 5)",
-        "content": "Dùng base image Node 24 đã pin digest khi cần reproducibility. Sandbox không chạy Docker binary; bài tập kiểm một Dockerfile thật bằng validator JavaScript cho stage, artifact và USER.",
-        "calloutType": "modern-update"
+        "title": "2. Chọn base `slim` vs `alpine` và chạy Non-Root",
+        "content": "- **Base image**: `node:24-bookworm-slim` (dùng glibc) thường tương thích mượt mà với các native module hơn `alpine` (dùng musl). Luôn cân nhắc và test dependency trước khi chọn `alpine`.\n- **Non-root (`USER node`)**: Image Node chính thức có sẵn user không đặc quyền tên là `node`. Nhớ đặt `USER node` ở **stage cuối cùng** (trước `CMD`); nếu đặt ở `builder` rồi qua `runner` quên đặt lại thì container vẫn chạy bằng `root`!",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "Mỗi FROM bắt đầu stage mới; COPY --from lấy artifact từ stage khác. USER áp dụng cho các instruction sau nó và tiến trình cuối nếu không đổi lại.",
+    "underTheHood": "Mỗi lệnh `FROM` trong Dockerfile bắt đầu một stage hoàn toàn mới và reset user mặc định về `root`. Lệnh `COPY --from=builder` chỉ copy file kết quả sang, bỏ lại toàn bộ layer tạm của stage build.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Mẫu áp dụng",
+        "title": "Multi-stage Dockerfile gọn nhẹ và chạy bằng USER node",
         "language": "dockerfile",
-        "code": "FROM node:24-bookworm-slim AS build\nRUN npm ci && npm run build\nFROM node:24-bookworm-slim\nUSER node",
-        "explanation": "slim thường tương thích native module glibc hơn Alpine/musl; đo kích thước và test dependency trước khi chọn. Tạo/cấp quyền thư mục cần ghi, rồi USER node hoặc UID riêng trước CMD.",
+        "code": "FROM node:24-bookworm-slim AS builder\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci\nCOPY . .\nRUN npm run build\n\nFROM node:24-bookworm-slim AS runner\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci --omit=dev\nCOPY --from=builder /app/dist ./dist\nUSER node\nCMD [\"node\", \"dist/index.js\"]",
+        "explanation": "1. Stage `builder` cài toàn bộ dependencies và biên dịch TypeScript ra `/app/dist`.\n2. Stage `runner` chỉ cài production dependencies (`--omit=dev`), copy thư mục `dist` sang và chuyển sang `USER node` trước khi chạy.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Sai lầm thường gặp",
-        "explanation": "Viết USER node ở builder rồi trở lại root trong stage runtime: production vẫn chạy root."
+        "title": "Đặt `USER node` ở builder stage nhưng quên đặt lại ở runner stage",
+        "wrongCode": "FROM node:24-bookworm-slim AS builder\nUSER node\n...\nFROM node:24-bookworm-slim\nCMD [\"node\", \"dist/index.js\"]",
+        "rightCode": "// Luôn đặt USER node ở stage cuối cùng (runner) trước CMD",
+        "explanation": "Mỗi lệnh `FROM` mới đều quay lại quyền `root` mặc định; tiến trình production vẫn chạy root nếu stage cuối thiếu `USER node`."
       }
     ]
   },
@@ -243,8 +239,8 @@
     }
   ],
   "summary": [
-    "Stage builder giữ compiler/devDependencies để `npm run build`, còn stage runner chỉ giữ runtime artifact với `npm ci --omit=dev` và `USER node` (slim glibc thường tương thích native module tốt hơn Alpine/musl).",
-    "Dùng base image Node 24 đã pin digest khi cần reproducibility."
+    "Multi-stage Dockerfile tách stage `builder` (biên dịch) khỏi `runner` (chỉ giữ `dist/` và `--omit=dev`).",
+    "Luôn đặt `USER node` ở stage cuối cùng để container chạy không có quyền `root`, và ưu tiên `slim` khi cần tương thích native modules."
   ],
   "technologyVersions": {
     "node": "24+",

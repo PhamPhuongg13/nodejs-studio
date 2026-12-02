@@ -12,48 +12,44 @@
   "importance": "P0",
   "estimatedStudyMinutes": 35,
   "objectives": [
-    "Giải thích liveness khác readiness trong bối cảnh backend production.",
-    "Áp dụng trình tự sigterm vào một tình huống thực tế.",
-    "Viết và kiểm thử thực hành: health checks (/healthz, /readyz) & graceful shutdown (sigterm/sigint) trong SandboxRunner."
+    "Phân biệt rõ `/healthz` (liveness: process còn sống) và `/readyz` (readiness: sẵn sàng nhận traffic mới).",
+    "Hiểu trình tự xử lý tín hiệu `SIGTERM`/`SIGINT` (Graceful Shutdown): chuyển `/readyz` sang `503` -> `server.close()` -> đợi request đang chạy xong -> đóng DB pool.",
+    "Biết cách làm hàm `drain()` idempotent và đặt timeout deadline để process không treo vô hạn."
   ],
-  "importanceReason": "P0: đóng process đột ngột có thể cắt request đang ghi dữ liệu và làm traffic vẫn đến instance chưa sẵn sàng.",
+  "importanceReason": "Khi deploy bản mới hoặc container restart, tắt đột ngột sẽ cắt ngang request đang ghi DB, còn không hạ `/readyz` sớm sẽ khiến load balancer tiếp tục đẩy request vào server sắp chết.",
   "learnContent": {
-    "whyThisMatters": "Container orchestrator có thể thay instance bất cứ lúc nào. Nếu readiness còn xanh sau SIGTERM, request mới dễ bị chuyển vào server đang đóng.",
+    "whyThisMatters": "Khi bạn deploy phiên bản mới lên cloud/Docker/Kubernetes, hệ thống gửi tín hiệu **`SIGTERM`** để yêu cầu container cũ tắt đi.\n\nNếu bạn gọi ngay `process.exit(0)` hoặc để container bị kill đột ngột, những khách hàng đang thanh toán dở giữa chừng sẽ nhận lỗi đứt kết nối! Ngược lại, nếu bạn không báo cho load balancer biết mình đang tắt, traffic mới vẫn tiếp tục đổ vào.\n\n**Graceful Shutdown** là nghệ thuật tắt server một cách lịch sự: ngừng nhận khách mới, phục vụ nốt khách đang ở trong nhà, dọn dẹp kết nối DB rồi mới đóng cửa.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Liveness khác readiness",
-        "content": "/healthz cho biết process còn sống; /readyz cho biết instance có thể phục vụ traffic. Khi bắt đầu shutdown, readiness lập tức chuyển 503 để load balancer ngừng gửi request mới. Kiểm DB trong readiness cần timeout ngắn.",
+        "title": "1. `/healthz` (Liveness) khác `/readyz` (Readiness)",
+        "content": "- **`/healthz`**: Trả `200` miễn là tiến trình Node.js còn sống (đừng kiểm tra DB chậm ở đây kẻo orchestrator restart liên tục tạo vòng lặp chết).\n- **`/readyz`**: Trả `200` chỉ khi ứng dụng đã khởi động xong và **chưa ở trạng thái `draining`**. Ngay khi nhận `SIGTERM`, chuyển `/readyz` sang **`503 Service Unavailable`** để load balancer ngừng gửi request mới.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Trình tự SIGTERM",
-        "content": "Bắt tín hiệu một lần, đánh dấu draining, dừng nhận kết nối bằng server.close, chờ request đang chạy, đóng pool và tài nguyên nền. Dùng deadline ép kết thúc nếu thao tác treo; tránh process.exit ngay trong handler tín hiệu.",
+        "title": "2. Trình tự Shutdown chuẩn khi nhận `SIGTERM`",
+        "content": "1. Đánh dấu `draining = true` (đảm bảo gọi nhiều lần vẫn an toàn — **idempotent**).\n2. Gọi `server.close(...)` để ngừng nhận kết nối TCP mới nhưng vẫn đợi các request đang xử lý chạy xong.\n3. Đóng DB pool, Redis client, worker.\n4. Đặt một **deadline timeout** (ví dụ `setTimeout(..., 10_000).unref()`): nếu quá 10s vẫn còn kết nối treo thì ép thoát để không bị orchestrator gửi `SIGKILL`.",
         "calloutType": "concept"
-      },
-      {
-        "id": "section-3",
-        "title": "Cập nhật hiện đại (Node 24+ / Express 5)",
-        "content": "Express 5 xử lý rejected promise trong route, nhưng shutdown vẫn thuộc vòng đời HTTP server. Bài tập kiểm readiness và close trên Express thật, không cần gửi tín hiệu làm chết sandbox.",
-        "calloutType": "modern-update"
       }
     ],
-    "underTheHood": "http.Server.close ngừng nhận kết nối mới và callback/promise hoàn thành sau khi connection xử lý xong. Resource cleanup phải diễn ra đúng thứ tự sau đó.",
+    "underTheHood": "`http.Server.close()` trong Node.js không đóng các kết nối đang xử lý ngay lập tức; nó chỉ đóng cổng lắng nghe (stop accepting new connections) và gọi callback sau khi tất cả request đang chạy đã trả lời xong.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Mẫu áp dụng",
+        "title": "Quản lý trạng thái /healthz, /readyz và drain() idempotent",
         "language": "javascript",
-        "code": "const app=express(); app.get(\"/readyz\",(_,res)=>res.sendStatus(draining?503:200));",
-        "explanation": "Bắt tín hiệu một lần, đánh dấu draining, dừng nhận kết nối bằng server.close, chờ request đang chạy, đóng pool và tài nguyên nền. Dùng deadline ép kết thúc nếu thao tác treo; tránh process.exit ngay trong handler tín hiệu.",
+        "code": "import express from \"express\";\n\nexport function createService() {\n  let ready = false;\n  let draining = false;\n  const app = express();\n\n  app.get(\"/healthz\", (_req, res) => res.status(200).json({ status: \"alive\" }));\n  app.get(\"/readyz\", (_req, res) => {\n    if (!ready || draining) return res.status(503).json({ status: \"unavailable\" });\n    return res.status(200).json({ status: \"ready\" });\n  });\n\n  return {\n    app,\n    setReady(value) { ready = Boolean(value); },\n    drain() { draining = true; },\n  };\n}",
+        "explanation": "1. `/healthz` luôn trả `200` khi tiến trình còn sống.\n2. `/readyz` chỉ trả `200` khi `ready === true` và `draining === false`; ngay khi `drain()` được gọi, nó lập tức chuyển sang `503`.\n3. Hàm `drain()` là idempotent: gọi 1 lần hay nhiều lần khi nhận tín hiệu lặp đều giữ nguyên trạng thái draining.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Sai lầm thường gặp",
-        "explanation": "Dùng /healthz kiểm DB rồi restart process vì database chậm: có thể tạo vòng restart; dependency readiness nên phản ánh khả năng phục vụ."
+        "title": "Gọi `process.exit(0)` ngay lập tức trong handler `SIGTERM`",
+        "wrongCode": "process.on('SIGTERM', () => process.exit(0));",
+        "rightCode": "process.on('SIGTERM', () => {\n  service.drain();\n  server.close(async () => { await db.close(); process.exit(0); });\n});",
+        "explanation": "Thoát ngay lập tức cắt ngang toàn bộ request đang chạy và không kịp đóng connection pool sạch sẽ."
       }
     ]
   },
@@ -267,9 +263,8 @@
     }
   ],
   "summary": [
-    "/healthz cho biết process còn sống; /readyz cho biết instance có thể phục vụ traffic.",
-    "Khi bắt đầu shutdown, readiness lập tức chuyển 503 để load balancer ngừng gửi request mới.",
-    "Kiểm DB trong readiness cần timeout ngắn."
+    "`/healthz` kiểm tiến trình còn sống; `/readyz` chuyển sang `503` ngay khi bắt đầu shutdown để ngừng nhận traffic mới.",
+    "Trình tự shutdown chuẩn: đánh dấu draining (idempotent) -> `server.close()` -> đóng DB pool -> có deadline thoát an toàn."
   ],
   "technologyVersions": {
     "node": "24+",

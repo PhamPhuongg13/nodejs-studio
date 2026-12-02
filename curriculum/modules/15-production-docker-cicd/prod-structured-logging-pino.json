@@ -12,48 +12,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích structured log là dữ liệu có schema trong bối cảnh backend production.",
-    "Áp dụng redaction và context vào một tình huống thực tế.",
-    "Viết và kiểm thử thực hành: structured json logging với pino, redaction & correlation ids trong SandboxRunner."
+    "Hiểu vì sao production cần ghi log dạng JSON có cấu trúc (Structured Logging) thay cho `console.log` văn bản tự do.",
+    "Biết cách gắn `requestId` (correlation ID) vào mọi dòng log qua child logger hoặc `AsyncLocalStorage` để truy vết xuyên suốt một request.",
+    "Áp dụng được **redaction** để lọc bỏ `password`, `token`, `authorization` trước khi ghi log mà không làm thay đổi object gốc."
   ],
-  "importanceReason": "P0: log thiếu request ID hoặc lộ token làm sự cố khó truy vết và có thể rò rỉ credential trên production.",
+  "importanceReason": "Khi hệ thống có hàng nghìn request mỗi phút, log chữ rời rạc không thể lọc theo `requestId`, còn log thiếu redaction sẽ làm lộ mật khẩu và JWT ra hệ thống lưu log tập trung.",
   "learnContent": {
-    "whyThisMatters": "Một request đi qua middleware, service và DB. Không có ID chung, người trực khó ghép các dòng log; token trong log lại tồn tại lâu hơn token trong request.",
+    "whyThisMatters": "Lúc mới học, bạn hay viết `console.log(\"User đăng nhập lỗi\")`. Nhưng trên server thật có 500 người dùng cùng lúc, 500 dòng log chen chúc nhau — làm sao bạn biết dòng lỗi ở DB thuộc về request nào của user nào?\n\nVà nguy hiểm hơn: nếu bạn lỡ `console.log(req.headers)` để debug, toàn bộ token `Authorization` và cookie của người dùng sẽ nằm chình ình trong file log suốt nhiều tháng!\n\n**Structured JSON Logging** (như thư viện Pino) kết hợp **Correlation ID** và **Redaction** giải quyết gọn cả hai bài toán này.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Structured log là dữ liệu có schema",
-        "content": "Pino ghi mỗi record thành JSON với level, time, msg và fields. Hệ thống thu thập có thể lọc theo requestId thay vì grep chuỗi tự do. Chỉ log metadata cần thiết; không ghi raw body hoặc Authorization.",
+        "title": "1. Ghi log dạng JSON có schema",
+        "content": "Thay vì chuỗi tự do, mỗi dòng log là một JSON object gồm `level`, `time`, `requestId`, `msg` và metadata gọn nhẹ. Hệ thống gom log (như Datadog, Grafana Loki, CloudWatch) có thể tìm kiếm tức thì chỉ bằng `requestId = \"req-17\"`.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Redaction và context",
-        "content": "Pino có redact paths như req.headers.authorization và user.password. Mọi request tạo correlation ID; child logger hoặc AsyncLocalStorage gắn ID vào các log bên dưới. Chỉ nhận ID từ client nếu đã xác thực và giới hạn ký tự/độ dài.",
+        "title": "2. Correlation ID với `AsyncLocalStorage` & Redaction",
+        "content": "- **Correlation ID**: Ở đầu mỗi request, tạo một `requestId` (hoặc nhận từ header nếu đã validate format + giới hạn độ dài để chống log injection). Dùng child logger của Pino hoặc `AsyncLocalStorage` để mọi hàm service/DB bên dưới tự động có `requestId` mà không cần truyền tay qua 5 tầng hàm.\n- **Redaction**: Luôn cấu hình danh sách đường dẫn nhạy cảm (`req.headers.authorization`, `password`, `token`) để logger tự động xóa/che trước khi xuất JSON.",
         "calloutType": "concept"
       },
       {
         "id": "section-3",
-        "title": "Cập nhật hiện đại (Node 24+ / Express 5)",
-        "content": "Pino chưa nằm trong allowlist sandbox, vì vậy bài tập hiện thực record JSON, redaction và correlation ID bằng Node core. Trong app thật hãy dùng Pino child logger/redact, không tự viết thư viện logging.",
-        "calloutType": "modern-update"
+        "title": "3. Phạm vi bài lab",
+        "content": "Trong môi trường production thực tế, hãy dùng thư viện **Pino** (hiệu năng rất cao) với tính năng `redact` có sẵn. Trong sandbox bài lab không cài Pino nên chúng ta tự viết hàm tạo JSON log record, kiểm tra `requestId` và loại bỏ trường nhạy cảm trên bản sao object.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "Redaction phải chạy trước khi stringify hoặc gửi log. Sao chép object thay vì sửa input để tránh thay đổi dữ liệu request của handler.",
+    "underTheHood": "Khi redact các trường nhạy cảm như `password`, `token`, `authorization`, luôn tạo bản sao object mới (không `delete fields.password` trực tiếp trên object đầu vào) để tránh làm hỏng dữ liệu mà handler/service đang cần dùng.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Mẫu áp dụng",
+        "title": "Tạo JSON log record an toàn có correlation ID và redaction",
         "language": "javascript",
-        "code": "const record = JSON.stringify({level:\"info\",requestId:\"req-17\",msg:\"created\"});",
-        "explanation": "Pino có redact paths như req.headers.authorization và user.password. Mọi request tạo correlation ID; child logger hoặc AsyncLocalStorage gắn ID vào các log bên dưới. Chỉ nhận ID từ client nếu đã xác thực và giới hạn ký tự/độ dài.",
+        "code": "const SENSITIVE_KEYS = new Set([\"password\", \"token\", \"authorization\"]);\n\nexport function createLogRecord(level, message, requestId, fields = {}) {\n  const safeFields = {};\n  for (const [k, v] of Object.entries(fields)) {\n    if (!SENSITIVE_KEYS.has(k.toLowerCase())) {\n      safeFields[k] = v;\n    }\n  }\n  return JSON.stringify({\n    level,\n    time: new Date().toISOString(),\n    requestId,\n    msg: message,\n    ...safeFields,\n  });\n}\n\nconsole.log(createLogRecord(\"info\", \"login\", \"req-42\", { userId: 7, password: \"123456\" }));\n// Output: {\"level\":\"info\",\"time\":\"...\",\"requestId\":\"req-42\",\"msg\":\"login\",\"userId\":7}",
+        "explanation": "1. Các key nhạy cảm như `password`, `token`, `authorization` bị loại bỏ trên bản sao `safeFields`, giữ nguyên object `fields` gốc.\n2. Chuỗi JSON đầu ra có cấu trúc đồng nhất (`level`, `time`, `requestId`, `msg`) dễ dàng truy vấn trên hệ thống log.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Sai lầm thường gặp",
-        "explanation": "Đưa req.headers nguyên vẹn vào logger: Authorization và cookie sẽ bị lưu trong tập log."
+        "title": "Log nguyên cả `req.headers` hoặc `req.body` ra console",
+        "wrongCode": "logger.info({ headers: req.headers, body: req.body }, 'incoming request');",
+        "rightCode": "logger.info({ requestId: req.id, method: req.method, path: req.path }, 'incoming request');",
+        "explanation": "`req.headers` chứa `authorization`/`cookie`, còn `req.body` của `/login` chứa mật khẩu thô."
       }
     ]
   },
@@ -267,8 +269,8 @@
     }
   ],
   "summary": [
-    "Pino ghi mỗi record thành JSON với level, time, msg và fields.",
-    "Pino có redact paths như req.Pino chưa nằm trong allowlist sandbox, vì vậy bài tập hiện thực record JSON, redaction và correlation ID bằng Node core."
+    "Ghi log dạng JSON có schema (`level`, `time`, `requestId`, `msg`) giúp hệ thống log tìm kiếm và truy vết nhanh.",
+    "Dùng `AsyncLocalStorage` hoặc Pino child logger để gắn `requestId` xuyên suốt luồng bất đồng bộ, và luôn redact secrets/tokens trước khi ghi log."
   ],
   "technologyVersions": {
     "node": "24+",
