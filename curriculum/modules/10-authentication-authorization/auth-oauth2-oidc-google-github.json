@@ -12,48 +12,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 40,
   "objectives": [
-    "Giải thích và áp dụng oauth 2.0 và oidc không giống nhau trong Node.js.",
-    "Giải thích và áp dụng authorization code + pkce trong Node.js.",
-    "Giải thích và áp dụng identity ổn định và account linking trong Node.js."
+    "Phân biệt được OAuth 2.0 (ủy quyền truy cập tài nguyên) và OpenID Connect / OIDC (xác thực danh tính qua ID Token).",
+    "Áp dụng được Authorization Code Flow + PKCE (`code_challenge = S256`) và tham số `state` chống CSRF.",
+    "Nhận diện người dùng ổn định bằng cặp `(provider, subject)` thay vì gộp tài khoản tự động theo email."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Hiểu đúng OAuth 2.0 + PKCE + state giúp tích hợp \"Đăng nhập bằng Google/GitHub\" an toàn, tránh CSRF và chiếm đoạt tài khoản.",
   "learnContent": {
-    "whyThisMatters": "Hiểu OAuth 2.0 Authorization Code flow, PKCE và state chống CSRF. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Hầu hết ứng dụng hiện đại đều có nút \"Đăng nhập bằng Google\" hoặc \"Đăng nhập bằng GitHub\".\n\nNhưng nếu bạn bỏ qua tham số `state` khi chuyển hướng sang Google, kẻ tấn công có thể lừa nạn nhân bấm link callback để gắn tài khoản Google của kẻ xấu vào phiên của nạn nhân (Login CSRF)!\n\nHãy nắm chuẩn quy trình OAuth 2.0 Authorization Code + PKCE hiện đại.",
     "sections": [
       {
         "id": "section-1",
-        "title": "OAuth 2.0 và OIDC không giống nhau",
-        "content": "OAuth 2.0 ủy quyền client lấy access token cho resource server; OpenID Connect thêm ID token và discovery để xác thực người dùng. Google hỗ trợ OIDC; GitHub OAuth login thường lấy user profile qua API, không mặc định có ID token. Không dùng access token của provider như token phiên cho API của bạn.",
+        "title": "1. OAuth 2.0 và OpenID Connect (OIDC) khác nhau thế nào?",
+        "content": "- **OAuth 2.0** là giao thức ủy quyền (ví dụ: cho phép app của bạn đọc danh sách repo GitHub thay mặt user).\n- **OpenID Connect (OIDC)** dựng thêm lớp xác thực danh tính lên trên OAuth 2.0 bằng `ID Token` (JWT có chữ ký của Google).\n\nLưu ý: sau khi đăng nhập xong qua Google/GitHub, backend của bạn phải tự cấp **session/token riêng của ứng dụng**, không dùng access token của Google làm token gọi API của bạn.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Authorization Code + PKCE",
-        "content": "Backend tạo state ngẫu nhiên chống CSRF, code_verifier ngẫu nhiên và code_challenge=S256; lưu state/verifier tạm ở session. Redirect user tới authorization endpoint với redirect_uri allowlisted, scopes tối thiểu. Callback kiểm state, đổi code server-side qua HTTPS, kiểm issuer/audience/nonce/signature/exp khi dùng OIDC ID token.",
-        "calloutType": "concept"
+        "title": "2. Authorization Code + PKCE và State chống CSRF",
+        "content": "Trước khi chuyển hướng người dùng sang Google/GitHub, backend tạo:\n1. **`state` ngẫu nhiên** lưu vào session để đối chiếu lại khi callback về (chống CSRF).\n2. **`code_verifier`** ngẫu nhiên và tính **`code_challenge = base64url(sha256(code_verifier))`** (`code_challenge_method=S256`) cho PKCE.\n\nKhi callback quay về `/auth/callback?code=...&state=...`, kiểm tra khớp `state` (và xóa ngay sau 1 lần dùng), rồi mới gửi `code` + `code_verifier` + `client_secret` từ backend lên provider để đổi lấy token.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Identity ổn định và account linking",
-        "content": "Dùng provider+subject ID ổn định, không dùng email đơn lẻ để tự động gộp account; email có thể thay đổi hoặc chưa verified. Sau callback tạo session ứng dụng riêng. Client secret chỉ nằm backend; không log code/token. Bài lab tạo URL Google OIDC chuẩn với PKCE/state đã được sinh từ caller, không gọi provider thật trong sandbox.",
-        "calloutType": "concept"
+        "title": "3. Dùng Subject ID ổn định, không tự gộp theo Email",
+        "content": "Định danh người dùng bằng cặp `(provider, sub)` từ provider chứ không tự động gộp tài khoản chỉ vì trùng `email` (email có thể chưa xác minh hoặc thay đổi).",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "PKCE S256 = base64url(SHA-256(ASCII code_verifier)). state phải được đối chiếu khi callback với state lưu trong session và xóa sau một lần; không chỉ kiểm có mặt. OIDC ID token cần JWKS/signature verification bằng thư viện; lab không tự viết parser ID token.",
+    "underTheHood": "Công thức PKCE chuẩn RFC 7636/9700 là `S256`: `createHash(\"sha256\").update(codeVerifier).digest(\"base64url\")`. Dùng `new URL(...)` và `.searchParams.set(...)` để dựng URL chuyển hướng giúp tự động encode tham số an toàn.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Tạo URL đăng nhập Google OIDC kèm state và PKCE S256",
         "language": "javascript",
-        "code": "const challenge=createHash(\"sha256\").update(verifier).digest(\"base64url\");const url=new URL(\"https://accounts.google.com/o/oauth2/v2/auth\");url.searchParams.set(\"code_challenge\",challenge);",
-        "explanation": "OAuth 2.0 ủy quyền client lấy access token cho resource server; OpenID Connect thêm ID token và discovery để xác thực người dùng. Google hỗ trợ OIDC; GitHub OAuth login thường lấy user profile qua API, không mặc định có ID token. Không dùng access token của provider như token phiên cho API của bạn.",
+        "code": "import { createHash } from \"node:crypto\";\n\nconst challenge = createHash(\"sha256\").update(codeVerifier).digest(\"base64url\");\nconst authUrl = new URL(\"https://accounts.google.com/o/oauth2/v2/auth\");\nauthUrl.searchParams.set(\"client_id\", clientId);\nauthUrl.searchParams.set(\"redirect_uri\", redirectUri);\nauthUrl.searchParams.set(\"response_type\", \"code\");\nauthUrl.searchParams.set(\"scope\", \"openid email profile\");\nauthUrl.searchParams.set(\"state\", state);\nauthUrl.searchParams.set(\"code_challenge\", challenge);\nauthUrl.searchParams.set(\"code_challenge_method\", \"S256\");",
+        "explanation": "1. Tính `code_challenge` theo chuẩn `S256` từ `codeVerifier`.\n2. Đính kèm `state` chống CSRF và dùng `URLSearchParams` để tránh lỗi format URL.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Tự động gộp account theo email từ provider",
-        "explanation": "Email có thể chưa verified/thay đổi; liên kết qua subject ID và xác nhận user hiện tại."
+        "title": "Bỏ qua kiểm tra state ở callback hoặc tự động gộp tài khoản theo email",
+        "wrongCode": "// Callback nhận ?code=... mà không so sánh state với session",
+        "rightCode": "// Đối chiếu state khớp session (xóa ngay sau 1 lần), đổi code server-side kèm code_verifier",
+        "explanation": "Thiếu kiểm tra `state` mở ra lỗ hổng Login CSRF; còn gộp bừa theo email có thể dẫn tới chiếm đoạt tài khoản."
       }
     ]
   },
@@ -257,8 +259,8 @@
     }
   ],
   "summary": [
-    "Backend tạo state ngẫu nhiên chống CSRF, code_verifier ngẫu nhiên và code_challenge=S256; lưu state/verifier tạm ở session.",
-    "Dùng provider+subject ID ổn định, không dùng email đơn lẻ để tự động gộp account; email có thể thay đổi hoặc chưa verified."
+    "Luôn gửi kèm `state` chống CSRF và `code_challenge` (`S256` PKCE) trong Authorization Code flow.",
+    "Định danh người dùng bằng `(provider, sub)` ổn định và cấp phiên riêng của ứng dụng sau khi đổi code ở backend."
   ],
   "technologyVersions": {
     "node": "24+",

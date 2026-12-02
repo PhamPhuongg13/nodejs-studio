@@ -12,48 +12,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 35,
   "objectives": [
-    "Giải thích và áp dụng rbac ánh xạ role sang quyền trong Node.js.",
-    "Giải thích và áp dụng abac thêm ngữ cảnh và object trong Node.js.",
-    "Giải thích và áp dụng middleware và test quyền trong Node.js."
+    "Phân biệt được RBAC (phân quyền theo vai trò như `admin`, `editor`) và ABAC (phân quyền theo thuộc tính ngữ cảnh như `ownerId`, `tenantId`, `status`).",
+    "Áp dụng nguyên tắc từ chối mặc định (deny by default) và giới hạn phạm vi `tenantId` ngay cả với vai trò `admin`.",
+    "Viết hàm policy thuần túy và kiểm tra ma trận quyền (`role × owner × tenant × action`) trong unit test."
   ],
   "importanceReason": "Kiểm tra quyền sở hữu tài nguyên (ownership check) chặn lỗ hổng IDOR/BOLA — nhóm lỗ hổng đứng đầu OWASP API Top 10.",
   "learnContent": {
-    "whyThisMatters": "Kiểm tra vai trò và quyền sở hữu tài nguyên ngăn chặn IDOR/BOLA. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Giả sử bạn xây dựng phần mềm cho nhiều công ty dùng chung (multi-tenant SaaS) và gắn middleware `requireRole(\"admin\")` cho route `PATCH /invoices/:id`.\n\nNếu không kiểm tra thêm `invoice.tenantId === actor.tenantId`, Admin của Công ty A có thể sửa hóa đơn của Công ty B!\n\nĐó là lý do chúng ta cần kết hợp **RBAC** (vai trò) với **ABAC** (thuộc tính ngữ cảnh của đối tượng).",
     "sections": [
       {
         "id": "section-1",
-        "title": "RBAC ánh xạ role sang quyền",
-        "content": "Role như admin/editor/viewer gom permissions theo policy phía server; client không được tự chọn role trong JWT/body rồi tin ngay. Deny by default, quyền tối thiểu, kiểm policy ở server cho từng route. Role đơn lẻ dễ dùng nhưng có thể quá rộng.",
+        "title": "1. RBAC: Quyền theo Vai trò (Deny by Default)",
+        "content": "RBAC gom quyền theo vai trò (`admin`, `editor`, `viewer`). Luôn áp dụng nguyên tắc **từ chối mặc định**: nếu vai trò không được liệt kê rõ ràng là cho phép, kết quả phải là `false`.\n\nVai trò của người dùng phải lấy từ phiên đã xác thực trên server, không bao giờ tin vào `req.body.role`.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "ABAC thêm ngữ cảnh và object",
-        "content": "ABAC quyết định từ thuộc tính subject, resource, action, environment: ownerId, tenantId, trạng thái task, giờ hoặc vùng tin cậy. Ví dụ editor chỉ sửa draft của cùng tenant; admin vẫn phải bị giới hạn tenant nếu không phải superadmin. Kiểm object từ DB, không lấy ownerId do client gửi.",
-        "calloutType": "concept"
+        "title": "2. ABAC: Kiểm tra ngữ cảnh Owner, Tenant và Trạng thái",
+        "content": "ABAC xét thêm thuộc tính của người dùng (`actor.id`, `actor.tenantId`) và đối tượng (`task.ownerId`, `task.tenantId`, `task.status`).\n\nVí dụ: trong cùng một `tenantId`, `admin` có thể sửa mọi task, còn `editor` chỉ được sửa task do chính mình tạo (`task.ownerId === actor.id`) khi nó còn ở trạng thái `\"draft\"`.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Middleware và test quyền",
-        "content": "Auth middleware tạo identity, authorization middleware nhận action/resource đã load và trả 401/403/404 theo chính sách. Test ma trận role x owner x tenant x action, đặc biệt user chéo tenant. Policy nên là hàm thuần để review dễ; DB query vẫn scope tenant khi list, không chỉ filter sau khi load.",
-        "calloutType": "concept"
+        "title": "3. Lọc Tenant ngay trong SQL và Test ma trận quyền",
+        "content": "Đừng tải hết dữ liệu cả hệ thống về rồi mới `.filter()` trong JavaScript — hãy đưa `WHERE tenant_id = ?` vào thẳng câu truy vấn DB.\n\nViết hàm policy thuần túy `(actor, action, resource) => boolean` giúp bạn kiểm thử toàn bộ ma trận quyền (đặc biệt trường hợp khác `tenantId`) cực kỳ dễ dàng.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "Policy evaluation không thay query filtering: list SELECT không có tenant_id=? có thể lộ dữ liệu trước khi kiểm từng row. Với quyền thay đổi, token claim role cũ dễ stale; tra quyền hiện hành hoặc tokenVersion/TTL ngắn. Quyền mặc định false nếu thiếu bất kỳ thuộc tính cần thiết.",
+    "underTheHood": "Khi viết hàm policy, luôn kiểm tra `actor.tenantId === resource.tenantId` ở ngay đầu hàm (hoặc mặc định `false` nếu thiếu bất kỳ ID nào) để không bao giờ xảy ra lỗi so sánh `undefined === undefined` thành `true`!",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Hàm Policy kết hợp RBAC và ABAC (Tenant + Owner + Status)",
         "language": "javascript",
-        "code": "const allow=actor.role===\"admin\"&&actor.tenantId===task.tenantId || actor.role===\"editor\"&&actor.tenantId===task.tenantId&&task.ownerId===actor.id&&task.status===\"draft\";",
-        "explanation": "Role như admin/editor/viewer gom permissions theo policy phía server; client không được tự chọn role trong JWT/body rồi tin ngay. Deny by default, quyền tối thiểu, kiểm policy ở server cho từng route. Role đơn lẻ dễ dùng nhưng có thể quá rộng.",
+        "code": "function canEditTask(actor, task) {\n  if (!actor?.id || !actor?.tenantId || !task?.tenantId) return false;\n  if (actor.tenantId !== task.tenantId) return false;\n\n  if (actor.role === \"admin\") return true;\n  if (actor.role === \"editor\") {\n    return task.ownerId === actor.id && task.status === \"draft\";\n  }\n  return false;\n}",
+        "explanation": "1. Kiểm tra đủ trường và chặn ngay nếu khác `tenantId`.\n2. `admin` được sửa trong phạm vi tenant của mình; `editor` chỉ được sửa bản nháp (`draft`) của chính mình.\n3. Mặc định trả về `false` (deny by default).",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Cho admin toàn quyền qua mọi tenant không chủ đích",
-        "explanation": "Admin thường là quyền trong một tenant; scope tenant phải kiểm riêng."
+        "title": "Kiểm tra role === \"admin\" mà quên giới hạn tenantId",
+        "wrongCode": "if (actor.role === \"admin\") return true; // Admin công ty A sửa được dữ liệu công ty B!",
+        "rightCode": "if (actor.tenantId !== resource.tenantId) return false;\nif (actor.role === \"admin\") return true;",
+        "explanation": "Cross-tenant BOLA là lỗi bảo mật nghiêm trọng trên các hệ thống SaaS nhiều tổ chức."
       }
     ]
   },
@@ -278,9 +280,8 @@
     }
   ],
   "summary": [
-    "Role như admin/editor/viewer gom permissions theo policy phía server; client không được tự chọn role trong JWT/body rồi tin ngay.",
-    "ABAC quyết định từ thuộc tính subject, resource, action, environment: ownerId, tenantId, trạng thái task, giờ hoặc vùng tin cậy.",
-    "Auth middleware tạo identity, authorization middleware nhận action/resource đã load và trả 401/403/404 theo chính sách."
+    "Kết hợp RBAC (vai trò) với ABAC (`tenantId`, `ownerId`, `status`) và luôn áp dụng deny by default.",
+    "Lọc theo `tenant_id` ngay trong câu truy vấn DB và kiểm tra chéo tenant trong bộ test."
   ],
   "technologyVersions": {
     "node": "24+",

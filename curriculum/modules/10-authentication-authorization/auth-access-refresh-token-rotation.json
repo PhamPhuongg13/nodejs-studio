@@ -11,48 +11,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 35,
   "objectives": [
-    "Giải thích và áp dụng hai loại token có vai trò khác trong Node.js.",
-    "Giải thích và áp dụng rotation một lần dùng trong Node.js.",
-    "Giải thích và áp dụng chặn replay và leak trong Node.js."
+    "Phân tách vai trò của Access Token (ngắn hạn, gọi API) và Refresh Token (dài hạn, chỉ dùng để cấp cặp token mới).",
+    "Lưu Refresh Token dưới dạng SHA-256 hash trong database thay vì văn bản thô.",
+    "Cài đặt cơ chế Refresh Token Rotation dùng một lần trong transaction và thu hồi cả family khi phát hiện tái sử dụng (reuse detection)."
   ],
   "importanceReason": "Refresh token rotation + phát hiện tái sử dụng là tiêu chuẩn hiện đại giúp giữ trải nghiệm đăng nhập mượt mà vẫn thu hồi được phiên bị đánh cắp.",
   "learnContent": {
-    "whyThisMatters": "Triển khai access token ngắn hạn kết hợp refresh token rotation phát hiện tái sử dụng. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Nếu bạn cấp một JWT có hạn dùng 30 ngày, khi người dùng bị lộ token hoặc bị khóa tài khoản, kẻ xấu vẫn dùng được suốt 30 ngày.\n\nNgược lại, nếu chỉ cấp token sống 5 phút thì cứ 5 phút người dùng lại bị văng ra bắt nhập mật khẩu!\n\nGiải pháp chuẩn là dùng cặp **Access Token (ngắn hạn)** kết hợp **Refresh Token (xoay vòng một lần dùng)**.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Hai loại token có vai trò khác",
-        "content": "Access token ngắn hạn dùng gọi API; refresh token dài hơn chỉ gửi tới endpoint đổi token. Refresh token là bearer secret, không lưu plaintext trong DB: lưu hash SHA-256 của token ngẫu nhiên đủ entropy, đồng thời đặt expiry, user/family và trạng thái thu hồi.",
+        "title": "1. Tách vai trò Access Token và Refresh Token",
+        "content": "- **Access Token:** Thời hạn ngắn (5–15 phút), gửi kèm mỗi request API.\n- **Refresh Token:** Thời hạn dài hơn, sinh ngẫu nhiên bằng `crypto.randomBytes`, chỉ gửi tới endpoint `/auth/refresh`.\n\nTrong database, tuyệt đối **không lưu Refresh Token dạng plaintext** — hãy lưu **SHA-256 hash** của nó kèm `userId`, `familyId`, `used` và `expiresAt`.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Rotation một lần dùng",
-        "content": "Khi refresh thành công, transaction kiểm token hiện tại còn active và chưa hết hạn, đánh dấu used/revoked rồi insert hash của token mới; hai request cùng token cũ không được cùng thành công. Nếu token đã used xuất hiện lại, coi là reuse, thu hồi cả family hoặc buộc login lại theo policy. Transaction bảo vệ consistency; rate limit endpoint.",
-        "calloutType": "concept"
+        "title": "2. Rotation một lần dùng và phát hiện Reuse",
+        "content": "Mỗi khi client gọi `/auth/refresh`:\n1. Mở transaction (`BEGIN IMMEDIATE`), băm token nhận được và chạy `UPDATE refresh_tokens SET used = 1 WHERE token_hash = ? AND used = 0 AND expires_at > ?`.\n2. Nếu `changes === 1`: lưu hash của Refresh Token mới (cùng `familyId`), `COMMIT` và trả token mới cho client.\n3. Nếu phát hiện token đã `used = 1` mà vẫn được gửi lại (**reuse**): có dấu hiệu bị đánh cắp — hãy thu hồi toàn bộ chuỗi (`familyId`) để bắt đăng nhập lại!",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Chặn replay và leak",
-        "content": "Token mới sinh từ randomBytes trên server; response chỉ trả token mới cho client sau commit. Cookie HttpOnly/Secure/SameSite cần CSRF defense phù hợp. Không log token, không đưa vào URL; password reset/logout-all thu hồi family. Bài lab nhận token mới như tham số đã được sinh bởi caller để tập trung vào transaction; production phải tự sinh bí mật bằng CSPRNG.",
-        "calloutType": "concept"
+        "title": "3. Ngăn chặn rò rỉ và thu hồi khi đổi mật khẩu",
+        "content": "Không log Refresh Token, không đưa lên URL và nhớ thu hồi toàn bộ refresh family khi người dùng bấm \"Đăng xuất mọi thiết bị\" hoặc đặt lại mật khẩu.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "UPDATE ... WHERE used=0 AND expires_at>? rồi kiểm changes===1 là guard tại thời điểm ghi. BEGIN IMMEDIATE serialize SQLite writer; các DB khác cần row lock/unique constraints. Hash token bằng SHA-256 được vì token ngẫu nhiên entropy cao, khác mật khẩu do người chọn vốn cần slow KDF.",
+    "underTheHood": "Vì Refresh Token là chuỗi ngẫu nhiên entropy cao (32 bytes từ CSPRNG) chứ không phải mật khẩu ngắn do người dùng tự đặt, ta có thể dùng `SHA-256` để băm và tra cứu nhanh trong DB thay vì `Argon2`/`scrypt`.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Đánh dấu Refresh Token đã dùng nguyên tử trong transaction",
         "language": "javascript",
-        "code": "db.exec(\"BEGIN IMMEDIATE\");const old=db.prepare(\"UPDATE refresh_tokens SET used=1 WHERE token_hash=? AND used=0 AND expires_at>?\").run(hash,now);if(old.changes!==1)throw Error(\"INVALID_REFRESH\");",
-        "explanation": "Access token ngắn hạn dùng gọi API; refresh token dài hơn chỉ gửi tới endpoint đổi token. Refresh token là bearer secret, không lưu plaintext trong DB: lưu hash SHA-256 của token ngẫu nhiên đủ entropy, đồng thời đặt expiry, user/family và trạng thái thu hồi.",
+        "code": "db.exec(\"BEGIN IMMEDIATE\");\ntry {\n  const info = db\n    .prepare(\"UPDATE refresh_tokens SET used = 1 WHERE token_hash = ? AND used = 0 AND expires_at > ?\")\n    .run(tokenHash, now);\n  if (info.changes !== 1) {\n    throw new Error(\"INVALID_OR_REUSED_REFRESH\");\n  }\n  // Chèn hash của token mới vào cùng family rồi COMMIT\n  db.exec(\"COMMIT\");\n} catch (err) {\n  db.exec(\"ROLLBACK\");\n  throw err;\n}",
+        "explanation": "1. Câu `UPDATE` kiểm tra đồng thời `used = 0` và `expires_at > now` nên hai request đồng thời không bao giờ đổi được 2 token mới từ cùng 1 token cũ.\n2. Nếu thất bại hoặc lỗi khi chèn token mới, `ROLLBACK` giữ nguyên tính nhất quán.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Lưu refresh token plaintext trong DB",
-        "explanation": "DB leak sẽ lộ bearer tokens; lưu hash của token random và thu hồi được."
+        "title": "Lưu Refresh Token dạng văn bản thô trong DB hoặc không thu hồi family khi bị dùng lại",
+        "wrongCode": "// Lưu raw token vào DB và cho phép 1 refresh token dùng lại nhiều lần",
+        "rightCode": "// Lưu SHA-256 hash; mỗi lần refresh chỉ dùng 1 lần, nếu reuse thì thu hồi cả family",
+        "explanation": "Nếu DB bị lộ bản sao đọc, raw refresh token cho phép kẻ tấn công xin access token mới vô thời hạn."
       }
     ]
   },
@@ -277,9 +279,8 @@
     }
   ],
   "summary": [
-    "Access token ngắn hạn dùng gọi API; refresh token dài hơn chỉ gửi tới endpoint đổi token.",
-    "Khi refresh thành công, transaction kiểm token hiện tại còn active và chưa hết hạn, đánh dấu used/revoked rồi insert hash của token mới; hai request cùng token cũ không được cùng thành công.",
-    "Token mới sinh từ randomBytes trên server; response chỉ trả token mới cho client sau commit."
+    "Access Token giữ thời hạn ngắn (5–15 phút); Refresh Token lưu dưới dạng SHA-256 hash trong DB.",
+    "Mỗi lần refresh chỉ dùng 1 lần trong transaction (`WHERE used = 0`) và thu hồi cả family nếu phát hiện dùng lại."
   ],
   "technologyVersions": {
     "node": "24+",

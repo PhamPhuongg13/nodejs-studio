@@ -12,48 +12,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng session server-side hoạt động ra sao trong Node.js.",
-    "Giải thích và áp dụng cookie flags bảo vệ đường đi trong Node.js.",
-    "Giải thích và áp dụng chống session fixation và vận hành proxy trong Node.js."
+    "Hiểu cơ chế Stateful Session: lưu trạng thái phiên trên server store bền vững và chỉ gửi `sessionId` ngẫu nhiên qua cookie.",
+    "Thiết lập bộ ba cờ cookie bảo mật (`HttpOnly`, `Secure`, `SameSite=Lax`/`Strict`) và hiểu tiền tố `__Host-`.",
+    "Tạo mới `sessionId` (`regenerate`) ngay sau khi đăng nhập hoặc đổi quyền để chống tấn công Session Fixation."
   ],
   "importanceReason": "Các cờ HttpOnly, Secure và SameSite là lớp bảo vệ cốt lõi để session cookie không bị đánh cắp qua XSS hoặc lợi dụng qua CSRF.",
   "learnContent": {
-    "whyThisMatters": "Bảo vệ session cookie với HttpOnly, Secure và SameSite chống XSS/CSRF. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Khi dùng session để giữ trạng thái đăng nhập, trình duyệt chỉ cần giữ một mã phiên (`sessionId`) trong cookie.\n\nNhưng nếu cookie đó không bật `HttpOnly`, một đoạn script XSS nhỏ cũng đọc trộm được ngay. Còn nếu không đổi `sessionId` mới sau khi đăng nhập, kẻ tấn công có thể gài sẵn một mã phiên cũ để cướp tài khoản nạn nhân (Session Fixation).\n\nLàm sao cấu hình session và cookie thật chặt chẽ?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Session server-side hoạt động ra sao",
-        "content": "Sau login, server sinh session ID ngẫu nhiên đủ entropy, lưu trạng thái (userId, expiry) trong store và gửi ID qua cookie. Mỗi request gửi cookie; server tra store để xác thực. Logout xóa session server-side và cookie. MemoryStore của express-session không phù hợp production đa tiến trình; dùng store bền/chia sẻ và TTL.",
+        "title": "1. Server-side Session và Store bền vững",
+        "content": "Sau khi kiểm tra mật khẩu thành công, server sinh một `sessionId` ngẫu nhiên đủ entropy, lưu `{ userId, expiresAt }` vào database/Redis store rồi gửi `sessionId` về trình duyệt qua `Set-Cookie`.\n\nLưu ý: `MemoryStore` mặc định của `express-session` chỉ dùng để học/chạy thử — lên production phải dùng Redis hoặc SQL store để không mất phiên khi restart.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Cookie flags bảo vệ đường đi",
-        "content": "HttpOnly cản JavaScript đọc cookie nhưng không chống mọi XSS hành động; Secure chỉ gửi qua HTTPS; SameSite=Lax/Strict hạn chế CSRF cross-site nhưng không thay CSRF token trong mọi luồng. Path=/, Max-Age hợp lý; __Host- prefix yêu cầu Secure, Path=/, không Domain. SameSite=None bắt buộc Secure.",
-        "calloutType": "concept"
+        "title": "2. Bộ ba cờ bảo vệ Cookie",
+        "content": "- **`HttpOnly`:** Chặn JavaScript (`document.cookie`) đọc cookie.\n- **`Secure`:** Chỉ gửi cookie qua HTTPS (nếu đứng sau reverse proxy, nhớ cấu hình `trust proxy` đúng).\n- **`SameSite=Lax` (hoặc `Strict`):** Hạn chế gửi cookie từ trang web khác để giảm rủi ro CSRF (`SameSite=None` bắt buộc phải đi kèm `Secure`).\n\nĐặt thêm tiền tố `__Host-` cho tên cookie (như `__Host-sid`) để trình duyệt ép buộc `Secure`, `Path=/` và không có `Domain`.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Chống session fixation và vận hành proxy",
-        "content": "Regenerate session ID sau login/đổi quyền để không dùng ID do attacker biết. Secret ký cookie cần dài/ngẫu nhiên, xoay khóa khi cần; cookie signature không mã hóa session. Nếu TLS kết thúc ở reverse proxy, cấu hình trust proxy đúng trước secure cookie. Gia hạn expiry có chính sách rõ, vô hiệu hóa session khi password reset/rủi ro.",
-        "calloutType": "concept"
+        "title": "3. Chống Session Fixation bằng Regenerate",
+        "content": "Ngay khi người dùng đăng nhập thành công hoặc đổi quyền/nâng cấp bảo mật, hãy **hủy `sessionId` cũ và cấp một `sessionId` mới tinh** (`req.session.regenerate()`), đồng thời xóa hết phiên khi logout hoặc reset mật khẩu.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "Session cookie chỉ chứa ID, dữ liệu nhạy cảm ở server store. Nếu session ID bị đánh cắp, HttpOnly/Secure giảm một số đường tấn công nhưng không thay xác thực lại và session revocation. express-session cookie mặc định không Secure nếu không cấu hình; production phải set rõ.",
+    "underTheHood": "Cookie phiên chỉ là chiếc chìa khóa trỏ tới bản ghi phiên nằm trên server; toàn bộ thông tin nhạy cảm nằm an toàn ở server store. Khi user bấm đăng xuất, xóa bản ghi đó khỏi store sẽ làm cookie hết hiệu lực ngay lập tức.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Cấu hình cookie phiên chuẩn bảo mật",
         "language": "javascript",
-        "code": "const cookie={httpOnly:true,secure:true,sameSite:\"lax\",path:\"/\",maxAge:30*60*1000};",
-        "explanation": "Sau login, server sinh session ID ngẫu nhiên đủ entropy, lưu trạng thái (userId, expiry) trong store và gửi ID qua cookie. Mỗi request gửi cookie; server tra store để xác thực. Logout xóa session server-side và cookie. MemoryStore của express-session không phù hợp production đa tiến trình; dùng store bền/chia sẻ và TTL.",
+        "code": "const sessionCookieOptions = {\n  httpOnly: true,\n  secure: true,\n  sameSite: \"lax\",\n  path: \"/\",\n  maxAge: 30 * 60 * 1000, // 30 phút\n};",
+        "explanation": "1. `httpOnly: true` bảo vệ trước `document.cookie`.\n2. `secure: true` chỉ cho phép truyền qua HTTPS.\n3. `sameSite: \"lax\"` chặn phần lớn các request POST cross-site trái phép.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Dùng MemoryStore làm session store production",
-        "explanation": "Mất phiên khi restart và không chia sẻ giữa processes; dùng store phù hợp với TTL."
+        "title": "Giữ nguyên sessionId cũ sau khi login hoặc dùng MemoryStore trên production",
+        "wrongCode": "// Login thành công nhưng giữ nguyên req.sessionID từ lúc chưa đăng nhập!",
+        "rightCode": "// Luôn gọi regenerate() tạo sessionId mới sau khi xác thực thành công",
+        "explanation": "Giữ nguyên `sessionId` cũ tạo lỗ hổng Session Fixation cho phép kẻ tấn công chiếm quyền phiên vừa đăng nhập."
       }
     ]
   },
@@ -271,9 +273,8 @@
     }
   ],
   "summary": [
-    "Sau login, server sinh session ID ngẫu nhiên đủ entropy, lưu trạng thái (userId, expiry) trong store và gửi ID qua cookie.",
-    "HttpOnly cản JavaScript đọc cookie nhưng không chống mọi XSS hành động; Secure chỉ gửi qua HTTPS; SameSite=Lax/Strict hạn chế CSRF cross-site nhưng không thay CSRF token trong mọi luồng.",
-    "Regenerate session ID sau login/đổi quyền để không dùng ID do attacker biết."
+    "Lưu phiên ở store bền vững (Redis/DB) trên server và chỉ gửi `sessionId` qua cookie có `HttpOnly`, `Secure`, `SameSite`.",
+    "Luôn `regenerate()` tạo `sessionId` mới sau khi đăng nhập thành công để chống Session Fixation."
   ],
   "technologyVersions": {
     "node": "24+",

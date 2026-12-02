@@ -12,48 +12,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng ký không phải mã hóa trong Node.js.",
-    "Giải thích và áp dụng secret và rotation trong Node.js.",
-    "Giải thích và áp dụng middleware theo thứ tự trong Node.js."
+    "Hiểu rõ chữ ký HMAC trên cookie chỉ bảo vệ tính toàn vẹn (chống sửa đổi), **không** mã hóa nội dung.",
+    "Quản lý secret từ biến môi trường (hỗ trợ mảng secrets khi xoay khóa) và luôn kiểm tra hạn dùng/store phía server.",
+    "Đặt `cookieParser(secret)` đúng thứ tự trước các route đọc `req.signedCookies`."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Ký cookie bằng HMAC giúp phát hiện cookie bị người dùng chỉnh sửa ở trình duyệt trước khi tin tưởng dùng làm session ID.",
   "learnContent": {
-    "whyThisMatters": "Chống giả mạo cookie bằng HMAC signature và session store. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Nếu bạn đặt `sid=123` trong cookie thường, người dùng mở DevTools sửa thành `sid=124` là có thể thử mạo danh người khác.\n\n**Signed Cookie** gắn thêm một chữ ký HMAC vào giá trị cookie để server phát hiện ngay nếu có ai sửa bậy dù chỉ 1 ký tự.\n\nNhưng lưu ý: ký tên lên phong bì không làm nội dung bên trong trở nên bí mật!",
     "sections": [
       {
         "id": "section-1",
-        "title": "Ký không phải mã hóa",
-        "content": "Signed cookie gắn MAC để phát hiện sửa nội dung; client vẫn đọc được value. Không đặt mật khẩu, quyền bí mật hoặc token dài trong cookie chỉ vì đã ký. cookie-parser(secret) phân loại giá trị hợp lệ vào req.signedCookies; giá trị bị sửa không nên được dùng làm identity.",
+        "title": "1. Ký (Sign) không phải là Mã hóa (Encrypt)",
+        "content": "Chữ ký HMAC đảm bảo dữ liệu không bị sửa đổi, nhưng trình duyệt và người dùng vẫn đọc được rõ ràng phần giá trị gốc.\n\nVì vậy, tuyệt đối không lưu mật khẩu hay dữ liệu bí mật vào signed cookie. Khi dùng `cookieParser(secret)`, các cookie hợp lệ được đặt vào `req.signedCookies`, còn cookie bị sửa chữ ký sẽ bị loại bỏ (`false`).",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Secret và rotation",
-        "content": "Dùng secret dài/ngẫu nhiên từ môi trường, không commit. Một số middleware cho phép mảng secrets để verify key cũ và ký bằng key mới. Chữ ký chỉ chứng minh value do server ký, không bảo đảm còn hiệu lực: vẫn cần expiry và, với session ID, tra server store/revocation.",
-        "calloutType": "concept"
+        "title": "2. Secret an toàn và kiểm tra hạn dùng ở Server",
+        "content": "Lấy `secret` dài, ngẫu nhiên từ biến môi trường (có thể truyền mảng `[newSecret, oldSecret]` để xoay khóa mượt mà).\n\nQuan trọng: chữ ký hợp lệ chỉ chứng minh cookie do server bạn từng cấp, không chứng minh nó chưa hết hạn hay chưa bị đăng xuất — bạn vẫn phải tra `sessionStore` hoặc kiểm tra hạn dùng.",
+        "calloutType": "note"
       },
       {
         "id": "section-3",
-        "title": "Middleware theo thứ tự",
-        "content": "Gắn cookie parser trước route cần đọc req.signedCookies. Khi set cookie, dùng signed:true cùng httpOnly/secure/sameSite phù hợp; kiểm undefined/false khi đọc. Dùng session middleware khi cần quản lý vòng đời phiên, đừng tự xây một auth system đầy đủ từ signed cookie.",
-        "calloutType": "concept"
+        "title": "3. Thứ tự Middleware",
+        "content": "Đăng ký `app.use(cookieParser(secret))` trước các route cần đọc `req.signedCookies` và luôn gắn kèm `httpOnly`, `secure`, `sameSite` khi gọi `res.cookie(..., { signed: true })`.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "HMAC với timingSafeEqual là cơ chế minh họa tính toàn vẹn. Production nên dùng middleware đã được kiểm thử vì encoding, delimiter, key rotation và cookie serialization có nhiều cạnh. Signed cookie không chống CSRF hay replay tự động.",
+    "underTheHood": "Bên dưới `cookie-parser`, chữ ký HMAC-SHA256 được so sánh bằng `timingSafeEqual` để chống đoán từng byte chữ ký qua thời gian phản hồi.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Đọc signed cookie sau middleware cookie-parser",
         "language": "javascript",
-        "code": "app.use(cookieParser(secret));app.get(\"/me\",(req,res)=>{const sid=req.signedCookies.session;/* tra session store */});",
-        "explanation": "Signed cookie gắn MAC để phát hiện sửa nội dung; client vẫn đọc được value. Không đặt mật khẩu, quyền bí mật hoặc token dài trong cookie chỉ vì đã ký. cookie-parser(secret) phân loại giá trị hợp lệ vào req.signedCookies; giá trị bị sửa không nên được dùng làm identity.",
+        "code": "app.use(cookieParser(process.env.COOKIE_SECRET));\n\napp.get(\"/me\", (req, res) => {\n  const sid = req.signedCookies?.sid;\n  if (!sid) {\n    res.status(401).json({ error: \"Unauthorized\" });\n    return;\n  }\n  res.json({ sid });\n});",
+        "explanation": "1. `cookieParser` xác minh chữ ký và đưa giá trị hợp lệ vào `req.signedCookies.sid`.\n2. Nếu cookie bị chỉnh sửa hoặc thiếu, `sid` là `false`/`undefined` nên bị từ chối với `401`.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Tin cookie chỉ vì có chữ ký hợp lệ",
-        "explanation": "Value có thể là phiên đã hết hạn hoặc bị thu hồi; phải tra store/expiry."
+        "title": "Tin tưởng hoàn toàn vào signed cookie mà không kiểm tra session store hoặc expiry",
+        "wrongCode": "// Nếu signedCookies.userId tồn tại thì cho đăng nhập luôn mà không check thu hồi/hết hạn",
+        "rightCode": "// Dùng signed cookie cho sessionId rồi tra cứu hạn dùng & trạng thái thu hồi trên server store",
+        "explanation": "Kẻ xấu có thể giữ lại một signed cookie cũ đã đăng xuất nếu server không đối chiếu trạng thái thu hồi."
       }
     ]
   },
@@ -243,9 +245,8 @@
     }
   ],
   "summary": [
-    "Signed cookie gắn MAC để phát hiện sửa nội dung; client vẫn đọc được value.",
-    "Không đặt mật khẩu, quyền bí mật hoặc token dài trong cookie chỉ vì đã ký. cookie-parser(secret) phân loại giá trị hợp lệ vào req.signedCookies; giá trị bị sửa không nên được dùng làm identity.",
-    "Dùng secret dài/ngẫu nhiên từ môi trường, không commit."
+    "Signed cookie dùng HMAC chống sửa đổi chứ không mã hóa nội dung; không lưu bí mật bên trong.",
+    "Lấy secret từ biến môi trường, gắn `cookieParser(secret)` trước route và luôn kiểm tra expiry/store phía server."
   ],
   "technologyVersions": {
     "node": "24+",

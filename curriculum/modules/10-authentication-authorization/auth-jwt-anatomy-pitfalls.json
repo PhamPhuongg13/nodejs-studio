@@ -11,48 +11,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng jwt có ba phần trong Node.js.",
-    "Giải thích và áp dụng claims cần kiểm chặt trong Node.js.",
-    "Giải thích và áp dụng vòng đời và storage trong Node.js."
+    "Hiểu cấu trúc 3 phần của JWT (`header.payload.signature`) và nguyên tắc payload chỉ là base64url chứ không được mã hóa.",
+    "Phòng chống lỗ hổng `alg: none` và algorithm confusion bằng cách ép cứng thuật toán cho phép ở server.",
+    "Kiểm tra đầy đủ các claims bắt buộc (`exp`, `iss`, `aud`, `sub`) trước khi tin cậy danh tính từ token."
   ],
   "importanceReason": "Hiểu cấu trúc ký JWT và vá các bẫy `alg: none`, thiếu `exp/iss/aud` giúp sử dụng token an toàn trong hệ thống stateless.",
   "learnContent": {
-    "whyThisMatters": "Hiểu cấu trúc JWT và phòng tránh lỗi alg:none, thiếu kiểm tra iss/aud/exp. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "JWT (JSON Web Token) rất phổ biến cho API và mobile app vì server chỉ cần kiểm tra chữ ký toán học mà không nhất thiết phải tra bảng session ở mọi request.\n\nNhưng chỉ một sơ suất nhỏ — như quên kiểm tra `alg`, tin vào header của chính token gửi lên, hoặc quên kiểm tra `aud`/`exp` — có thể khiến kẻ tấn công tự ký token giả làm admin!\n\nHãy giải phẫu 3 phần của JWT và những quy tắc verify bắt buộc.",
     "sections": [
       {
         "id": "section-1",
-        "title": "JWT có ba phần",
-        "content": "Compact JWT là header.payload.signature dạng base64url. Payload chỉ encode, ai có token có thể đọc claims; không lưu secret trong đó. JWS signature chứng minh toàn vẹn/nguồn ký; trước khi tin payload phải verify signature và ràng buộc thuật toán theo cấu hình server.",
+        "title": "1. Ba phần của JWT và sự thật về Base64url",
+        "content": "Một JWT gồm 3 chuỗi nối với nhau bằng dấu chấm: `header.payload.signature`.\n\nCả `header` và `payload` chỉ được mã hóa bằng **base64url** — ai nhặt được token đều decode ra đọc được ngay, nên **tuyệt đối không lưu mật khẩu hay dữ liệu bí mật trong payload**.\n\nPhần `signature` dùng thuật toán bí mật (như HS256 hoặc EdDSA/RS256) ký lên `header.payload` để bảo đảm token không bị sửa.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Claims cần kiểm chặt",
-        "content": "Validate exp (thời gian giây), nbf nếu có, iss, aud và kiểu của sub. Không cho header alg=none hoặc để token chọn thuật toán. Không trộn HS256 shared secret với public key của RS256 trong cùng verifier. Token bị ký hợp lệ nhưng sai audience vẫn phải từ chối.",
-        "calloutType": "concept"
+        "title": "2. Vá bẫy alg: none và kiểm chặt Claims",
+        "content": "Theo chuẩn bảo mật RFC 8725:\n- **Ép cứng thuật toán ở server:** Tuyệt đối không lấy `header.alg` từ token để quyết định cách verify (kẻ xấu có thể gửi `alg: \"none\"` hoặc trộn public key RS256 làm secret HS256).\n- **Kiểm đủ claims:** Xác minh chữ ký xong mới đọc payload, rồi kiểm tra `exp` (Unix seconds chưa hết hạn), `nbf` (nếu có), `iss` (đúng người phát hành), `aud` (đúng dịch vụ nhận) và `sub`.",
+        "calloutType": "note"
       },
       {
         "id": "section-3",
-        "title": "Vòng đời và storage",
-        "content": "Access token ngắn hạn giảm cửa sổ lộ token; refresh token cần rotation/revocation ở server. JWT không tự logout; cookie HttpOnly/Secure/SameSite hay Authorization header có trade-off CSRF/XSS. Production dùng thư viện JOSE đã kiểm thử, khóa xoay và key ID allowlist; lab viết verifier HS256 hẹp để hiểu các bước.",
-        "calloutType": "concept"
+        "title": "3. Vòng đời ngắn hạn cho Access Token",
+        "content": "JWT không tự \"đăng xuất\" được ngay nếu chưa hết hạn, nên hãy giữ thời hạn Access Token ngắn (5–15 phút) và dùng thư viện JOSE uy tín trên production.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "HMAC phải so sánh trên bytes của header.payload nguyên gốc; decode rồi stringify lại có thể đổi serialization và phá signature. Base64url khác base64 chuẩn ở dấu -/_ và padding. Đối chiếu thời gian theo Unix seconds; leeway nếu cần phải được cấu hình có giới hạn.",
+    "underTheHood": "Khi tính chữ ký HS256, bạn phải tính HMAC trên đúng chuỗi `header.payload` nguyên bản chứ không được decode JSON rồi `JSON.stringify` lại vì có thể làm đổi khoảng trắng/thứ tự key. Đối chiếu chữ ký luôn dùng `timingSafeEqual`.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Tính HMAC-SHA256 trên header.payload nguyên bản của JWT",
         "language": "javascript",
-        "code": "const [header,payload,signature]=token.split(\".\");const expected=createHmac(\"sha256\",secret).update(`${header}.${payload}`).digest();",
-        "explanation": "Compact JWT là header.payload.signature dạng base64url. Payload chỉ encode, ai có token có thể đọc claims; không lưu secret trong đó. JWS signature chứng minh toàn vẹn/nguồn ký; trước khi tin payload phải verify signature và ràng buộc thuật toán theo cấu hình server.",
+        "code": "import { createHmac, timingSafeEqual } from \"node:crypto\";\n\nconst [headerB64, payloadB64, sigB64] = token.split(\".\");\nconst expectedSig = createHmac(\"sha256\", secret)\n  .update(`${headerB64}.${payloadB64}`)\n  .digest();\nconst actualSig = Buffer.from(sigB64, \"base64url\");\n\nconst valid = expectedSig.length === actualSig.length && timingSafeEqual(expectedSig, actualSig);",
+        "explanation": "1. Tách đúng 3 phần và tính lại HMAC trên `${headerB64}.${payloadB64}`.\n2. So sánh độ dài và dùng `timingSafeEqual` rồi mới kiểm tra `header.alg === \"HS256\"`, `exp`, `iss`, `aud`.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Chỉ decode payload rồi kiểm exp",
-        "explanation": "Attacker có thể sửa payload tùy ý nếu signature không được xác minh."
+        "title": "Tin field alg trong JWT header hoặc chỉ decode payload mà quên verify chữ ký",
+        "wrongCode": "const payload = JSON.parse(Buffer.from(token.split(\".\")[1], \"base64url\").toString());\n// Không verify chữ ký -> ai cũng tự tạo token admin được!",
+        "rightCode": "// Ép cứng algorithms: [\"HS256\"], verify signature bằng timingSafeEqual rồi mới kiểm exp/iss/aud",
+        "explanation": "Decode base64url không hề kiểm chứng tính xác thực của token."
       }
     ]
   },
@@ -277,9 +279,8 @@
     }
   ],
   "summary": [
-    "Compact JWT là header.payload.signature dạng base64url.",
-    "Payload chỉ encode, ai có token có thể đọc claims; không lưu secret trong đó.",
-    "Validate exp (thời gian giây), nbf nếu có, iss, aud và kiểu của sub."
+    "JWT gồm `header.payload.signature`; payload chỉ là base64url nên không được chứa dữ liệu bí mật.",
+    "Luôn ép cứng thuật toán cho phép ở server (chặn `alg: none`), verify chữ ký trước rồi mới kiểm `exp`, `iss`, `aud`."
   ],
   "technologyVersions": {
     "node": "24+",

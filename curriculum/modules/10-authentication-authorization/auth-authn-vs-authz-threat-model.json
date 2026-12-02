@@ -11,48 +11,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng xác thực và phân quyền là hai câu hỏi trong Node.js.",
-    "Giải thích và áp dụng đặt trust boundary tại mỗi request trong Node.js.",
-    "Giải thích và áp dụng threat model ngắn gọn trong Node.js."
+    "Phân biệt rạch ròi Authentication (`401 Unauthorized` — bạn là ai?) và Authorization (`403 Forbidden` — bạn có quyền làm gì?).",
+    "Phòng chống lỗ hổng IDOR/BOLA bằng cách luôn kiểm tra quyền sở hữu (`ownerId`/`tenantId`) từ server trên mọi tài nguyên.",
+    "Lập mô hình mối đe dọa (threat model) cơ bản cho hệ thống đăng nhập và API."
   ],
   "importanceReason": "Phân biệt rạch ròi 401 Unauthorized và 403 Forbidden cùng threat model giúp đóng đúng cửa trước các kiểu tấn công xác thực.",
   "learnContent": {
-    "whyThisMatters": "Phân biệt 401 vs 403 và các bề mặt tấn công hệ thống xác thực. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Một người dùng đã đăng nhập hợp lệ (User A) thử đổi URL từ `/tasks/10` sang `/tasks/11` — vốn là công việc riêng của User B.\n\nNếu backend chỉ kiểm tra \"đã đăng nhập chưa?\" mà không kiểm tra \"User A có phải chủ của task #11 không?\", User A sẽ đọc và xóa được dữ liệu của người khác. Đây chính là lỗ hổng **IDOR / BOLA** đứng đầu bảng OWASP API Top 10!\n\nLàm sao tách bạch hai bước kiểm tra danh tính và phân quyền trên từng request?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Xác thực và phân quyền là hai câu hỏi",
-        "content": "Authentication xác định ai đang gọi; authorization quyết định người đó được làm gì với resource cụ thể. 401 khi chưa có hoặc token/phiên không hợp lệ; 403 khi đã xác thực nhưng không có quyền. Sau login vẫn phải kiểm quyền ở từng thao tác, đặc biệt ownerId/tenantId do server xác định.",
+        "title": "1. Xác thực (401) và Phân quyền (403) là hai câu hỏi khác nhau",
+        "content": "- **Authentication (401 Unauthorized):** Trả lời \"Bạn là ai?\". Trả về `401` khi thiếu token/cookie, hoặc token hết hạn/giả mạo.\n- **Authorization (403 Forbidden):** Trả lời \"Bạn có được phép làm việc này không?\". Trả về `403` khi đã biết danh tính nhưng người đó không đủ quyền hoặc không phải chủ tài nguyên.\n\n(Lưu ý: nếu muốn giấu việc tài nguyên có tồn tại hay không, một số hệ thống chủ đích trả `404` thay `403`, nhưng trong code vẫn phải kiểm tra quyền sở hữu ở Service).",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Đặt trust boundary tại mỗi request",
-        "content": "Cookie/token là bằng chứng cần xác minh, không phải quyền tuyệt đối. Middleware đọc identity đã xác thực, controller kiểm role và resource ownership. IDOR/BOLA xảy ra khi /tasks/:id chỉ tra ID mà không giới hạn owner. Ẩn button ở frontend không bảo vệ API.",
-        "calloutType": "concept"
+        "title": "2. Đặt ranh giới tin cậy (Trust Boundary) ở mỗi request",
+        "content": "Đừng bao giờ tin rằng \"nút Xóa đã bị ẩn trên giao diện React\" — bất kỳ ai cũng có thể gửi `curl DELETE /tasks/11`.\n\nMỗi request đều phải đi qua hai bước ở server: middleware xác định `actor` từ session/token đã kiểm chứng, và controller/service kiểm tra `task.ownerId === actor.id` (hoặc quyền admin hợp lệ).",
+        "calloutType": "note"
       },
       {
         "id": "section-3",
-        "title": "Threat model ngắn gọn",
-        "content": "Liệt kê tài sản (account, token, dữ liệu), entry points (login, reset, API), attacker (khách lạ, user cùng hệ), đường tấn công (credential stuffing, replay, CSRF, broken object authorization) và control/test tương ứng. Không log token, rate limit login, rotate phiên sau login và kiểm authorization bằng test user A đọc resource B.",
-        "calloutType": "concept"
+        "title": "3. Threat Model ngắn gọn cho Auth",
+        "content": "Khi thiết kế hệ thống đăng nhập, hãy rà 4 điểm: chống dò mật khẩu (rate limit), không ghi token/password vào log, đổi session ID sau khi login và viết test chứng minh User A không đọc được dữ liệu của User B.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "401 response thường có WWW-Authenticate khi dùng HTTP authentication scheme; trong API cookie/session, nhiều ứng dụng vẫn dùng 401 cho thiếu đăng nhập. Trả 404 thay 403 để không lộ resource là chính sách có chủ đích, nhưng phải áp dụng nhất quán; service luôn kiểm owner dù chọn status nào.",
+    "underTheHood": "Ở tầng HTTP, mã `401` báo hiệu cho frontend cần điều hướng sang trang đăng nhập hoặc làm mới token, còn `403` báo cho người dùng biết họ không có quyền truy cập vào đối tượng đó.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Kiểm tra quyền sở hữu ở tầng Service chống IDOR/BOLA",
         "language": "javascript",
-        "code": "function canReadTask(user,task){return !!user && (user.role===\"admin\"||task.ownerId===user.id);}",
-        "explanation": "Authentication xác định ai đang gọi; authorization quyết định người đó được làm gì với resource cụ thể. 401 khi chưa có hoặc token/phiên không hợp lệ; 403 khi đã xác thực nhưng không có quyền. Sau login vẫn phải kiểm quyền ở từng thao tác, đặc biệt ownerId/tenantId do server xác định.",
+        "code": "function canReadTask(actor, task) {\n  if (!actor) return false;\n  return actor.role === \"admin\" || task.ownerId === actor.id;\n}",
+        "explanation": "1. Nếu chưa có `actor` -> từ chối (`401`).\n2. Nếu đã đăng nhập, chỉ cho phép nếu là `admin` hoặc `ownerId` khớp với `actor.id`; ngược lại trả `403`.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Chỉ xác thực rồi SELECT theo id",
-        "explanation": "Người dùng A có thể đoán ID task của B; thêm owner scope/authorization trên từng resource."
+        "title": "Chỉ kiểm tra đăng nhập rồi SELECT thẳng theo req.params.id",
+        "wrongCode": "const task = db.prepare(\"SELECT * FROM tasks WHERE id = ?\").get(req.params.id);",
+        "rightCode": "const task = db.prepare(\"SELECT * FROM tasks WHERE id = ? AND owner_id = ?\").get(req.params.id, req.user.id);",
+        "explanation": "Không lọc theo `owner_id` hoặc kiểm tra quyền sở hữu khiến mọi user đã đăng nhập đều xem trộm được dữ liệu người khác (IDOR/BOLA)."
       }
     ]
   },
@@ -277,9 +279,8 @@
     }
   ],
   "summary": [
-    "Authentication xác định ai đang gọi; authorization quyết định người đó được làm gì với resource cụ thể.",
-    "Cookie/token là bằng chứng cần xác minh, không phải quyền tuyệt đối.",
-    "Liệt kê tài sản (account, token, dữ liệu), entry points (login, reset, API), attacker (khách lạ, user cùng hệ), đường tấn công (credential stuffing, replay, CSRF, broken object authorization) và control/test tương ứng."
+    "`401 Unauthorized` dùng khi chưa xác thực danh tính; `403 Forbidden` dùng khi đã xác thực nhưng không đủ quyền.",
+    "Luôn kiểm tra `ownerId`/`tenantId` từ server trên từng tài nguyên để ngăn lỗ hổng IDOR/BOLA."
   ],
   "technologyVersions": {
     "node": "24+",

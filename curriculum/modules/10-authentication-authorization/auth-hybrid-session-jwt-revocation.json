@@ -12,48 +12,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng jwt vẫn có state khi cần thu hồi trong Node.js.",
-    "Giải thích và áp dụng version theo user/session trong Node.js.",
-    "Giải thích và áp dụng chính sách nhất quán trong Node.js."
+    "Hiểu lý do JWT thuần không tự đăng xuất/thu hồi tức thì được và cách kết hợp state ở server (`tokenVersion` hoặc session record).",
+    "Cập nhật `token_version = token_version + 1` nguyên tử khi người dùng đăng xuất mọi thiết bị hoặc đổi mật khẩu.",
+    "Đối chiếu `tokenVersion` và trạng thái `disabled` của user **sau khi** đã verify chữ ký JWT."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Kết hợp JWT với tokenVersion hoặc session store giúp bạn thu hồi quyền truy cập ngay lập tức khi tài khoản bị khóa hoặc đổi mật khẩu.",
   "learnContent": {
-    "whyThisMatters": "Thu hồi phiên đăng nhập tức thì trên đa thiết bị với session table + JWT. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Nếu bạn chỉ xóa JWT ở trình duyệt (`localStorage.removeItem`), thì bản sao JWT đã lọt ra ngoài trước đó vẫn có chữ ký hợp lệ và dùng tiếp được cho đến khi hết hạn!\n\nKhi người dùng bấm \"Đăng xuất khỏi mọi thiết bị\" hoặc bị admin khóa tài khoản, hệ thống cần vô hiệu hóa token cũ **ngay lập tức**.\n\nLàm sao làm được điều đó mà vẫn giữ quy trình gọn nhẹ?",
     "sections": [
       {
         "id": "section-1",
-        "title": "JWT vẫn có state khi cần thu hồi",
-        "content": "JWT access token tự xác minh chữ ký và hạn dùng, nhưng logout tức thì, khóa tài khoản hoặc đổi quyền cần server tra state như tokenVersion, denylist jti hoặc session record. Nếu đã tra DB mỗi request, lợi ích stateless giảm; chọn session cookie đơn giản cho app cá nhân, chỉ thêm JWT khi có nhu cầu client rõ.",
+        "title": "1. Khi nào cần Hybrid State (tokenVersion / session table)?",
+        "content": "Nếu ứng dụng web đơn giản chỉ dùng server trong một domain, session cookie truyền thống đã rất gọn và thu hồi ngay được.\n\nKhi cần dùng JWT (cho mobile app, nhiều dịch vụ), bạn có thể lưu thêm `token_version` trên bảng `users` (hoặc `jti` denylist trong Redis) để thu hồi tức thì khi cần.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Version theo user/session",
-        "content": "Ký token với sub, exp, tokenVersion từ DB. Khi request, sau verify chữ ký/claims, so tokenVersion trong token với DB hiện tại. Logout all hoặc password reset tăng version trong transaction; token cũ bị từ chối. Version toàn user thu hồi mọi thiết bị; session ID riêng cho thu hồi một thiết bị.",
-        "calloutType": "concept"
+        "title": "2. Cơ chế tokenVersion theo User hoặc theo Phiên",
+        "content": "Khi cấp JWT, server nhúng `tokenVersion` hiện tại của user vào payload.\n\nKhi verify request:\n1. Kiểm tra chữ ký và hạn `exp` của JWT trước.\n2. Đọc `token_version` và `disabled` từ DB (hoặc cache ngắn).\n3. Nếu `row.disabled` hoặc `row.token_version !== claims.tokenVersion`, từ chối ngay (`401`).\n\nKhi user đổi mật khẩu hoặc \"Logout all\", chỉ cần tăng `token_version = token_version + 1` là mọi token cũ lập tức vô hiệu.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Chính sách nhất quán",
-        "content": "Dù dùng hybrid, refresh token rotation phải one-time và lưu hash, access token ngắn hạn. Cache version có độ trễ revocation; ghi rõ TTL. Không dùng payload chưa verify để query hoặc authorize. Khi account disabled, phải kiểm ở server. Lab chạy SQLite thật, giả định JWT đã verify trước khi gọi hàm.",
-        "calloutType": "concept"
+        "title": "3. Thu hồi đồng bộ cả Refresh Token",
+        "content": "Đừng chỉ tăng `token_version` mà quên thu hồi các `refresh_tokens` đang sống — hãy thực hiện cả hai trong cùng một transaction.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "Một UPDATE users SET token_version=token_version+1 WHERE id=? là atomic. So version sau verify chữ ký; nếu không, attacker tự sửa claim. Thu hồi refresh family cùng transaction với thay đổi phiên/đổi mật khẩu nếu yêu cầu nhất quán.",
+    "underTheHood": "Câu lệnh `UPDATE users SET token_version = token_version + 1 WHERE id = ?` là nguyên tử ở mức database, đảm bảo không bị mất cập nhật khi nhiều request chạy song song.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Kiểm tra tokenVersion và trạng thái disabled sau khi verify chữ ký JWT",
         "language": "javascript",
-        "code": "const row=db.prepare(\"SELECT token_version,disabled FROM users WHERE id=?\").get(claims.sub);if(!row||row.disabled||row.token_version!==claims.tokenVersion)deny();",
-        "explanation": "JWT access token tự xác minh chữ ký và hạn dùng, nhưng logout tức thì, khóa tài khoản hoặc đổi quyền cần server tra state như tokenVersion, denylist jti hoặc session record. Nếu đã tra DB mỗi request, lợi ích stateless giảm; chọn session cookie đơn giản cho app cá nhân, chỉ thêm JWT khi có nhu cầu client rõ.",
+        "code": "const user = db\n  .prepare(\"SELECT token_version, disabled FROM users WHERE id = ?\")\n  .get(verifiedClaims.sub);\n\nif (!user || user.disabled || user.token_version !== verifiedClaims.tokenVersion) {\n  throw new UnauthorizedError(\"Token has been revoked\");\n}",
+        "explanation": "1. Chỉ truy vấn DB bằng `verifiedClaims.sub` **sau khi** chữ ký JWT đã hợp lệ.\n2. Nếu tài khoản bị khóa hoặc `token_version` không khớp, từ chối ngay lập tức.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Nghĩ xóa JWT ở browser là logout mọi nơi",
-        "explanation": "Bản sao access token vẫn hợp lệ đến exp nếu server không kiểm revocation."
+        "title": "Tưởng xóa JWT ở phía client là đã vô hiệu hóa token trên toàn hệ thống",
+        "wrongCode": "// Chỉ xóa cookie/localStorage ở browser khi bấm Logout all",
+        "rightCode": "// Tăng token_version trên DB + thu hồi refresh_tokens trong cùng transaction",
+        "explanation": "Token vẫn còn hạn dùng trong chữ ký nếu server không đối chiếu trạng thái thu hồi."
       }
     ]
   },
@@ -250,9 +252,8 @@
     }
   ],
   "summary": [
-    "JWT access token tự xác minh chữ ký và hạn dùng, nhưng logout tức thì, khóa tài khoản hoặc đổi quyền cần server tra state như tokenVersion, denylist jti hoặc session record.",
-    "Ký token với sub, exp, tokenVersion từ DB.",
-    "Dù dùng hybrid, refresh token rotation phải one-time và lưu hash, access token ngắn hạn."
+    "Xóa JWT ở client không vô hiệu hóa token bị lộ; tăng `token_version` trên DB (hoặc dùng session table) để thu hồi tức thì.",
+    "Luôn kiểm tra `token_version` và `disabled` sau khi đã xác minh chữ ký JWT và thu hồi refresh token trong cùng transaction."
   ],
   "technologyVersions": {
     "node": "24+",

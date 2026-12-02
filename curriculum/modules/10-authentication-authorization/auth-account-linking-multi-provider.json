@@ -11,48 +11,50 @@
   "importance": "P2",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng provider subject là khóa identity trong Node.js.",
-    "Giải thích và áp dụng link chỉ khi user hiện tại xác thực trong Node.js.",
-    "Giải thích và áp dụng unlink và recovery trong Node.js."
+    "Lưu liên kết tài khoản theo cặp khóa duy nhất `(provider, provider_sub)` ánh xạ tới `user_id` thay vì tự động gộp theo email.",
+    "Chỉ cho phép liên kết thêm Google/GitHub vào tài khoản hiện tại khi user đang có phiên đăng nhập hợp lệ và từ chối (`Conflict`) nếu đã gắn với user khác.",
+    "Bảo vệ thao tác gỡ liên kết (`unlink`): không cho xóa phương thức đăng nhập cuối cùng nếu tài khoản chưa có mật khẩu hoặc cách khôi phục khác."
   ],
-  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "importanceReason": "Liên kết nhiều nhà cung cấp đăng nhập đúng cách giúp người dùng dùng chung một tài khoản tiện lợi mà không mở ra lỗ hổng chiếm đoạt tài khoản.",
   "learnContent": {
-    "whyThisMatters": "Liên kết email/password với Google/GitHub an toàn tránh account takeover. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Một người dùng ban đầu đăng ký bằng Email + Mật khẩu, sau đó muốn bấm \"Liên kết thêm GitHub\" vào cùng tài khoản để lần sau đăng nhập cho nhanh.\n\nNếu bạn tự động gộp hai tài khoản chỉ vì thấy trùng email, kẻ xấu có thể tạo một tài khoản ở provider khác với email của nạn nhân rồi chiếm luôn tài khoản chính!\n\nLàm sao để liên kết và gỡ liên kết nhiều cách đăng nhập thật an toàn?",
     "sections": [
       {
         "id": "section-1",
-        "title": "Provider subject là khóa identity",
-        "content": "Lưu cặp (provider,provider_sub) unique ánh xạ tới user_id. Không xem email từ provider là khóa chính: email có thể chưa verified, đổi hoặc tái cấp. Callback login tìm cặp này; nếu chưa có, tạo account mới hoặc yêu cầu người dùng đã đăng nhập xác nhận link.",
+        "title": "1. Cặp (provider, provider_sub) là khóa danh tính",
+        "content": "Tạo bảng `identity_links(id, provider, provider_sub, user_id)` với ràng buộc **`UNIQUE(provider, provider_sub)`**.\n\nMột danh tính ngoài (ví dụ Google `sub = \"1098...\"`) chỉ được gắn với tối đa một `user_id` duy nhất.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Link chỉ khi user hiện tại xác thực",
-        "content": "Để thêm Google/GitHub vào account có sẵn, user phải đang có session hợp lệ và vừa hoàn tất OAuth flow có state/PKCE. Insert link trong transaction với unique(provider,provider_sub) để tránh một identity gắn hai account. Nếu đã link user khác, báo conflict và không merge tự động.",
-        "calloutType": "concept"
+        "title": "2. Chỉ Link khi User hiện tại đã đăng nhập",
+        "content": "Để gắn thêm GitHub vào tài khoản đang có: người dùng phải đang có phiên đăng nhập hợp lệ (`authenticatedUserId`), hoàn tất OAuth flow mới, rồi backend chèn vào `identity_links`.\n\nNếu `(provider, provider_sub)` đó đã thuộc về một `user_id` khác, báo lỗi `409 Conflict` và tuyệt đối không tự động gộp tài khoản.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "Unlink và recovery",
-        "content": "Không cho gỡ phương thức đăng nhập cuối cùng nếu account không có password/khôi phục khác. Audit link/unlink, có thể yêu cầu re-auth gần đây. Khi provider trả email mới, không tự sửa email local đã xác minh. Bài lab chạy SQLite thật trên bảng identity_links, giả định OAuth callback đã verify.",
-        "calloutType": "concept"
+        "title": "3. Chặn gỡ phương thức đăng nhập cuối cùng",
+        "content": "Khi user bấm hủy liên kết (`unlink`), hãy kiểm tra xem họ còn mật khẩu hoặc phương thức đăng nhập khác không — nếu đó là cách đăng nhập duy nhất còn lại, từ chối để tránh user tự khóa mình khỏi tài khoản.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "UNIQUE(provider,provider_sub) giữ mỗi external identity chỉ có một owner. Hàm link phải kiểm userId từ session đã xác thực, provider allowlist, sub nonempty. SQLite INSERT OR IGNORE có thể che conflict; SELECT trước và INSERT với constraint vẫn phải bắt race ở DB.",
+    "underTheHood": "Ràng buộc `UNIQUE(provider, provider_sub)` ngay ở tầng database là chốt chặn cuối cùng chống race condition khi hai request cùng lúc cố gắn một tài khoản Google vào hai user khác nhau.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Gắn thêm provider vào tài khoản đang đăng nhập",
         "language": "javascript",
-        "code": "db.prepare(\"INSERT INTO identity_links(provider,provider_sub,user_id) VALUES(?,?,?)\").run(provider,subject,authenticatedUserId);",
-        "explanation": "Lưu cặp (provider,provider_sub) unique ánh xạ tới user_id. Không xem email từ provider là khóa chính: email có thể chưa verified, đổi hoặc tái cấp. Callback login tìm cặp này; nếu chưa có, tạo account mới hoặc yêu cầu người dùng đã đăng nhập xác nhận link.",
+        "code": "db.prepare(\n  \"INSERT INTO identity_links (provider, provider_sub, user_id) VALUES (?, ?, ?)\",\n).run(provider, providerSub, authenticatedUserId);",
+        "explanation": "1. `authenticatedUserId` lấy từ session hiện tại của user.\n2. Nếu `(provider, provider_sub)` đã tồn tại, ràng buộc `UNIQUE` trong DB sẽ chặn lại để chuyển thành `409 Conflict`.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Gộp tự động hai tài khoản vì email trùng",
-        "explanation": "Email không chứng minh cùng người sở hữu trong mọi provider/điều kiện; cần flow link có xác nhận."
+        "title": "Tự động gộp tài khoản OAuth vào user có sẵn chỉ vì trùng địa chỉ email",
+        "wrongCode": "// Tìm user theo email từ OAuth rồi cho đăng nhập thẳng mà không check identity_links!",
+        "rightCode": "// Tra theo (provider, provider_sub); muốn gắn vào tài khoản cũ thì user phải đăng nhập tài khoản đó và chủ động link",
+        "explanation": "Một số provider cho phép đổi email hoặc chưa xác minh email, dẫn đến nguy cơ chiếm đoạt tài khoản nếu tự gộp."
       }
     ]
   },
@@ -249,9 +251,8 @@
     }
   ],
   "summary": [
-    "Lưu cặp (provider,provider_sub) unique ánh xạ tới user_id.",
-    "Để thêm Google/GitHub vào account có sẵn, user phải đang có session hợp lệ và vừa hoàn tất OAuth flow có state/PKCE.",
-    "Không cho gỡ phương thức đăng nhập cuối cùng nếu account không có password/khôi phục khác."
+    "Lưu ánh xạ duy nhất `(provider, provider_sub) -> user_id` với `UNIQUE(provider, provider_sub)`; không tự gộp tài khoản theo email.",
+    "Chỉ cho phép liên kết khi user đang đăng nhập hợp lệ và chặn gỡ phương thức đăng nhập cuối cùng."
   ],
   "technologyVersions": {
     "node": "24+",

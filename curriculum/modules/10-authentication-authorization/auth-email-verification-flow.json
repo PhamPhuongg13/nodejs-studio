@@ -11,48 +11,50 @@
   "importance": "P1",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng verification chứng minh quyền sở hữu hộp thư trong Node.js.",
-    "Giải thích và áp dụng lưu hash và tiêu thụ nguyên tử trong Node.js.",
-    "Giải thích và áp dụng an toàn của url và email trong Node.js."
+    "Thiết kế luồng xác minh email dùng token ngẫu nhiên entropy cao, lưu dưới dạng SHA-256 hash có thời hạn.",
+    "Tiêu thụ token xác minh nguyên tử đúng 1 lần trong transaction để cập nhật `email_verified = 1`.",
+    "Hiểu rõ xác minh email chỉ chứng minh quyền sở hữu hộp thư, không đồng nghĩa đăng nhập hay cấp quyền."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Xác minh email an toàn giúp ngăn tạo tài khoản giả mạo bằng email của người khác mà không để lộ token trong DB hoặc log.",
   "learnContent": {
-    "whyThisMatters": "Xác minh email bằng token hash có thời hạn và gửi mail qua Nodemailer/Resend. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Khi người dùng đăng ký tài khoản mới, làm sao biết địa chỉ email họ gõ vào thực sự thuộc về họ chứ không phải email của người khác?\n\nTa gửi một đường dẫn xác minh chứa token bí mật vào hộp thư đó. Nhưng nếu lưu token gốc vào DB hoặc cho phép bấm lại link cũ nhiều lần, hệ thống sẽ dễ bị lạm dụng.\n\nHãy xem quy trình xác minh email chuẩn an toàn.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Verification chứng minh quyền sở hữu hộp thư",
-        "content": "Sau đăng ký hoặc đổi email, server sinh token ngẫu nhiên entropy cao, gửi link có token tới địa chỉ cần xác minh. Link dùng một lần, hết hạn; xác minh email không đồng nghĩa đăng nhập hay nâng quyền. Không công khai tài khoản có tồn tại qua response registration/resend.",
+        "title": "1. Sinh Token mạnh và chỉ lưu Hash trong Database",
+        "content": "Sinh token ngẫu nhiên 32 bytes bằng `crypto.randomBytes(32).toString(\"base64url\")`, sau đó chỉ lưu **SHA-256 hash** của token vào bảng `email_verifications` cùng `user_id`, `email`, `expires_at` và `used = 0`.\n\nLưu ý: việc xác minh email chỉ chứng minh quyền sở hữu hộp thư — không tự động đăng nhập thay cho bước xác thực chính.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Lưu hash và tiêu thụ nguyên tử",
-        "content": "Lưu SHA-256 của token random trong DB cùng user_id, email mục tiêu, expiry, used. Khi callback, transaction kiểm hash/expiry/used, đánh dấu used, cập nhật users.email_verified=1 cho đúng user/email; rollback nếu bất kỳ bước nào thất bại. Resend nên vô hiệu token cũ, rate limit và giới hạn số gửi.",
-        "calloutType": "concept"
+        "title": "2. Tiêu thụ Token một lần trong Transaction",
+        "content": "Khi người dùng bấm link xác minh:\n1. Băm token nhận được bằng SHA-256.\n2. Trong `BEGIN IMMEDIATE`, chạy `UPDATE ... SET used = 1 WHERE token_hash = ? AND used = 0 AND expires_at > ?`.\n3. Kiểm tra `changes === 1`, rồi mới cập nhật `users.email_verified = 1` (ràng buộc đúng `email` mục tiêu) và `COMMIT`.",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "An toàn của URL và email",
-        "content": "HTTPS, không log token trong URL hoặc analytics; đặt Referrer-Policy thích hợp cho trang callback, bỏ token khỏi địa chỉ sau xử lý. Không dùng token xác minh để xác thực API. Trong lab token truyền vào hàm đã được phát hành; bài email delivery được học ở Module 11.",
-        "calloutType": "concept"
+        "title": "3. Chống dò tài khoản và bảo vệ Token trên URL",
+        "content": "Không tiết lộ email đã tồn tại hay chưa khi gửi lại email xác minh, đặt rate limit cho nút resend và không ghi token vào log server.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "Hash SHA-256 phù hợp token random 32 byte, không phù hợp mật khẩu do người dùng chọn. UPDATE tokens SET used=1 WHERE hash=? AND used=0 AND expires_at>? rồi kiểm changes===1 giúp chống dùng lại. Nếu user đổi email trong khi link cũ còn sống, update cần ràng buộc email mục tiêu.",
+    "underTheHood": "Ràng buộc `WHERE email = ?` khi cập nhật `email_verified` đảm bảo nếu người dùng vừa đổi sang email B trong lúc link của email A chưa hết hạn, link cũ của email A sẽ không thể vô tình xác minh nhầm cho email B.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Sinh token xác minh ngẫu nhiên và lưu bản hash SHA-256",
         "language": "javascript",
-        "code": "const token=randomBytes(32).toString(\"base64url\");const hash=createHash(\"sha256\").update(token).digest(\"hex\");",
-        "explanation": "Sau đăng ký hoặc đổi email, server sinh token ngẫu nhiên entropy cao, gửi link có token tới địa chỉ cần xác minh. Link dùng một lần, hết hạn; xác minh email không đồng nghĩa đăng nhập hay nâng quyền. Không công khai tài khoản có tồn tại qua response registration/resend.",
+        "code": "import { createHash, randomBytes } from \"node:crypto\";\n\nconst rawToken = randomBytes(32).toString(\"base64url\");\nconst tokenHash = createHash(\"sha256\").update(rawToken).digest(\"hex\");\n// Gửi rawToken qua email cho user; chỉ lưu tokenHash vào DB",
+        "explanation": "1. `rawToken` có 256-bit entropy nên không thể đoán mò.\n2. Nếu DB bị lộ, kẻ xấu chỉ thấy `tokenHash` nên không thể dùng để kích hoạt email thay người dùng.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Dùng token xác minh nhiều lần",
-        "explanation": "Replay có thể kích hoạt lại luồng cũ; consume atomically và hết hạn."
+        "title": "Cho phép token xác minh email dùng lại nhiều lần hoặc lưu plaintext trong DB",
+        "wrongCode": "SELECT * FROM tokens WHERE token = ?; -- Không đánh dấu used = 1",
+        "rightCode": "UPDATE email_verifications SET used = 1 WHERE token_hash = ? AND used = 0 AND expires_at > ?;",
+        "explanation": "Token phải tiêu thụ một lần nguyên tử (`changes === 1`) và chỉ lưu bản hash."
       }
     ]
   },
@@ -249,9 +251,8 @@
     }
   ],
   "summary": [
-    "Sau đăng ký hoặc đổi email, server sinh token ngẫu nhiên entropy cao, gửi link có token tới địa chỉ cần xác minh.",
-    "Lưu SHA-256 của token random trong DB cùng user_id, email mục tiêu, expiry, used.",
-    "HTTPS, không log token trong URL hoặc analytics; đặt Referrer-Policy thích hợp cho trang callback, bỏ token khỏi địa chỉ sau xử lý."
+    "Sinh token xác minh ngẫu nhiên 32 bytes và chỉ lưu SHA-256 hash trong DB kèm thời hạn.",
+    "Tiêu thụ token đúng 1 lần trong transaction (`WHERE used = 0 AND expires_at > ?`) và không tiết lộ tài khoản tồn tại khi resend."
   ],
   "technologyVersions": {
     "node": "24+",
