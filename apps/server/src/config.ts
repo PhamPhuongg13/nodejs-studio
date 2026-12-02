@@ -51,7 +51,9 @@ export function createConfig(overrides: Partial<ServerConfig> = {}): ServerConfi
     dbPath:
       overrides.dbPath ??
       process.env.DB_PATH ??
-      path.join(repoRoot, 'data', 'nodejs-studio.db'),
+      (process.env.VERCEL === '1'
+        ? '/tmp/nodejs-studio.db'
+        : path.join(repoRoot, 'data', 'nodejs-studio.db')),
     databaseUrl:
       overrides.databaseUrl !== undefined
         ? overrides.databaseUrl
