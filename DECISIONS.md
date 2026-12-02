@@ -1,5 +1,10 @@
 # DECISIONS.md — Technical & Product Decisions Log
 
+## DEC-010: Educational Director gate for V2 — 2026-12-02
+- **Status:** CHANGES REQUESTED; mass rewrite remains on hold.
+- **Decision:** Keep the three calibration lessons as drafts. Align objectives, runnable examples, exercises and quizzes for beginners before using them as templates. Closure is closest; Execution Context needs a function declaration example and stack trace; Event Loop needs a staged exercise and corrected `Promise.race` hint. Roadmap may keep its shared curriculum/progress source, while desktop validation and fixed stage boundaries remain follow-up checks. Neon production remains unverified; PostgreSQL health alone does not identify the provider.
+- **Review:** See `EDUCATIONAL_REVIEW.md` for evidence and acceptance conditions.
+
 ## DEC-009: V2 educational calibration — 2026-12-02
 - **Status:** IMPLEMENTED, Educational Director review pending.
 - **Decision:** Shorten all 218 lesson titles while retaining curriculum IDs and progress keys. Use three rewritten P0 lessons to calibrate a patient Vietnamese tutor style before editing the other 215 lesson bodies. Add a Roadmap view over existing curriculum and progress, grouped into five stages without duplicating lesson data.
