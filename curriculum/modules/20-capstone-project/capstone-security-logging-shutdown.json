@@ -1,0 +1,274 @@
+{
+  "id": "capstone-security-logging-shutdown",
+  "moduleId": "20-capstone-project",
+  "order": 7,
+  "slug": "capstone-security-logging-shutdown",
+  "title": "Capstone 7: OWASP Security Hardening, Pino Logging & Graceful Shutdown",
+  "description": "Tăng cường bảo mật Express 5 với Security Headers, Sliding-Window Rate Limiting, Log Redaction và Graceful Shutdown draining.",
+  "objectives": [
+    "Gắn Security Headers thiết yếu (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, tắt `X-Powered-By`).",
+    "Chặn brute-force bằng Sliding-Window Rate Limiter trả `429 Too Many Requests` + `Retry-After`.",
+    "Redact các trường nhạy cảm (`password`, `token`, `authorization`, `secret`) trong structured logs và xử lý draining khi shutdown (`GET /readyz` -> `503`)."
+  ],
+  "prerequisites": [
+    "capstone-automated-test-suite",
+    "sec-hardening-audit-lab",
+    "prod-healthchecks-graceful-shutdown"
+  ],
+  "importance": "P0",
+  "importanceReason": "Một hệ thống đưa ra internet thiếu Security Headers, thiếu Rate Limit, lộ password trong log hoặc ngắt ngang kết nối đang chạy lúc deploy đều không đạt chuẩn Production.",
+  "estimatedStudyMinutes": 45,
+  "learnContent": {
+    "whyThisMatters": "Ở bước 7, bạn bọc toàn bộ ứng dụng Express 5 Capstone bằng lớp giáp vận hành thực tế: giấu công nghệ server, chống dò mật khẩu bằng rate limiter, che giấu token/password trước khi in log ra hệ thống tập trung và đảm bảo Kubernetes/Nginx ngừng gửi request mới trước khi process tắt (`SIGTERM`).",
+    "sections": [
+      {
+        "id": "security-headers-rate-limit",
+        "title": "1. Hardening HTTP: Headers & Rate Limiting",
+        "calloutType": "concept",
+        "content": "- Gọi `app.disable('x-powered-by')` và đặt `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`.\n- Áp đặt giới hạn body size `express.json({ limit: '64kb' })` chống payload DoS.\n- Áp dụng Rate Limiter cho mỗi IP/key trả HTTP `429` kèm header `Retry-After`."
+      },
+      {
+        "id": "redaction-and-shutdown",
+        "title": "2. Structured Log Redaction & Graceful Shutdown Draining",
+        "calloutType": "note",
+        "content": "- **Log Redaction**: Trước khi ghi log JSON, đệ quy thay giá trị các khóa nhạy cảm (`password`, `token`, `refreshToken`, `authorization`, `secret`) bằng `'[REDACTED]'`.\n- **Health vs Readiness + Draining**: `/healthz` báo tiến trình còn sống; `/readyz` trả `200` khi bình thường và chuyển ngay sang `503` khi biến `isShuttingDown = true` để Load Balancer rút server khỏi vòng quay một cách êm ái."
+      }
+    ],
+    "underTheHood": "Khi Docker/Kubernetes gửi `SIGTERM`, nó đồng thời gỡ IP pod khỏi Endpoints của Service nhưng quá trình cập nhật iptables trên các node có thể trễ vài trăm ms. Việc giữ server nhận kết nối thêm một chút nhưng trả `/readyz -> 503` và hoàn tất nốt các request in-flight trước khi `server.close()` + `db.close()` tránh hoàn toàn lỗi `502 Bad Gateway` khi deploy.",
+    "codeExamples": [
+      {
+        "id": "ex-log-redactor",
+        "title": "Hàm làm sạch dữ liệu nhạy cảm trước khi ghi JSON Log",
+        "language": "javascript",
+        "code": "const SENSITIVE = new Set(['password', 'token', 'authorization', 'secret']);\nexport function redactObject(obj) {\n  if (!obj || typeof obj !== 'object') return obj;\n  if (Array.isArray(obj)) return obj.map(redactObject);\n  const out = {};\n  for (const [k, v] of Object.entries(obj)) {\n    out[k] = SENSITIVE.has(k.toLowerCase()) ? '[REDACTED]' : redactObject(v);\n  }\n  return out;\n}\nconsole.log(redactObject({ email: 'a@b.vn', password: '123', meta: { token: 'abc' } }));",
+        "explanation": "Bảo vệ token và mật khẩu không bao giờ lọt vào log files hay SaaS log aggregator.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Ghi thẳng toàn bộ `req.headers` và `req.body` vào logger để tiện debug",
+        "wrongCode": "logger.info({ headers: req.headers, body: req.body }, 'incoming request');",
+        "rightCode": "logger.info(redact({ headers: req.headers, method: req.method, path: req.path }), 'incoming request');",
+        "explanation": "`req.headers.authorization` chứa Bearer JWT còn `req.body.password` chứa mật khẩu thô — ghi ra log là tự làm lộ credential!"
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Express 5 Official Docs — Security Best Practices",
+      "url": "https://expressjs.com/en/advanced/best-practice-security.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Khuyến nghị chính thức của Express về Helmet, rate limiting, tắt X-Powered-By và giới hạn payload."
+    },
+    {
+      "title": "Pino Official Docs — Log Redaction",
+      "url": "https://github.com/pinojs/pino/blob/main/docs/redaction.md",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Cách cấu hình `redact` nhanh cho structured JSON logger trên production."
+    }
+  ],
+  "video": {
+    "videoId": "-OjPhPV6Rjs",
+    "url": "https://www.youtube.com/watch?v=-OjPhPV6Rjs",
+    "title": "Here's how to Gracefully Shutdown your apps (with Node.js examples)",
+    "instructor": "Software Developer Diaries",
+    "publishedAt": "2023-08-01",
+    "duration": "12:14",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Trình bày luồng SIGTERM, readiness draining và đóng server/DB đúng thứ tự trong Node.js."
+  },
+  "videoSelectionReason": "Hướng dẫn sát thực tế cách triển khai Graceful Shutdown và Readiness probe trong ứng dụng Node.js.",
+  "codeExercises": [
+    {
+      "id": "ex-capstone-hardened-express-app",
+      "title": "Hoàn thiện Hardened Express 5 Server: Security Headers, Rate Limit, Log Redaction & Shutdown Drain",
+      "type": "implement",
+      "instructions": "Hoàn thiện `redactLogData(val)` và `createHardenedApp({ rateLimitMax = 5, windowMs = 60000, nowFn = () => Date.now(), logSink = [] })` dùng Express 5 trong `index.js`:\n- `redactLogData(val)`: Đệ quy thay thế các thuộc tính có key (không phân biệt hoa/thường) là `'password'`, `'token'`, `'refreshtoken'`, `'authorization'`, `'secret'` thành `'[REDACTED]'`.\n- Express app:\n  - Tắt `'x-powered-by'` (`app.disable('x-powered-by')`) và gắn headers `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` cho mọi response.\n  - `GET /healthz`: luôn trả `200 { status: 'ok' }`.\n  - `GET /readyz`: trả `200 { ready: true }` bình thường, hoặc `503 { ready: false }` khi đã gọi `app.locals.beginShutdown()`.\n  - Các API dưới `/api/*`: Nếu đang draining (`shuttingDown === true`), trả `503 { error: 'SERVER_DRAINING' }`; áp dụng Rate Limiter theo header `x-client-ip || req.ip || 'unknown'` trong cửa sổ `windowMs` (vượt `rateLimitMax` -> trả `429 { error: 'RATE_LIMITED' }` kèm header `Retry-After`).\n  - `POST /api/echo`: Dùng `logSink.push(redactLogData({ headers: req.headers, body: req.body }))` và trả `200 { logged: true }`.\n- Gắn `app.locals.beginShutdown = () => { shuttingDown = true; }`.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import express from 'express';\n\nexport function redactLogData(val) {\n  throw new Error('Not implemented yet');\n}\n\nexport function createHardenedApp({ rateLimitMax = 5, windowMs = 60000, nowFn = () => Date.now(), logSink = [] } = {}) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import express from 'express';\n\nconst SENSITIVE_KEYS = new Set(['password', 'token', 'refreshtoken', 'authorization', 'secret']);\n\nexport function redactLogData(val) {\n  if (val === null || val === undefined || typeof val !== 'object') return val;\n  if (Array.isArray(val)) return val.map(redactLogData);\n  const out = {};\n  for (const [k, v] of Object.entries(val)) {\n    out[k] = SENSITIVE_KEYS.has(k.toLowerCase()) ? '[REDACTED]' : redactLogData(v);\n  }\n  return out;\n}\n\nexport function createHardenedApp({ rateLimitMax = 5, windowMs = 60000, nowFn = () => Date.now(), logSink = [] } = {}) {\n  const app = express();\n  let shuttingDown = false;\n  const hits = new Map();\n\n  app.disable('x-powered-by');\n  app.use(express.json({ limit: '64kb' }));\n  app.use((_req, res, next) => {\n    res.setHeader('X-Content-Type-Options', 'nosniff');\n    res.setHeader('X-Frame-Options', 'DENY');\n    res.setHeader('Referrer-Policy', 'no-referrer');\n    next();\n  });\n\n  app.get('/healthz', (_req, res) => {\n    res.status(200).json({ status: 'ok' });\n  });\n\n  app.get('/readyz', (_req, res) => {\n    if (shuttingDown) return res.status(503).json({ ready: false });\n    return res.status(200).json({ ready: true });\n  });\n\n  app.use('/api', (req, res, next) => {\n    if (shuttingDown) return res.status(503).json({ error: 'SERVER_DRAINING' });\n    const key = String(req.headers['x-client-ip'] || req.ip || 'unknown');\n    const now = nowFn();\n    const arr = (hits.get(key) ?? []).filter((t) => now - t < windowMs);\n    if (arr.length >= rateLimitMax) {\n      res.setHeader('Retry-After', String(Math.ceil(windowMs / 1000)));\n      return res.status(429).json({ error: 'RATE_LIMITED' });\n    }\n    arr.push(now);\n    hits.set(key, arr);\n    next();\n  });\n\n  app.post('/api/echo', (req, res) => {\n    logSink.push(redactLogData({ headers: req.headers, body: req.body }));\n    res.status(200).json({ logged: true });\n  });\n\n  app.locals.beginShutdown = () => {\n    shuttingDown = true;\n  };\n\n  return app;\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-headers-redaction-and-rate-limit",
+          "name": "Gắn đủ Security Headers, che password/authorization trong log và trả 429 khi vượt hạn mức",
+          "testCode": "const { createHardenedApp } = await importEntry();\nconst logs = [];\nconst app = createHardenedApp({ rateLimitMax: 2, windowMs: 10000, nowFn: () => 5000, logSink: logs });\nconst r1 = await requestApp(app, { method: 'POST', path: '/api/echo', headers: { authorization: 'Bearer abc', 'x-client-ip': '1.2.3.4' }, body: { user: 'a', password: 'secret!' } });\nassert.equal(r1.status, 200);\nassert.equal(r1.headers['x-content-type-options'], 'nosniff');\nassert.equal(r1.headers['x-frame-options'], 'DENY');\nassert.equal(r1.headers['x-powered-by'], undefined);\nassert.equal(logs[0].headers.authorization, '[REDACTED]');\nassert.equal(logs[0].body.password, '[REDACTED]');\nconst r2 = await requestApp(app, { method: 'POST', path: '/api/echo', headers: { 'x-client-ip': '1.2.3.4' }, body: {} });\nassert.equal(r2.status, 200);\nconst r3 = await requestApp(app, { method: 'POST', path: '/api/echo', headers: { 'x-client-ip': '1.2.3.4' }, body: {} });\nassert.equal(r3.status, 429);\nassert.ok(r3.headers['retry-after']);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-readiness-and-draining-503",
+          "name": "Readiness trả 200 rồi chuyển 503 khi beginShutdown, /healthz vẫn 200 và /api/* từ chối draining 503",
+          "testCode": "const { createHardenedApp } = await importEntry();\nconst app = createHardenedApp();\nconst okReady = await requestApp(app, { method: 'GET', path: '/readyz' });\nassert.equal(okReady.status, 200);\napp.locals.beginShutdown();\nconst drainReady = await requestApp(app, { method: 'GET', path: '/readyz' });\nassert.equal(drainReady.status, 503);\nconst health = await requestApp(app, { method: 'GET', path: '/healthz' });\nassert.equal(health.status, 200);\nconst apiAfter = await requestApp(app, { method: 'POST', path: '/api/echo', body: {} });\nassert.equal(apiAfter.status, 503);"
+        }
+      ],
+      "hints": [
+        "Gắn đủ `res.setHeader('X-Content-Type-Options', 'nosniff')`, `X-Frame-Options` và `Referrer-Policy` trong middleware toàn cục.",
+        "Đừng quên `app.disable('x-powered-by')` để giấu thông tin framework Express."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Express 5 hardened app với Security Headers, Rate Limit, Redaction và Graceful Drain."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Sự khác biệt giữa `/healthz` (Liveness) và `/readyz` (Readiness) khi deploy ứng dụng là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "`/readyz` luôn trả 404"
+        },
+        {
+          "id": "b",
+          "text": "`/healthz` chỉ dùng ở local"
+        },
+        {
+          "id": "c",
+          "text": "`/healthz` cho biết tiến trình còn sống (chỉ restart nếu kẹt chết), còn `/readyz` cho biết pod có sẵn sàng nhận traffic mới hay đang shutdown/mất kết nối DB"
+        },
+        {
+          "id": "d",
+          "text": "Hai endpoint giống hệt nhau 100%"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Trong lúc draining shutdown hoặc DB chưa sẵn sàng, `/readyz` trả `503` để Load Balancer ngừng gửi request mới mà không vội kill pod đang xử lý nốt request cũ.",
+      "misconceptionNote": "Không nên check DB nặng nề quá mức trong `/healthz` (liveness) vì 1 giây DB lag có thể làm orchestrator restart nhầm toàn bộ cụm!",
+      "difficulty": "beginner",
+      "testedConcept": "Liveness vs Readiness probes"
+    },
+    {
+      "id": "q2",
+      "question": "Tại sao tắt `X-Powered-By: Express` (`app.disable('x-powered-by')`) được xem là thực hành tốt?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì TypeScript không biên dịch nếu bật"
+        },
+        {
+          "id": "b",
+          "text": "Để bật HTTP/3"
+        },
+        {
+          "id": "c",
+          "text": "Để bypass CORS"
+        },
+        {
+          "id": "d",
+          "text": "Giảm lộ thông tin công nghệ/framework cho các công cụ scan lỗ hổng tự động và tiết kiệm băng thông header"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Giấu fingerprinting server là nguyên tắc phòng thủ tối thiểu trong checklist OWASP/Helmet.",
+      "misconceptionNote": "Tắt header chỉ là giảm nhiễu recon, vẫn phải vá CVE và validation đầu vào thực sự.",
+      "difficulty": "beginner",
+      "testedConcept": "Security header hygiene"
+    },
+    {
+      "id": "q3",
+      "question": "Khi Rate Limiter trả mã `429 Too Many Requests`, header chuẩn nào nên trả kèm theo?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "`Retry-After` cho client biết cần đợi bao nhiêu giây trước khi thử lại"
+        },
+        {
+          "id": "b",
+          "text": "`X-Admin-Token`"
+        },
+        {
+          "id": "c",
+          "text": "`Content-Encoding: root`"
+        },
+        {
+          "id": "d",
+          "text": "`Set-Cookie: password=...`"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "`Retry-After` giúp client hợp pháp thực hiện backoff lịch sự thay vì spam lại ngay lập tức.",
+      "misconceptionNote": "Nên áp mức Rate Limit chặt hơn riêng cho `/auth/login` và `/auth/refresh` so với endpoint đọc công khai.",
+      "difficulty": "beginner",
+      "testedConcept": "HTTP 429 Retry-After"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Khi chạy quy trình Graceful Shutdown trên server thật, thứ tự đóng tài nguyên nào dưới đây là đúng chuẩn?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Đánh dấu `ready = false` -> `server.close()` ngừng nhận kết nối mới và chờ request đang chạy xong -> đóng DB/Queue connection -> thoát tiến trình (`0`)"
+        },
+        {
+          "id": "b",
+          "text": "Gọi `db.close()` ngay lập tức rồi mới đóng HTTP server"
+        },
+        {
+          "id": "c",
+          "text": "Gọi `process.exit(1)` ngay trong listener `SIGINT`"
+        },
+        {
+          "id": "d",
+          "text": "Bỏ qua `SIGTERM` vì Docker tự chờ 1 tiếng"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Đóng DB trước khi các request đang xử lý kết thúc sẽ làm request hợp lệ đang ghi dữ liệu bị gãy giữa chừng.",
+      "misconceptionNote": "Nên kèm một fallback force-exit timeout (VD 10 giây `.unref()`) phòng trường hợp kết nối keep-alive bị kẹt không chịu đóng.",
+      "difficulty": "intermediate",
+      "testedConcept": "Graceful shutdown close order"
+    },
+    {
+      "id": "q-extra-2",
+      "question": "Dùng `express.json({ limit: \"64kb\" })` trong app Express 5 Capstone giúp chống lại rủi ro nào ngay ở tầng HTTP?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tự động mã hóa toàn bộ cookie JWT"
+        },
+        {
+          "id": "b",
+          "text": "Ngăn payload JSON khổng lồ làm quá tải bộ nhớ và làm nghẽn Event Loop trong lúc parse (`413 Payload Too Large`)"
+        },
+        {
+          "id": "c",
+          "text": "Chặn CORS từ localhost"
+        },
+        {
+          "id": "d",
+          "text": "Tự động tạo Swagger docs"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Payload cap kết hợp Rate Limit và Security Headers tạo lớp bảo vệ nhiều tầng ngay tại biên ứng dụng.",
+      "misconceptionNote": "Đừng đặt `limit: \"100mb\"` cho mọi endpoint JSON khi thực tế API chỉ nhận vài KB dữ liệu.",
+      "difficulty": "intermediate",
+      "testedConcept": "HTTP payload size capping"
+    }
+  ],
+  "summary": [
+    "- **Log Redaction**: Trước khi ghi log JSON, đệ quy thay giá trị các khóa nhạy cảm (`password`, `token`, `refreshToken`, `authorization`, `secret`) bằng `'[REDACTED]'`. - **Health vs Readiness + Draining**: `/healthz` báo tiến trình còn sống; `/readyz` trả `200` khi bình thường và chuyển ngay sang `503` khi biến `isShuttingDown = true` để Load Balancer rút server khỏi vòng quay một cách êm ái."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS",
+    "Express": "5.3.0"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

@@ -1,0 +1,283 @@
+{
+  "id": "db-connection-pooling-pattern",
+  "moduleId": "07-relational-databases-sql",
+  "order": 8,
+  "slug": "db-connection-pooling-pattern",
+  "title": "Connection Cost & Connection Pooling Pattern",
+  "description": "Tái sử dụng kết nối DB an toàn qua connection pool.",
+  "prerequisites": [
+    "sql-transactions-acid-isolation"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng kết nối có chi phí trong Node.js.",
+    "Giải thích và áp dụng checkout và release trong Node.js.",
+    "Giải thích và áp dụng timeout và sizing trong Node.js."
+  ],
+  "importanceReason": "Connection pool giữ chi phí kết nối database ổn định và ngăn sập DB khi lưu lượng API tăng đột biến.",
+  "learnContent": {
+    "whyThisMatters": "Tái sử dụng kết nối DB an toàn qua connection pool. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Kết nối có chi phí",
+        "content": "Mở kết nối DB có handshake, auth và tài nguyên ở server. Pool giữ một số kết nối để tái sử dụng, giảm chi phí mỗi request và giới hạn concurrency tới DB. Pool quá lớn có thể làm DB quá tải thay vì nhanh hơn.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Checkout và release",
+        "content": "Một query độc lập thường dùng pool.query; transaction phải dùng cùng một client từ pool.connect từ BEGIN tới COMMIT/ROLLBACK. Luôn release trong finally, kể cả lỗi; nếu client lỗi nghiêm trọng, driver có thể cần release với error theo API của nó.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Timeout và sizing",
+        "content": "Đặt max pool size, connection/acquire timeout và quan sát hàng đợi. Tính tổng kết nối trên mọi process/instance, không chỉ một pool. Với SQLite in-process, không sao chép nguyên mô hình PostgreSQL pool: SQLite có lock và DatabaseSync sync; profile bài tập mô phỏng interface pool của pg để học vòng đời.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Pool không làm transaction tự an toàn; một transaction bị chia giữa hai client là lỗi. Client bị giữ mà không release làm pool cạn, request sau xếp hàng vô hạn. `withClient` dùng finally để bảo đảm release ngay cả callback reject.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const client=await pool.connect();try{await client.query(\"BEGIN\");/* queries */await client.query(\"COMMIT\")}catch(e){await client.query(\"ROLLBACK\");throw e}finally{client.release()}",
+        "explanation": "Mở kết nối DB có handshake, auth và tài nguyên ở server. Pool giữ một số kết nối để tái sử dụng, giảm chi phí mỗi request và giới hạn concurrency tới DB. Pool quá lớn có thể làm DB quá tải thay vì nhanh hơn.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Dùng pool.query giữa hai lệnh của một transaction",
+        "explanation": "Mỗi lệnh có thể chạy trên connection khác; transaction phải giữ một client."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "node-postgres Pooling",
+      "url": "https://node-postgres.com/features/pooling",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Pool, checkout và release."
+    },
+    {
+      "title": "node-postgres Transactions",
+      "url": "https://node-postgres.com/features/transactions",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Một client cho transaction."
+    }
+  ],
+  "video": {
+    "videoId": "_NXsf1qKKio",
+    "url": "https://www.youtube.com/watch?v=_NXsf1qKKio",
+    "title": "PostgreSQL Explained: Indexes, JSONB, WAL & Pooling",
+    "instructor": "HuseyinCodes",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Giải phóng client trong mọi nhánh",
+      "type": "implement",
+      "instructions": "Viết async withClient(pool,work): await pool.connect(), await work(client), trả kết quả; gọi client.release() đúng một lần trong finally dù work throw. Không gọi pool.query trong work helper. Test dùng pool fake xác định, không cần Postgres server.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export async function withClient(pool,work){\n  // Checkout, work, release.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export async function withClient(pool,work){const client=await pool.connect();try{return await work(client)}finally{client.release()}}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {withClient}=await importEntry();let released=0;const client={release(){released++}};assert.equal(await withClient({connect:async()=>client},async c=>c===client?42:0),42);assert.equal(released,1);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {withClient}=await importEntry();let released=0;const client={release(){released++}};assert.equal(await withClient({connect:async()=>client},async c=>c===client?42:0),42);assert.equal(released,1);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {withClient}=await importEntry();let released=0;const client={release(){released++}};await assert.rejects(withClient({connect:async()=>client},async()=>{throw Error(\"fail\")}),/fail/);assert.equal(released,1);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {withClient}=await importEntry();let released=0;const client={release(){released++}};await withClient({connect:async()=>client},async()=>undefined);assert.equal(released,1);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "sqlite-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết async withClient(pool,work): await pool.connect(), await work(client), trả kết quả; gọi client.release() đúng một lần trong finally dù work throw. Không gọi pool.query trong work helper. Test dùng pool fake xác định, không cần Postgres server."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Transaction trong pg nên dùng gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Một client mỗi lệnh"
+        },
+        {
+          "id": "b",
+          "text": "pool.query cho từng lệnh"
+        },
+        {
+          "id": "c",
+          "text": "Cùng một checked-out client"
+        },
+        {
+          "id": "d",
+          "text": "Không cần BEGIN"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Transaction gắn với một connection.",
+      "difficulty": "beginner",
+      "testedConcept": "Kết nối có chi phí"
+    },
+    {
+      "id": "q2",
+      "question": "Vì sao release trong finally?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để close pool luôn"
+        },
+        {
+          "id": "b",
+          "text": "Để auto rollback"
+        },
+        {
+          "id": "c",
+          "text": "Để tạo index"
+        },
+        {
+          "id": "d",
+          "text": "Đảm bảo trả client khi lỗi"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Không release làm cạn pool.",
+      "difficulty": "beginner",
+      "testedConcept": "Checkout và release"
+    },
+    {
+      "id": "q3",
+      "question": "Pool càng lớn luôn nhanh hơn không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ PostgreSQL"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ SQLite"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Quá nhiều connection có thể quá tải DB.",
+      "difficulty": "beginner",
+      "testedConcept": "Timeout và sizing"
+    },
+    {
+      "id": "q4",
+      "question": "Tính tổng connection cần xét gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ một request"
+        },
+        {
+          "id": "b",
+          "text": "Mọi process/instance nhân pool size"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ port"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ client browser"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Nhiều instance cùng chia giới hạn DB.",
+      "difficulty": "beginner",
+      "testedConcept": "Kết nối có chi phí"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Tại sao đặt `max: 1000` kết nối cho PostgreSQL pool trên một máy chủ 2 vCPU lại phản tác dụng (thậm chí chậm hơn `max: 20`)?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Quá nhiều kết nối song song gây tranh chấp khóa, context-switching CPU và phình RAM trên Database Server"
+        },
+        {
+          "id": "b",
+          "text": "Vì `pg` Pool không hỗ trợ hơn 10 kết nối"
+        },
+        {
+          "id": "c",
+          "text": "Vì SQLite tự ngắt TCP"
+        },
+        {
+          "id": "d",
+          "text": "Vì Node.js Event Loop bắt buộc `max: 1`"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Connection pool hiệu quả thường giữ kích thước nhỏ vừa vặn (~`2 × số core DB + số đĩa` hoặc 10–30 per pod) để xếp hàng có kiểm soát.",
+      "misconceptionNote": "Tăng pool size vô tội vạ không tăng phần cứng của Database mà làm sập DB nhanh hơn khi traffic tăng vọt.",
+      "difficulty": "intermediate",
+      "testedConcept": "Connection pool sizing trade-offs"
+    }
+  ],
+  "summary": [
+    "Mở kết nối DB có handshake, auth và tài nguyên ở server.Một query độc lập thường dùng pool.",
+    "Đặt max pool size, connection/acquire timeout và quan sát hàng đợi."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

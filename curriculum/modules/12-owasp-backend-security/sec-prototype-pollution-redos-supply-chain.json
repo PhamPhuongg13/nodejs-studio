@@ -1,0 +1,264 @@
+{
+  "id": "sec-prototype-pollution-redos-supply-chain",
+  "moduleId": "12-owasp-backend-security",
+  "order": 10,
+  "slug": "sec-prototype-pollution-redos-supply-chain",
+  "title": "Prototype Pollution, ReDoS & NPM Supply Chain (npm audit)",
+  "description": "Phòng chống __proto__ pollution, regex ReDoS và lỗ hổng dependency.",
+  "prerequisites": [
+    "js-this-prototypes-classes",
+    "async-event-loop-starvation"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng prototype pollution qua merge động trong Node.js.",
+    "Giải thích và áp dụng redos trên event loop trong Node.js.",
+    "Giải thích và áp dụng supply chain có lifecycle trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Phòng chống __proto__ pollution, regex ReDoS và lỗ hổng dependency. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Prototype pollution qua merge động",
+        "content": "Nếu deep merge nhận key __proto__, constructor hoặc prototype từ user, có thể thay Object.prototype hoặc object đặc biệt và đổi hành vi authorization/config. Parse JSON không tự pollute, nhưng gán sâu sai có thể. Dùng schema allowlist, Object.hasOwn và object null-prototype khi cần; reject magic keys ở mọi độ sâu, không dùng spread không kiểm vào config quyền.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "ReDoS trên event loop",
+        "content": "Regex có backtracking tai hại như `(a+)+$` với input dài có thể khóa một Node event loop. Ưu tiên regex tuyến tính, giới hạn chiều dài input, timeout request không luôn ngắt CPU regex đang chạy. Test worst-case, tránh regex phức tạp trên dữ liệu không tin cậy; cân nhắc parser/library an toàn.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Supply chain có lifecycle",
+        "content": "Dependency có thể bị chiếm tài khoản/phiên bản ác ý; pin lockfile, review package scripts, `npm audit`/advisory, cập nhật có test và giảm dependency không cần. `npm audit` có false positives/không phát hiện mọi thứ; không tự động chạy untrusted postinstall trên hệ nhạy cảm. Lab thực thi hàm merge allowlist và test key độc, không giả kiểm toàn bộ supply chain.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Object.hasOwn khác `in`: thuộc tính trên prototype không được coi là input sở hữu. JSON.parse(`{\"__proto__\":...}`) tạo own property, còn assignment `target[key]` có thể kích hoạt setter đặc biệt. Null-prototype object giảm bề mặt nhưng authorization vẫn cần allowlist.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "for(const [key,value] of Object.entries(input)){if(!allowed.has(key))throw new TypeError(\"Unknown key\");target[key]=value;}",
+        "explanation": "Nếu deep merge nhận key __proto__, constructor hoặc prototype từ user, có thể thay Object.prototype hoặc object đặc biệt và đổi hành vi authorization/config. Parse JSON không tự pollute, nhưng gán sâu sai có thể. Dùng schema allowlist, Object.hasOwn và object null-prototype khi cần; reject magic keys ở mọi độ sâu, không dùng spread không kiểm vào config quyền.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Deep merge mọi key từ JSON vào config",
+        "explanation": "Magic keys hoặc field quyền có thể thay hành vi; schema allowlist và reject nested unknown."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "OWASP Prototype Pollution Prevention",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Prototype_Pollution_Prevention_Cheat_Sheet.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Magic keys và defenses."
+    },
+    {
+      "title": "OWASP Node.js Security Cheat Sheet",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Nodejs_Security_Cheat_Sheet.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "ReDoS và dependencies."
+    },
+    {
+      "title": "Node.js Security Best Practices",
+      "url": "https://nodejs.org/learn/getting-started/security-best-practices",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Threat model runtime."
+    }
+  ],
+  "video": {
+    "videoId": "OapJhT0TDgE",
+    "url": "https://www.youtube.com/watch?v=OapJhT0TDgE",
+    "title": "USENIX Security: Prototype Pollution Leads to Remote Code Execution in Node.js",
+    "instructor": "USENIX",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Merge cấu hình theo allowlist không pollute prototype",
+      "type": "implement",
+      "instructions": "Export safeUserPrefs(input). Input phải plain object không array/null, chỉ keys theme (light/dark) và pageSize (integer 1..100). Reject mọi key khác, gồm __proto__/constructor/prototype, bằng Object.keys. Trả object mới {theme:\"light\",pageSize:20} với overrides hợp lệ. Không mutate input/Object.prototype.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function safeUserPrefs(input){\n  // Allowlist key và type.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function safeUserPrefs(input){if(!input||typeof input!==\"object\"||Array.isArray(input)||Object.getPrototypeOf(input)!==Object.prototype&&Object.getPrototypeOf(input)!==null)throw new TypeError(\"Invalid preferences\");const out={theme:\"light\",pageSize:20};for(const key of Object.keys(input)){if(key===\"theme\"){if(![\"light\",\"dark\"].includes(input[key]))throw new TypeError(\"Invalid theme\");out.theme=input[key];}else if(key===\"pageSize\"){if(!Number.isSafeInteger(input[key])||input[key]<1||input[key]>100)throw new TypeError(\"Invalid page size\");out.pageSize=input[key];}else throw new TypeError(\"Unknown key\");}return out;}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {safeUserPrefs}=await importEntry();assert.deepEqual(safeUserPrefs({theme:\"dark\",pageSize:50}),{theme:\"dark\",pageSize:50});"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {safeUserPrefs}=await importEntry();assert.deepEqual(safeUserPrefs({theme:\"dark\",pageSize:50}),{theme:\"dark\",pageSize:50});"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {safeUserPrefs}=await importEntry();const malicious=JSON.parse(\"{\\\"__proto__\\\":{\\\"isAdmin\\\":true}}\");assert.throws(()=>safeUserPrefs(malicious),TypeError);assert.equal({}.isAdmin,undefined);assert.throws(()=>safeUserPrefs({constructor:{prototype:{isAdmin:true}}}),TypeError);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {safeUserPrefs}=await importEntry();assert.deepEqual(safeUserPrefs({}),{theme:\"light\",pageSize:20});assert.throws(()=>safeUserPrefs({pageSize:0}),TypeError);assert.throws(()=>safeUserPrefs({theme:\"admin\"}),TypeError);assert.throws(()=>safeUserPrefs([]),TypeError);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Export safeUserPrefs(input). Input phải plain object không array/null, chỉ keys theme (light/dark) và pageSize (integer 1..100). Reject mọi key khác, gồm __proto__/constructor/prototype, bằng Object.keys. Trả object mới {theme:\"light\",pageSize:20} với overrides hợp lệ. Không mutate input/Object.prototype."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "JSON.parse tự động pollute Object.prototype không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ Node 24"
+        },
+        {
+          "id": "b",
+          "text": "Có luôn"
+        },
+        {
+          "id": "c",
+          "text": "Không, nguy cơ ở merge/assignment sau đó"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ với arrays"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Parse tạo property; gán sâu thiếu kiểm mới gây pollution.",
+      "difficulty": "intermediate",
+      "testedConcept": "Prototype pollution qua merge động"
+    },
+    {
+      "id": "q2",
+      "question": "ReDoS ảnh hưởng gì ở Node?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ cookie"
+        },
+        {
+          "id": "b",
+          "text": "Chỉ CSS"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ SQL"
+        },
+        {
+          "id": "d",
+          "text": "Có thể khóa event loop"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Regex backtracking có thể tốn CPU lớn.",
+      "difficulty": "intermediate",
+      "testedConcept": "ReDoS trên event loop"
+    },
+    {
+      "id": "q3",
+      "question": "Object.hasOwn khác in thế nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ own property"
+        },
+        {
+          "id": "b",
+          "text": "Duyệt prototype"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ string"
+        },
+        {
+          "id": "d",
+          "text": "Không khác"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "hasOwn không xem inherited property.",
+      "difficulty": "intermediate",
+      "testedConcept": "Supply chain có lifecycle"
+    },
+    {
+      "id": "q4",
+      "question": "Lockfile/audit có bảo đảm dependency an toàn tuyệt đối không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có"
+        },
+        {
+          "id": "b",
+          "text": "Không"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ npm"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ offline"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Vẫn cần review và cập nhật.",
+      "difficulty": "intermediate",
+      "testedConcept": "Prototype pollution qua merge động"
+    }
+  ],
+  "summary": [
+    "Nếu deep merge nhận key __proto__, constructor hoặc prototype từ user, có thể thay Object.",
+    "Regex có backtracking tai hại như `(a+)+$` với input dài có thể khóa một Node event loop.",
+    "Dependency có thể bị chiếm tài khoản/phiên bản ác ý; pin lockfile, review package scripts, `npm audit`/advisory, cập nhật có test và giảm dependency không cần."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

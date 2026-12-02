@@ -1,0 +1,246 @@
+{
+  "id": "perf-cluster-multicore-scaling",
+  "moduleId": "16-performance-concurrency-profiling",
+  "order": 6,
+  "slug": "perf-cluster-multicore-scaling",
+  "title": "node:cluster & Tận dụng Đa nhân CPU (SO_REUSEPORT / PM2 vs K8s)",
+  "description": "Hiểu cách nhân bản Node.js HTTP processes trên nhiều CPU cores bằng node:cluster và so sánh với Kubernetes/Docker replicas.",
+  "objectives": [
+    "Giải thích tại sao 1 process Node.js chỉ dùng 1 CPU core cho main JS thread và cách `node:cluster` chia tải.",
+    "Hiểu kiến trúc Primary vs Workers, zero-downtime reload và lý do không được lưu session in-memory khi cluster.",
+    "So sánh `node:cluster` / PM2 cluster mode với mô hình chạy 1 process/container trên Docker/Kubernetes."
+  ],
+  "prerequisites": [
+    "perf-worker-threads-cpu-offload",
+    "prod-healthchecks-graceful-shutdown"
+  ],
+  "importance": "P1",
+  "importanceReason": "Server hiện đại luôn có 4–64 CPU cores; chạy 1 process đơn lẻ sẽ lãng phí phần lớn CPU và không có khả năng tự phục hồi khi worker crash.",
+  "estimatedStudyMinutes": 25,
+  "learnContent": {
+    "whyThisMatters": "Nếu bạn deploy 1 process Node.js lên server 8 vCPU, CPU tối đa ứng dụng sử dụng chỉ là ~12.5% (1 core). Để tận dụng toàn bộ phần cứng và chịu lỗi khi 1 process crash, bạn cần chạy nhiều worker processes song song.",
+    "sections": [
+      {
+        "id": "cluster-architecture",
+        "title": "1. Cơ chế hoạt động của `node:cluster` (Primary & Workers)",
+        "calloutType": "concept",
+        "content": "- **Primary process** (`cluster.isPrimary === true`): Không xử lý HTTP request, chỉ làm nhiệm vụ `cluster.fork()` tạo ra `N` worker processes, lắng nghe cổng TCP (mặc định round-robin trên Linux/macOS) và phân phối kết nối đến các workers.\n- **Worker processes**: Chạy code Express 5 API độc lập hoàn toàn về V8 Heap. Khi một worker crash (`'exit'`), Primary có thể `fork()` worker mới thay thế."
+      },
+      {
+        "id": "cluster-vs-k8s",
+        "title": "2. Khi nào dùng node:cluster / PM2 vs Docker & Kubernetes?",
+        "calloutType": "modern-update",
+        "content": "- **Trên VPS / VM trần (bare metal)**: Dùng `node:cluster` hoặc PM2 (`instances: 'max'`) để tận dụng hết các core trên máy đó.\n- **Trong Docker / Kubernetes**: Thực hành tốt nhất hiện đại là **1 Node.js process per container** (với limit `1 vCPU` mỗi pod) rồi để Kubernetes HPA nhân bản nhiều pods! Chạy thêm `cluster` bên trong container 1 vCPU chỉ tốn RAM thừa và làm phức tạp việc thu thập metrics/logs/SIGTERM."
+      }
+    ],
+    "underTheHood": "Do các cluster workers là **các OS process riêng biệt** (không chung RAM), mọi biến toàn cục (in-memory rate limit, local cache, session Map) sẽ bị tách rời giữa các worker! Đó là lý do các hệ thống đa worker/đa pod bắt buộc dùng Redis hoặc Database chia sẻ state.",
+    "codeExamples": [
+      {
+        "id": "ex-cluster-blueprint",
+        "title": "Mẫu chuẩn node:cluster với giới hạn CPU & crash recovery",
+        "language": "javascript",
+        "code": "import cluster from 'node:cluster';\nimport os from 'node:os';\nif (cluster.isPrimary) {\n  const count = Math.min(os.availableParallelism(), 4);\n  for (let i = 0; i < count; i++) cluster.fork();\n  cluster.on('exit', (w) => console.log('Worker died:', w.process.pid));\n} else {\n  // start Express server\n}",
+        "explanation": "Primary giám sát sự kiện `'exit'` và fork lại worker mới nếu có crash bất ngờ (lưu ý giới hạn backoff tránh vòng lặp crash liên tục).",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Lưu state đăng nhập hoặc rate-limit counter trong Map RAM khi bật cluster",
+        "wrongCode": "const loginAttempts = new Map(); // Worker 1 đếm 3 lần, Worker 2 đếm 0 lần -> qua mặt rate limit!",
+        "rightCode": "// Lưu shared state (sessions, rate-limit, WebSocket rooms) trong Redis / SQLite / PostgreSQL.",
+        "explanation": "Mỗi worker process có không gian bộ nhớ tách biệt hoàn toàn."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js API Reference: Cluster (node:cluster)",
+      "url": "https://nodejs.org/api/cluster.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Đặc tả chính thức Primary/Worker, cơ chế round-robin và graceful disconnect."
+    },
+    {
+      "title": "Express.js Guide: Running in a Cluster",
+      "url": "https://expressjs.com/en/advanced/best-practice-performance.html#run-your-app-in-a-cluster",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Khuyến nghị chính thức của Express về clustering và statelessness."
+    }
+  ],
+  "video": {
+    "videoId": "6lHvks6R6cI",
+    "url": "https://www.youtube.com/watch?v=6lHvks6R6cI",
+    "title": "Scaling your Node.js app using the \"cluster\" module",
+    "instructor": "Software Developer Diaries",
+    "publishedAt": "2022-05-01",
+    "duration": "13:44",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Trình bày rõ ràng cách scale đa nhân CPU với `node:cluster` và lý do không dùng chung bộ nhớ."
+  },
+  "videoSelectionReason": "Minh họa rõ Primary/Workers trong `node:cluster` và benchmark throughput đa nhân; bài học bổ sung khuyến nghị Docker/K8s hiện đại.",
+  "codeExercises": [
+    {
+      "id": "ex-cluster-supervisor-sim",
+      "title": "Xây dựng Cluster Supervisor & Crash-Loop Backoff Controller",
+      "type": "implement",
+      "instructions": "Hoàn thiện `createClusterSupervisor({ targetWorkers, maxRestartsInWindow, windowMs, spawnWorker })` trong `index.js`:\n- `start()`: Gọi `spawnWorker(slotIndex)` đủ `targetWorkers` lần để khởi tạo các worker đang active.\n- `reportExit(slotIndex, code)`: Nếu đang shutdown thì không restart; nếu `code !== 0`, kiểm tra số lần crash trong khoảng `windowMs` gần nhất. Nếu vượt `maxRestartsInWindow`, đánh dấu worker/supervisor rơi vào `halted: true` (chống crash loop vô hạn!) và KHÔNG spawn lại. Ngược lại gọi `spawnWorker(slotIndex)`.\n- `shutdown()`: Đánh dấu shutting down, không restart thêm, trả về trạng thái cuối.\n- `status()`: Trả `{ activeWorkers, restarts, halted }`.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function createClusterSupervisor(options) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function createClusterSupervisor({ targetWorkers, maxRestartsInWindow = 3, windowMs = 1000, spawnWorker }) {\n  if (!Number.isInteger(targetWorkers) || targetWorkers < 1) throw new RangeError('Invalid targetWorkers');\n  if (typeof spawnWorker !== 'function') throw new TypeError('spawnWorker required');\n\n  const active = new Set();\n  const crashTimestamps = [];\n  let restarts = 0;\n  let halted = false;\n  let shuttingDown = false;\n\n  return {\n    start() {\n      for (let i = 0; i < targetWorkers; i += 1) {\n        spawnWorker(i);\n        active.add(i);\n      }\n    },\n    reportExit(slotIndex, exitCode) {\n      active.delete(slotIndex);\n      if (shuttingDown || halted || exitCode === 0) {\n        return false;\n      }\n      const now = Date.now();\n      while (crashTimestamps.length > 0 && now - crashTimestamps[0] > windowMs) {\n        crashTimestamps.shift();\n      }\n      crashTimestamps.push(now);\n      if (crashTimestamps.length > maxRestartsInWindow) {\n        halted = true;\n        return false;\n      }\n      restarts += 1;\n      spawnWorker(slotIndex);\n      active.add(slotIndex);\n      return true;\n    },\n    shutdown() {\n      shuttingDown = true;\n      active.clear();\n    },\n    status() {\n      return { activeWorkers: active.size, restarts, halted };\n    },\n  };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-cluster-recovery",
+          "name": "Spawn đủ targetWorkers và tự khởi động lại worker khi crash nhẹ",
+          "testCode": "const { createClusterSupervisor } = await importEntry();\nconst spawned = [];\nconst sup = createClusterSupervisor({ targetWorkers: 2, maxRestartsInWindow: 2, windowMs: 1000, spawnWorker: (i) => spawned.push(i) });\nsup.start();\nassert.equal(spawned.length, 2);\nassert.equal(sup.reportExit(0, 1), true);\nassert.deepEqual(sup.status(), { activeWorkers: 2, restarts: 1, halted: false });"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-crash-loop-halt",
+          "name": "Ngắt restart (halted=true) khi vượt quá ngưỡng crash-loop và không restart khi shutdown/exitCode=0",
+          "testCode": "const { createClusterSupervisor } = await importEntry();\nconst sup = createClusterSupervisor({ targetWorkers: 1, maxRestartsInWindow: 2, windowMs: 1000, spawnWorker: () => {} });\nsup.start();\nassert.equal(sup.reportExit(0, 1), true);\nassert.equal(sup.reportExit(0, 1), true);\nassert.equal(sup.reportExit(0, 1), false);\nassert.equal(sup.status().halted, true);\nconst sup2 = createClusterSupervisor({ targetWorkers: 1, spawnWorker: () => {} });\nsup2.start(); sup2.shutdown();\nassert.equal(sup2.reportExit(0, 1), false);"
+        }
+      ],
+      "hints": [
+        "Lưu timestamps của các lần crash trong cửa sổ trượt `windowMs` để nhận biết crash loop.",
+        "Khi `exitCode === 0` hoặc đang `shuttingDown`, trả về `false` không fork lại."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Quản lý vòng đời worker cluster với khả năng restart và bảo vệ chống crash loop."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Tại sao khi chạy ứng dụng Express với `node:cluster` (4 workers), bạn KHÔNG được dùng biến JS `const sessions = new Map()` để lưu đăng nhập?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì `node:cluster` tự động xóa toàn bộ `Map` mỗi 5 giây"
+        },
+        {
+          "id": "b",
+          "text": "Vì `Map` không chạy được trong cluster mode"
+        },
+        {
+          "id": "c",
+          "text": "Vì 4 workers là 4 tiến trình hệ điều hành riêng biệt có bộ nhớ tách rời; request kế tiếp có thể rơi vào worker khác không có session đó"
+        },
+        {
+          "id": "d",
+          "text": "Vì `Map` chỉ lưu được số nguyên"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Cluster tạo các OS child processes độc lập hoàn toàn về RAM; state chia sẻ phải nằm ở Redis hoặc Database.",
+      "misconceptionNote": "Không nên nhầm `worker_threads` (cùng process, có thể dùng `SharedArrayBuffer`) với `cluster` (khác process hoàn toàn).",
+      "difficulty": "beginner",
+      "testedConcept": "Process isolation in node:cluster"
+    },
+    {
+      "id": "q2",
+      "question": "Trong môi trường Kubernetes / Docker container đã cấp giới hạn 1 vCPU mỗi pod, kiến trúc khuyến nghị là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Dùng duy nhất 1 pod 64GB RAM"
+        },
+        {
+          "id": "b",
+          "text": "Chạy PM2 cluster 16 workers bên trong container 1 vCPU"
+        },
+        {
+          "id": "c",
+          "text": "Tắt graceful shutdown để restart nhanh"
+        },
+        {
+          "id": "d",
+          "text": "Chạy 1 Node.js process per container và scale ngang số lượng container/pod"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "1 process per container giúp orchestrator giám sát healthcheck, thu log, giới hạn RAM và auto-scale pod chính xác.",
+      "misconceptionNote": "Fork nhiều cluster workers trong container giới hạn 1 vCPU chỉ gây context-switch thừa và tăng RAM.",
+      "difficulty": "intermediate",
+      "testedConcept": "Cluster vs Container Orchestration"
+    },
+    {
+      "id": "q3",
+      "question": "Điều gì xảy ra nếu Primary process gọi `cluster.fork()` vô điều kiện mỗi khi nhận sự kiện `'exit'` mà worker bị lỗi thiếu biến môi trường lúc khởi động?",
+      "type": "debugging",
+      "options": [
+        {
+          "id": "a",
+          "text": "Crash loop liên tục (spawn-crash-spawn) ăn 100% CPU và làm ngập log"
+        },
+        {
+          "id": "b",
+          "text": "Worker tự sửa biến môi trường"
+        },
+        {
+          "id": "c",
+          "text": "Primary tự chuyển sang chế độ single-thread"
+        },
+        {
+          "id": "d",
+          "text": "Node.js tự động bỏ qua lỗi"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Cần có giới hạn số lần restart trong khoảng thời gian (circuit breaker / backoff) trước khi dừng và báo lỗi nghiêm trọng.",
+      "misconceptionNote": "Auto-restart không có ngưỡng giới hạn là nguyên nhân kinh điển làm ngập đĩa log.",
+      "difficulty": "intermediate",
+      "testedConcept": "Crash loop protection"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Trong Kubernetes hoặc Docker Swarm, khi bạn đã chạy 4 container pods giống nhau cho một service Node.js, có nên bật thêm `node:cluster` (4 workers) bên trong mỗi pod 1-vCPU không?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không nên: 1 process/container gọn hơn cho orchestration, log và limit cgroup; `node:cluster` chỉ phù hợp khi deploy trực tiếp lên VM nhiều CPU core không dùng orchestrator"
+        },
+        {
+          "id": "b",
+          "text": "Bắt buộc phải bật cả hai mới chạy được HTTP/1.1"
+        },
+        {
+          "id": "c",
+          "text": "Vì Kubernetes không hỗ trợ chạy nhiều pod"
+        },
+        {
+          "id": "d",
+          "text": "Để 4 workers chia sẻ chung heap RAM của nhau"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Chạy 4 workers trên một pod bị giới hạn `1 vCPU` chỉ tạo thêm overhead context-switch và tốn gấp 4 lần base RAM mỗi container.",
+      "misconceptionNote": "Mỗi worker process của `node:cluster` có V8 heap riêng biệt — không thể chia sẻ in-memory rate limit hay session qua biến JS.",
+      "difficulty": "intermediate",
+      "testedConcept": "Cluster inside container vs container scaling"
+    }
+  ],
+  "summary": [
+    "`node:cluster` nhân bản processes theo nhân CPU trên VM trần; trên Docker/K8s ưu tiên 1 process/container.",
+    "Ứng dụng cluster phải stateless (lưu session/cache/rate-limit ra Redis hoặc DB)."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS",
+    "node:cluster": "Built-in"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

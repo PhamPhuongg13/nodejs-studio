@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+build/
+*.tsbuildinfo
+
+# Local SQLite database & runtime data
+data/*.db
+data/*.db-wal
+data/*.db-shm
+
+# Environment & local config
+.env
+.env.local
+.env.*.local
+.vercel/
+
+# Logs & OS artifacts
+*.log
+.DS_Store
+coverage/
+.vitest/
+tmp/

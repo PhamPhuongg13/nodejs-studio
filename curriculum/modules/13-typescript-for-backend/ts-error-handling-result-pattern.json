@@ -1,0 +1,257 @@
+{
+  "id": "ts-error-handling-result-pattern",
+  "moduleId": "13-typescript-for-backend",
+  "order": 7,
+  "slug": "ts-error-handling-result-pattern",
+  "title": "Error Handling trong TS: unknown in catch, Type Predicates & Result<T, E>",
+  "description": "Xử lý unknown error an toàn và áp dụng Result pattern.",
+  "prerequisites": [
+    "ts-everyday-types-narrowing-guards",
+    "error-custom-apperror-hierarchy"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng result làm lỗi domain hiển thị trong type trong Node.js.",
+    "Giải thích và áp dụng phân biệt domain error với lỗi hệ thống trong Node.js.",
+    "Giải thích và áp dụng compose và test trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Xử lý unknown error an toàn và áp dụng Result pattern. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Result làm lỗi domain hiển thị trong type",
+        "content": "`Result<T,E>={ok:true,value:T}|{ok:false,error:E}` buộc caller xử lý cả thành công và thất bại khi bật strict/exhaustive checks. Phù hợp validation, not-found, conflict dự kiến; exception vẫn hợp cho lỗi không mong đợi/infrastructure, nhưng phải map ở HTTP boundary và log có context an toàn.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Phân biệt domain error với lỗi hệ thống",
+        "content": "`INVALID_INPUT` thường 400, `NOT_FOUND` 404, `CONFLICT` 409; DB down là 500/503, không biến thành 404. Không catch mọi exception rồi trả `{ok:false,error:\"NOT_FOUND\"}` vì che bug. Error body ổn định, không lộ stack/SQL. Discriminated union giúp switch exhaustiveness khi thêm error code.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Compose và test",
+        "content": "Khi gọi nhiều bước Result, return early ở nhánh !ok; dùng generic helper nếu thật cần, không dựng framework. Test từng variant và mapping HTTP. Bài lab `.ts` triển khai parse ID và map Result sang response DTO, runtime tests chạy thật; `tsc` kiểm type riêng.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "TypeScript control flow narrow theo `if (!result.ok)`. `never` trong default branch có thể buộc compiler báo khi union thêm case. Runtime vẫn có thể nhận object sai nếu trust boundary không validate.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "type Result<T,E>={ok:true,value:T}|{ok:false,error:E};function toStatus(e:\"NOT_FOUND\"|\"CONFLICT\"){switch(e){case \"NOT_FOUND\":return 404;case \"CONFLICT\":return 409;}}",
+        "explanation": "`Result<T,E>={ok:true,value:T}|{ok:false,error:E}` buộc caller xử lý cả thành công và thất bại khi bật strict/exhaustive checks. Phù hợp validation, not-found, conflict dự kiến; exception vẫn hợp cho lỗi không mong đợi/infrastructure, nhưng phải map ở HTTP boundary và log có context an toàn.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Catch mọi lỗi rồi trả domain error",
+        "explanation": "DB/network failure bị che và client hiểu sai; chỉ convert lỗi dự kiến."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "TypeScript Narrowing",
+      "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Discriminated unions."
+    },
+    {
+      "title": "TypeScript Never",
+      "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html#the-never-type",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Exhaustiveness."
+    }
+  ],
+  "video": {
+    "videoId": "u_bEKHcSZAE",
+    "url": "https://www.youtube.com/watch?v=u_bEKHcSZAE",
+    "title": "TypeScript Error Handling: Result Types, never & Typed Errors",
+    "instructor": "Sukrid LearnHub",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Typed Result cho task lookup",
+      "type": "implement",
+      "instructions": "Trong index.ts export type Result<T,E> union ok true/value hoặc ok false/error. Export getTaskResult(rawId:string,lookup:(id:number)=>{id:number;title:string}|undefined):Result<{id:number;title:string},\"INVALID_ID\"|\"NOT_FOUND\">. ID chỉ chữ số positive safe integer. Sai => INVALID_ID; không thấy => NOT_FOUND; thấy => value {id,title}. Không catch lỗi infrastructure từ lookup.",
+      "entryFile": "index.ts",
+      "starterFiles": {
+        "index.ts": "export type Result<T,E>={ok:true;value:T}|{ok:false;error:E};\nexport function getTaskResult(rawId:string,lookup:(id:number)=>{id:number;title:string}|undefined):Result<{id:number;title:string},\"INVALID_ID\"|\"NOT_FOUND\">{\n  // Parse id và trả variant đúng.\n}\n"
+      },
+      "referenceSolution": {
+        "index.ts": "export type Result<T,E>={ok:true;value:T}|{ok:false;error:E};\nexport function getTaskResult(rawId:string,lookup:(id:number)=>{id:number;title:string}|undefined):Result<{id:number;title:string},\"INVALID_ID\"|\"NOT_FOUND\">{if(!/^[0-9]+$/.test(rawId)||!Number.isSafeInteger(Number(rawId))||Number(rawId)<=0)return {ok:false,error:\"INVALID_ID\"};const task=lookup(Number(rawId));if(!task)return {ok:false,error:\"NOT_FOUND\"};return {ok:true,value:{id:task.id,title:task.title}};}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {getTaskResult}=await importEntry();assert.deepEqual(getTaskResult(\"1\",id=>({id,title:\"A\"})),{ok:true,value:{id:1,title:\"A\"}});"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {getTaskResult}=await importEntry();assert.deepEqual(getTaskResult(\"1\",id=>({id,title:\"A\"})),{ok:true,value:{id:1,title:\"A\"}});"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {getTaskResult}=await importEntry();assert.deepEqual(getTaskResult(\"0\",()=>{throw Error(\"called\")}),{ok:false,error:\"INVALID_ID\"});assert.deepEqual(getTaskResult(\"1x\",()=>{throw Error(\"called\")}),{ok:false,error:\"INVALID_ID\"});"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {getTaskResult}=await importEntry();assert.deepEqual(getTaskResult(\"7\",()=>undefined),{ok:false,error:\"NOT_FOUND\"});assert.throws(()=>getTaskResult(\"7\",()=>{throw Error(\"DB down\")}),/DB down/);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Trong index.ts export type Result<T,E> union ok true/value hoặc ok false/error. Export getTaskResult(rawId:string,lookup:(id:number)=>{id:number;title:string}|undefined):Result<{id:number;title:string},\"INVALID_ID\"|\"NOT_FOUND\">. ID chỉ chữ số positive safe integer. Sai => INVALID_ID; không thấy => NOT_FOUND; thấy => value {id,title}. Không catch lỗi infrastructure từ lookup."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Result union giúp gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Buộc xử lý success/error theo type"
+        },
+        {
+          "id": "b",
+          "text": "Tự retry DB"
+        },
+        {
+          "id": "c",
+          "text": "Mã hóa lỗi"
+        },
+        {
+          "id": "d",
+          "text": "Tự log"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Discriminant ok cho narrowing.",
+      "difficulty": "intermediate",
+      "testedConcept": "Result làm lỗi domain hiển thị trong type"
+    },
+    {
+      "id": "q2",
+      "question": "DB down nên map thành NOT_FOUND không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có"
+        },
+        {
+          "id": "b",
+          "text": "Không"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ GET"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ SQLite"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Infrastructure error khác domain not-found.",
+      "difficulty": "intermediate",
+      "testedConcept": "Phân biệt domain error với lỗi hệ thống"
+    },
+    {
+      "id": "q3",
+      "question": "never trong switch dùng gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Token generation"
+        },
+        {
+          "id": "b",
+          "text": "Runtime validation"
+        },
+        {
+          "id": "c",
+          "text": "Exhaustiveness check"
+        },
+        {
+          "id": "d",
+          "text": "SQL binding"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Compiler báo variant chưa xử lý.",
+      "difficulty": "intermediate",
+      "testedConcept": "Compose và test"
+    },
+    {
+      "id": "q4",
+      "question": "Result có thay runtime validation input không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ Zod"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ strict"
+        },
+        {
+          "id": "d",
+          "text": "Không"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Trust boundary vẫn cần parse.",
+      "difficulty": "intermediate",
+      "testedConcept": "Result làm lỗi domain hiển thị trong type"
+    }
+  ],
+  "summary": [
+    "`Result<T,E>={ok:true,value:T}|{ok:false,error:E}` buộc caller xử lý cả thành công và thất bại khi bật strict/exhaustive checks.",
+    "`INVALID_INPUT` thường 400, `NOT_FOUND` 404, `CONFLICT` 409; DB down là 500/503, không biến thành 404.",
+    "Khi gọi nhiều bước Result, return early ở nhánh !ok; dùng generic helper nếu thật cần, không dựng framework."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

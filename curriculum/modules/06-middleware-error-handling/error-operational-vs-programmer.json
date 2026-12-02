@@ -1,0 +1,284 @@
+{
+  "id": "error-operational-vs-programmer",
+  "moduleId": "06-middleware-error-handling",
+  "order": 6,
+  "slug": "error-operational-vs-programmer",
+  "title": "Operational vs Programmer Errors & Prod/Dev Sanitization",
+  "description": "Che giấu stack trace và chi tiết nội bộ ở môi trường production.",
+  "prerequisites": [
+    "error-custom-apperror-hierarchy"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng lỗi dự kiến và lỗi lập trình trong Node.js.",
+    "Giải thích và áp dụng ẩn thông tin production trong Node.js.",
+    "Giải thích và áp dụng không nuốt lỗi trong Node.js."
+  ],
+  "importanceReason": "Phân biệt lỗi vận hành với bug lập trình và ẩn stack trace ở production là yêu cầu bắt buộc để không lộ cấu trúc hệ thống.",
+  "learnContent": {
+    "whyThisMatters": "Che giấu stack trace và chi tiết nội bộ ở môi trường production. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Lỗi dự kiến và lỗi lập trình",
+        "content": "Operational failure là tình huống ứng dụng đúng vẫn phải xử lý: input sai, resource mất, downstream timeout. Programmer error là bug như truy cập thuộc tính undefined hoặc invariant bị phá. Phân loại dựa trên nguyên nhân, không dựa trên cú pháp throw.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Ẩn thông tin production",
+        "content": "Với lỗi dự kiến đã được định nghĩa, trả status/code/message phù hợp. Lỗi không xác định trả 500 với thông điệp chung, log stack/cause ở server và gắn request ID. Trong development có thể hiển thị chi tiết để debug nhưng tránh log secret.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Không nuốt lỗi",
+        "content": "Error middleware phải kiểm tra res.headersSent và next(err) nếu header đã gửi; không cố gửi JSON lần hai. Không biến mọi exception thành 400 vì che bug. Lỗi nghiêm trọng có thể cần dừng tiến trình có kiểm soát theo chính sách vận hành.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Express 5 chuyển rejection từ async handler được return vào error middleware. Handler production không trả stack hoặc query SQL. Log riêng cũng cần redaction và retention phù hợp; không dùng console.log(req) vì có credential/header.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "function errorHandler(err,req,res,next){if(res.headersSent)return next(err);const known=err instanceof AppError;res.status(known?err.statusCode:500).json({error:known?err.message:\"Internal server error\"})}",
+        "explanation": "Operational failure là tình huống ứng dụng đúng vẫn phải xử lý: input sai, resource mất, downstream timeout. Programmer error là bug như truy cập thuộc tính undefined hoặc invariant bị phá. Phân loại dựa trên nguyên nhân, không dựa trên cú pháp throw.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Trả err.stack cho production client",
+        "explanation": "Stack tiết lộ code paths và dữ liệu; giữ trong log nội bộ có kiểm soát."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Express Error Handling",
+      "url": "https://expressjs.com/en/guide/error-handling/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "headersSent và error handler."
+    },
+    {
+      "title": "Node.js Error Propagation",
+      "url": "https://nodejs.org/api/errors.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Lỗi trong Node và stack."
+    }
+  ],
+  "video": {
+    "videoId": "gD2P4IzyK1E",
+    "url": "https://www.youtube.com/watch?v=gD2P4IzyK1E",
+    "title": "Environment Specific Error Handling: Development vs Production Errors in Express",
+    "instructor": "procademy",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Sanitize lỗi cho API response",
+      "type": "implement",
+      "instructions": "Viết publicError(err,isProduction). Nếu err có isOperational===true, statusCode integer 400..499, code string và message string, trả {status:statusCode,body:{code,message}}. Với lỗi khác ở production trả {status:500,body:{code:\"INTERNAL_ERROR\",message:\"Internal server error\"}}. Dev có thể trả message của Error nhưng status vẫn 500. Không trả stack/cause.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function publicError(err,isProduction){\n  // Chỉ lộ lỗi dự kiến.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function publicError(err,isProduction){if(err?.isOperational===true&&Number.isInteger(err.statusCode)&&err.statusCode>=400&&err.statusCode<500&&typeof err.code===\"string\"&&typeof err.message===\"string\")return {status:err.statusCode,body:{code:err.code,message:err.message}};return {status:500,body:{code:\"INTERNAL_ERROR\",message:isProduction?\"Internal server error\":err instanceof Error?err.message:\"Unknown error\"}};}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {publicError}=await importEntry();assert.deepEqual(publicError(new Error(\"SQL password\"),true),{status:500,body:{code:\"INTERNAL_ERROR\",message:\"Internal server error\"}});"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {publicError}=await importEntry();assert.deepEqual(publicError(new Error(\"SQL password\"),true),{status:500,body:{code:\"INTERNAL_ERROR\",message:\"Internal server error\"}});"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {publicError}=await importEntry();assert.deepEqual(publicError({isOperational:true,statusCode:404,code:\"NOT_FOUND\",message:\"Missing\",stack:\"secret\"},true),{status:404,body:{code:\"NOT_FOUND\",message:\"Missing\"}});"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {publicError}=await importEntry();assert.equal(publicError(new Error(\"bug\"),false).body.message,\"bug\");assert.equal(publicError({isOperational:true,statusCode:500,code:\"X\",message:\"secret\"},true).body.message,\"Internal server error\");"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết publicError(err,isProduction). Nếu err có isOperational===true, statusCode integer 400..499, code string và message string, trả {status:statusCode,body:{code,message}}. Với lỗi khác ở production trả {status:500,body:{code:\"INTERNAL_ERROR\",message:\"Internal server error\"}}. Dev có thể trả message của Error nhưng status vẫn 500. Không trả stack/cause."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Operational error ví dụ nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Truy cập undefined do bug"
+        },
+        {
+          "id": "b",
+          "text": "Input không hợp lệ"
+        },
+        {
+          "id": "c",
+          "text": "SyntaxError trong source"
+        },
+        {
+          "id": "d",
+          "text": "Sai invariant nội bộ"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Ứng dụng đúng vẫn phải xử lý input lỗi.",
+      "difficulty": "beginner",
+      "testedConcept": "Lỗi dự kiến và lỗi lập trình"
+    },
+    {
+      "id": "q2",
+      "question": "Bug bất ngờ nên trả gì ở production?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "500 với message chung"
+        },
+        {
+          "id": "b",
+          "text": "Stack trace đầy đủ"
+        },
+        {
+          "id": "c",
+          "text": "200"
+        },
+        {
+          "id": "d",
+          "text": "400 luôn"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Ẩn chi tiết nội bộ nhưng log ở server.",
+      "difficulty": "beginner",
+      "testedConcept": "Ẩn thông tin production"
+    },
+    {
+      "id": "q3",
+      "question": "res.headersSent thì error handler làm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Parse body lại"
+        },
+        {
+          "id": "b",
+          "text": "Gửi JSON mới"
+        },
+        {
+          "id": "c",
+          "text": "Reset status về 200"
+        },
+        {
+          "id": "d",
+          "text": "Chuyển next(err)"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Headers đã gửi nên không thể tạo response lỗi mới an toàn.",
+      "difficulty": "beginner",
+      "testedConcept": "Không nuốt lỗi"
+    },
+    {
+      "id": "q4",
+      "question": "Có nên chuyển mọi Error thành 400?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ Express 5"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Không"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ dev"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Làm vậy che programmer errors và khiến client nhận sai thông tin.",
+      "difficulty": "beginner",
+      "testedConcept": "Lỗi dự kiến và lỗi lập trình"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Nếu một `SyntaxError` do `express.json()` phát sinh vì client gửi JSON hỏng cú pháp (`\"{ bad`), response nào hợp lý hơn trả HTTP `500`?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để mặc thành `500 Internal Server Error` để tắt container"
+        },
+        {
+          "id": "b",
+          "text": "Bắt `err instanceof SyntaxError && err.status === 400` trong Error Handler và trả `400 Bad Request` rõ ràng"
+        },
+        {
+          "id": "c",
+          "text": "Bỏ qua JSON và gán `req.body = {}` âm thầm"
+        },
+        {
+          "id": "d",
+          "text": "Trả `200 OK` kèm stack trace"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Malformed JSON là lỗi đầu vào từ phía client (Operational 400), không phải lỗi crash server (500).",
+      "misconceptionNote": "Luôn kiểm tra `res.headersSent` đầu Global Error Handler để tránh ghi đè header khi stream đã gửi dở.",
+      "difficulty": "intermediate",
+      "testedConcept": "Malformed JSON 400 vs 500"
+    }
+  ],
+  "summary": [
+    "Operational failure là tình huống ứng dụng đúng vẫn phải xử lý: input sai, resource mất, downstream timeout.",
+    "Programmer error là bug như truy cập thuộc tính undefined hoặc invariant bị phá.",
+    "Phân loại dựa trên nguyên nhân, không dựa trên cú pháp throw."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

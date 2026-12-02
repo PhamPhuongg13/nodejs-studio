@@ -1,0 +1,257 @@
+{
+  "id": "perf-event-loop-lag-cpu-prof",
+  "moduleId": "16-performance-concurrency-profiling",
+  "order": 2,
+  "slug": "perf-event-loop-lag-cpu-prof",
+  "title": "Đo Event Loop Lag (monitorEventLoopDelay) & CPU Flamegraphs (--cpu-prof)",
+  "description": "Phát hiện bottleneck CPU làm nghẽn Event Loop bằng perf_hooks và CPU profiling (.cpuprofile).",
+  "objectives": [
+    "Sử dụng `monitorEventLoopDelay` từ `node:perf_hooks` để đo độ trễ vòng lặp sự kiện.",
+    "Hiểu Event Loop Utilization (ELU) qua `performance.eventLoopUtilization()`.",
+    "Biết cách thu thập file `.cpuprofile` với `--cpu-prof` và đọc Flamegraph."
+  ],
+  "prerequisites": [
+    "async-event-loop-starvation",
+    "perf-latency-percentiles-load-testing"
+  ],
+  "importance": "P1",
+  "importanceReason": "Event Loop Lag tăng cao là tín hiệu sớm nhất cho thấy server Node.js sắp treo hàng loạt request hoặc trượt healthcheck; CPU Flamegraph giúp chỉ ra chính xác dòng hàm gây nghẽn.",
+  "estimatedStudyMinutes": 30,
+  "learnContent": {
+    "whyThisMatters": "Khi API bị chậm bất thường nhưng DB vẫn rảnh, thủ phạm thường là một hàm đồng bộ trên main thread (regex ReDoS, JSON.parse khổng lồ, hash/nén đồng bộ) làm Event Loop bị trễ nhịp hàng trăm ms.",
+    "sections": [
+      {
+        "id": "event-loop-delay-and-elu",
+        "title": "1. Đo Event Loop Lag và Event Loop Utilization (ELU)",
+        "calloutType": "concept",
+        "content": "Node.js cung cấp hai thước đo quan trọng ngay trong `node:perf_hooks`:\n- **`monitorEventLoopDelay({ resolution: 20 })`**: Gắn một histogram đo độ chênh lệch giữa thời điểm timer đáng lẽ phải chạy và thời điểm Event Loop thực sự quay lại pha Timers.\n- **`performance.eventLoopUtilization()`**: Đo tỷ lệ thời gian Event Loop thực sự bận rộn (`active / (active + idle)`). ELU tiến gần `0.85–1.0` nghĩa là main thread đã quá tải."
+      },
+      {
+        "id": "cpu-prof-flamegraphs",
+        "title": "2. Thu thập CPU Profile với `--cpu-prof` & Đọc Flamegraph",
+        "calloutType": "tip",
+        "content": "Không cần cài thêm công cụ nặng: chạy `node --cpu-prof server.js` (hoặc bật qua `node:inspector` `Profiler` khi cần). Node xuất ra file `*.cpuprofile` mở trực tiếp được trong Chrome DevTools -> Performance / Speedscope.\n- **Đọc Flamegraph**: Chiều dọc là Call Stack (trên xuống hoặc dưới lên tùy view), **chiều rộng thanh ngang** biểu thị tỷ lệ thời gian CPU hàm đó chiếm giữ. Hãy tìm các thanh rộng ở đỉnh (self-time cao)!"
+      },
+      {
+        "id": "modern-update-node24",
+        "title": "Cập nhật hiện đại (Node 24+): Chẩn đoán trực tiếp bằng node:perf_hooks",
+        "calloutType": "modern-update",
+        "content": "Trong production, không để `--cpu-prof` chạy liên tục (tốn overhead nhẹ), mà gắn sẵn `monitorEventLoopDelay` + `/healthz` metric theo dõi p99 lag (đơn vị nanosecond) và `performance.eventLoopUtilization()`. Khi lag vượt ngưỡng (ví dụ > 50ms), mới kích hoạt CPU profile ngắn hạn."
+      }
+    ],
+    "underTheHood": "`monitorEventLoopDelay` sử dụng timer độ phân giải cao ở tầng C++/libuv (cách nhau `resolution` ms). Nếu một vòng lặp đồng bộ chiếm main thread 120ms, timer kỳ vọng chạy ở 20ms phải đợi đến 120ms mới thực thi, ghi nhận lag ~100ms vào histogram.",
+    "codeExamples": [
+      {
+        "id": "ex-monitor-eld",
+        "title": "Theo dõi Event Loop Delay với node:perf_hooks",
+        "language": "javascript",
+        "code": "import { monitorEventLoopDelay } from 'node:perf_hooks';\nconst h = monitorEventLoopDelay({ resolution: 10 });\nh.enable();\nsetTimeout(() => {\n  h.disable();\n  console.log('p99 lag (ms):', (h.percentile(99) / 1e6).toFixed(2));\n}, 60);",
+        "explanation": "Giá trị trả về của `monitorEventLoopDelay` tính bằng nanoseconds (`1e6` ns = 1 ms).",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Quên chia cho 1e6 khi đọc giá trị từ monitorEventLoopDelay",
+        "wrongCode": "if (histogram.percentile(99) > 100) alert('Lag > 100ms!');",
+        "rightCode": "const p99Ms = histogram.percentile(99) / 1e6;\nif (p99Ms > 100) alert('Lag > 100ms!');",
+        "explanation": "`monitorEventLoopDelay` trả đơn vị nanosecond! 100 nanoseconds là 0.0001ms, sẽ báo động giả liên tục."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js API Reference: monitorEventLoopDelay & eventLoopUtilization",
+      "url": "https://nodejs.org/api/perf_hooks.html#perf_hooksmonitoreventloopdelayoptions",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Đặc tả chính thức của monitorEventLoopDelay, đơn vị nanosecond và reset()."
+    },
+    {
+      "title": "Node.js Official Learn: Profiling Node.js Applications",
+      "url": "https://nodejs.org/en/learn/getting-started/profiling",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Hướng dẫn thực hành CPU profiling và phân tích điểm nghẽn trên Node.js."
+    }
+  ],
+  "video": {
+    "videoId": "Dr7kzOAO1U8",
+    "url": "https://www.youtube.com/watch?v=Dr7kzOAO1U8",
+    "title": "node js CPU profiling using chrome! Learn to attach the chrome debugger to profile the CPU usage.",
+    "instructor": "High Voice Computing",
+    "publishedAt": "2023-05-01",
+    "duration": "13:20",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Hướng dẫn trực tiếp cách gắn Chrome DevTools / CPU profiler để tìm hàm chiếm CPU trong Node.js."
+  },
+  "videoSelectionReason": "Video minh họa trực quan quy trình CPU profiling Node.js với Chrome DevTools; bài học bổ sung `monitorEventLoopDelay` và `--cpu-prof` tích hợp sẵn.",
+  "codeExercises": [
+    {
+      "id": "ex-event-loop-lag-probe",
+      "title": "Xây dựng Event Loop Lag & CPU Saturation Probe với node:perf_hooks",
+      "type": "implement",
+      "instructions": "Hoàn thiện `measureWorkLag(workFn)` trong `index.js` sử dụng `monitorEventLoopDelay` và `performance.eventLoopUtilization` từ `node:perf_hooks`:\n- Kiểm tra `typeof workFn === 'function'` (nếu không ném `TypeError`).\n- Bật `monitorEventLoopDelay({ resolution: 10 })` (`h.enable()`), lấy `eluBefore = performance.eventLoopUtilization()`.\n- Thực thi `await workFn()`, sau đó cho Event Loop quay thêm 1 tick (`await new Promise(r => setTimeout(r, 25))`) để histogram ghi nhận delay.\n- Gọi `h.disable()`, tính `elu = performance.eventLoopUtilization(eluBefore)`.\n- Trả về `{ maxLagMs: Number((h.max / 1e6).toFixed(2)), p99LagMs: Number((h.percentile(99) / 1e6).toFixed(2)), utilization: Number(elu.utilization.toFixed(3)) }`.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import { monitorEventLoopDelay, performance } from 'node:perf_hooks';\n\nexport async function measureWorkLag(workFn) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import { monitorEventLoopDelay, performance } from 'node:perf_hooks';\n\nexport async function measureWorkLag(workFn) {\n  if (typeof workFn !== 'function') {\n    throw new TypeError('workFn must be a function');\n  }\n  const h = monitorEventLoopDelay({ resolution: 10 });\n  h.enable();\n  await new Promise((resolve) => setTimeout(resolve, 15));\n  const eluBefore = performance.eventLoopUtilization();\n  try {\n    await workFn();\n    await new Promise((resolve) => setTimeout(resolve, 15));\n    const elu = performance.eventLoopUtilization(eluBefore);\n    return {\n      maxLagMs: Number((h.max / 1e6).toFixed(2)),\n      p99LagMs: Number((h.percentile(99) / 1e6).toFixed(2)),\n      utilization: Number(elu.utilization.toFixed(3)),\n    };\n  } finally {\n    h.disable();\n  }\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-nonblocking-low-lag",
+          "name": "Tác vụ async nhẹ giữ lag thấp và trả metrics hợp lệ",
+          "testCode": "const { measureWorkLag } = await importEntry();\nconst res = await measureWorkLag(async () => { await new Promise(r => setTimeout(r, 15)); });\nassert.equal(typeof res.maxLagMs, 'number');\nassert.equal(typeof res.p99LagMs, 'number');\nassert.ok(res.utilization >= 0 && res.utilization <= 1);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-blocking-detected",
+          "name": "Phát hiện tác vụ CPU đồng bộ 65ms làm tăng rõ rệt Event Loop Lag",
+          "testCode": "const { measureWorkLag } = await importEntry();\nconst res = await measureWorkLag(() => { const end = Date.now() + 65; while (Date.now() < end) {} });\nassert.ok(res.maxLagMs >= 40, `Expected maxLagMs >= 40, got ${res.maxLagMs}`);\nassert.ok(res.utilization > 0.3, `Expected utilization > 0.3, got ${res.utilization}`);"
+        },
+        {
+          "id": "mand-invalid-arg",
+          "name": "Ném TypeError nếu workFn không phải function",
+          "testCode": "const { measureWorkLag } = await importEntry();\nawait assert.rejects(() => measureWorkLag('bad'), TypeError);"
+        }
+      ],
+      "hints": [
+        "Đừng quên chia `h.max` và `h.percentile(99)` cho `1e6` để đổi từ nanosecond sang millisecond.",
+        "Luôn gọi `h.disable()` trong khối `finally` để không rò rỉ histogram handle."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Đo lường chính xác Event Loop Lag (ms) và Event Loop Utilization bằng node:perf_hooks."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Giá trị trả về từ `monitorEventLoopDelay().percentile(99)` có đơn vị là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Milliseconds"
+        },
+        {
+          "id": "b",
+          "text": "Seconds"
+        },
+        {
+          "id": "c",
+          "text": "Nanoseconds (cần chia 1e6 để ra ms)"
+        },
+        {
+          "id": "d",
+          "text": "Phần trăm (%)"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Histogram của `monitorEventLoopDelay` lưu trữ đơn vị nanosecond; chia `1_000_000` để đổi sang ms.",
+      "misconceptionNote": "Thường bị nhầm với `performance.now()` (trả về milliseconds).",
+      "difficulty": "beginner",
+      "testedConcept": "monitorEventLoopDelay units"
+    },
+    {
+      "id": "q2",
+      "question": "Khi xem CPU Flamegraph của một ứng dụng Node.js, thanh ngang rất rộng ở đỉnh stack biểu thị điều gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Độ sâu đệ quy vượt quá 1000"
+        },
+        {
+          "id": "b",
+          "text": "Hàm đó đang chờ I/O database rất lâu"
+        },
+        {
+          "id": "c",
+          "text": "Hàm đó dùng nhiều RAM nhất"
+        },
+        {
+          "id": "d",
+          "text": "Hàm đó chiếm nhiều thời gian CPU thực thi trực tiếp (high self-time)"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "CPU Flamegraph chỉ lấy mẫu lúc CPU đang chạy mã JS/native (không tính thời gian ngủ chờ I/O); chiều rộng là tỷ lệ mẫu CPU.",
+      "misconceptionNote": "Không dùng CPU Flamegraph để tìm lỗi I/O chậm từ database — I/O chờ không chiếm CPU.",
+      "difficulty": "intermediate",
+      "testedConcept": "CPU Flamegraph interpretation"
+    },
+    {
+      "id": "q3",
+      "question": "Nếu `performance.eventLoopUtilization().utilization` liên tục ở mức 0.96 trên 1 instance Node.js, điều gì đang xảy ra?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Main thread gần như không có thời gian idle; độ trễ request sắp tăng vọt"
+        },
+        {
+          "id": "b",
+          "text": "Server đang rất rảnh rỗi"
+        },
+        {
+          "id": "c",
+          "text": "96% bộ nhớ RAM đã được giải phóng"
+        },
+        {
+          "id": "d",
+          "text": "DB pool còn dư 96% kết nối"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "ELU tiến gần 1.0 nghĩa là Event Loop chạy liên tục không có thời gian nghỉ chờ sự kiện mới.",
+      "misconceptionNote": "ELU cao báo hiệu nghẽn CPU/JS trên main thread ngay cả khi máy còn nhiều CPU core rảnh.",
+      "difficulty": "intermediate",
+      "testedConcept": "Event Loop Utilization"
+    },
+    {
+      "id": "q4",
+      "question": "Cờ dòng lệnh built-in nào của Node.js giúp ghi file `.cpuprofile` không cần cài thêm package ngoài?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "--watch"
+        },
+        {
+          "id": "b",
+          "text": "--cpu-prof"
+        },
+        {
+          "id": "c",
+          "text": "--env-file"
+        },
+        {
+          "id": "d",
+          "text": "--check"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "`node --cpu-prof` kích hoạt V8 CPU profiler tích hợp sẵn và ghi file `.cpuprofile` khi process thoát.",
+      "misconceptionNote": "`--watch` chỉ để auto-restart khi file đổi.",
+      "difficulty": "beginner",
+      "testedConcept": "--cpu-prof flag"
+    }
+  ],
+  "summary": [
+    "Dùng `monitorEventLoopDelay()` (chia 1e6 ra ms) và `eventLoopUtilization()` để giám sát sức khỏe main thread.",
+    "Dùng `node --cpu-prof` khi cần tìm chính xác hàm JS ăn CPU qua Flamegraph."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS",
+    "node:perf_hooks": "Built-in"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

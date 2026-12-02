@@ -1,0 +1,254 @@
+{
+  "id": "drizzle-schema-sql-queries",
+  "moduleId": "08-orms-nosql-mongodb",
+  "order": 4,
+  "slug": "drizzle-schema-sql-queries",
+  "title": "Drizzle ORM: SQL-like Queries & Zero-Overhead Type Safety",
+  "description": "Định nghĩa bảng bằng TypeScript và viết query sát SQL với Drizzle ORM.",
+  "prerequisites": [
+    "orm-raw-sql-vs-query-builder-vs-orm"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 35,
+  "objectives": [
+    "Giải thích và áp dụng schema trong typescript trong Node.js.",
+    "Giải thích và áp dụng query gần sql trong Node.js.",
+    "Giải thích và áp dụng dialects và version trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Định nghĩa bảng bằng TypeScript và viết query sát SQL với Drizzle ORM. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Schema trong TypeScript",
+        "content": "Drizzle khai báo bảng theo dialect như sqliteTable/pgTable với cột, primary key, notNull, unique. Export model để Drizzle Kit thấy schema khi tạo migration. Kiểu TypeScript giúp editor bắt mismatch, còn DB constraints vẫn là ranh giới cuối cùng.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Query gần SQL",
+        "content": "`db.select().from(tasks).where(eq(tasks.userId,userId))` mô tả SELECT/WHERE rõ. `db.insert(tasks).values(...)` và update/delete cũng phản ánh SQL. Xem SQL được sinh và EXPLAIN khi cần; không giả định “zero overhead” nghĩa không có chi phí runtime.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Dialects và version",
+        "content": "Chọn driver/dialect khớp DB và version package; SQLite khác PostgreSQL về kiểu, JSON, transaction và RETURNING. Giữ migration cùng schema, không dùng `push` tùy tiện trên production. Bài tập thực hành query builder API qua dependency injection vì runner hiện không có Drizzle package; integration cần local lab.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Drizzle schema object đóng vai trò metadata cho query và migrations. `eq` tạo biểu thức điều kiện có parameterization ở adapter; không nối input thành SQL string. Drizzle Kit generate migration từ schema đã export, nhưng generated SQL phải review trước khi chạy.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "import {sqliteTable,integer,text} from \"drizzle-orm/sqlite-core\";import {eq} from \"drizzle-orm\";const tasks=sqliteTable(\"tasks\",{id:integer(\"id\").primaryKey(),title:text(\"title\").notNull()});const rows=await db.select().from(tasks).where(eq(tasks.id,1));",
+        "explanation": "Drizzle khai báo bảng theo dialect như sqliteTable/pgTable với cột, primary key, notNull, unique. Export model để Drizzle Kit thấy schema khi tạo migration. Kiểu TypeScript giúp editor bắt mismatch, còn DB constraints vẫn là ranh giới cuối cùng.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Tin TypeScript type thay DB constraint",
+        "explanation": "Runtime input và writer khác vẫn có thể ghi sai; giữ NOT NULL/UNIQUE/CHECK trong DB."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Drizzle Schema",
+      "url": "https://orm.drizzle.team/docs/sql-schema-declaration",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Khai báo bảng và export schema."
+    },
+    {
+      "title": "Drizzle Select",
+      "url": "https://orm.drizzle.team/docs/select",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "SQL-like query builder."
+    }
+  ],
+  "video": {
+    "videoId": "7-NZ0MlPpJA",
+    "url": "https://www.youtube.com/watch?v=7-NZ0MlPpJA",
+    "title": "Learn Drizzle In 60 Minutes",
+    "instructor": "Web Dev Simplified",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Truy vấn tasks theo user với Drizzle API",
+      "type": "implement",
+      "instructions": "Viết async tasksForUser(db,tasks,eq,userId). Chỉ nhận userId positive safe integer; trả await db.select().from(tasks).where(eq(tasks.userId,userId)). Test dùng Drizzle-compatible query builder double để xác nhận lời gọi và kết quả; local lab cần Drizzle + DB thật.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export async function tasksForUser(db,tasks,eq,userId){\n  // select/from/where với eq.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export async function tasksForUser(db,tasks,eq,userId){if(!Number.isSafeInteger(userId)||userId<=0)throw new RangeError(\"Invalid userId\");return db.select().from(tasks).where(eq(tasks.userId,userId));}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {tasksForUser}=await importEntry();const calls=[];const tasks={userId:\"column\"};const db={select(){calls.push(\"select\");return {from(t){calls.push([\"from\",t]);return {where(x){calls.push([\"where\",x]);return Promise.resolve([{id:1}])}}}}}};const eq=(a,b)=>[a,b];assert.deepEqual(await tasksForUser(db,tasks,eq,2),[{id:1}]);assert.deepEqual(calls,[\"select\",[\"from\",tasks],[\"where\",[\"column\",2]]]);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {tasksForUser}=await importEntry();const calls=[];const tasks={userId:\"column\"};const db={select(){calls.push(\"select\");return {from(t){calls.push([\"from\",t]);return {where(x){calls.push([\"where\",x]);return Promise.resolve([{id:1}])}}}}}};const eq=(a,b)=>[a,b];assert.deepEqual(await tasksForUser(db,tasks,eq,2),[{id:1}]);assert.deepEqual(calls,[\"select\",[\"from\",tasks],[\"where\",[\"column\",2]]]);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {tasksForUser}=await importEntry();let calls=0;await assert.rejects(tasksForUser({select(){calls++}}, {},()=>{},0),RangeError);assert.equal(calls,0);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {tasksForUser}=await importEntry();const tasks={userId:\"c\"};const db={select(){return {from(){return {where(x){return [x]}}}}}};assert.deepEqual(await tasksForUser(db,tasks,(a,b)=>({a,b}),3),[{a:\"c\",b:3}]);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết async tasksForUser(db,tasks,eq,userId). Chỉ nhận userId positive safe integer; trả await db.select().from(tasks).where(eq(tasks.userId,userId)). Test dùng Drizzle-compatible query builder double để xác nhận lời gọi và kết quả; local lab cần Drizzle + DB thật."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Drizzle schema thường viết bằng gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "YAML bắt buộc"
+        },
+        {
+          "id": "b",
+          "text": "TypeScript"
+        },
+        {
+          "id": "c",
+          "text": "EJS"
+        },
+        {
+          "id": "d",
+          "text": "HTML"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Drizzle khai báo bảng trong code TypeScript.",
+      "difficulty": "intermediate",
+      "testedConcept": "Schema trong TypeScript"
+    },
+    {
+      "id": "q2",
+      "question": "eq(tasks.userId,id) biểu đạt gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Điều kiện WHERE"
+        },
+        {
+          "id": "b",
+          "text": "Tạo index"
+        },
+        {
+          "id": "c",
+          "text": "Migration"
+        },
+        {
+          "id": "d",
+          "text": "Transaction"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "eq tạo biểu thức so sánh cho query builder.",
+      "difficulty": "intermediate",
+      "testedConcept": "Query gần SQL"
+    },
+    {
+      "id": "q3",
+      "question": "TypeScript type thay DB constraints không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ SQLite"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ PostgreSQL"
+        },
+        {
+          "id": "d",
+          "text": "Không"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "DB vẫn cần bảo vệ dữ liệu từ mọi writer.",
+      "difficulty": "intermediate",
+      "testedConcept": "Dialects và version"
+    },
+    {
+      "id": "q4",
+      "question": "Drizzle Kit cần gì để thấy model?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ db.push"
+        },
+        {
+          "id": "b",
+          "text": "Chỉ comment"
+        },
+        {
+          "id": "c",
+          "text": "Export schema models"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ JSON file"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Migrations đọc các model được export từ schema.",
+      "difficulty": "intermediate",
+      "testedConcept": "Schema trong TypeScript"
+    }
+  ],
+  "summary": [
+    "Drizzle khai báo bảng theo dialect như sqliteTable/pgTable với cột, primary key, notNull, unique.`db.Chọn driver/dialect khớp DB và version package; SQLite khác PostgreSQL về kiểu, JSON, transaction và RETURNING."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

@@ -1,0 +1,375 @@
+{
+  "id": "express5-async-error-middleware",
+  "moduleId": "06-middleware-error-handling",
+  "order": 4,
+  "slug": "express5-async-error-middleware",
+  "title": "Express 5 Native Async Error Handling, Middleware Chain & Global Error Handler",
+  "description": "Thiết kế chuỗi Middleware, 404 catch-all và Global Error Handler 4 tham số chuẩn Express 5 — tự động bắt rejected promises từ async route handlers mà không cần express-async-errors.",
+  "objectives": [
+    "Hiểu chính xác thứ tự thực thi của chuỗi Middleware, route handlers, 404 catch-all và Error-Handling Middleware 4 tham số (err, req, res, next).",
+    "Tận dụng cơ chế native async error forwarding của Express 5: throw hoặc reject trực tiếp trong async handlers tự động đi vào Global Error Handler.",
+    "Phân biệt Operational Error (AppError với HTTP status 4xx) và Programmer/Unexpected Error (500), che giấu thông tin nội bộ ở môi trường production.",
+    "Gắn Correlation ID (X-Request-Id) xuyên suốt chuỗi middleware và trả về JSON error envelope nhất quán kể cả khi sai route hoặc lỗi JSON body."
+  ],
+  "prerequisites": [
+    "middleware-pipeline-next-flow",
+    "js-error-handling-custom-errors",
+    "express5-migration-guide"
+  ],
+  "importance": "P0",
+  "importanceReason": "Trong Express 4, chỉ một câu lệnh await bị lỗi không bọc try/catch sẽ làm request treo vĩnh viễn hoặc sập cả tiến trình server (UnhandledPromiseRejection). Express 5 thay đổi hoàn toàn cuộc chơi với native promise forwarding, nhưng nếu đặt sai vị trí Error Middleware, thiếu tham số thứ 4 (next), hoặc để lộ stack trace / thông tin DB ở môi trường production, API vẫn gặp rủi ro bảo mật và ổn định nghiêm trọng.",
+  "estimatedStudyMinutes": 40,
+  "learnContent": {
+    "whyThisMatters": "Mỗi HTTP request đi qua hàng loạt tầng kiểm tra: parse JSON body, gắn Request ID, xác thực JWT, validate dữ liệu, truy vấn SQLite/PostgreSQL. Nếu mỗi controller đều tự viết `try/catch` lặp lại hàng chục lần chỉ để gọi `res.status(...).json(...)`, code sẽ phình to, phản hồi lỗi thiếu đồng nhất và rất dễ quên bắt lỗi ở một nhánh nhỏ. Kiến trúc đúng chuẩn Express 5 là **tách biệt luồng xử lý chính (happy path)** khỏi **luồng xử lý lỗi tập trung (Global Error Middleware)**.",
+    "sections": [
+      {
+        "id": "middleware-chain-and-4-args",
+        "title": "1. Giải phẫu chuỗi Middleware & Luật bất di bất dịch của 4 tham số (err, req, res, next)",
+        "calloutType": "concept",
+        "content": "Express thực chất là một danh sách tuyến tính các middleware layers được đăng ký theo thứ tự từ trên xuống dưới:\n1. **Middleware thông thường có 3 tham số `(req, res, next)`**: Chạy tuần tự cho mọi request khớp path. Muốn chuyển tiếp sang bước sau, gọi `next()`. Nếu gọi `next(err)` (truyền bất kỳ giá trị nào khác `'route'` và `'router'`), Express lập tức **nhảy cóc qua toàn bộ middleware thường và route còn lại** để tìm đến Error Handler gần nhất.\n2. **404 Catch-All Middleware**: Đặt **sau tất cả routes hợp lệ**, trước Error Handler. Nếu request đi tới đây nghĩa là không route nào khớp — lúc này ta gọi `next(new NotFoundError('Route not found'))` để đẩy 404 vào cùng Global Error Handler.\n3. **Error-Handling Middleware BẮT BUỘC có đúng 4 tham số `(err, req, res, next)`**: Express kiểm tra `fn.length === 4`! Nếu bạn chỉ viết `(err, req, res)` (3 tham số), Express sẽ coi đó là middleware thường và KHÔNG BAO GIỜ gọi khi có lỗi (kể cả khi bạn không dùng biến `next`, hãy viết `_next`)."
+      },
+      {
+        "id": "modern-update-express5",
+        "title": "Cập nhật hiện đại (Express 5): Native Async Error Forwarding không cần express-async-errors",
+        "calloutType": "modern-update",
+        "content": "Trong nhiều tài liệu và video Express 4 (kể cả hướng dẫn Middleware kinh điển của Dave Gray), khi viết `async (req, res) => { ... }` mà quên `try/catch`, lỗi `throw` bên trong hàm `async` trở thành một **rejected Promise** mà Express 4 không hề hay biết — khiến client chờ mãi đến timeout và Node văng `UnhandledPromiseRejection`. Do đó trước đây lập trình viên phải cài thêm `express-async-errors` hoặc bọc mọi route trong `asyncHandler(fn)`.\n\n**Trên Express 5 (`express@^5.3.0`)**:\n- Express 5 (sử dụng `router` v2) **tự động lắng nghe Promise trả về** từ mọi `async` route handler và `async` middleware!\n- Nếu một `async` handler ném lỗi (`throw new NotFoundError(...)`) hoặc `await` một Promise bị reject, Express 5 tự động bắt rejection đó và chuyển thẳng vào `next(err)` đưa tới Error-Handling Middleware 4 tham số.\n- Bạn **không cần** cài `express-async-errors`, **không cần** viết `asyncHandler` wrapper rườm rà nữa — chỉ cần `throw` đúng `AppError` (hoặc bọc `try/catch` khi thực sự muốn biến đổi/phục hồi lỗi cục bộ)."
+      },
+      {
+        "id": "operational-vs-programmer-errors",
+        "title": "2. Phân biệt Operational Errors (4xx) và Unexpected Errors (500 Sanitization)",
+        "calloutType": "concept",
+        "content": "Trong Global Error Handler, tuyệt đối không trả nguyên xi `err.message` và `err.stack` ra ngoài Internet:\n- **Operational Errors (`AppError` với `isOperational = true`)**: Là các lỗi nghiệp vụ/đầu vào dự đoán được (`400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`, `409 Conflict`). Những lỗi này có `statusCode`, mã lỗi máy đọc được (`code`, ví dụ `'ORDER_NOT_FOUND'`) và thông điệp an toàn cho client.\n- **Malformed JSON (`SyntaxError` từ `express.json()`)**: Khi client gửi JSON sai cú pháp, `express.json()` chuyển tiếp `SyntaxError` có `err.status === 400` (`err.type === 'entity.parse.failed'`). Global Error Handler phải bắt lỗi này trả về `400` JSON sạch thay vì rơi xuống `500`.\n- **Unexpected / Programmer Errors (`isOperational !== true`)**: Lỗi bug code (`TypeError`), lỗi kết nối DB nội bộ (`postgres://user:pass@...`), hoặc lỗi hệ thống. Ở môi trường `development`, có thể trả chi tiết để debug; nhưng ở môi trường **`production`**, BẮT BUỘC chỉ trả thông điệp chung chung `'Internal server error'` với status `500` và ghi log chi tiết kèm `requestId` ở phía server!"
+      },
+      {
+        "id": "correlation-id-in-errors",
+        "title": "3. Correlation ID (X-Request-Id) gắn kết Middleware và Error Response",
+        "calloutType": "tip",
+        "content": "Hãy đăng ký một middleware sớm ngay đầu pipeline để đọc header `x-request-id` (nếu có và hợp lệ) hoặc tạo mới bằng `randomUUID()`, gán vào `req.requestId` và đặt ngay header phản hồi `res.setHeader('X-Request-Id', req.requestId)`. Vì `res.setHeader()` được gọi trước khi route chạy, kể cả khi route sau đó ném lỗi nhảy thẳng vào Global Error Handler, response trả về client vẫn giữ nguyên `X-Request-Id` ở cả header lẫn JSON body error (`{ error, code, requestId }`) giúp đội vận hành tra cứu log chính xác trong vài giây."
+      }
+    ],
+    "underTheHood": "Trong Express 5 (`router@2.x`), mỗi khi `Layer.prototype.handleRequest` thực thi hàm `fn(req, res, next)`, nếu kết quả trả về là một `thenable` (ví dụ `Promise` từ hàm `async`), Express gắn trực tiếp `.then(null, (err) => next(err || new Error('Rejected promise')))`. Cơ chế `handleError` dùng cùng quy tắc kiểm tra số lượng tham số hình thức `fn.length === 4` của JavaScript (`Function.prototype.length`) để phân biệt Error Middleware với Regular Middleware.",
+    "codeExamples": [
+      {
+        "id": "ex-express5-async-throw",
+        "title": "Ví dụ 1: Async route tự động chuyển tiếp AppError trong Express 5",
+        "language": "javascript",
+        "code": "import express from 'express';\n\nclass AppError extends Error {\n  constructor(statusCode, code, message) {\n    super(message);\n    this.statusCode = statusCode;\n    this.code = code;\n    this.isOperational = true;\n  }\n}\n\nconst app = express();\n\napp.get('/users/:id', async (req, res) => {\n  const user = await Promise.resolve(req.params.id === '1' ? { id: '1', name: 'An' } : null);\n  if (!user) {\n    // Express 5 tự động bắt rejection này và gọi error middleware!\n    throw new AppError(404, 'USER_NOT_FOUND', 'User does not exist');\n  }\n  res.json({ user });\n});\n\napp.use((err, _req, res, _next) => {\n  const status = err.isOperational ? err.statusCode : 500;\n  res.status(status).json({ error: err.message, code: err.code ?? 'INTERNAL_ERROR' });\n});",
+        "explanation": "Không cần `try/catch` hay `express-async-errors`: khi `async` handler ném `AppError`, Express 5 chuyển thẳng sang middleware 4 tham số bên dưới.",
+        "runnable": false
+      },
+      {
+        "id": "ex-headers-sent-guard",
+        "title": "Ví dụ 2: Kiểm tra res.headersSent trong Error Handler",
+        "language": "javascript",
+        "code": "export function globalErrorHandler(err, req, res, next) {\n  if (res.headersSent) {\n    return next(err); // Giao lại cho Express default error handler đóng socket an toàn\n  }\n  const isProd = process.env.NODE_ENV === 'production';\n  const status = err.isOperational ? err.statusCode : 500;\n  res.status(status).json({\n    error: status === 500 && isProd ? 'Internal server error' : err.message,\n    code: err.code ?? 'INTERNAL_ERROR',\n    requestId: req.requestId,\n  });\n}",
+        "explanation": "Nếu một route stream dữ liệu đã gửi headers xuống client rồi mới gặp lỗi giữa chừng, việc gọi `res.status(500).json()` sẽ gây crash; kiểm tra `if (res.headersSent) return next(err)` là chuẩn mực chính thức của Express.",
+        "runnable": false
+      }
+    ],
+    "diagram": {
+      "title": "Kiến trúc Express 5 Middleware Chain, 404 Catch-All & Global Error Handler",
+      "kind": "svg",
+      "content": "<svg viewBox=\"0 0 820 380\" xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"Express 5 Middleware and Error Flow Diagram\">\n  <defs>\n    <marker id=\"arr-slate\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\">\n      <path d=\"M 0 1 L 10 5 L 0 9 z\" fill=\"#334155\" />\n    </marker>\n    <marker id=\"arr-red\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\">\n      <path d=\"M 0 1 L 10 5 L 0 9 z\" fill=\"#dc2626\" />\n    </marker>\n  </defs>\n  <rect x=\"0\" y=\"0\" width=\"820\" height=\"380\" rx=\"12\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"1.5\" />\n  <text x=\"410\" y=\"30\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"15.5\" font-weight=\"700\" fill=\"#0f172a\">Luồng Middleware &amp; Native Async Error Forwarding trong Express 5</text>\n\n  <!-- Top row: Happy path -->\n  <rect x=\"24\" y=\"64\" width=\"164\" height=\"86\" rx=\"10\" fill=\"#eff6ff\" stroke=\"#3b82f6\" stroke-width=\"2\" />\n  <text x=\"106\" y=\"88\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"12.5\" font-weight=\"700\" fill=\"#1d4ed8\">1. Request ID + JSON</text>\n  <text x=\"106\" y=\"108\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"10.5\" fill=\"#1e3a8a\">X-Request-Id</text>\n  <text x=\"106\" y=\"126\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"10.5\" fill=\"#1e3a8a\">express.json()</text>\n\n  <rect x=\"222\" y=\"64\" width=\"198\" height=\"86\" rx=\"10\" fill=\"#ecfdf5\" stroke=\"#059669\" stroke-width=\"2\" />\n  <text x=\"321\" y=\"88\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"12.5\" font-weight=\"700\" fill=\"#065f46\">2. Async Route Handler</text>\n  <text x=\"321\" y=\"108\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"10.5\" fill=\"#064e3b\">async (req, res) =&gt; ...</text>\n  <text x=\"321\" y=\"128\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"10.5\" fill=\"#047857\">Nếu thành công -&gt; res.json()</text>\n\n  <rect x=\"454\" y=\"64\" width=\"164\" height=\"86\" rx=\"10\" fill=\"#fff7ed\" stroke=\"#ea580c\" stroke-width=\"2\" />\n  <text x=\"536\" y=\"88\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"12.5\" font-weight=\"700\" fill=\"#9a3412\">3. 404 Catch-All</text>\n  <text x=\"536\" y=\"108\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"10.5\" fill=\"#7c2d12\">app.use((_q,_s,next))</text>\n  <text x=\"536\" y=\"128\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"10.5\" fill=\"#c2410c\">next(NotFoundError)</text>\n\n  <rect x=\"652\" y=\"64\" width=\"144\" height=\"86\" rx=\"10\" fill=\"#f1f5f9\" stroke=\"#64748b\" stroke-width=\"1.5\" />\n  <text x=\"724\" y=\"96\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"12.5\" font-weight=\"700\" fill=\"#334155\">Client 2xx</text>\n  <text x=\"724\" y=\"116\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"11\" fill=\"#475569\">JSON + X-Request-Id</text>\n\n  <!-- Happy arrows -->\n  <line x1=\"188\" y1=\"107\" x2=\"216\" y2=\"107\" stroke=\"#334155\" stroke-width=\"2\" marker-end=\"url(#arr-slate)\" />\n  <line x1=\"420\" y1=\"107\" x2=\"448\" y2=\"107\" stroke=\"#334155\" stroke-width=\"2\" stroke-dasharray=\"4 3\" marker-end=\"url(#arr-slate)\" />\n  <text x=\"434\" y=\"54\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"10\" fill=\"#475569\">không khớp route</text>\n  <path d=\"M 321 64 L 321 44 L 724 44 L 724 58\" fill=\"none\" stroke=\"#059669\" stroke-width=\"1.8\" marker-end=\"url(#arr-slate)\" />\n\n  <!-- Express 5 Auto Reject Catch box -->\n  <rect x=\"94\" y=\"202\" width=\"632\" height=\"148\" rx=\"12\" fill=\"#fef2f2\" stroke=\"#dc2626\" stroke-width=\"2\" />\n  <text x=\"410\" y=\"228\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"14\" font-weight=\"700\" fill=\"#991b1b\">4. Global Error Middleware — 4 tham số: (err, req, res, _next)</text>\n  <text x=\"410\" y=\"248\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"11\" fill=\"#b91c1c\">Express 5 tự động bắt Rejected Promise từ async handler và chuyển thẳng xuống đây!</text>\n\n  <rect x=\"118\" y=\"266\" width=\"176\" height=\"64\" rx=\"8\" fill=\"#ffffff\" stroke=\"#fca5a5\" />\n  <text x=\"206\" y=\"288\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"11.5\" font-weight=\"700\" fill=\"#991b1b\">SyntaxError (JSON)</text>\n  <text x=\"206\" y=\"308\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"11\" fill=\"#7f1d1d\">400 INVALID_JSON</text>\n\n  <rect x=\"322\" y=\"266\" width=\"176\" height=\"64\" rx=\"8\" fill=\"#ffffff\" stroke=\"#fca5a5\" />\n  <text x=\"410\" y=\"288\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"11.5\" font-weight=\"700\" fill=\"#991b1b\">AppError (Operational)</text>\n  <text x=\"410\" y=\"308\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"11\" fill=\"#7f1d1d\">400 / 404 + err.code</text>\n\n  <rect x=\"526\" y=\"266\" width=\"176\" height=\"64\" rx=\"8\" fill=\"#ffffff\" stroke=\"#fca5a5\" />\n  <text x=\"614\" y=\"288\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"11.5\" font-weight=\"700\" fill=\"#991b1b\">Unexpected Error</text>\n  <text x=\"614\" y=\"308\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"11\" fill=\"#7f1d1d\">500 (Sanitized in Prod)</text>\n\n  <!-- Error jump arrows -->\n  <line x1=\"106\" y1=\"150\" x2=\"150\" y2=\"196\" stroke=\"#dc2626\" stroke-width=\"1.8\" marker-end=\"url(#arr-red)\" />\n  <line x1=\"321\" y1=\"150\" x2=\"321\" y2=\"196\" stroke=\"#dc2626\" stroke-width=\"2.2\" marker-end=\"url(#arr-red)\" />\n  <text x=\"378\" y=\"180\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"10.5\" font-weight=\"600\" fill=\"#b91c1c\">throw / reject</text>\n  <line x1=\"536\" y1=\"150\" x2=\"500\" y2=\"196\" stroke=\"#dc2626\" stroke-width=\"1.8\" marker-end=\"url(#arr-red)\" />\n</svg>",
+      "caption": "Lỗi từ express.json(), async route handlers (Express 5 auto-catch) và 404 catch-all đều hội tụ về một Global Error Middleware duy nhất có đúng 4 tham số."
+    },
+    "commonMistakes": [
+      {
+        "title": "Viết Error Middleware chỉ với 3 tham số (err, req, res) vì nghĩ không dùng tới next",
+        "wrongCode": "app.use((err, req, res) => {\n  res.status(500).json({ error: err.message });\n}); // Express bỏ qua hoàn toàn vì fn.length === 3!",
+        "rightCode": "app.use((err, req, res, _next) => {\n  res.status(500).json({ error: err.message });\n}); // Express nhận diện đúng Error Middleware nhờ fn.length === 4",
+        "explanation": "Express dựa vào `fn.length === 4` để phân biệt error-handling middleware với middleware thường. Bỏ tham số thứ 4 khiến lỗi bị rơi thẳng xuống default HTML error handler của Express."
+      },
+      {
+        "title": "Đăng ký Global Error Middleware TRƯỚC các routes",
+        "wrongCode": "app.use(globalErrorHandler);\napp.get('/orders/:id', async (req, res) => { throw new NotFoundError(); });\n// globalErrorHandler không bao giờ bắt được lỗi từ route phía dưới!",
+        "rightCode": "app.get('/orders/:id', async (req, res) => { throw new NotFoundError(); });\napp.use(notFoundHandler);\napp.use(globalErrorHandler);",
+        "explanation": "Express thực thi middleware tuần tự từ trên xuống dưới. Error Middleware phải đứng CUỐI CÙNG, ngay sau toàn bộ routes và 404 catch-all."
+      },
+      {
+        "title": "Trả trực tiếp err.message và err.stack cho mọi lỗi 500 trên môi trường production",
+        "wrongCode": "app.use((err, req, res, _next) => {\n  res.status(500).json({ error: err.message, stack: err.stack });\n});",
+        "rightCode": "app.use((err, req, res, _next) => {\n  const isProd = env === 'production';\n  res.status(500).json({\n    error: isProd ? 'Internal server error' : err.message,\n    requestId: req.requestId,\n  });\n});",
+        "explanation": "Thông báo lỗi hệ thống thường chứa chuỗi kết nối database, tên bảng SQL hoặc đường dẫn source code trên server — làm lộ bề mặt tấn công."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Express.js Guide: Error Handling",
+      "url": "https://expressjs.com/en/guide/error-handling.html",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tài liệu chính thức về Error-handling middleware 4 tham số, res.headersSent và hành vi mặc định với Promise rejected trong Express 5."
+    },
+    {
+      "title": "Express.js Guide: Using Middleware",
+      "url": "https://expressjs.com/en/guide/using-middleware.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Đặc tả Application-level, Router-level, Built-in và Error-handling middleware trong Express."
+    },
+    {
+      "title": "Express.js Guide: Moving to Express 5",
+      "url": "https://expressjs.com/en/guide/migrating-5.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tài liệu chính thức liệt kê các cải tiến và breaking changes của Express 5, bao gồm native rejected-promise forwarding."
+    }
+  ],
+  "video": {
+    "videoId": "lY6icfhap2o",
+    "url": "https://www.youtube.com/watch?v=lY6icfhap2o",
+    "title": "Learn Express Middleware In 14 Minutes",
+    "instructor": "Web Dev Simplified",
+    "publishedAt": "Chưa xác minh",
+    "duration": "14:22",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video ngắn gọn, trực quan của Web Dev Simplified giải thích dòng chảy Middleware `next()` và vị trí xử lý cuối chuỗi; bài học bổ sung phần Cập nhật hiện đại (Express 5) về native async promise rejection forwarding và custom 4-argument Error Handler `(err, req, res, next)`."
+  },
+  "videoSelectionReason": "Video của Web Dev Simplified giúp nắm vững cơ chế middleware chain và `next()` trong 14 phút; phần bài giảng bổ sung chuẩn Express 5 Error Handler 4 tham số và sanitization cho JSON API.",
+  "codeExercises": [
+    {
+      "id": "ex-express5-async-errors",
+      "title": "Xây dựng Express 5 App với Request-ID, Async Errors & Sanitized Global Error Handler",
+      "type": "build-api",
+      "instructions": "Xây dựng ứng dụng Express 5 hoàn chỉnh gồm 2 file `errors.js` và `app.js`:\n\n1. File `errors.js`: Export các custom error classes:\n   - `AppError extends Error`: nhận `(statusCode, code, message)`, gắn `this.statusCode`, `this.code`, `this.isOperational = true`, `this.name = this.constructor.name`.\n   - `BadRequestError extends AppError`: mặc định `statusCode = 400`, `code = 'BAD_REQUEST'`.\n   - `NotFoundError extends AppError`: mặc định `statusCode = 404`, `code = 'NOT_FOUND'`.\n\n2. File `app.js`: Export `createApp({ env = process.env.NODE_ENV ?? 'development' } = {})` trả về một Express 5 app:\n   - Middleware 1: Gắn Correlation ID (`req.requestId`): dùng `req.header('x-request-id')` nếu khác rỗng, ngược lại tạo bằng `randomUUID()`. Đặt ngay header phản hồi `res.setHeader('X-Request-Id', req.requestId)`.\n   - Middleware 2: `express.json({ limit: '64kb' })`.\n   - Route `GET /api/health`: trả `200` `{ ok: true, requestId: req.requestId }`.\n   - Route `GET /api/orders/:id` (**async** handler KHÔNG dùng `try/catch`!): `await Promise.resolve();` nếu `id === 'ord-100'` trả `200` `{ order: { id: 'ord-100', total: 250000 } }`, ngược lại `throw new NotFoundError('Order not found')`.\n   - Route `POST /api/orders` (**async** handler): kiểm tra `typeof req.body?.amount === 'number' && Number.isFinite(req.body.amount) && req.body.amount > 0`. Nếu không hợp lệ `throw new BadRequestError('Invalid order amount')`; nếu hợp lệ trả `201` `{ id: 'ord-new', amount: req.body.amount }`.\n   - Route `GET /api/crash-test` (**async** handler): `await Promise.reject(new Error('DB_SECRET_CONNECTION_STRING_LEAK'))` (lỗi hệ thống bất ngờ, không phải `AppError`).\n   - 404 Catch-All Middleware: sau tất cả route, gọi `next(new NotFoundError('Route not found'))`.\n   - 4-argument Global Error Handler `(err, req, res, next)`:\n     - Nếu `res.headersSent`, gọi `return next(err)`.\n     - Nếu là lỗi cú pháp JSON (`err instanceof SyntaxError && 'status' in err && err.status === 400`), trả `400` `{ error: 'Malformed JSON body', code: 'INVALID_JSON', requestId: req.requestId }`.\n     - Nếu `err instanceof AppError` (`err.isOperational`), trả `err.statusCode` `{ error: err.message, code: err.code, requestId: req.requestId }`.\n     - Nếu là lỗi bất ngờ khác: trả `500` với `code: 'INTERNAL_ERROR'`, `requestId: req.requestId`, và `error`: nếu `env === 'production'` thì trả `'Internal server error'` (tuyệt đối không lộ `err.message`), ngược lại trả `err.message`.",
+      "entryFile": "app.js",
+      "starterFiles": {
+        "errors.js": "export class AppError extends Error {\n  constructor(statusCode, code, message) {\n    super(message);\n    this.name = this.constructor.name;\n    this.statusCode = statusCode;\n    this.code = code;\n    this.isOperational = true;\n  }\n}\n\nexport class BadRequestError extends AppError {\n  constructor(message = 'Bad request', code = 'BAD_REQUEST') {\n    super(400, code, message);\n  }\n}\n\nexport class NotFoundError extends AppError {\n  constructor(message = 'Not found', code = 'NOT_FOUND') {\n    super(404, code, message);\n  }\n}\n",
+        "app.js": "import { randomUUID } from 'node:crypto';\nimport express from 'express';\nimport { fileURLToPath } from 'node:url';\nimport { AppError, BadRequestError, NotFoundError } from './errors.js';\n\nexport function createApp({ env = process.env.NODE_ENV ?? 'development' } = {}) {\n  const app = express();\n  app.disable('x-powered-by');\n\n  // Hoàn thiện chuỗi Middleware, async route handlers, 404 catch-all và Global Error Handler 4 tham số\n  app.get('/api/health', (_req, res) => {\n    res.status(501).json({ error: 'Not implemented yet' });\n  });\n\n  return app;\n}\n\nconst defaultApp = createApp();\nexport default defaultApp;\n\nif (process.argv[1] === fileURLToPath(import.meta.url)) {\n  console.log('Express 5 error-handling app ready. Run tests to verify.');\n}\n"
+      },
+      "referenceSolution": {
+        "errors.js": "export class AppError extends Error {\n  constructor(statusCode, code, message) {\n    super(message);\n    this.name = this.constructor.name;\n    this.statusCode = statusCode;\n    this.code = code;\n    this.isOperational = true;\n  }\n}\n\nexport class BadRequestError extends AppError {\n  constructor(message = 'Bad request', code = 'BAD_REQUEST') {\n    super(400, code, message);\n  }\n}\n\nexport class NotFoundError extends AppError {\n  constructor(message = 'Not found', code = 'NOT_FOUND') {\n    super(404, code, message);\n  }\n}\n",
+        "app.js": "import { randomUUID } from 'node:crypto';\nimport express from 'express';\nimport { fileURLToPath } from 'node:url';\nimport { AppError, BadRequestError, NotFoundError } from './errors.js';\n\nexport function createApp({ env = process.env.NODE_ENV ?? 'development' } = {}) {\n  const app = express();\n  app.disable('x-powered-by');\n  const isProduction = env === 'production';\n\n  // 1. Correlation ID middleware\n  app.use((req, res, next) => {\n    const incoming = req.header('x-request-id')?.trim();\n    const requestId = incoming && incoming.length > 0 ? incoming : randomUUID();\n    req.requestId = requestId;\n    res.setHeader('X-Request-Id', requestId);\n    next();\n  });\n\n  // 2. JSON body parser\n  app.use(express.json({ limit: '64kb' }));\n\n  // 3. Routes (Express 5 tự động forward rejected Promise từ async handlers)\n  app.get('/api/health', (req, res) => {\n    res.json({ ok: true, requestId: req.requestId });\n  });\n\n  app.get('/api/orders/:id', async (req, res) => {\n    await Promise.resolve();\n    if (req.params.id !== 'ord-100') {\n      throw new NotFoundError('Order not found');\n    }\n    res.json({ order: { id: 'ord-100', total: 250000 } });\n  });\n\n  app.post('/api/orders', async (req, res) => {\n    await Promise.resolve();\n    const amount = req.body?.amount;\n    if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0) {\n      throw new BadRequestError('Invalid order amount');\n    }\n    res.status(201).json({ id: 'ord-new', amount });\n  });\n\n  app.get('/api/crash-test', async () => {\n    await Promise.reject(new Error('DB_SECRET_CONNECTION_STRING_LEAK'));\n  });\n\n  // 4. 404 Catch-all middleware\n  app.use((_req, _res, next) => {\n    next(new NotFoundError('Route not found'));\n  });\n\n  // 5. Global Error Handler (4 tham số bắt buộc)\n  app.use((err, req, res, next) => {\n    if (res.headersSent) {\n      return next(err);\n    }\n\n    if (err instanceof SyntaxError && 'status' in err && err.status === 400) {\n      res.status(400).json({\n        error: 'Malformed JSON body',\n        code: 'INVALID_JSON',\n        requestId: req.requestId,\n      });\n      return;\n    }\n\n    if (err instanceof AppError && err.isOperational) {\n      res.status(err.statusCode).json({\n        error: err.message,\n        code: err.code,\n        requestId: req.requestId,\n      });\n      return;\n    }\n\n    const rawMessage = err instanceof Error ? err.message : 'Internal server error';\n    res.status(500).json({\n      error: isProduction ? 'Internal server error' : rawMessage,\n      code: 'INTERNAL_ERROR',\n      requestId: req.requestId,\n    });\n  });\n\n  return app;\n}\n\nconst defaultApp = createApp();\nexport default defaultApp;\n\nif (process.argv[1] === fileURLToPath(import.meta.url)) {\n  console.log('Express 5 error-handling app ready.');\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-request-id-middleware",
+          "name": "Middleware gắn X-Request-Id (tự sinh UUID hoặc giữ nguyên header gửi lên)",
+          "testCode": "const { createApp } = await importEntry();\nconst app = createApp({ env: 'development' });\nconst res1 = await requestApp(app, { method: 'GET', path: '/api/health' });\nassert.equal(res1.status, 200);\nassert.ok(res1.headers['x-request-id']);\nassert.equal(res1.json().requestId, res1.headers['x-request-id']);\n\nconst res2 = await requestApp(app, {\n  method: 'GET',\n  path: '/api/health',\n  headers: { 'x-request-id': 'trace-abc-123' },\n});\nassert.equal(res2.status, 200);\nassert.equal(res2.headers['x-request-id'], 'trace-abc-123');\nassert.equal(res2.json().requestId, 'trace-abc-123');"
+        },
+        {
+          "id": "vis-express5-async-not-found",
+          "name": "Express 5 tự bắt NotFoundError ném từ async route GET /api/orders/:id",
+          "testCode": "const { createApp } = await importEntry();\nconst app = createApp({ env: 'development' });\nconst ok = await requestApp(app, { method: 'GET', path: '/api/orders/ord-100' });\nassert.equal(ok.status, 200);\nassert.equal(ok.json().order.id, 'ord-100');\n\nconst missing = await requestApp(app, { method: 'GET', path: '/api/orders/missing' });\nassert.equal(missing.status, 404);\nassert.equal(missing.json().code, 'NOT_FOUND');\nassert.equal(missing.json().error, 'Order not found');\nassert.ok(missing.json().requestId);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-async-validation-and-bad-json",
+          "name": "POST /api/orders bắt BadRequestError async (400), trả 201 khi hợp lệ và 400 INVALID_JSON khi JSON hỏng",
+          "testCode": "const { createApp } = await importEntry();\nconst app = createApp({ env: 'production' });\nconst badAmount = await requestApp(app, {\n  method: 'POST',\n  path: '/api/orders',\n  body: { amount: -50 },\n});\nassert.equal(badAmount.status, 400);\nassert.equal(badAmount.json().code, 'BAD_REQUEST');\n\nconst badJson = await requestApp(app, {\n  method: 'POST',\n  path: '/api/orders',\n  headers: { 'content-type': 'application/json' },\n  body: '{\"amount\":',\n});\nassert.equal(badJson.status, 400);\nassert.equal(badJson.json().code, 'INVALID_JSON');\n\nconst created = await requestApp(app, {\n  method: 'POST',\n  path: '/api/orders',\n  body: { amount: 150000 },\n});\nassert.equal(created.status, 201);\nassert.equal(created.json().amount, 150000);"
+        },
+        {
+          "id": "mand-prod-error-sanitization",
+          "name": "Lỗi bất ngờ ở production trả 500 Internal server error đã sanitize (không lộ bí mật)",
+          "testCode": "const { createApp } = await importEntry();\nconst prodApp = createApp({ env: 'production' });\nconst prodErr = await requestApp(prodApp, { method: 'GET', path: '/api/crash-test' });\nassert.equal(prodErr.status, 500);\nassert.equal(prodErr.json().code, 'INTERNAL_ERROR');\nassert.equal(prodErr.json().error, 'Internal server error');\nassert.ok(!prodErr.text.includes('DB_SECRET_CONNECTION_STRING_LEAK'));\nassert.ok(prodErr.headers['x-request-id']);\n\nconst devApp = createApp({ env: 'development' });\nconst devErr = await requestApp(devApp, { method: 'GET', path: '/api/crash-test' });\nassert.equal(devErr.status, 500);\nassert.match(devErr.json().error, /DB_SECRET_CONNECTION_STRING_LEAK/);"
+        },
+        {
+          "id": "mand-404-catch-all-json",
+          "name": "Route không tồn tại đi qua 404 catch-all tới Global Error Handler trả JSON chuẩn kèm X-Request-Id",
+          "testCode": "const { createApp } = await importEntry();\nconst app = createApp({ env: 'production' });\nconst res = await requestApp(app, {\n  method: 'GET',\n  path: '/api/no-such-endpoint',\n  headers: { 'x-request-id': 'req-404-check' },\n});\nassert.equal(res.status, 404);\nassert.equal(res.headers['x-request-id'], 'req-404-check');\nassert.equal(res.json().code, 'NOT_FOUND');\nassert.equal(res.json().requestId, 'req-404-check');"
+        }
+      ],
+      "hints": [
+        "Trong `app.js`, hãy đặt Request-ID middleware và `express.json()` ở đầu tiên, rồi tới các routes, rồi tới 404 catch-all `app.use((_req, _res, next) => next(new NotFoundError('Route not found')))`, và cuối cùng là Error Handler 4 tham số.",
+        "Nhớ viết đủ 4 tham số `(err, req, res, next)` cho Global Error Handler, nếu chỉ viết 3 tham số Express sẽ không bao giờ gọi nó khi có lỗi!",
+        "Trong Express 5, `async (req, res) => { throw new NotFoundError(...); }` tự động chuyển lỗi xuống Error Handler mà không cần `try/catch`."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 5000,
+      "expectedBehavior": "Express 5 app gắn X-Request-Id cho mọi response, tự động forward lỗi từ async route handlers vào Global Error Middleware 4 tham số, trả 400 cho malformed JSON, 404 JSON cho route lạ, và sanitize lỗi 500 khi env === 'production'."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Tại sao Global Error Handler dưới đây KHÔNG BAO GIỜ chạy khi route `/boom` gọi `next(new Error('fail'))`?",
+      "type": "debugging",
+      "codeSnippet": "app.get('/boom', (_req, _res, next) => {\n  next(new Error('fail'));\n});\n\napp.use((err, req, res) => {\n  res.status(500).json({ error: err.message });\n});",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì Express yêu cầu `app.error()` thay vì `app.use()`"
+        },
+        {
+          "id": "b",
+          "text": "Vì hàm error handler chỉ khai báo 3 tham số `(err, req, res)`; Express bắt buộc đúng 4 tham số `(err, req, res, next)` để nhận diện Error Middleware"
+        },
+        {
+          "id": "c",
+          "text": "Vì `next(new Error('fail'))` chỉ chạy được bên trong hàm `async`"
+        },
+        {
+          "id": "d",
+          "text": "Vì thiếu `app.use(express.json())` ở phía trên"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Express kiểm tra `fn.length === 4`. Khi chỉ khai báo 3 tham số, Express xem đó là middleware thường `(req, res, next)` và nhảy qua nó khi đang ở luồng xử lý lỗi.",
+      "misconceptionNote": "Nhiều người xóa tham số `next` cuối cùng để chiều lòng linter mà vô tình làm gãy hoàn toàn Global Error Handler.",
+      "difficulty": "beginner",
+      "testedConcept": "4-argument signature of Express Error Middleware"
+    },
+    {
+      "id": "q2",
+      "question": "Trong Express 5, điều gì xảy ra khi thực thi route handler `async` dưới đây và client gửi `GET /items/999`?",
+      "type": "predict-output",
+      "codeSnippet": "app.get('/items/:id', async (req, res) => {\n  const item = await findItem(req.params.id); // trả về null\n  if (!item) throw new NotFoundError('Item not found');\n  res.json(item);\n});\napp.use((err, _req, res, _next) => {\n  res.status(err.statusCode || 500).json({ error: err.message });\n});",
+      "options": [
+        {
+          "id": "a",
+          "text": "Express 5 tự động bắt Promise bị reject từ hàm async và chuyển `NotFoundError` sang Global Error Middleware, trả 404 JSON"
+        },
+        {
+          "id": "b",
+          "text": "Request bị treo vĩnh viễn và server crash với UnhandledPromiseRejection"
+        },
+        {
+          "id": "c",
+          "text": "Express 5 tự động chuyển status code về 200 OK"
+        },
+        {
+          "id": "d",
+          "text": "Express 5 ném TypeError vì thiếu thư viện `express-async-errors`"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Tính năng đột phá của Express 5 (router v2) là native promise rejection forwarding: mọi Promise bị reject hoặc lỗi `throw` bên trong `async` middleware/route đều tự động gọi `next(err)`.",
+      "misconceptionNote": "Kinh nghiệm cũ từ Express 4 khiến nhiều lập trình viên vẫn cài `express-async-errors` hoặc bọc `asyncHandler` thừa thãi trong Express 5.",
+      "difficulty": "beginner",
+      "testedConcept": "Express 5 native async error forwarding"
+    },
+    {
+      "id": "q3",
+      "question": "Chuyện gì xảy ra nếu bạn đặt `app.use(globalErrorHandler)` ở dòng ĐẦU TIÊN trước tất cả các route `app.get(...)` và `app.post(...)`?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Mọi lỗi ở các route bên dưới vẫn nhảy ngược lên `globalErrorHandler`"
+        },
+        {
+          "id": "b",
+          "text": "Mọi request hợp lệ sẽ bị chuyển thành 500"
+        },
+        {
+          "id": "c",
+          "text": "Express báo lỗi khởi động và thoát ngay"
+        },
+        {
+          "id": "d",
+          "text": "`globalErrorHandler` không bắt được lỗi từ các route khai báo sau nó; lỗi sẽ rơi xuống default HTML error handler của Express"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Express duyệt stack middleware một chiều từ trên xuống dưới theo thứ tự đăng ký. Error handler chỉ bắt được lỗi phát sinh từ các middleware và routes đăng ký **trước** nó.",
+      "misconceptionNote": "Nhầm rằng global error handler có thể đăng ký ở bất kỳ vị trí nào trong file `app.js`.",
+      "difficulty": "beginner",
+      "testedConcept": "Middleware registration ordering"
+    },
+    {
+      "id": "q4",
+      "question": "Trên server production, một truy vấn SQL gặp lỗi và ném `Error('ECONNREFUSED 10.0.1.42:5432 - secret_db')`. Cách xử lý nào đúng chuẩn bảo mật trong Global Error Handler?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Trả nguyên `err.message` và `err.stack` về JSON để team frontend dễ đọc"
+        },
+        {
+          "id": "b",
+          "text": "Trả status `200 OK` kèm `{ success: false }` để tránh báo đỏ trên trình duyệt"
+        },
+        {
+          "id": "c",
+          "text": "Kiểm tra `err.isOperational`: với lỗi hệ thống bất ngờ ở production, chỉ trả `500` `{ error: 'Internal server error', code: 'INTERNAL_ERROR', requestId }`, đồng thời log chi tiết nội bộ phía server"
+        },
+        {
+          "id": "d",
+          "text": "Gọi `process.exit(1)` ngay trong error handler trước khi trả response"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Lỗi hạ tầng/lỗi lập trình (`!isOperational`) chứa thông tin nhạy cảm (IP nội bộ, tên DB, cấu trúc file). Phải sanitize thành thông điệp chung `'Internal server error'` ở production kèm `requestId` để đối chiếu server logs.",
+      "misconceptionNote": "Để nguyên `err.message` ở production là một lỗ hổng Information Disclosure phổ biến theo OWASP.",
+      "difficulty": "intermediate",
+      "testedConcept": "Operational vs Programmer Error & Production Sanitization"
+    },
+    {
+      "id": "q5",
+      "question": "Khi client gửi `POST /api/orders` với body JSON hỏng cú pháp `'{\"amount\":'`, middleware `express.json()` sẽ chuyển tiếp loại lỗi nào vào Global Error Handler?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "`express.json()` không truyền lỗi, mà gán `req.body = null`"
+        },
+        {
+          "id": "b",
+          "text": "Một `SyntaxError` có thuộc tính `status: 400` (và `type: 'entity.parse.failed'`); Global Error Handler nên bắt và trả `400 Bad Request` JSON thay vì để rơi thành `500`"
+        },
+        {
+          "id": "c",
+          "text": "Một `NotFoundError` 404"
+        },
+        {
+          "id": "d",
+          "text": "Express tự đóng socket mà không qua Global Error Handler"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "`express.json()` (dùng `body-parser`) gọi `next(err)` với `SyntaxError` mang `err.status = 400`. Nếu Global Error Handler không kiểm tra lỗi này mà coi mọi lỗi không phải `AppError` là `500`, client gửi sai JSON sẽ nhận nhầm `500 Internal Server Error`.",
+      "misconceptionNote": "Thường hay phân loại nhầm lỗi parse JSON từ client thành 500 thay vì 400.",
+      "difficulty": "intermediate",
+      "testedConcept": "express.json() SyntaxError 400 handling"
+    },
+    {
+      "id": "q6",
+      "question": "Chọn TẤT CẢ các thực hành ĐÚNG khi xây dựng Error Handling trong Express 5:",
+      "type": "multiple-answer",
+      "options": [
+        {
+          "id": "a",
+          "text": "Luôn kiểm tra `if (res.headersSent) return next(err)` ở đầu Error Handler để tránh lỗi ghi đè header khi response đang stream."
+        },
+        {
+          "id": "b",
+          "text": "Đặt 404 Catch-All middleware sau toàn bộ routes và gọi `next(new NotFoundError(...))` để đồng nhất format lỗi JSON."
+        },
+        {
+          "id": "c",
+          "text": "Truyền `'route'` vào `next('route')` bên trong route handler để nhảy thẳng tới Global Error Handler."
+        },
+        {
+          "id": "d",
+          "text": "Gắn `X-Request-Id` từ middleware sớm để cả response thành công lẫn response lỗi đều có mã truy vết."
+        }
+      ],
+      "correctAnswer": [
+        "a",
+        "b",
+        "d"
+      ],
+      "explanation": "(a), (b), (d) là best practices chuẩn Express 5. Riêng (c) sai: `next('route')` là trường hợp đặc biệt trong Express dùng để bỏ qua các route callbacks còn lại trên cùng path và chuyển sang route kế tiếp, KHÔNG kích hoạt Error Handler.",
+      "misconceptionNote": "`next('route')` và `next('router')` là tín hiệu điều hướng đặc biệt, không phải lỗi!",
+      "difficulty": "advanced",
+      "testedConcept": "headersSent, 404 catch-all, next('route') vs next(err)"
+    }
+  ],
+  "summary": [
+    "Express 5 tự động bắt rejected promises và throw errors từ async middleware/route handlers mà không cần express-async-errors.",
+    "Error-Handling Middleware BẮT BUỘC khai báo đúng 4 tham số (err, req, res, next) và phải đặt SAU toàn bộ routes lẫn 404 catch-all.",
+    "Kiểm tra res.headersSent, bắt SyntaxError (status 400) từ express.json(), phân biệt AppError (4xx) với Unexpected Error (500 sanitized ở production).",
+    "Gắn X-Request-Id ngay đầu chuỗi middleware để truy vết log đồng nhất cả khi thành công lẫn thất bại."
+  ],
+  "technologyVersions": {
+    "node": "24.18.0",
+    "express": "5.3.0"
+  },
+  "verificationStatus": "SOURCE_CODE_VERIFIED",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

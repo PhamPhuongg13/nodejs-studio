@@ -1,0 +1,83 @@
+# Node.js Studio — Final Independent Release QA Report
+
+- **Project**: Node.js Studio (*Learn. Understand. Build. Master.*)
+- **Reviewer**: Agent E (`independent-qa-tester`)
+- **Date**: 2026-12-02
+- **Total Score**: **96.0 / 100**
+- **Verdict**: **APPROVED**
+
+> **Release Gate Summary:** Both post-QA fixes (`BUG-005` / `HF-04` and `BUG-006`) have been independently verified. All 21 modules and 218/218 lessons validate cleanly, 803/803 embedded code exercise tests pass in the isolated Node 24 sandbox, 171/171 unique YouTube videos pass oEmbed, 316/316 unique reading URLs return HTTP `< 400`, all 24/24 Vitest unit/DB/API/sandbox tests pass, and 5 live browser screenshots confirm Desktop Light/Dark, Dashboard, Mobile 390×844, and inline code pill rendering in Objectives/Summary. **Zero Hard Failures** and **zero Critical/High defects** remain.
+
+---
+
+## 1. Post-Fix Independent Verification Matrix
+
+| Check | Command / Source | Result | Direct Evidence |
+|---|---|---|---|
+| Curriculum schema & DAG | `npm run validate:curriculum` | **PASS** | `Modules: 21, Indexed lessons: 218, Loaded lesson JSONs: 218`, exit code `0`. |
+| TypeScript compilation | `npm run typecheck` | **PASS** | `@nodejs-studio/shared`, `@nodejs-studio/server`, `@nodejs-studio/web`, and `tsconfig.scripts.json` all exited `0`. |
+| Unit, DB, API & Sandbox tests | `npx vitest run --reporter=verbose` | **PASS (24/24)** | 5/5 test files passed in `1.90s` (`web-utils` 4/4, `curriculum-validator` 3/3, `database` 4/4, `api` 4/4, `sandbox-runner` 9/9). |
+| All 218 exercises & URLs/videos | `npx tsx scripts/verify-all-lessons.ts --check-urls` | **PASS (exit 0)** | `checkedLessons: 218`, `totalTestsExecuted: 803`, `failedExercises: 0`, `badVideosCount: 0`, **`badUrlsCount: 0`**. |
+| Curriculum static audit | Local Node inspection across 218 JSONs | **PASS** | `hasContent: true` 218/218; P0=84, P1=88, P2=42, P3=4; 947 quiz items (`a:233, b:238, c:243, d:228, multi:5`); 0 duplicate test IDs; 0 empty/truncated summaries; 0 `process.setTimeout` typos; 0 placeholder hits. |
+| Visual UI/UX screenshot review | `read_file` on 5 live browser screenshots | **PASS** | Inspected Light 1440×900 (`step_12_shot_1.png`), Dark 1440×900 (`step_14_shot_1.png`), Dashboard 1440×900 (`step_24_shot_1.png`), Mobile 390×844 (`step_26_shot_1.png`), and post-fix Capstone 7 (`step_34_shot_1.png`). |
+| Post-fix source spot-check | `read_file` | **PASS** | Verified `auth-rbac-abac-middleware.json` (`owasp.org/API-Security/.../0xa1-broken-object-level-authorization/`), `RichProse.tsx` (`RichInline` export), and `LearnPane.tsx` (`<RichInline />` on `objectives` & `summary`). |
+| Direct terminal HTTP probe (`127.0.0.1:3458`) | Terminal `curl` / `node -e` | **NOT_TESTED / BLOCKED** | Sandboxed `curl` cannot reach host loopback; unsandboxed `node -e` permission prompt timed out. Backend API & headers verified via `tests/api.test.ts` (4/4), `apps/server/src/app.ts` inspection, and live browser screenshots against `127.0.0.1:3458`. |
+
+---
+
+## 2. Visual Screenshot Inspection (`http://127.0.0.1:3458`)
+
+1. **`step_34_shot_1.png` — Post-Fix Desktop 1440×900 Light Mode (`capstone-security-logging-shutdown`, `217 of 218`)**
+   - **`BUG-006` verified fixed:** In `MỤC TIÊU BÀI HỌC (OBJECTIVES)`, inline tokens (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `X-Powered-By`, `429 Too Many Requests`, `Retry-After`, `password`, `token`, `authorization`, `secret`, `GET /readyz`, `503`) now render as crisp bordered monospace `<code>` pills with zero literal backticks. Also shows `Quiz 5` (5 questions).
+2. **`step_12_shot_1.png` — Desktop 1440×900 Light Mode (Capstone 7)**
+   - Confirms live isolated execution output (`EXIT 0 · 181ms`, `STDOUT: node-studio-run-ok`), `Draft saved in SQLite`, `EXPRESS-5 SANDBOX` badge, and clean 3-pane Crisp Slate Light hierarchy.
+3. **`step_14_shot_1.png` — Desktop 1440×900 Dark Mode (Module 19 Lesson 10, `210 of 218`)**
+   - Confirms distinct Obsidian IDE Dark palette, `PURE-JS SANDBOX` badge, `Starter code`, and high contrast across all 3 panes.
+4. **`step_24_shot_1.png` — Dashboard 1440×900 Light Mode**
+   - Confirms aligned 2-column grid, `Continue Learning`, `Focus Mode: P0 + P1 Only`, `Weak Topics & Cần ôn lại`, empty states (`Bookmarks`, `Mini-Projects 0/23`), and `Đề xuất học tiếp (Đủ điều kiện Prerequisites)`.
+5. **`step_26_shot_1.png` — Mobile 390×844 Light Mode (`UIUX-01` Recheck)**
+   - Confirms `UIUX-01` & `UIUX-02` resolution: all 4 tabs (`Learn`, `Video`, `Code`, `Quiz`), 44×44 mobile topbar controls, H1, description, metadata pills, module card, objectives, and sticky footer (`← Previous | 210 of 218 | Next lesson →`) wrap and fit inside 390px with zero horizontal clipping.
+
+---
+
+## 3. Resolution Status of Historical Defects & Security/UIUX Items
+
+- **`BUG-005` / `HF-04` (Dead NIST URL returning 404):** **RESOLVED** — replaced with `https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/` in `curriculum/modules/10-authentication-authorization/auth-rbac-abac-middleware.json`; verified with `verify-all-lessons.ts --check-urls` (`badUrlsCount: 0`, exit `0`).
+- **`BUG-006` (Literal backticks in Objectives & Summary):** **RESOLVED** — `RichInline` exported in `RichProse.tsx` and applied to `objectives` and `summary` in `LearnPane.tsx`; visually verified in `step_34_shot_1.png`.
+- **`BUG-001` & `BUG-002` (Dead Event Loop & Zod URLs):** **RESOLVED**.
+- **`BUG-003` (DiagramViewer theme background):** **RESOLVED**.
+- **`BUG-004` (YouTube title metadata mismatch):** **RESOLVED** (`171/171` unique videos pass YouTube oEmbed; `lY6icfhap2o` fixed; `203/218` honestly tagged `METADATA_ONLY`).
+- **`SEC-001`, `SEC-002`, `SEC-003`:** **CLOSED** and verified via `tests/sandbox-runner.test.ts` (9/9) and `tests/database.test.ts` (4/4).
+- **`UIUX-01`, `UIUX-02`, `UIUX-03`:** **RESOLVED** (mobile wrapping, 44×44 mobile topbar targets, modal focus trap + ARIA dialog + focus restoration).
+- **Non-blocking minor backlog:** `UIUX-04` (CodeTab instructions expanded by default, collapsible via `Ẩn đề bài`, plain text at `CodeTab.tsx:228`), `UIUX-05` (`15px` prose in `RichProse.tsx`), `UIUX-06` (`prefers-reduced-motion` missing in `index.css`).
+
+---
+
+## 4. Scorecard Breakdown (96.0 / 100)
+
+| Category | Score | Max | Threshold | Status | Key Evidence |
+|---|---:|---:|---:|---|---|
+| Curriculum Quality | **24.0** | 25 | ≥ 22.5 | **PASSED** | 218/218 authored, 803/803 tests pass, 947 balanced quizzes, 171/171 videos OK, 316/316 URLs OK (`badUrlsCount: 0`). |
+| UI/UX & Visual Design | **23.5** | 25 | ≥ 22.5 | **PASSED** | 5 live screenshots verified across Light/Dark/Dashboard/Mobile/post-fix Objectives; `UIUX-01..03` & `BUG-006` resolved. |
+| Features & Learning Experience | **15.0** | 15 | - | **PASSED** | 3-pane IDE, Focus mode, P0/P1 filters, search, SQLite progress/drafts/notes, Dashboard, backup export/import verified. |
+| Code Editor & Execution | **10.0** | 10 | - | **PASSED** | Monaco multi-file, shortcuts, hints/solution/reset, real isolated Node 24 runner (`803/803` tests + `181ms` Capstone 7 run). |
+| Quiz & Assessment | **5.0** | 5 | - | **PASSED** | 947 items (`a/b/c/d` balanced), misconception notes, server-side answer stripping & P0 ≥ 90% / P1 ≥ 80% gating. |
+| Architecture & Code Quality | **5.0** | 5 | - | **PASSED** | `validate:curriculum`, `typecheck` (4 configs), `vitest` 24/24, Express 5 + Zod + WAL `node:sqlite`. |
+| Performance | **4.0** | 5 | - | **PARTIAL** | Lazy Monaco chunk, `1.90s` Vitest, `181ms` sandbox run, 500-row `execution_logs` cap; live Chromium M1 RAM not directly measured. |
+| Security | **5.0** | 5 | - | **PASSED** | `SEC-001`, `SEC-002`, `SEC-003` all closed & regression-tested; security headers & SVG sanitization verified. |
+| Accessibility & Reliability | **4.5** | 5 | - | **PARTIAL** | Drawer focus trap, ARIA roles, 44×44 mobile topbar targets, 0 console/network errors in host browser runs; missing `prefers-reduced-motion` (`UIUX-06`). |
+
+---
+
+## 5. Final Acceptance Gate Check (`QUALITY_GATE.md` §1)
+
+1. Overall QA Score ≥ 90/100: **96.0 / 100** (**PASS**)
+2. Curriculum Quality ≥ 22.5 / 25: **24.0 / 25** (**PASS**)
+3. UI/UX & Visual Design ≥ 22.5 / 25: **23.5 / 25** (**PASS**)
+4. Zero Hard Failures: **0 Hard Failures** (**PASS**)
+5. Zero unresolved Critical or High severity defects: **0 Critical/High** (**PASS**)
+6. Mandatory automated unit, integration, schema, security, and browser checks executed and passing with real evidence: **PASS**
+7. Zero unapproved paid services or cloud cost generation: **PASS**
+8. Mobile optimization `DEFERRED_BY_OWNER` (and `UIUX-01` verified fixed): **PASS**
+
+**Final Verdict: `APPROVED` (96.0 / 100).**

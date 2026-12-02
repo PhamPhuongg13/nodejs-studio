@@ -1,0 +1,264 @@
+{
+  "id": "realtime-socketio-rooms-auth",
+  "moduleId": "11-realtime-integrations",
+  "order": 4,
+  "slug": "realtime-socketio-rooms-auth",
+  "title": "Socket.IO: Rooms, Namespaces & Handshake Authentication",
+  "description": "Xây dựng chat rooms và xác thực JWT trong handshake.",
+  "prerequisites": [
+    "realtime-websockets-ws-heartbeats",
+    "auth-jwt-anatomy-pitfalls"
+  ],
+  "importance": "P2",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng socket.io là protocol riêng trong Node.js.",
+    "Giải thích và áp dụng auth trước khi join room trong Node.js.",
+    "Giải thích và áp dụng scale và missed events trong Node.js."
+  ],
+  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "learnContent": {
+    "whyThisMatters": "Xây dựng chat rooms và xác thực JWT trong handshake. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Socket.IO là protocol riêng",
+        "content": "Socket.IO cung cấp event, rooms, reconnect và fallback, nhưng không tương thích raw WebSocket client dù có thể dùng WebSocket transport. Cả client/server phải dùng Socket.IO. Rooms là nhóm socket phía server để fanout; một user có thể có nhiều sockets.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Auth trước khi join room",
+        "content": "Middleware handshake xác minh cookie/token rồi gắn user identity vào socket.data. Client có thể yêu cầu join task:123 nhưng server phải tra quyền trên task trước khi socket.join. Mỗi event ghi dữ liệu lại phải authorize vì quyền có thể đổi sau kết nối; disconnect dọn connection, room membership tự gỡ.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Scale và missed events",
+        "content": "Rooms trong một process không tự lan qua instances; Redis adapter hoặc adapter phù hợp để broadcast nhiều server. Reconnect không đảm bảo nhận lại event đã mất; dùng event ID/persistent store nếu dữ liệu phải không mất. Bài lab tạo room key và kiểm quyền thuần; không giả nhận đã chạy Socket.IO server.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Socket.IO room không là cơ chế bảo mật. io.to(room).emit gửi tới mọi socket đã join; nếu join sai, lộ dữ liệu. Thường dùng room tên từ server-side tenant/task IDs, không lấy raw room string từ client làm quyền.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "io.use(authenticateSocket);socket.on(\"join-task\",async id=>{if(await canReadTask(socket.data.user,id))socket.join(`task:${id}`);});",
+        "explanation": "Socket.IO cung cấp event, rooms, reconnect và fallback, nhưng không tương thích raw WebSocket client dù có thể dùng WebSocket transport. Cả client/server phải dùng Socket.IO. Rooms là nhóm socket phía server để fanout; một user có thể có nhiều sockets.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Cho client tự join bất cứ room nào",
+        "explanation": "Room name không là quyền; server phải xác minh resource ownership/tenant."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Socket.IO Rooms",
+      "url": "https://socket.io/docs/v4/rooms/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Room và broadcast."
+    },
+    {
+      "title": "Socket.IO Middlewares",
+      "url": "https://socket.io/docs/v4/middlewares/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Handshake auth."
+    },
+    {
+      "title": "Socket.IO Redis adapter",
+      "url": "https://socket.io/docs/v4/redis-adapter/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Cross-instance fanout."
+    }
+  ],
+  "video": {
+    "videoId": "EcAILAzY54U",
+    "url": "https://www.youtube.com/watch?v=EcAILAzY54U",
+    "title": "Socket.IO Rooms - NODEJS - PART 3",
+    "instructor": "SWIK",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Quyết định join task room theo tenant/owner",
+      "type": "implement",
+      "instructions": "Export taskRoom(user,task). user phải có positive integer id và tenantId; task phải có positive integer id, ownerId, tenantId. Nếu thiếu auth trả null; nếu khác tenant trả null; admin cùng tenant hoặc owner được room `task:<id>`, người khác null. Room key do server tạo, không lấy string từ client.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function taskRoom(user,task){\n  // Kiểm quyền rồi tạo room key.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function taskRoom(user,task){if(!user||!task||!Number.isSafeInteger(user.id)||user.id<=0||!Number.isSafeInteger(task.id)||task.id<=0||!Number.isSafeInteger(user.tenantId)||!Number.isSafeInteger(task.tenantId)||user.tenantId!==task.tenantId)return null;if(user.role===\"admin\"||task.ownerId===user.id)return `task:${task.id}`;return null;}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {taskRoom}=await importEntry();assert.equal(taskRoom({id:2,tenantId:1,role:\"user\"},{id:7,ownerId:2,tenantId:1}),\"task:7\");assert.equal(taskRoom({id:3,tenantId:1,role:\"user\"},{id:7,ownerId:2,tenantId:1}),null);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {taskRoom}=await importEntry();assert.equal(taskRoom({id:2,tenantId:1,role:\"user\"},{id:7,ownerId:2,tenantId:1}),\"task:7\");assert.equal(taskRoom({id:3,tenantId:1,role:\"user\"},{id:7,ownerId:2,tenantId:1}),null);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {taskRoom}=await importEntry();assert.equal(taskRoom({id:9,tenantId:2,role:\"admin\"},{id:7,ownerId:2,tenantId:1}),null);assert.equal(taskRoom({id:9,tenantId:1,role:\"admin\"},{id:7,ownerId:2,tenantId:1}),\"task:7\");"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {taskRoom}=await importEntry();assert.equal(taskRoom(null,{id:1,ownerId:1,tenantId:1}),null);assert.equal(taskRoom({id:1,tenantId:1},{id:0,ownerId:1,tenantId:1}),null);assert.equal(taskRoom({id:1,tenantId:1},{id:2,ownerId:1,tenantId:2}),null);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Export taskRoom(user,task). user phải có positive integer id và tenantId; task phải có positive integer id, ownerId, tenantId. Nếu thiếu auth trả null; nếu khác tenant trả null; admin cùng tenant hoặc owner được room `task:<id>`, người khác null. Room key do server tạo, không lấy string từ client."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Raw WebSocket client kết nối Socket.IO protocol được không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không trực tiếp"
+        },
+        {
+          "id": "b",
+          "text": "Có luôn"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ localhost"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ Firefox"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Socket.IO có protocol riêng.",
+      "difficulty": "beginner",
+      "testedConcept": "Socket.IO là protocol riêng"
+    },
+    {
+      "id": "q2",
+      "question": "Room name tự nó là authorization không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có"
+        },
+        {
+          "id": "b",
+          "text": "Không"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ admin"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ Redis"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Join phải qua server-side permission check.",
+      "difficulty": "beginner",
+      "testedConcept": "Auth trước khi join room"
+    },
+    {
+      "id": "q3",
+      "question": "Nhiều server Socket.IO cần gì để room broadcast chung?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "setTimeout"
+        },
+        {
+          "id": "b",
+          "text": "Mảng local"
+        },
+        {
+          "id": "c",
+          "text": "Adapter phân phối như Redis"
+        },
+        {
+          "id": "d",
+          "text": "CORS"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Mỗi instance chỉ biết sockets của mình.",
+      "difficulty": "beginner",
+      "testedConcept": "Scale và missed events"
+    },
+    {
+      "id": "q4",
+      "question": "Reconnect bảo đảm replay mọi event không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ khi cookie"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ khi websocket"
+        },
+        {
+          "id": "d",
+          "text": "Không"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Cần lưu lịch sử/offset nếu không được mất event.",
+      "difficulty": "beginner",
+      "testedConcept": "Socket.IO là protocol riêng"
+    }
+  ],
+  "summary": [
+    "Socket.IO cung cấp event, rooms, reconnect và fallback, nhưng không tương thích raw WebSocket client dù có thể dùng WebSocket transport.",
+    "Cả client/server phải dùng Socket.IO.",
+    "Rooms là nhóm socket phía server để fanout; một user có thể có nhiều sockets."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

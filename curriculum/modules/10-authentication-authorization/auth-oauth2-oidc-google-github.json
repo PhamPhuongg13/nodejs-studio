@@ -1,0 +1,270 @@
+{
+  "id": "auth-oauth2-oidc-google-github",
+  "moduleId": "10-authentication-authorization",
+  "order": 11,
+  "slug": "auth-oauth2-oidc-google-github",
+  "title": "OAuth 2.0 Authorization Code + PKCE & Social Login (Google/GitHub)",
+  "description": "Hiểu OAuth 2.0 Authorization Code flow, PKCE và state chống CSRF.",
+  "prerequisites": [
+    "auth-hybrid-session-jwt-revocation",
+    "http-native-fetch-client"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 40,
+  "objectives": [
+    "Giải thích và áp dụng oauth 2.0 và oidc không giống nhau trong Node.js.",
+    "Giải thích và áp dụng authorization code + pkce trong Node.js.",
+    "Giải thích và áp dụng identity ổn định và account linking trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Hiểu OAuth 2.0 Authorization Code flow, PKCE và state chống CSRF. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "OAuth 2.0 và OIDC không giống nhau",
+        "content": "OAuth 2.0 ủy quyền client lấy access token cho resource server; OpenID Connect thêm ID token và discovery để xác thực người dùng. Google hỗ trợ OIDC; GitHub OAuth login thường lấy user profile qua API, không mặc định có ID token. Không dùng access token của provider như token phiên cho API của bạn.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Authorization Code + PKCE",
+        "content": "Backend tạo state ngẫu nhiên chống CSRF, code_verifier ngẫu nhiên và code_challenge=S256; lưu state/verifier tạm ở session. Redirect user tới authorization endpoint với redirect_uri allowlisted, scopes tối thiểu. Callback kiểm state, đổi code server-side qua HTTPS, kiểm issuer/audience/nonce/signature/exp khi dùng OIDC ID token.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Identity ổn định và account linking",
+        "content": "Dùng provider+subject ID ổn định, không dùng email đơn lẻ để tự động gộp account; email có thể thay đổi hoặc chưa verified. Sau callback tạo session ứng dụng riêng. Client secret chỉ nằm backend; không log code/token. Bài lab tạo URL Google OIDC chuẩn với PKCE/state đã được sinh từ caller, không gọi provider thật trong sandbox.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "PKCE S256 = base64url(SHA-256(ASCII code_verifier)). state phải được đối chiếu khi callback với state lưu trong session và xóa sau một lần; không chỉ kiểm có mặt. OIDC ID token cần JWKS/signature verification bằng thư viện; lab không tự viết parser ID token.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const challenge=createHash(\"sha256\").update(verifier).digest(\"base64url\");const url=new URL(\"https://accounts.google.com/o/oauth2/v2/auth\");url.searchParams.set(\"code_challenge\",challenge);",
+        "explanation": "OAuth 2.0 ủy quyền client lấy access token cho resource server; OpenID Connect thêm ID token và discovery để xác thực người dùng. Google hỗ trợ OIDC; GitHub OAuth login thường lấy user profile qua API, không mặc định có ID token. Không dùng access token của provider như token phiên cho API của bạn.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Tự động gộp account theo email từ provider",
+        "explanation": "Email có thể chưa verified/thay đổi; liên kết qua subject ID và xác nhận user hiện tại."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "OAuth 2.0 Security Best Current Practice",
+      "url": "https://datatracker.ietf.org/doc/html/rfc9700",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "PKCE, state và redirect safeguards."
+    },
+    {
+      "title": "OpenID Connect Core",
+      "url": "https://openid.net/specs/openid-connect-core-1_0.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "ID token và claims."
+    },
+    {
+      "title": "Google OpenID Connect",
+      "url": "https://developers.google.com/identity/openid-connect/openid-connect",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Google authorization endpoint và OIDC flow."
+    },
+    {
+      "title": "GitHub OAuth Apps",
+      "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "GitHub OAuth code flow."
+    }
+  ],
+  "video": {
+    "videoId": "OfEwYw3byJc",
+    "url": "https://www.youtube.com/watch?v=OfEwYw3byJc",
+    "title": "How to Implement OAuth in Your Node.js Backend (GitHub & Google Login)",
+    "instructor": "Code With Joel",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Tạo Google OIDC authorization URL với PKCE",
+      "type": "implement",
+      "instructions": "Export googleAuthUrl({clientId,redirectUri,state,verifier}). Mọi giá trị nonempty string, verifier dài 43..128, redirectUri phải https URL (localhost HTTP cho dev không xét ở lab). Tạo URL https://accounts.google.com/o/oauth2/v2/auth với response_type=code, scope=\"openid email profile\", client_id, redirect_uri, state, code_challenge_method=S256 và code_challenge=SHA-256(verifier) base64url. Không tạo/verify ID token ở đây.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import {createHash} from \"node:crypto\";\nexport function googleAuthUrl({clientId,redirectUri,state,verifier}){\n  // Validate và xây URL.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import {createHash} from \"node:crypto\";\nexport function googleAuthUrl({clientId,redirectUri,state,verifier}){if([clientId,redirectUri,state,verifier].some(x=>typeof x!==\"string\"||!x)||verifier.length<43||verifier.length>128)throw new TypeError(\"Invalid OAuth input\");let redirect;try{redirect=new URL(redirectUri);}catch{throw new TypeError(\"Invalid redirect\");}if(redirect.protocol!==\"https:\")throw new TypeError(\"Invalid redirect\");const url=new URL(\"https://accounts.google.com/o/oauth2/v2/auth\");for(const [k,v] of Object.entries({response_type:\"code\",client_id:clientId,redirect_uri:redirectUri,scope:\"openid email profile\",state,code_challenge_method:\"S256\",code_challenge:createHash(\"sha256\").update(verifier).digest(\"base64url\")}))url.searchParams.set(k,v);return url.toString();}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {googleAuthUrl}=await importEntry();const u=new URL(googleAuthUrl({clientId:\"c\",redirectUri:\"https://app.example/cb\",state:\"random\",verifier:\"a\".repeat(43)}));assert.equal(u.searchParams.get(\"response_type\"),\"code\");assert.equal(u.searchParams.get(\"state\"),\"random\");assert.equal(u.searchParams.get(\"code_challenge_method\"),\"S256\");"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {googleAuthUrl}=await importEntry();const u=new URL(googleAuthUrl({clientId:\"c\",redirectUri:\"https://app.example/cb\",state:\"random\",verifier:\"a\".repeat(43)}));assert.equal(u.searchParams.get(\"response_type\"),\"code\");assert.equal(u.searchParams.get(\"state\"),\"random\");assert.equal(u.searchParams.get(\"code_challenge_method\"),\"S256\");"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {createHash}=await import(\"node:crypto\");const {googleAuthUrl}=await importEntry();const v=\"v\".repeat(60);const u=new URL(googleAuthUrl({clientId:\"client\",redirectUri:\"https://app.example/cb\",state:\"s\",verifier:v}));assert.equal(u.origin,\"https://accounts.google.com\");assert.equal(u.searchParams.get(\"code_challenge\"),createHash(\"sha256\").update(v).digest(\"base64url\"));assert.equal(u.searchParams.get(\"scope\"),\"openid email profile\");"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {googleAuthUrl}=await importEntry();assert.throws(()=>googleAuthUrl({clientId:\"c\",redirectUri:\"http://bad.example/cb\",state:\"s\",verifier:\"a\".repeat(43)}),TypeError);assert.throws(()=>googleAuthUrl({clientId:\"c\",redirectUri:\"https://a.example\",state:\"\",verifier:\"a\".repeat(43)}),TypeError);assert.throws(()=>googleAuthUrl({clientId:\"c\",redirectUri:\"https://a.example\",state:\"s\",verifier:\"short\"}),TypeError);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Export googleAuthUrl({clientId,redirectUri,state,verifier}). Mọi giá trị nonempty string, verifier dài 43..128, redirectUri phải https URL (localhost HTTP cho dev không xét ở lab). Tạo URL https://accounts.google.com/o/oauth2/v2/auth với response_type=code, scope=\"openid email profile\", client_id, redirect_uri, state, code_challenge_method=S256 và code_challenge=SHA-256(verifier) base64url. Không tạo/verify ID token ở đây."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "OIDC thêm gì trên OAuth 2.0?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "JWT cho mọi provider"
+        },
+        {
+          "id": "b",
+          "text": "SQL transaction"
+        },
+        {
+          "id": "c",
+          "text": "Cookie parser"
+        },
+        {
+          "id": "d",
+          "text": "ID token và identity layer"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "OIDC định nghĩa authentication layer.",
+      "difficulty": "intermediate",
+      "testedConcept": "OAuth 2.0 và OIDC không giống nhau"
+    },
+    {
+      "id": "q2",
+      "question": "GitHub OAuth mặc định có OIDC ID token như Google không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ localhost"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Không"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ admin"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "GitHub OAuth Apps chủ yếu trao access token và profile API.",
+      "difficulty": "intermediate",
+      "testedConcept": "Authorization Code + PKCE"
+    },
+    {
+      "id": "q3",
+      "question": "PKCE S256 challenge là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Plain verifier"
+        },
+        {
+          "id": "b",
+          "text": "base64url(SHA-256(verifier))"
+        },
+        {
+          "id": "c",
+          "text": "MD5(state)"
+        },
+        {
+          "id": "d",
+          "text": "Email"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Challenge ràng buộc authorization code với verifier.",
+      "difficulty": "intermediate",
+      "testedConcept": "Identity ổn định và account linking"
+    },
+    {
+      "id": "q4",
+      "question": "state chống gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "CSRF ở callback"
+        },
+        {
+          "id": "b",
+          "text": "SQL injection"
+        },
+        {
+          "id": "c",
+          "text": "XSS toàn bộ"
+        },
+        {
+          "id": "d",
+          "text": "Rate limit"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Callback phải so state với giá trị lưu trước redirect.",
+      "difficulty": "intermediate",
+      "testedConcept": "OAuth 2.0 và OIDC không giống nhau"
+    }
+  ],
+  "summary": [
+    "Backend tạo state ngẫu nhiên chống CSRF, code_verifier ngẫu nhiên và code_challenge=S256; lưu state/verifier tạm ở session.",
+    "Dùng provider+subject ID ổn định, không dùng email đơn lẻ để tự động gộp account; email có thể thay đổi hoặc chưa verified."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

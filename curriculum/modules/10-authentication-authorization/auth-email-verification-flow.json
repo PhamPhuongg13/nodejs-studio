@@ -1,0 +1,263 @@
+{
+  "id": "auth-email-verification-flow",
+  "moduleId": "10-authentication-authorization",
+  "order": 9,
+  "slug": "auth-email-verification-flow",
+  "title": "Email Verification Token Flow & Transactional Email (Nodemailer/Resend)",
+  "description": "Xác minh email bằng token hash có thời hạn và gửi mail qua Nodemailer/Resend.",
+  "prerequisites": [
+    "auth-password-hashing-argon2-bcrypt"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng verification chứng minh quyền sở hữu hộp thư trong Node.js.",
+    "Giải thích và áp dụng lưu hash và tiêu thụ nguyên tử trong Node.js.",
+    "Giải thích và áp dụng an toàn của url và email trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Xác minh email bằng token hash có thời hạn và gửi mail qua Nodemailer/Resend. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Verification chứng minh quyền sở hữu hộp thư",
+        "content": "Sau đăng ký hoặc đổi email, server sinh token ngẫu nhiên entropy cao, gửi link có token tới địa chỉ cần xác minh. Link dùng một lần, hết hạn; xác minh email không đồng nghĩa đăng nhập hay nâng quyền. Không công khai tài khoản có tồn tại qua response registration/resend.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Lưu hash và tiêu thụ nguyên tử",
+        "content": "Lưu SHA-256 của token random trong DB cùng user_id, email mục tiêu, expiry, used. Khi callback, transaction kiểm hash/expiry/used, đánh dấu used, cập nhật users.email_verified=1 cho đúng user/email; rollback nếu bất kỳ bước nào thất bại. Resend nên vô hiệu token cũ, rate limit và giới hạn số gửi.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "An toàn của URL và email",
+        "content": "HTTPS, không log token trong URL hoặc analytics; đặt Referrer-Policy thích hợp cho trang callback, bỏ token khỏi địa chỉ sau xử lý. Không dùng token xác minh để xác thực API. Trong lab token truyền vào hàm đã được phát hành; bài email delivery được học ở Module 11.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Hash SHA-256 phù hợp token random 32 byte, không phù hợp mật khẩu do người dùng chọn. UPDATE tokens SET used=1 WHERE hash=? AND used=0 AND expires_at>? rồi kiểm changes===1 giúp chống dùng lại. Nếu user đổi email trong khi link cũ còn sống, update cần ràng buộc email mục tiêu.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const token=randomBytes(32).toString(\"base64url\");const hash=createHash(\"sha256\").update(token).digest(\"hex\");",
+        "explanation": "Sau đăng ký hoặc đổi email, server sinh token ngẫu nhiên entropy cao, gửi link có token tới địa chỉ cần xác minh. Link dùng một lần, hết hạn; xác minh email không đồng nghĩa đăng nhập hay nâng quyền. Không công khai tài khoản có tồn tại qua response registration/resend.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Dùng token xác minh nhiều lần",
+        "explanation": "Replay có thể kích hoạt lại luồng cũ; consume atomically và hết hạn."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "OWASP Authentication Cheat Sheet",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Verification và anti-enumeration."
+    },
+    {
+      "title": "Node.js randomBytes",
+      "url": "https://nodejs.org/api/crypto.html#cryptorandombytessize-callback",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Sinh token entropy cao."
+    },
+    {
+      "title": "SQLite Transactions",
+      "url": "https://www.sqlite.org/lang_transaction.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Consume một lần trong transaction."
+    }
+  ],
+  "video": {
+    "videoId": "0iHTzVOfajE",
+    "url": "https://www.youtube.com/watch?v=0iHTzVOfajE",
+    "title": "Verify Email by Clicking Link with Express & MySQL",
+    "instructor": "Thapa Technical",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Consume email verification token đúng một lần",
+      "type": "implement",
+      "instructions": "Export tokenHash(token) = SHA-256 hex với nonempty token. Export verifyEmail(db,token,now) với bảng users(id,email,email_verified), email_tokens(token_hash,user_id,email,expires_at,used). BEGIN IMMEDIATE, tìm token; nếu thiếu/used/expired ném Error(\"INVALID_TOKEN\") và rollback; chỉ update user nếu email trong token bằng users.email hiện tại; đánh dấu token used rồi COMMIT; trả userId. Token được sinh/gửi ở lớp khác.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import {createHash} from \"node:crypto\";\nexport function tokenHash(token){\n  // Hash random token.\n}\nexport function verifyEmail(db,token,now){\n  // Consume atomically.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import {createHash} from \"node:crypto\";\nexport function tokenHash(token){if(typeof token!==\"string\"||!token)throw new TypeError(\"Invalid token\");return createHash(\"sha256\").update(token).digest(\"hex\");}\nexport function verifyEmail(db,token,now){if(!Number.isSafeInteger(now))throw new TypeError(\"Invalid time\");const hash=tokenHash(token);db.exec(\"BEGIN IMMEDIATE\");try{const row=db.prepare(\"SELECT user_id,email,expires_at,used FROM email_tokens WHERE token_hash=?\").get(hash);if(!row||row.used!==0||row.expires_at<=now)throw new Error(\"INVALID_TOKEN\");const changed=db.prepare(\"UPDATE users SET email_verified=1 WHERE id=? AND email=?\").run(row.user_id,row.email);if(changed.changes!==1)throw new Error(\"INVALID_TOKEN\");db.prepare(\"UPDATE email_tokens SET used=1 WHERE token_hash=?\").run(hash);db.exec(\"COMMIT\");return {userId:row.user_id};}catch(e){db.exec(\"ROLLBACK\");throw e;}}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {tokenHash,verifyEmail}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE users(id INTEGER PRIMARY KEY,email TEXT,email_verified INTEGER);CREATE TABLE email_tokens(token_hash TEXT PRIMARY KEY,user_id INTEGER,email TEXT,expires_at INTEGER,used INTEGER);INSERT INTO users VALUES(1,'a@example.test',0)\");db.prepare(\"INSERT INTO email_tokens VALUES(?,?,?,?,0)\").run(tokenHash(\"secret\"),1,\"a@example.test\",200);assert.deepEqual(verifyEmail(db,\"secret\",100),{userId:1});assert.equal(db.prepare(\"SELECT email_verified FROM users\").get().email_verified,1);db.close();"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {tokenHash,verifyEmail}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE users(id INTEGER PRIMARY KEY,email TEXT,email_verified INTEGER);CREATE TABLE email_tokens(token_hash TEXT PRIMARY KEY,user_id INTEGER,email TEXT,expires_at INTEGER,used INTEGER);INSERT INTO users VALUES(1,'a@example.test',0)\");db.prepare(\"INSERT INTO email_tokens VALUES(?,?,?,?,0)\").run(tokenHash(\"secret\"),1,\"a@example.test\",200);assert.deepEqual(verifyEmail(db,\"secret\",100),{userId:1});assert.equal(db.prepare(\"SELECT email_verified FROM users\").get().email_verified,1);db.close();"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {tokenHash,verifyEmail}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE users(id INTEGER PRIMARY KEY,email TEXT,email_verified INTEGER);CREATE TABLE email_tokens(token_hash TEXT PRIMARY KEY,user_id INTEGER,email TEXT,expires_at INTEGER,used INTEGER);INSERT INTO users VALUES(1,'a@example.test',0)\");db.prepare(\"INSERT INTO email_tokens VALUES(?,?,?,?,0)\").run(tokenHash(\"secret\"),1,\"a@example.test\",200);verifyEmail(db,\"secret\",100);assert.throws(()=>verifyEmail(db,\"secret\",101),/INVALID_TOKEN/);assert.equal(db.prepare(\"SELECT used FROM email_tokens\").get().used,1);db.close();"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {tokenHash,verifyEmail}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE users(id INTEGER PRIMARY KEY,email TEXT,email_verified INTEGER);CREATE TABLE email_tokens(token_hash TEXT PRIMARY KEY,user_id INTEGER,email TEXT,expires_at INTEGER,used INTEGER);INSERT INTO users VALUES(1,'new@example.test',0)\");db.prepare(\"INSERT INTO email_tokens VALUES(?,?,?,?,0)\").run(tokenHash(\"old\"),1,\"old@example.test\",200);assert.throws(()=>verifyEmail(db,\"old\",100),/INVALID_TOKEN/);assert.equal(db.prepare(\"SELECT used FROM email_tokens\").get().used,0);assert.equal(db.prepare(\"SELECT email_verified FROM users\").get().email_verified,0);db.close();"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "sqlite-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Export tokenHash(token) = SHA-256 hex với nonempty token. Export verifyEmail(db,token,now) với bảng users(id,email,email_verified), email_tokens(token_hash,user_id,email,expires_at,used). BEGIN IMMEDIATE, tìm token; nếu thiếu/used/expired ném Error(\"INVALID_TOKEN\") và rollback; chỉ update user nếu email trong token bằng users.email hiện tại; đánh dấu token used rồi COMMIT; trả userId. Token được sinh/gửi ở lớp khác."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Email verification token nên có tính chất nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Bằng userId"
+        },
+        {
+          "id": "b",
+          "text": "Dễ đoán"
+        },
+        {
+          "id": "c",
+          "text": "Dùng mãi"
+        },
+        {
+          "id": "d",
+          "text": "Random, một lần dùng, hết hạn"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Token phải chống đoán/replay.",
+      "difficulty": "intermediate",
+      "testedConcept": "Verification chứng minh quyền sở hữu hộp thư"
+    },
+    {
+      "id": "q2",
+      "question": "Lưu gì trong DB?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Password"
+        },
+        {
+          "id": "b",
+          "text": "Token plaintext"
+        },
+        {
+          "id": "c",
+          "text": "Hash của random token"
+        },
+        {
+          "id": "d",
+          "text": "JWT secret"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Hash giảm lộ bearer token khi DB lộ.",
+      "difficulty": "intermediate",
+      "testedConcept": "Lưu hash và tiêu thụ nguyên tử"
+    },
+    {
+      "id": "q3",
+      "question": "Link cũ sau đổi email có xác minh email mới được không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có"
+        },
+        {
+          "id": "b",
+          "text": "Không"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ SQLite"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ admin"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Token phải ràng buộc địa chỉ đang xác minh.",
+      "difficulty": "intermediate",
+      "testedConcept": "An toàn của URL và email"
+    },
+    {
+      "id": "q4",
+      "question": "Xác minh email có đồng nghĩa login không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ GET"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ HTTPS"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Verification chứng minh hộp thư, không là phiên đăng nhập.",
+      "difficulty": "intermediate",
+      "testedConcept": "Verification chứng minh quyền sở hữu hộp thư"
+    }
+  ],
+  "summary": [
+    "Sau đăng ký hoặc đổi email, server sinh token ngẫu nhiên entropy cao, gửi link có token tới địa chỉ cần xác minh.",
+    "Lưu SHA-256 của token random trong DB cùng user_id, email mục tiêu, expiry, used.",
+    "HTTPS, không log token trong URL hoặc analytics; đặt Referrer-Policy thích hợp cho trang callback, bỏ token khỏi địa chỉ sau xử lý."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

@@ -1,0 +1,374 @@
+{
+  "id": "node-fs-streams-pipeline",
+  "moduleId": "02-node-core-events-streams",
+  "order": 7,
+  "slug": "node-fs-streams-pipeline",
+  "title": "node:fs/promises, Streams, stream.pipeline & Backpressure",
+  "description": "Xử lý file lớn an toàn bộ nhớ trong Node.js 24+ bằng Readable/Writable/Transform Streams, cơ chế Backpressure và stream/promises pipeline().",
+  "objectives": [
+    "Phân biệt khi nào dùng fs/promises (file nhỏ) và khi nào bắt buộc dùng Streams (file lớn, HTTP payload, log processing) để tránh tràn RAM.",
+    "Giải thích cơ chế Backpressure thông qua highWaterMark, giá trị boolean trả về của writable.write() và sự kiện drain.",
+    "Xây dựng custom Transform stream xử lý đúng ranh giới chunk (chunk boundary) và dữ liệu còn sót trong _flush().",
+    "Sử dụng pipeline() từ node:stream/promises để nối chuỗi stream có quản lý backpressure và tự động hủy/dọn dẹp tài nguyên khi xảy ra lỗi."
+  ],
+  "prerequisites": [
+    "node-fs-promises-crud",
+    "node-streams-fundamentals"
+  ],
+  "importance": "P0",
+  "importanceReason": "Trong backend Node.js thực tế, dùng fs.readFile nạp cả file vài trăm MB hoặc nhiều GB vào RAM sẽ làm tiến trình vượt giới hạn heap và sập (OOM crash) khi có nhiều request đồng thời. Ngoài ra, dùng stream.pipe() cũ mà quên bắt sự kiện error trên từng stream sẽ gây rò rỉ file descriptor (FD leak). stream/promises pipeline() + Transform xử lý backpressure đúng chuẩn là kỹ năng bắt buộc ở mọi hệ thống production.",
+  "estimatedStudyMinutes": 40,
+  "learnContent": {
+    "whyThisMatters": "Giả sử backend của bạn cần đọc file log 2 GB hoặc export báo cáo CSV cho hàng chục người dùng cùng lúc. Nếu bạn dùng `await fs.readFile('big.log')`, toàn bộ 2 GB phải chui vào Buffer trong bộ nhớ trước khi xử lý dòng đầu tiên — chỉ cần 2–3 request đồng thời là container Node.js 512MB–1GB RAM sập ngay với lỗi `Out Of Memory`. Streams đảo ngược bài toán đó: dữ liệu chảy thành từng **chunk** nhỏ (mặc định 64KB cho file stream), giúp lượng RAM tiêu thụ giữ ở mức hằng số vài MB bất kể file lớn 10MB hay 100GB.",
+    "sections": [
+      {
+        "id": "fs-promises-vs-streams",
+        "title": "1. fs/promises.readFile vs Streams: Không phải lúc nào cũng đọc trọn file",
+        "calloutType": "concept",
+        "content": "- **`node:fs/promises` (`readFile`, `writeFile`, `stat`)**: Rất sạch sẽ với `async/await` cho các file cấu hình nhỏ (JSON config, template, chứng chỉ TLS vài KB). Toàn bộ nội dung được nạp một lần vào RAM.\n- **Streams (`fs.createReadStream`, `fs.createWriteStream`)**: Dành cho dữ liệu lớn hoặc dữ liệu đến liên tục theo thời gian (HTTP body, file upload/download, nén zlib, xử lý log NDJSON/CSV).\n\nNode.js có 4 loại stream chính kế thừa từ `EventEmitter`: **Readable** (nguồn đọc), **Writable** (đích ghi), **Duplex** (vừa đọc vừa ghi độc lập, như TCP socket) và **Transform** (một dạng Duplex vừa nhận chunk đầu vào, biến đổi rồi đẩy chunk đầu ra cho bước tiếp theo)."
+      },
+      {
+        "id": "backpressure-mechanics",
+        "title": "2. Backpressure: Khi bên đọc nhanh hơn bên ghi",
+        "calloutType": "concept",
+        "content": "**Backpressure (áp suất ngược)** xảy ra khi `Readable` sản xuất dữ liệu nhanh hơn tốc độ `Writable` tiêu thụ (ví dụ đọc từ SSD tốc độ cao nhưng ghi ra mạng hoặc ổ đĩa chậm).\n\nNếu không có phanh hãm, các chunk chưa kịp ghi sẽ dồn ứ vô hạn vào internal buffer trong RAM cho tới khi sập tiến trình. Node.js giải quyết bằng cơ chế điều tiết thông minh dựa trên ngưỡng **`highWaterMark`** (mặc định 16KB cho stream thường, 64KB cho `fs.createReadStream`):\n1. Khi gọi `writable.write(chunk)`, nếu internal buffer vẫn nhỏ hơn `highWaterMark`, hàm trả về `true` (cứ đẩy tiếp).\n2. Khi buffer chạm hoặc vượt `highWaterMark`, `writable.write(chunk)` trả về `false` — đây là tín hiệu **đèn đỏ**: bên đọc phải gọi `readable.pause()`.\n3. Khi `Writable` ghi xong xuống OS và giải phóng buffer, nó phát sự kiện `'drain'` — tín hiệu **đèn xanh** để gọi `readable.resume()`."
+      },
+      {
+        "id": "transform-chunk-boundaries",
+        "title": "3. Bẫy kinh điển khi viết Transform Stream: Dữ liệu bị cắt ngang giữa 2 chunks",
+        "calloutType": "note",
+        "content": "Đừng bao giờ giả định `1 chunk === 1 dòng`! Vì stream cắt dữ liệu theo số byte (`highWaterMark`), một dòng JSON hoàn chỉnh `{\"level\":\"error\"}\\n` hoàn toàn có thể bị xẻ đôi: nửa đầu nằm ở cuối chunk #1, nửa sau nằm ở đầu chunk #2.\n\nKhi viết custom `Transform` xử lý dữ liệu theo dòng (line-by-line):\n- Dùng `StringDecoder` (hoặc giữ `remainder` string/buffer) để ghép phần dư của chunk trước vào đầu chunk sau trước khi `split('\\n')`.\n- Giữ lại phần tử cuối mảng sau `split('\\n')` làm `remainder` cho chunk kế tiếp.\n- Cài đặt phương thức **`_flush(callback)`** để xử lý nốt `remainder` còn sót lại khi stream nguồn phát tín hiệu kết thúc (phòng trường hợp dòng cuối file không có ký tự xuống dòng `\\n`)."
+      },
+      {
+        "id": "modern-update-node24",
+        "title": "Cập nhật hiện đại (Node 24+): Dùng pipeline() từ node:stream/promises thay cho .pipe()",
+        "calloutType": "modern-update",
+        "content": "Nhiều video hướng dẫn cũ (kể cả ví dụ cơ bản dùng `.on('data')` hoặc `readable.pipe(writable)`) có 2 vấn đề lớn trong production:\n1. **`readable.pipe(writable)` KHÔNG tự chuyển tiếp lỗi (error forwarding) và KHÔNG tự hủy các stream còn lại nếu một mắt xích bị lỗi.** Nếu `Transform` ném lỗi hoặc `Writable` bị ngắt kết nối, `ReadStream` có thể tiếp tục mở và gây rò rỉ file descriptor.\n2. **Chuẩn Node 24 LTS**: Luôn dùng **`import { pipeline } from 'node:stream/promises'`**:\n```js\nawait pipeline(\n  fs.createReadStream(inputPath),\n  myTransform,\n  fs.createWriteStream(outputPath)\n);\n```\n`pipeline()` tự động nối dây, tự xử lý **Backpressure**, tự `destroy()` toàn bộ stream trong chuỗi ngay khi bất kỳ stream nào phát sinh lỗi hoặc bị hủy qua `AbortSignal`, và trả về `Promise` chuẩn để bạn `await` với `try/catch` sạch sẽ!"
+      }
+    ],
+    "underTheHood": "Bên dưới `pipeline(src, transform, dest)`, Node.js gắn listener `'error'`, `'close'`, và dùng cơ chế `eos` (end-of-stream) cho mọi stream tham gia. Khi `src` đẩy chunk sang `transform`, hàm `_transform(chunk, encoding, callback)` chỉ nên gọi `callback()` sau khi đã `this.push(...)` xong; nếu `this.push()` báo đầy buffer hạ lưu hoặc `dest.write()` trả `false`, stream tự động tạm dừng kéo dữ liệu từ tầng libuv/OS file descriptor (`fs.read`) cho tới khi nhận tín hiệu `'drain'`.",
+    "codeExamples": [
+      {
+        "id": "ex-pipeline-gzip",
+        "title": "Ví dụ 1: Nối chuỗi stream hiện đại với node:stream/promises pipeline()",
+        "language": "javascript",
+        "code": "import fs from 'node:fs';\nimport { pipeline } from 'node:stream/promises';\nimport { createGzip } from 'node:zlib';\n\nexport async function compressFile(inputPath, outputPath) {\n  await pipeline(\n    fs.createReadStream(inputPath),\n    createGzip(),\n    fs.createWriteStream(outputPath),\n  );\n}",
+        "explanation": "`pipeline()` từ `node:stream/promises` tự động quản lý backpressure giữa `ReadStream -> Gzip -> WriteStream` và đảm bảo giải phóng mọi file descriptor nếu đọc/ghi gặp lỗi.",
+        "runnable": false
+      },
+      {
+        "id": "ex-safe-line-transform",
+        "title": "Ví dụ 2: Custom Transform xử lý cắt dòng an toàn qua ranh giới chunk",
+        "language": "javascript",
+        "code": "import { Transform } from 'node:stream';\n\nexport class UpperLineTransform extends Transform {\n  #remainder = '';\n\n  _transform(chunk, _encoding, callback) {\n    const text = this.#remainder + chunk.toString('utf8');\n    const lines = text.split(/\\r?\\n/);\n    this.#remainder = lines.pop() ?? '';\n\n    for (const line of lines) {\n      if (line.length > 0) {\n        this.push(line.toUpperCase() + '\\n');\n      }\n    }\n    callback();\n  }\n\n  _flush(callback) {\n    if (this.#remainder.length > 0) {\n      this.push(this.#remainder.toUpperCase() + '\\n');\n      this.#remainder = '';\n    }\n    callback();\n  }\n}",
+        "explanation": "Bằng cách giữ `#remainder` ở cuối mỗi chunk và xử lý phần dư trong `_flush()`, dữ liệu dù bị cắt ở bất kỳ vị trí byte nào vẫn ra nguyên vẹn từng dòng.",
+        "runnable": true
+      }
+    ],
+    "diagram": {
+      "title": "Kiến trúc Stream Pipeline, Backpressure & Tự động dọn dẹp lỗi",
+      "kind": "svg",
+      "content": "<svg viewBox=\"0 0 820 340\" xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"Node.js Stream Pipeline and Backpressure Diagram\">\n  <defs>\n    <marker id=\"arr-blue\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\">\n      <path d=\"M 0 1 L 10 5 L 0 9 z\" fill=\"#2563eb\" />\n    </marker>\n    <marker id=\"arr-amber\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\">\n      <path d=\"M 0 1 L 10 5 L 0 9 z\" fill=\"#d97706\" />\n    </marker>\n  </defs>\n  <rect x=\"0\" y=\"0\" width=\"820\" height=\"340\" rx=\"12\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"1.5\" />\n  <text x=\"410\" y=\"32\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"15.5\" font-weight=\"700\" fill=\"#0f172a\">Luồng dữ liệu &amp; Backpressure trong stream/promises pipeline()</text>\n\n  <!-- Readable -->\n  <rect x=\"34\" y=\"74\" width=\"200\" height=\"122\" rx=\"10\" fill=\"#eff6ff\" stroke=\"#2563eb\" stroke-width=\"2\" />\n  <text x=\"134\" y=\"98\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"13.5\" font-weight=\"700\" fill=\"#1d4ed8\">Readable Stream</text>\n  <text x=\"134\" y=\"118\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"11\" fill=\"#1e3a8a\">fs.createReadStream()</text>\n  <rect x=\"54\" y=\"134\" width=\"160\" height=\"26\" rx=\"5\" fill=\"#dbeafe\" stroke=\"#60a5fa\" />\n  <text x=\"134\" y=\"151\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"11\" fill=\"#1e40af\">highWaterMark Buffer</text>\n  <text x=\"134\" y=\"180\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"10.5\" fill=\"#475569\">Đọc từng chunk 64KB</text>\n\n  <!-- Transform -->\n  <rect x=\"310\" y=\"74\" width=\"200\" height=\"122\" rx=\"10\" fill=\"#ecfdf5\" stroke=\"#059669\" stroke-width=\"2\" />\n  <text x=\"410\" y=\"98\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"13.5\" font-weight=\"700\" fill=\"#065f46\">Transform Stream</text>\n  <text x=\"410\" y=\"118\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"11\" fill=\"#064e3b\">_transform() + _flush()</text>\n  <rect x=\"330\" y=\"134\" width=\"160\" height=\"26\" rx=\"5\" fill=\"#d1fae5\" stroke=\"#34d399\" />\n  <text x=\"410\" y=\"151\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"11\" fill=\"#065f46\">Ghép #remainder qua chunk</text>\n  <text x=\"410\" y=\"180\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"10.5\" fill=\"#475569\">Lọc / parse từng dòng</text>\n\n  <!-- Writable -->\n  <rect x=\"586\" y=\"74\" width=\"200\" height=\"122\" rx=\"10\" fill=\"#f5f3ff\" stroke=\"#7c3aed\" stroke-width=\"2\" />\n  <text x=\"686\" y=\"98\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"13.5\" font-weight=\"700\" fill=\"#5b21b6\">Writable Stream</text>\n  <text x=\"686\" y=\"118\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"11\" fill=\"#4c1d95\">fs.createWriteStream()</text>\n  <rect x=\"606\" y=\"134\" width=\"160\" height=\"26\" rx=\"5\" fill=\"#ede9fe\" stroke=\"#a78bfa\" />\n  <text x=\"686\" y=\"151\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"11\" fill=\"#4c1d95\">write() -&gt; true / false</text>\n  <text x=\"686\" y=\"180\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"10.5\" fill=\"#475569\">Ghi xuống đĩa theo tốc độ I/O</text>\n\n  <!-- Forward data flow arrows -->\n  <line x1=\"234\" y1=\"124\" x2=\"304\" y2=\"124\" stroke=\"#2563eb\" stroke-width=\"2.2\" marker-end=\"url(#arr-blue)\" />\n  <text x=\"269\" y=\"115\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"10.5\" font-weight=\"600\" fill=\"#1d4ed8\">chunks</text>\n  <line x1=\"510\" y1=\"124\" x2=\"580\" y2=\"124\" stroke=\"#2563eb\" stroke-width=\"2.2\" marker-end=\"url(#arr-blue)\" />\n  <text x=\"545\" y=\"115\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"10.5\" font-weight=\"600\" fill=\"#1d4ed8\">chunks</text>\n\n  <!-- Backpressure feedback arrows -->\n  <path d=\"M 686 196 L 686 232 L 134 232 L 134 202\" fill=\"none\" stroke=\"#d97706\" stroke-width=\"2\" stroke-dasharray=\"5 4\" marker-end=\"url(#arr-amber)\" />\n  <rect x=\"250\" y=\"218\" width=\"320\" height=\"26\" rx=\"13\" fill=\"#fef3c7\" stroke=\"#f59e0b\" />\n  <text x=\"410\" y=\"235\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"11\" font-weight=\"600\" fill=\"#92400e\">Backpressure: write() == false -&gt; pause() | 'drain' -&gt; resume()</text>\n\n  <!-- Error & Cleanup footer -->\n  <rect x=\"34\" y=\"266\" width=\"752\" height=\"52\" rx=\"8\" fill=\"#fef2f2\" stroke=\"#ef4444\" stroke-width=\"1.5\" />\n  <text x=\"410\" y=\"288\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"12\" font-weight=\"700\" fill=\"#991b1b\">pipeline() Error Handling &amp; Cleanup Guarantee</text>\n  <text x=\"410\" y=\"306\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"11\" fill=\"#7f1d1d\">Nếu bất kỳ mắt xích nào phát lỗi hoặc AbortSignal kích hoạt, pipeline() tự động destroy() tất cả streams và reject Promise.</text>\n</svg>",
+      "caption": "pipeline() điều phối cả dữ liệu đi tới (chunks) lẫn tín hiệu Backpressure dội ngược, đồng thời tự hủy toàn bộ chuỗi stream khi có lỗi."
+    },
+    "commonMistakes": [
+      {
+        "title": "Dùng readable.pipe(writable) rồi quên bắt lỗi trên từng stream",
+        "wrongCode": "fs.createReadStream('missing.txt').pipe(fs.createWriteStream('out.txt'));\n// ReadStream phát sự kiện 'error' không có listener -> Crash process!",
+        "rightCode": "await pipeline(\n  fs.createReadStream('missing.txt'),\n  fs.createWriteStream('out.txt'),\n);\n// Lỗi được reject sạch sẽ qua Promise và WriteStream được tự động đóng!",
+        "explanation": "`.pipe()` chỉ chuyển dữ liệu, KHÔNG chuyển sự kiện `error` và không tự đóng stream đích khi stream nguồn lỗi, dễ gây crash app hoặc rò rỉ file descriptor."
+      },
+      {
+        "title": "Không giữ phần dư giữa các chunk khi parse theo dòng trong Transform",
+        "wrongCode": "_transform(chunk, _enc, cb) {\n  const lines = chunk.toString().split('\\n'); // VỠ JSON nếu dòng bị cắt đôi!\n  for (const line of lines) this.push(JSON.parse(line));\n  cb();\n}",
+        "rightCode": "_transform(chunk, _enc, cb) {\n  const text = this.remainder + chunk.toString('utf8');\n  const lines = text.split(/\\r?\\n/);\n  this.remainder = lines.pop() ?? '';\n  for (const line of lines) { /* parse an toàn */ }\n  cb();\n}",
+        "explanation": "Buffer kích thước cố định thường cắt ngang giữa một dòng văn bản hoặc thậm chí giữa ký tự UTF-8 nhiều byte."
+      },
+      {
+        "title": "Gọi writable.write() liên tục trong vòng lặp mà bỏ qua giá trị trả về false",
+        "wrongCode": "for (let i = 0; i < 1_000_000; i++) {\n  writable.write(generateLine(i)); // Nhồi hàng triệu dòng vào RAM!\n}",
+        "rightCode": "for (let i = 0; i < 1_000_000; i++) {\n  if (!writable.write(generateLine(i))) {\n    await once(writable, 'drain');\n  }\n}",
+        "explanation": "Phớt lờ tín hiệu `false` từ `writable.write()` phá vỡ hoàn toàn Backpressure và gây phình heap/RAM."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js Official Learn: How to use streams",
+      "url": "https://nodejs.org/en/learn/modules/how-to-use-streams",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Hướng dẫn chính thức về Readable, Writable, Transform và cách dùng streams hiệu quả trong Node.js."
+    },
+    {
+      "title": "Node.js Official Learn: Backpressuring in Streams",
+      "url": "https://nodejs.org/en/learn/modules/backpressuring-in-streams",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Giải thích chuyên sâu cơ chế highWaterMark, sự kiện drain và lý do backpressure bảo vệ RAM."
+    },
+    {
+      "title": "Node.js API Reference: Stream & stream/promises",
+      "url": "https://nodejs.org/api/stream.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tài liệu đặc tả API đầy đủ cho Transform, _transform/_flush và stream/promises pipeline()."
+    }
+  ],
+  "video": {
+    "videoId": "m118HulDXOk",
+    "url": "https://www.youtube.com/watch?v=m118HulDXOk",
+    "title": "Streams and Buffers in Node.js | Simple File Copy Example with Events",
+    "instructor": "Thapa Technical",
+    "publishedAt": "2025-01-15",
+    "duration": "17:07",
+    "language": "hi",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video thuộc series Node.js 2025 minh họa trực quan Buffer, chunk và cách sao chép file bằng Readable/Writable stream thay vì nạp toàn bộ file vào RAM."
+  },
+  "videoSelectionReason": "Minh họa rõ khái niệm Buffer và truyền dữ liệu theo chunk trong thực tế (thuộc playlist Node.js 2025); phần Cập nhật hiện đại (Node 24+) trong bài học mở rộng sang node:stream/promises pipeline(), Transform chunk-boundary và node:fs/promises.",
+  "codeExercises": [
+    {
+      "id": "ex-streams-pipeline-ndjson",
+      "title": "Xây dựng Streaming NDJSON Log Filter với Transform & pipeline()",
+      "type": "implement",
+      "instructions": "Hoàn thiện bộ xử lý log streaming gồm 2 file trong workspace (`transform.js` và `index.js`):\n\n1. File `transform.js`: Export hàm `createLogFilterTransform(options = {})` trả về một `Transform` stream (từ `node:stream`).\n   - `options.minLevel` (mặc định `'warn'`): mức độ ưu tiên theo thứ tự `info: 1, warn: 2, error: 3`. Chỉ giữ lại các bản ghi có `level` >= `minLevel`.\n   - Dữ liệu đầu vào là NDJSON (mỗi dòng là 1 JSON object, ví dụ `{\"level\":\"error\",\"msg\":\"DB timeout\"}`), có thể bị cắt ngang giữa bất kỳ byte nào do `highWaterMark` nhỏ!\n   - Phải ghép phần dư (`remainder`) giữa các chunk trong `_transform()` và xử lý dòng cuối cùng (kể cả khi file không có `\\n` ở cuối) trong `_flush()`.\n   - Bỏ qua dòng trống hoặc dòng JSON hỏng cú pháp (tăng biến đếm `stats.skippedLines` thay vì làm vỡ stream).\n   - Mỗi bản ghi hợp lệ và đạt `minLevel` được xuất ra ở dạng JSON chuẩn + `'\\n'` (kèm field `normalizedLevel: level.toUpperCase()`), đồng thời cập nhật `stats.totalLines`, `stats.writtenLines`, `stats.skippedLines`.\n   - Gắn object `stats` vào `transform.stats` (hoặc callback `options.onStats`) để caller đọc sau khi `pipeline()` hoàn tất.\n\n2. File `index.js`: Export `async function processLogFile(inputPath, outputPath, options = {})`:\n   - Sử dụng `fs.createReadStream(inputPath, { encoding: 'utf8', highWaterMark: options.highWaterMark ?? 64 * 1024 })`, `createLogFilterTransform(...)` và `fs.createWriteStream(outputPath, { encoding: 'utf8' })`.\n   - Kết nối chúng qua `pipeline()` của `node:stream/promises`.\n   - Sau khi `pipeline()` hoàn tất, dùng `stat(outputPath)` từ `node:fs/promises` để trả về `{ totalLines, writtenLines, skippedLines, bytesWritten }`.\n   - Nếu `inputPath` không tồn tại hoặc stream lỗi, lỗi phải reject sạch sẽ qua Promise.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "transform.js": "import { Transform } from 'node:stream';\n\nexport const LEVEL_PRIORITY = {\n  info: 1,\n  warn: 2,\n  error: 3,\n};\n\nexport function createLogFilterTransform(options = {}) {\n  const minLevel = options.minLevel ?? 'warn';\n  const minRank = LEVEL_PRIORITY[minLevel] ?? LEVEL_PRIORITY.warn;\n  const stats = {\n    totalLines: 0,\n    writtenLines: 0,\n    skippedLines: 0,\n  };\n\n  let remainder = '';\n\n  // Hoàn thiện logic _transform và _flush để xử lý NDJSON an toàn qua ranh giới chunk\n  const stream = new Transform({\n    transform(chunk, _encoding, callback) {\n      callback(new Error('Not implemented yet'));\n    },\n    flush(callback) {\n      callback();\n    },\n  });\n\n  stream.stats = stats;\n  return stream;\n}\n",
+        "index.js": "import fs from 'node:fs';\nimport { stat } from 'node:fs/promises';\nimport { pipeline } from 'node:stream/promises';\nimport { fileURLToPath } from 'node:url';\nimport { createLogFilterTransform } from './transform.js';\n\nexport async function processLogFile(inputPath, outputPath, options = {}) {\n  // Sử dụng fs.createReadStream, createLogFilterTransform, fs.createWriteStream và pipeline()\n  throw new Error('Not implemented yet');\n}\n\nif (process.argv[1] === fileURLToPath(import.meta.url)) {\n  console.log('Stream log pipeline module ready. Run tests to verify.');\n}\n"
+      },
+      "referenceSolution": {
+        "transform.js": "import { Transform } from 'node:stream';\n\nexport const LEVEL_PRIORITY = {\n  info: 1,\n  warn: 2,\n  error: 3,\n};\n\nexport function createLogFilterTransform(options = {}) {\n  const minLevel = options.minLevel ?? 'warn';\n  const minRank = LEVEL_PRIORITY[minLevel] ?? LEVEL_PRIORITY.warn;\n  const stats = {\n    totalLines: 0,\n    writtenLines: 0,\n    skippedLines: 0,\n  };\n\n  let remainder = '';\n\n  function handleLine(rawLine, stream) {\n    const line = rawLine.trim();\n    if (!line) {\n      return;\n    }\n    stats.totalLines += 1;\n    let parsed;\n    try {\n      parsed = JSON.parse(line);\n    } catch {\n      stats.skippedLines += 1;\n      return;\n    }\n\n    if (!parsed || typeof parsed !== 'object' || typeof parsed.level !== 'string') {\n      stats.skippedLines += 1;\n      return;\n    }\n\n    const rank = LEVEL_PRIORITY[parsed.level] ?? 0;\n    if (rank >= minRank) {\n      stats.writtenLines += 1;\n      const outObj = {\n        ...parsed,\n        normalizedLevel: parsed.level.toUpperCase(),\n      };\n      stream.push(JSON.stringify(outObj) + '\\n');\n    }\n  }\n\n  const stream = new Transform({\n    transform(chunk, _encoding, callback) {\n      try {\n        const text = remainder + (typeof chunk === 'string' ? chunk : chunk.toString('utf8'));\n        const lines = text.split(/\\r?\\n/);\n        remainder = lines.pop() ?? '';\n        for (const line of lines) {\n          handleLine(line, this);\n        }\n        callback();\n      } catch (err) {\n        callback(err);\n      }\n    },\n    flush(callback) {\n      try {\n        if (remainder.trim().length > 0) {\n          handleLine(remainder, this);\n        }\n        remainder = '';\n        callback();\n      } catch (err) {\n        callback(err);\n      }\n    },\n  });\n\n  stream.stats = stats;\n  return stream;\n}\n",
+        "index.js": "import fs from 'node:fs';\nimport { mkdir, stat } from 'node:fs/promises';\nimport path from 'node:path';\nimport { pipeline } from 'node:stream/promises';\nimport { fileURLToPath } from 'node:url';\nimport { createLogFilterTransform } from './transform.js';\n\nexport async function processLogFile(inputPath, outputPath, options = {}) {\n  const highWaterMark = options.highWaterMark ?? 64 * 1024;\n  const minLevel = options.minLevel ?? 'warn';\n\n  await mkdir(path.dirname(path.resolve(outputPath)), { recursive: true });\n\n  const readable = fs.createReadStream(inputPath, { encoding: 'utf8', highWaterMark });\n  const filterTransform = createLogFilterTransform({ minLevel });\n  const writable = fs.createWriteStream(outputPath, { encoding: 'utf8', highWaterMark });\n\n  await pipeline(readable, filterTransform, writable);\n\n  const fileInfo = await stat(outputPath);\n  return {\n    ...filterTransform.stats,\n    bytesWritten: fileInfo.size,\n  };\n}\n\nif (process.argv[1] === fileURLToPath(import.meta.url)) {\n  console.log('Stream log pipeline module ready.');\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-filter-chunk-split",
+          "name": "Lọc log đúng minLevel và giữ nguyên vẹn JSON khi chunk cắt ngang dòng (highWaterMark=16)",
+          "testCode": "const { processLogFile } = await importEntry();\nconst sample = [\n  JSON.stringify({ level: 'info', msg: 'Server started' }),\n  JSON.stringify({ level: 'warn', msg: 'Slow query 450ms' }),\n  JSON.stringify({ level: 'error', msg: 'Payment gateway timeout' }),\n].join('\\n') + '\\n';\nwriteFile('logs/app.ndjson', sample);\nconst summary = await processLogFile('logs/app.ndjson', 'logs/filtered.ndjson', {\n  minLevel: 'warn',\n  highWaterMark: 16,\n});\nassert.equal(summary.totalLines, 3);\nassert.equal(summary.writtenLines, 2);\nassert.equal(summary.skippedLines, 0);\nassert.ok(summary.bytesWritten > 0);\nconst outLines = readFile('logs/filtered.ndjson').trim().split('\\n').map((l) => JSON.parse(l));\nassert.equal(outLines.length, 2);\nassert.equal(outLines[0].normalizedLevel, 'WARN');\nassert.equal(outLines[1].normalizedLevel, 'ERROR');"
+        },
+        {
+          "id": "vis-flush-without-trailing-newline",
+          "name": "Xử lý được dòng cuối cùng trong _flush() khi không có ký tự xuống dòng ở cuối file",
+          "testCode": "const { processLogFile } = await importEntry();\nconst noTrailingNewline = [\n  JSON.stringify({ level: 'info', msg: 'skip me' }),\n  JSON.stringify({ level: 'error', msg: 'final line error' }),\n].join('\\n');\nwriteFile('logs/no-eol.ndjson', noTrailingNewline);\nconst summary = await processLogFile('logs/no-eol.ndjson', 'logs/no-eol-out.ndjson', {\n  minLevel: 'error',\n  highWaterMark: 12,\n});\nassert.equal(summary.totalLines, 2);\nassert.equal(summary.writtenLines, 1);\nconst out = JSON.parse(readFile('logs/no-eol-out.ndjson').trim());\nassert.equal(out.msg, 'final line error');\nassert.equal(out.normalizedLevel, 'ERROR');"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-backpressure-large-stream",
+          "name": "Xử lý an toàn 1,500 dòng log với highWaterMark=128 (backpressure) không mất dòng nào",
+          "testCode": "const { processLogFile } = await importEntry();\nconst rows = [];\nfor (let i = 0; i < 1500; i++) {\n  const level = i % 5 === 0 ? 'error' : i % 3 === 0 ? 'warn' : 'info';\n  rows.push(JSON.stringify({ id: i, level, msg: 'Event payload #' + i }));\n}\nwriteFile('logs/big.ndjson', rows.join('\\n') + '\\n');\nconst summary = await processLogFile('logs/big.ndjson', 'logs/big-errors.ndjson', {\n  minLevel: 'error',\n  highWaterMark: 128,\n});\nassert.equal(summary.totalLines, 1500);\nassert.equal(summary.writtenLines, 300);\nconst parsed = readFile('logs/big-errors.ndjson').trim().split('\\n').map((l) => JSON.parse(l));\nassert.equal(parsed.length, 300);\nassert.equal(parsed[0].id, 0);\nassert.equal(parsed[299].id, 1495);"
+        },
+        {
+          "id": "mand-malformed-lines-skipped",
+          "name": "Bỏ qua dòng JSON lỗi cú pháp hoặc dòng rỗng và đếm đúng skippedLines",
+          "testCode": "const { processLogFile } = await importEntry();\nconst dirty = [\n  '',\n  '{broken-json',\n  JSON.stringify({ level: 'error', msg: 'valid 1' }),\n  JSON.stringify({ msg: 'missing level' }),\n  '   ',\n  JSON.stringify({ level: 'warn', msg: 'valid warn' }),\n].join('\\n');\nwriteFile('logs/dirty.ndjson', dirty);\nconst summary = await processLogFile('logs/dirty.ndjson', 'logs/dirty-out.ndjson', { minLevel: 'warn' });\nassert.equal(summary.totalLines, 4);\nassert.equal(summary.skippedLines, 2);\nassert.equal(summary.writtenLines, 2);"
+        },
+        {
+          "id": "mand-pipeline-error-propagation",
+          "name": "pipeline() reject sạch sẽ khi file nguồn không tồn tại (ENOENT)",
+          "testCode": "const { processLogFile } = await importEntry();\nawait assert.rejects(\n  () => processLogFile('logs/does-not-exist.ndjson', 'logs/never-written.ndjson'),\n  (err) => err && err.code === 'ENOENT'\n);"
+        }
+      ],
+      "hints": [
+        "Trong `transform.js`, nối `remainder` vào đầu chunk rồi `split(/\\r?\\n/)` và lấy `lines.pop()` lưu lại làm `remainder` cho lần gọi `transform()` kế tiếp.",
+        "Đừng quên xử lý `remainder` còn sót trong hàm `flush(callback)` phòng khi dòng cuối của file không kết thúc bằng `\\n`.",
+        "Trong `index.js`, import `{ pipeline } from 'node:stream/promises'` và truyền lần lượt `readable`, `filterTransform`, `writable`."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 5000,
+      "expectedBehavior": "processLogFile đọc stream theo chunk với highWaterMark tùy biến, lọc NDJSON an toàn qua Transform (xử lý được ranh giới chunk, _flush và JSON hỏng) và nối qua stream/promises pipeline() với backpressure + error handling đầy đủ."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Tại sao việc dùng `fs.readFileSync()` hoặc `await fs.readFile()` cho file video/CSV nặng 1.5 GB lại cực kỳ nguy hiểm trên backend server?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì toàn bộ 1.5 GB phải nạp hết vào RAM cùng lúc; chỉ vài request đồng thời sẽ làm hết bộ nhớ và sập tiến trình (OOM)"
+        },
+        {
+          "id": "b",
+          "text": "Vì fs.readFile không hỗ trợ đọc file vượt quá 10 MB trong Node.js"
+        },
+        {
+          "id": "c",
+          "text": "Vì fs.readFile chỉ đọc được file dạng ASCII, không đọc được UTF-8"
+        },
+        {
+          "id": "d",
+          "text": "Vì OS không cho phép Node.js mở file lớn nếu không dùng cluster"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "`fs.readFile` cấp phát Buffer chứa toàn bộ nội dung file trong RAM trước khi trả về. Streams xử lý từng chunk (mặc định 64KB), giữ bộ nhớ tiêu thụ ổn định gần như không đổi bất kể kích thước file.",
+      "misconceptionNote": "Nhiều người nghĩ dùng `await fs.readFile()` là non-blocking nên an toàn — thực tế nó không chặn Event Loop như Sync nhưng vẫn tiêu tốn RAM tuyến tính theo kích thước file!",
+      "difficulty": "beginner",
+      "testedConcept": "Memory efficiency of Streams vs readFile"
+    },
+    {
+      "id": "q2",
+      "question": "Trong cơ chế Backpressure của Node.js Streams, khi `writable.write(chunk)` trả về `false` thì điều gì đang xảy ra và cần làm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Dữ liệu ghi bị mất và cần throw Error ngay lập tức"
+        },
+        {
+          "id": "b",
+          "text": "Internal buffer của Writable đã đạt hoặc vượt highWaterMark; bên đọc cần tạm dừng (pause) cho tới khi Writable phát sự kiện 'drain'"
+        },
+        {
+          "id": "c",
+          "text": "File đích đã bị khóa quyền chỉ đọc (read-only)"
+        },
+        {
+          "id": "d",
+          "text": "Readable stream đã kết thúc (EOF)"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Giá trị `false` của `writable.write(chunk)` KHÔNG phải lỗi (chunk đó vẫn được nhận vào buffer), mà là tín hiệu báo bộ đệm nội bộ đã chạm `highWaterMark`. Bên sản xuất nên tạm ngưng đẩy thêm chunk và chờ sự kiện `'drain'`.",
+      "misconceptionNote": "Hiểu nhầm cực phổ biến là `write()` trả `false` nghĩa là ghi thất bại hoặc chunk bị vứt bỏ.",
+      "difficulty": "intermediate",
+      "testedConcept": "Backpressure, highWaterMark & drain event"
+    },
+    {
+      "id": "q3",
+      "question": "Đoạn code dưới đây dùng `fs.createReadStream` và `.pipe()` gặp lỗi gì trong môi trường production khi file nguồn không tồn tại hoặc stream giữa chừng lỗi?",
+      "type": "debugging",
+      "codeSnippet": "app.get('/download', (req, res) => {\n  const rs = fs.createReadStream('/tmp/report.csv');\n  rs.pipe(zlib.createGzip()).pipe(res);\n});",
+      "options": [
+        {
+          "id": "a",
+          "text": "`zlib.createGzip()` không thể nằm giữa hai `.pipe()`"
+        },
+        {
+          "id": "b",
+          "text": "`.pipe()` không xử lý được backpressure"
+        },
+        {
+          "id": "c",
+          "text": "`.pipe()` không tự chuyển tiếp lỗi (`error` event) sang `res` và không tự hủy các stream khác, khiến process có thể crash do unhandled error event hoặc rò rỉ file descriptor"
+        },
+        {
+          "id": "d",
+          "text": "`.pipe()` chỉ chạy được trên Windows"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "`.pipe()` có xử lý backpressure nhưng KHÔNG forward sự kiện `'error'` và không tự `destroy()` toàn chuỗi khi client ngắt kết nối hay nguồn đọc lỗi. Trong Node.js 24+, hãy dùng `pipeline()` từ `node:stream/promises`.",
+      "misconceptionNote": "Nhiều tutorial cũ dùng `.pipe()` vì ngắn gọn mà bỏ qua việc dọn dẹp lỗi và file descriptor leak.",
+      "difficulty": "intermediate",
+      "testedConcept": ".pipe() vs stream/promises pipeline()"
+    },
+    {
+      "id": "q4",
+      "question": "Một custom `Transform` stream parse log theo từng dòng bằng `chunk.toString().split('\\n')` nhưng thỉnh thoảng bị lỗi `SyntaxError: Unexpected end of JSON input` trên file lớn, dù kiểm tra file gốc hoàn toàn hợp lệ. Nguyên nhân là gì?",
+      "type": "debugging",
+      "codeSnippet": "const parser = new Transform({\n  transform(chunk, _enc, cb) {\n    for (const line of chunk.toString('utf8').split('\\n')) {\n      if (line) this.push(JSON.parse(line));\n    }\n    cb();\n  }\n});",
+      "options": [
+        {
+          "id": "a",
+          "text": "`JSON.parse` không chạy được trong Transform stream"
+        },
+        {
+          "id": "b",
+          "text": "`this.push()` chỉ nhận Buffer chứ không nhận string"
+        },
+        {
+          "id": "c",
+          "text": "`encoding` của `fs.createReadStream` phải đặt là `'ascii'`"
+        },
+        {
+          "id": "d",
+          "text": "Chunk của stream được cắt theo byte (`highWaterMark`) nên một dòng JSON có thể bị cắt làm đôi qua 2 chunks liên tiếp; cần giữ phần dư (remainder) và xử lý nốt trong `_flush()`"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Stream cắt dữ liệu theo buffer bytes chứ không cắt theo ký tự xuống dòng. Nếu không nối `remainder` từ chunk trước và xử lý dòng cuối trong `_flush()`, bất kỳ dòng nào nằm vắt qua ranh giới 64KB sẽ bị parse lỗi.",
+      "misconceptionNote": "Thường test với file nhỏ (< 64KB) sẽ chỉ có 1 chunk nên không phát hiện lỗi cho tới khi lên production gặp file lớn!",
+      "difficulty": "intermediate",
+      "testedConcept": "Transform chunk boundary buffering & _flush()"
+    },
+    {
+      "id": "q5",
+      "question": "Đoạn code Node.js dưới đây xử lý một stream có dòng cuối KHÔNG kết thúc bằng `'\\n'`. Sau khi chạy xong, mảng `outputs` sẽ chứa gì?",
+      "type": "predict-output",
+      "codeSnippet": "import { Readable, Transform } from 'node:stream';\nimport { pipeline } from 'node:stream/promises';\n\nlet rem = '';\nconst t = new Transform({\n  transform(chunk, _e, cb) {\n    const parts = (rem + chunk.toString()).split('\\n');\n    rem = parts.pop() ?? '';\n    for (const p of parts) this.push(p.toUpperCase());\n    cb();\n  }\n  // Lưu ý: KHÔNG cài đặt flush()\n});\nconst src = Readable.from(['alpha\\nbe', 'ta']);\nconst out = [];\nawait pipeline(src, t, async function (source) {\n  for await (const c of source) out.push(c.toString());\n});\nconsole.log(out);",
+      "options": [
+        {
+          "id": "a",
+          "text": "['ALPHA']"
+        },
+        {
+          "id": "b",
+          "text": "['ALPHA', 'BETA']"
+        },
+        {
+          "id": "c",
+          "text": "['ALPHA', 'BE', 'TA']"
+        },
+        {
+          "id": "d",
+          "text": "Ném lỗi vì thiếu flush()"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Chunk 1 `'alpha\\nbe'` đẩy `'ALPHA'` và giữ `rem = 'be'`. Chunk 2 `'ta'` tạo `parts = ['beta']`, lệnh `parts.pop()` rút `'beta'` vào `rem` nên vòng lặp không đẩy gì cả. Vì thiếu `_flush()`, `'beta'` nằm kẹt mãi trong `rem` và bị mất!",
+      "misconceptionNote": "Quên `_flush()` khiến dữ liệu cuối stream bị nuốt mất âm thầm mà không báo lỗi.",
+      "difficulty": "advanced",
+      "testedConcept": "Transform _flush() lifecycle"
+    },
+    {
+      "id": "q6",
+      "question": "Chọn TẤT CẢ các lợi ích chính xác khi sử dụng `pipeline()` từ `node:stream/promises`:",
+      "type": "multiple-answer",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tự động điều tiết Backpressure giữa các stream trong chuỗi."
+        },
+        {
+          "id": "b",
+          "text": "Tự động `destroy()` toàn bộ streams trong pipeline nếu bất kỳ mắt xích nào phát sinh lỗi."
+        },
+        {
+          "id": "c",
+          "text": "Trả về Promise để có thể dùng với `async/await` và `try/catch`."
+        },
+        {
+          "id": "d",
+          "text": "Tự động chuyển đổi mọi file XML sang JSON."
+        }
+      ],
+      "correctAnswer": [
+        "a",
+        "b",
+        "c"
+      ],
+      "explanation": "`stream/promises` `pipeline()` đảm bảo đủ 3 tính chất cốt lõi của production streaming: Backpressure (a), Error cleanup tránh rò rỉ FD/memory (b) và chuẩn Promise `async/await` (c).",
+      "misconceptionNote": "`pipeline()` chỉ điều phối dòng chảy stream, không tự parse hay chuyển đổi định dạng dữ liệu nếu không có Transform stream.",
+      "difficulty": "beginner",
+      "testedConcept": "node:stream/promises pipeline guarantees"
+    }
+  ],
+  "summary": [
+    "Dùng fs/promises cho file nhỏ; bắt buộc dùng Streams khi xử lý file lớn hoặc dữ liệu liên tục để giữ RAM ổn định.",
+    "Backpressure bảo vệ server khỏi tràn RAM thông qua highWaterMark, giá trị false của write() và sự kiện 'drain'.",
+    "Luôn dùng pipeline() từ node:stream/promises thay cho .pipe() để tự động xử lý backpressure và hủy sạch toàn bộ stream khi có lỗi.",
+    "Khi viết Transform theo dòng, luôn giữ phần dư (remainder) qua các chunk và xả nốt trong _flush()."
+  ],
+  "technologyVersions": {
+    "node": "24.18.0"
+  },
+  "verificationStatus": "SOURCE_CODE_VERIFIED",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

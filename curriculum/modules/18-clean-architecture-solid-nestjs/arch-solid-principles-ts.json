@@ -1,0 +1,246 @@
+{
+  "id": "arch-solid-principles-ts",
+  "moduleId": "18-clean-architecture-solid-nestjs",
+  "order": 1,
+  "slug": "arch-solid-principles-ts",
+  "title": "SOLID Principles áp dụng thực tế trong Node.js / TypeScript",
+  "description": "Áp dụng 5 nguyên lý SOLID vào backend Node.js/TypeScript: tách trách nhiệm controller/service, Open/Closed strategy và Dependency Inversion.",
+  "objectives": [
+    "Hiểu rõ S (SRP), O (OCP), L (LSP), I (ISP) và D (DIP) dưới góc nhìn Backend Engineering thực tế.",
+    "Nhận diện vì sao Dependency Inversion (DIP) giúp core business logic không phụ thuộc trực tiếp vào Express hay SQLite/Postgres.",
+    "Tránh lạm dụng kế thừa (prefer composition over inheritance) trong TypeScript backend."
+  ],
+  "prerequisites": [
+    "ts-typed-database-layers",
+    "express5-mvc-layered-architecture"
+  ],
+  "importance": "P1",
+  "importanceReason": "Thiếu SOLID (đặc biệt SRP và DIP) khiến hàm xử lý dài hàng nghìn dòng, gắn chặt vào một database cụ thể và không thể unit test nhanh nếu thiếu DB thật.",
+  "estimatedStudyMinutes": 30,
+  "learnContent": {
+    "whyThisMatters": "Khi ứng dụng Node.js lớn dần lên 50–100 endpoints, việc nhồi validation, tính chiết khấu, SQL query và gửi email vào chung một Express controller sẽ làm mỗi lần sửa một tính năng dễ phá hỏng tính năng khác. SOLID cung cấp các ranh giới thiết kế sạch và có thể kiểm thử độc lập.",
+    "sections": [
+      {
+        "id": "solid-backend-map",
+        "title": "1. SOLID trong Backend TypeScript — Tập trung vào giá trị thực dụng",
+        "calloutType": "concept",
+        "content": "- **SRP (Single Responsibility)**: Controller chỉ lo HTTP (`req`/`res`/status code); Service chỉ lo nghiệp vụ; Repository chỉ lo truy vấn DB.\n- **OCP (Open/Closed)**: Thêm phương thức thanh toán mới (`momo`, `stripe`, `vnpay`) bằng Strategy Map/Registry thay vì sửa lại `if/else` khắp nơi.\n- **LSP (Liskov Substitution)**: Mọi implementation của `PaymentGateway` đều phải tuân thủ cùng hợp đồng lỗi và kiểu trả về.\n- **ISP (Interface Segregation)**: Chia interface nhỏ gọn (`UserReader`, `UserWriter`) thay vì bắt test mock 25 method thừa.\n- **DIP (Dependency Inversion)**: Tầng nghiệp vụ định nghĩa interface (`OrderRepository`) và nhận dependency qua tham số thay vì `import db` cứng bên trong."
+      },
+      {
+        "id": "modern-update-node24",
+        "title": "Cập nhật hiện đại (Node 24+ TypeScript): Erasable Syntax cho Class & Interfaces",
+        "calloutType": "modern-update",
+        "content": "Khi chạy trực tiếp file `.ts` trên Node 24 (`node app.ts`), Node thực hiện native type-stripping nên chỉ hỗ trợ cú pháp TypeScript có thể xóa bỏ hoàn toàn (*erasable syntax*): tránh dùng constructor parameter properties (`constructor(private x: T)`) mà khai báo field tường minh `private x: T; constructor(x: T) { this.x = x; }`."
+      }
+    ],
+    "underTheHood": "Trong JavaScript/TypeScript, Dependency Inversion không bắt buộc phải viết `class` nặng nề — một plain object hoặc factory function nhận `{ repo, mailer }` cũng thực hiện trọn vẹn DIP và ISP với zero boilerplate.",
+    "codeExamples": [
+      {
+        "id": "ex-ocp-strategy",
+        "title": "Áp dụng Open/Closed với Strategy Registry thay cho switch-case dài",
+        "language": "typescript",
+        "code": "type DiscountFn = (total: number) => number;\nconst strategies: Record<string, DiscountFn> = {\n  vip: (t) => t * 0.8,\n  student: (t) => t * 0.9,\n};\nexport const applyDiscount = (tier: string, total: number) => (strategies[tier] ?? ((x) => x))(total);\nconsole.log(applyDiscount('vip', 100));",
+        "explanation": "Muốn thêm hạng mới chỉ cần đăng ký vào `strategies` mà không sửa logic cốt lõi của `applyDiscount`.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Tạo God Service ôm mọi thứ và import cứng singleton DB",
+        "wrongCode": "import { db } from './sqlitePool.js';\nexport async function checkout(order) { /* vừa validate, vừa tính thuế, vừa SQL, vừa gửi SMTP! */ }",
+        "rightCode": "export function createCheckoutService({ orderRepo, notifier }) { /* phụ thuộc abstraction, dễ unit test dưới 5ms */ }",
+        "explanation": "Hard-code singleton hạ tầng vào nghiệp vụ làm unit test buộc phải khởi động DB và SMTP giả ở cấp hệ điều hành."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "TypeScript Handbook: Classes & Interfaces",
+      "url": "https://www.typescriptlang.org/docs/handbook/2/classes.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Đặc tả chính thức implements interfaces và thiết kế class trong TypeScript."
+    },
+    {
+      "title": "Node.js Official Learn: TypeScript Support in Node.js",
+      "url": "https://nodejs.org/en/learn/typescript/introduction",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Hiểu erasable syntax khi chạy TypeScript trên Node 24."
+    }
+  ],
+  "video": {
+    "videoId": "VmY22KuRDbk",
+    "url": "https://www.youtube.com/watch?v=VmY22KuRDbk",
+    "title": "How to implement Clean Architecture in Node.js (and why it's important)",
+    "instructor": "Web Dev Cody",
+    "publishedAt": "2023-02-01",
+    "duration": "19:31",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Giải thích thực tế cách áp dụng Dependency Inversion và tách tầng trong Node.js thay cho code spaghetti."
+  },
+  "videoSelectionReason": "Minh họa rõ ràng lý do tách abstraction khỏi database/framework trong Node.js.",
+  "codeExercises": [
+    {
+      "id": "ex-solid-dip-ocp-pricing",
+      "title": "Áp dụng OCP & DIP cho Hệ thống Checkout TypeScript",
+      "type": "implement",
+      "instructions": "Hoàn thiện `createPricingEngine(strategies)` và `createOrderUseCase({ repo, pricing, notifier })` trong `index.ts` (tuân thủ Node 24 erasable TS syntax!):\n- `createPricingEngine(strategies)`: nhận map `Record<string, (amount: number) => number>`. Phương thức `calculate(tier: string, amount: number)`: nếu `amount <= 0` ném `RangeError`; nếu `tier` không tồn tại trong `strategies` ném `Error('Unsupported tier')`; ngược lại trả giá đã tính.\n- `createOrderUseCase({ repo, pricing, notifier })`: nhận dependency qua DIP (`repo.save(order)`, `notifier.send(msg)`). Hàm `placeOrder({ customerId, tier, amount })`: tính `finalAmount = pricing.calculate(tier, amount)`, gọi `await repo.save({ customerId, tier, finalAmount })`, gọi `await notifier.send({ to: customerId, amount: finalAmount })` và trả về bản ghi đã lưu.",
+      "entryFile": "index.ts",
+      "starterFiles": {
+        "index.ts": "export interface OrderRecord { id?: string; customerId: string; tier: string; finalAmount: number }\nexport interface OrderSaver { save(order: Omit<OrderRecord, 'id'>): Promise<OrderRecord> }\nexport interface Notifier { send(payload: { to: string; amount: number }): Promise<void> }\n\nexport function createPricingEngine(strategies: Record<string, (amount: number) => number>) {\n  throw new Error('Not implemented yet');\n}\n\nexport function createOrderUseCase(deps: { repo: OrderSaver; pricing: { calculate(tier: string, amount: number): number }; notifier: Notifier }) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.ts": "export interface OrderRecord { id?: string; customerId: string; tier: string; finalAmount: number }\nexport interface OrderSaver { save(order: Omit<OrderRecord, 'id'>): Promise<OrderRecord> }\nexport interface Notifier { send(payload: { to: string; amount: number }): Promise<void> }\n\nexport function createPricingEngine(strategies: Record<string, (amount: number) => number>) {\n  return {\n    calculate(tier: string, amount: number): number {\n      if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0) {\n        throw new RangeError('Invalid amount');\n      }\n      const fn = strategies[tier];\n      if (!fn) {\n        throw new Error('Unsupported tier');\n      }\n      return fn(amount);\n    },\n  };\n}\n\nexport function createOrderUseCase(deps: { repo: OrderSaver; pricing: { calculate(tier: string, amount: number): number }; notifier: Notifier }) {\n  return {\n    async placeOrder(input: { customerId: string; tier: string; amount: number }): Promise<OrderRecord> {\n      const finalAmount = deps.pricing.calculate(input.tier, input.amount);\n      const saved = await deps.repo.save({\n        customerId: input.customerId,\n        tier: input.tier,\n        finalAmount,\n      });\n      await deps.notifier.send({ to: input.customerId, amount: finalAmount });\n      return saved;\n    },\n  };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-ocp-dip-flow",
+          "name": "Tính giảm giá theo strategy và lưu + thông báo qua injected ports",
+          "testCode": "const { createPricingEngine, createOrderUseCase } = await importEntry();\nconst pricing = createPricingEngine({ standard: (a) => a, vip: (a) => a * 0.8 });\nconst saved = []; const sent = [];\nconst uc = createOrderUseCase({\n  pricing,\n  repo: { save: async (o) => { const r = { id: 'o1', ...o }; saved.push(r); return r; } },\n  notifier: { send: async (m) => { sent.push(m); } }\n});\nconst out = await uc.placeOrder({ customerId: 'c1', tier: 'vip', amount: 200 });\nassert.equal(out.finalAmount, 160); assert.equal(saved.length, 1); assert.equal(sent[0].amount, 160);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-validation-and-isolation",
+          "name": "Không gọi repo.save khi pricing lỗi và từ chối tier/amount không hợp lệ",
+          "testCode": "const { createPricingEngine, createOrderUseCase } = await importEntry();\nconst pricing = createPricingEngine({ pro: (a) => a - 10 });\nlet saves = 0;\nconst uc = createOrderUseCase({ pricing, repo: { save: async (o) => { saves++; return o; } }, notifier: { send: async () => {} } });\nawait assert.rejects(() => uc.placeOrder({ customerId: 'c1', tier: 'unknown', amount: 100 }), /Unsupported tier/);\nawait assert.rejects(() => uc.placeOrder({ customerId: 'c1', tier: 'pro', amount: -5 }), RangeError);\nassert.equal(saves, 0);"
+        }
+      ],
+      "hints": [
+        "Dùng `strategies[tier]` để mở rộng nhiều hạng giá mới mà không sửa `createPricingEngine` (OCP).",
+        "Gọi `pricing.calculate` trước khi gọi `repo.save`."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Áp dụng OCP Strategy và DIP Interfaces chạy sạch trên Node 24 TypeScript."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Nguyên lý Dependency Inversion (DIP) trong SOLID khuyên chúng ta điều gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Luôn dùng biến toàn cục để tiết kiệm tham số"
+        },
+        {
+          "id": "b",
+          "text": "Module nghiệp vụ cấp cao nên phụ thuộc vào abstraction (interface/port), không phụ thuộc trực tiếp vào chi tiết hạ tầng (Express, SQLite, Nodemailer)"
+        },
+        {
+          "id": "c",
+          "text": "Viết toàn bộ SQL trong file route"
+        },
+        {
+          "id": "d",
+          "text": "Không bao giờ dùng TypeScript interface"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Phụ thuộc vào interface giúp dễ thay thế DB/mailer thật bằng mock/in-memory khi unit test hoặc đổi công nghệ về sau.",
+      "misconceptionNote": "DIP không bắt buộc phải có NestJS container — truyền dependency qua tham số hàm/constructor đã là DIP.",
+      "difficulty": "beginner",
+      "testedConcept": "Dependency Inversion Principle"
+    },
+    {
+      "id": "q2",
+      "question": "Interface Segregation Principle (ISP) giải quyết vấn đề gì khi viết unit test?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tránh việc một UseCase chỉ cần `findUserById` nhưng bị ép nhận cả `MegaDatabaseService` 30 method khiến test phải mock rất nhiều hàm thừa"
+        },
+        {
+          "id": "b",
+          "text": "Tự động tăng tốc truy vấn SQL"
+        },
+        {
+          "id": "c",
+          "text": "Mã hóa giao tiếp HTTP"
+        },
+        {
+          "id": "d",
+          "text": "Giảm kích thước file CSS"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Chia interface nhỏ đúng nhu cầu của consumer giúp test gọn và ít phụ thuộc chéo.",
+      "misconceptionNote": "Trong TypeScript structural typing, một class lớn tự động thỏa mãn nhiều interface nhỏ mà không cần sửa class gốc.",
+      "difficulty": "intermediate",
+      "testedConcept": "Interface Segregation Principle"
+    },
+    {
+      "id": "q3",
+      "question": "Áp dụng Open/Closed Principle (OCP) vào hệ thống tính phí vận chuyển/giảm giá thường dùng mẫu nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Hard-code giá cố định"
+        },
+        {
+          "id": "b",
+          "text": "Viết chuỗi `if / else if` 50 nhánh trong một controller"
+        },
+        {
+          "id": "c",
+          "text": "Dùng `eval()` để chạy công thức"
+        },
+        {
+          "id": "d",
+          "text": "Strategy Pattern / Map Registry cho phép đăng ký rule mới mà không sửa hàm lõi"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Strategy map tách mỗi thuật toán riêng, mở rộng bằng cấu hình/đăng ký thay vì sửa code đang chạy ổn.",
+      "misconceptionNote": "Không nên tạo quá nhiều tầng kế thừa trừu tượng nếu chỉ cần một Record các hàm.",
+      "difficulty": "beginner",
+      "testedConcept": "Open/Closed Principle"
+    },
+    {
+      "id": "q4",
+      "question": "Khi chạy trực tiếp file `.ts` bằng Node.js 24 native type-stripping, cú pháp OOP nào sau đây KHÔNG được hỗ trợ?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "`type Role = 'admin' | 'user'`"
+        },
+        {
+          "id": "b",
+          "text": "`interface User { id: string }`"
+        },
+        {
+          "id": "c",
+          "text": "Constructor parameter properties (`constructor(private repo: Repo)`)"
+        },
+        {
+          "id": "d",
+          "text": "Generic `<T>` trên hàm"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Parameter properties tự sinh code runtime gán `this.repo = repo` nên không phải erasable syntax.",
+      "misconceptionNote": "Các `interface`, `type` và generics thuần đều bị xóa sạch khi strip types và chạy bình thường trên Node 24.",
+      "difficulty": "intermediate",
+      "testedConcept": "Node 24 erasable TypeScript"
+    }
+  ],
+  "summary": [
+    "SRP tách Controller (HTTP) khỏi UseCase (Nghiệp vụ) và Repository (Dữ liệu).",
+    "DIP & ISP giúp unit test nghiệp vụ chạy thuần trong vài mili-giây không cần DB."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS",
+    "TypeScript": "5.9.x"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

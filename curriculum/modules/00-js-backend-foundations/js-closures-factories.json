@@ -1,0 +1,331 @@
+{
+  "id": "js-closures-factories",
+  "moduleId": "00-js-backend-foundations",
+  "order": 2,
+  "slug": "js-closures-factories",
+  "title": "Closures & Module/Middleware Factory Pattern",
+  "description": "Ứng dụng closures xây dựng middleware factories, memoization và private state an toàn.",
+  "objectives": [
+    "Closure là hàm cùng quyền truy cập các binding trong lexical scope nơi nó được tạo. Sau khi outer function trả về, inner function vẫn đọc và cập nhật được binding cần thiết. Nó giữ binding chứ không chụp bản sao giá trị tại thời điểm tạo.",
+    "Factory trả về function được cấu hình sẵn: `makeLimiter(limit)` có thể giữ counter riêng cho từng instance; `makeMiddleware(config)` giữ cấu hình mà không dùng biến global. Hai lần gọi factory tạo hai environment độc lập.",
+    "Đặt state trong factory và chỉ trả những hàm được phép thao tác. `const` ngăn gán lại binding nhưng object bên trong vẫn có thể thay đổi. Nếu cần bảo vệ hoàn toàn, trả snapshot mới hoặc đóng băng giá trị thích hợp.",
+    "`var` trong vòng lặp tạo một binding dùng chung; callback chạy sau vòng lặp thường thấy giá trị cuối. `let` trong `for` tạo binding riêng mỗi lần lặp. Closure giữ dữ liệu còn reachable, vì thế không giữ cache lớn hoặc request object quá lâu; bỏ tham chiếu khi không cần."
+  ],
+  "prerequisites": [
+    "js-execution-context-hoisting"
+  ],
+  "importance": "P0",
+  "importanceReason": "Nền tảng bắt buộc để viết và gỡ lỗi JavaScript backend; hiểu sai sẽ gây lỗi hành vi khó thấy trong nhiều module tiếp theo.",
+  "estimatedStudyMinutes": 30,
+  "learnContent": {
+    "whyThisMatters": "Factory dùng closure là cách gọn để tạo middleware, bộ đếm và bộ nhớ riêng cho từng cấu hình mà không làm bẩn global state.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Closure giữ lexical environment",
+        "content": "Closure là hàm cùng quyền truy cập các binding trong lexical scope nơi nó được tạo. Sau khi outer function trả về, inner function vẫn đọc và cập nhật được binding cần thiết. Nó giữ binding chứ không chụp bản sao giá trị tại thời điểm tạo.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Factory cho backend",
+        "content": "Factory trả về function được cấu hình sẵn: `makeLimiter(limit)` có thể giữ counter riêng cho từng instance; `makeMiddleware(config)` giữ cấu hình mà không dùng biến global. Hai lần gọi factory tạo hai environment độc lập.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Private state và biến đổi",
+        "content": "Đặt state trong factory và chỉ trả những hàm được phép thao tác. `const` ngăn gán lại binding nhưng object bên trong vẫn có thể thay đổi. Nếu cần bảo vệ hoàn toàn, trả snapshot mới hoặc đóng băng giá trị thích hợp.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-4",
+        "title": "Vòng lặp, timer và vòng đời bộ nhớ",
+        "content": "`var` trong vòng lặp tạo một binding dùng chung; callback chạy sau vòng lặp thường thấy giá trị cuối. `let` trong `for` tạo binding riêng mỗi lần lặp. Closure giữ dữ liệu còn reachable, vì thế không giữ cache lớn hoặc request object quá lâu; bỏ tham chiếu khi không cần.",
+        "calloutType": "tip"
+      }
+    ],
+    "underTheHood": "Closure là hàm cùng quyền truy cập các binding trong lexical scope nơi nó được tạo. Sau khi outer function trả về, inner function vẫn đọc và cập nhật được binding cần thiết. Nó giữ binding chứ không chụp bản sao giá trị tại thời điểm tạo.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Factory độc lập",
+        "language": "javascript",
+        "code": "function makeGreeter(name) { return () => `Hello ${name}`; }\nconsole.log(makeGreeter(\"An\")());",
+        "explanation": "Hàm trả về vẫn đọc name sau khi factory kết thúc.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Dùng var trong callback vòng lặp",
+        "wrongCode": "for (var i=0;i<3;i++) setTimeout(()=>console.log(i),0);",
+        "rightCode": "for (let i=0;i<3;i++) setTimeout(()=>console.log(i),0);",
+        "explanation": "`var` dùng chung binding nên thường in 3,3,3; `let` cho binding riêng."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Closures",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Closures",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Nguồn chính thức cho lexical environment, factory và vòng lặp let."
+    }
+  ],
+  "video": {
+    "videoId": "qikxEIxsXco",
+    "url": "https://www.youtube.com/watch?v=qikxEIxsXco",
+    "title": "Closures in JS | Namaste JavaScript Episode 10",
+    "instructor": "Akshay Saini",
+    "publishedAt": "2020-11-30",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "Giải thích closure và vòng đời lexical environment qua ví dụ trực quan."
+  },
+  "videoSelectionReason": "Giải thích closure và vòng đời lexical environment qua ví dụ trực quan.",
+  "codeExercises": [
+    {
+      "id": "ex-counter-factory",
+      "title": "Counter độc lập bằng closure",
+      "type": "implement",
+      "instructions": "Cài đặt `makeCounter(start = 0)` trả object có `increment(step = 1)` và `value()`; mỗi counter có state riêng, không dùng biến global.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function makeCounter(start = 0) {\n  // Trả object { increment(step), value() }.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function makeCounter(start = 0) {\n  let current = start;\n  return {\n    increment(step = 1) { current += step; return current; },\n    value() { return current; },\n  };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "ex-counter-factory-visible-1",
+          "name": "Tăng và đọc giá trị",
+          "testCode": "const { makeCounter } = await importEntry();\nconst c = makeCounter(2); assert.equal(c.increment(), 3); assert.equal(c.increment(4), 7); assert.equal(c.value(), 7);"
+        },
+        {
+          "id": "ex-counter-factory-visible-2",
+          "name": "Factory tạo state độc lập",
+          "testCode": "const { makeCounter } = await importEntry();\nconst a=makeCounter(), b=makeCounter(10); a.increment(); assert.equal(a.value(),1); assert.equal(b.value(),10);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "ex-counter-factory-required-1",
+          "name": "Tăng và đọc giá trị",
+          "testCode": "const { makeCounter } = await importEntry();\nconst c = makeCounter(2); assert.equal(c.increment(), 3); assert.equal(c.increment(4), 7); assert.equal(c.value(), 7);"
+        },
+        {
+          "id": "ex-counter-factory-required-2",
+          "name": "Factory tạo state độc lập",
+          "testCode": "const { makeCounter } = await importEntry();\nconst a=makeCounter(), b=makeCounter(10); a.increment(); assert.equal(a.value(),1); assert.equal(b.value(),10);"
+        }
+      ],
+      "hints": [
+        "Tạo biến `let current` bên trong factory.",
+        "Các method đóng trên cùng binding current của instance đó."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Cài đặt `makeCounter(start = 0)` trả object có `increment(step = 1)` và `value()`; mỗi counter có state riêng, không dùng biến global."
+    },
+    {
+      "id": "ex-prefix-factory",
+      "title": "Factory chuẩn hóa message",
+      "type": "implement",
+      "instructions": "Cài đặt `makeFormatter(prefix)` trả một hàm nhận `message`, trả về `${prefix}: ${message}`. Factory phải giữ prefix riêng của từng lời gọi.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function makeFormatter(prefix) {\n  // Trả về hàm định dạng message.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function makeFormatter(prefix) {\n  return function format(message) { return `${prefix}: ${message}`; };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "ex-prefix-factory-visible-1",
+          "name": "Định dạng với prefix",
+          "testCode": "const { makeFormatter } = await importEntry();\nassert.equal(makeFormatter('API')('ready'), 'API: ready');"
+        },
+        {
+          "id": "ex-prefix-factory-visible-2",
+          "name": "Các formatter độc lập",
+          "testCode": "const { makeFormatter } = await importEntry();\nconst a=makeFormatter('A'), b=makeFormatter('B'); assert.equal(a('x'),'A: x'); assert.equal(b('x'),'B: x');"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "ex-prefix-factory-required-1",
+          "name": "Định dạng với prefix",
+          "testCode": "const { makeFormatter } = await importEntry();\nassert.equal(makeFormatter('API')('ready'), 'API: ready');"
+        },
+        {
+          "id": "ex-prefix-factory-required-2",
+          "name": "Các formatter độc lập",
+          "testCode": "const { makeFormatter } = await importEntry();\nconst a=makeFormatter('A'), b=makeFormatter('B'); assert.equal(a('x'),'A: x'); assert.equal(b('x'),'B: x');"
+        }
+      ],
+      "hints": [
+        "Trả về một function bên trong factory.",
+        "Function bên trong đọc tham số prefix của outer."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Cài đặt `makeFormatter(prefix)` trả một hàm nhận `message`, trả về `${prefix}: ${message}`. Factory phải giữ prefix riêng của từng lời gọi."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Closure giữ điều gì sau khi outer function trả về?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Quyền truy cập binding trong lexical environment"
+        },
+        {
+          "id": "b",
+          "text": "Bản sao giá trị ở thời điểm tạo"
+        },
+        {
+          "id": "c",
+          "text": "Toàn bộ call stack"
+        },
+        {
+          "id": "d",
+          "text": "Global object"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Closure tham chiếu binding trong lexical environment; khi binding đổi, lần gọi sau có thể thấy giá trị mới.",
+      "difficulty": "intermediate",
+      "testedConcept": "closure binding"
+    },
+    {
+      "id": "q2",
+      "question": "Hai lần gọi `makeCounter()` với biến `let n` bên trong tạo bao nhiêu state?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Một state global"
+        },
+        {
+          "id": "b",
+          "text": "Hai state độc lập"
+        },
+        {
+          "id": "c",
+          "text": "Không có state"
+        },
+        {
+          "id": "d",
+          "text": "Một state trên prototype"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Mỗi lời gọi factory tạo lexical environment mới nên mỗi closure giữ binding riêng.",
+      "difficulty": "intermediate",
+      "testedConcept": "factory isolation"
+    },
+    {
+      "id": "q3",
+      "question": "Vì sao `let i` trong `for` giúp callback timer nhận đúng i?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Timer chạy đồng bộ"
+        },
+        {
+          "id": "b",
+          "text": "let luôn bằng 0"
+        },
+        {
+          "id": "c",
+          "text": "Mỗi vòng lặp có binding i riêng"
+        },
+        {
+          "id": "d",
+          "text": "Callback tự sao chép stack"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "For-loop với let tạo binding cho từng iteration, còn var dùng chung binding function scope.",
+      "difficulty": "intermediate",
+      "testedConcept": "loop closure"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Khi viết factory `createRateLimiter(max)` trả về middleware Express, hai router dùng hai instance `createRateLimiter(10)` và `createRateLimiter(50)` có chia sẻ chung biến đếm không?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có, trừ khi thêm `new` trước lời gọi"
+        },
+        {
+          "id": "b",
+          "text": "Có, mọi closure cùng dùng chung một bộ nhớ global"
+        },
+        {
+          "id": "c",
+          "text": "Không, mỗi lần gọi `createRateLimiter` tạo một Lexical Environment riêng biệt cho các closure bên trong nó"
+        },
+        {
+          "id": "d",
+          "text": "Sẽ báo lỗi `Duplicate identifier`"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Factory pattern tận dụng closure để đóng gói private state tách biệt cho từng instance mà không cần biến toàn cục.",
+      "misconceptionNote": "Cùng một factory nhưng hai lần gọi tạo ra hai phạm vi trạng thái hoàn toàn độc lập.",
+      "difficulty": "intermediate",
+      "testedConcept": "Independent closure instances"
+    },
+    {
+      "id": "q-extra-2",
+      "question": "Vì sao không nên để một closure (như timer hoặc listener lâu dài) giữ tham chiếu trực tiếp tới toàn bộ `req` hoặc buffer lớn?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì closure chỉ lưu được số nguyên"
+        },
+        {
+          "id": "b",
+          "text": "Vì V8 cấm closure truy cập object"
+        },
+        {
+          "id": "c",
+          "text": "Vì JSON.stringify tự động chạy trên closure"
+        },
+        {
+          "id": "d",
+          "text": "Vì chừng nào closure còn sống trên heap, Garbage Collector không thể thu hồi các biến lớn nằm trong scope mà nó giữ"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Giữ chỉ những trường nguyên thủy cần thiết (`userId`, `requestId`) thay vì cả request/buffer giúp tránh memory leak ngầm.",
+      "misconceptionNote": "Không phải mọi closure đều leak, nhưng giữ object lớn vượt quá vòng đời request sẽ giữ RAM không giải phóng.",
+      "difficulty": "intermediate",
+      "testedConcept": "Closure memory retention"
+    }
+  ],
+  "summary": [
+    "Closure giữ quyền truy cập binding của lexical environment.",
+    "Mỗi lời gọi factory có state riêng.",
+    "Dùng let cho callback trong vòng lặp và quản lý tuổi thọ dữ liệu bị giữ."
+  ],
+  "technologyVersions": {
+    "node": "24",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "CONTENT_REVIEWED",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

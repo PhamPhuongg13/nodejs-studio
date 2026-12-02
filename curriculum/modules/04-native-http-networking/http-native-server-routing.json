@@ -1,0 +1,345 @@
+{
+  "id": "http-native-server-routing",
+  "moduleId": "04-native-http-networking",
+  "order": 4,
+  "slug": "http-native-server-routing",
+  "title": "Native node:http Server, Headers, Status Codes, URL Routing & JSON Parsing",
+  "description": "Xây dựng HTTP server thuần bằng node:http với WHATWG URL API, status codes, headers, đọc JSON body an toàn qua async iterator và định tuyến API không cần framework.",
+  "objectives": [
+    "Khởi tạo HTTP server thuần với node:http và hiểu rõ vòng đời IncomingMessage (Readable stream) và ServerResponse (Writable stream).",
+    "Phân tích pathname và searchParams chuẩn xác bằng WHATWG URL API (new URL()) thay vì url.parse() đã deprecated.",
+    "Đọc và parse JSON request body an toàn bằng async iterator (for await...of req) kèm giới hạn kích thước payload và xử lý lỗi 400/413.",
+    "Thiết lập HTTP status code, Content-Type/Allow headers và định tuyến REST cơ bản (GET, POST, 404, 405) thuần node:http."
+  ],
+  "prerequisites": [
+    "http-methods-anatomy-transaction",
+    "http-status-codes-idempotency",
+    "web-url-anatomy-whatwg"
+  ],
+  "importance": "P1",
+  "importanceReason": "Mọi framework web trong hệ sinh thái Node.js — từ Express 5, Fastify đến NestJS — đều dựng trên tầng node:http (hoặc API tương thích IncomingMessage/ServerResponse). Khi nắm vững cách node:http nhận request stream, parse URL, đặt headers và kết thúc response stream, bạn sẽ hiểu bản chất những gì Express làm ngầm và dễ dàng debug lỗi timeout, header already sent hay payload parsing.",
+  "estimatedStudyMinutes": 40,
+  "learnContent": {
+    "whyThisMatters": "Nếu học thẳng framework mà không hiểu `node:http`, bạn rất dễ mắc các lỗi bí ẩn như server treo không phản hồi (quên gọi `res.end()`), lỗi `ERR_HTTP_HEADERS_SENT` (ghi header sau khi đã bắt đầu ghi body), hoặc lỗ hổng DoS khi nhận body vô hạn dung lượng. Tự tay xây dựng một JSON router nhỏ bằng `node:http` giúp bạn nhìn thấu suốt cơ chế Request/Response stream trước khi chuyển sang Express 5 ở Module 05.",
+    "sections": [
+      {
+        "id": "http-createserver-streams",
+        "title": "1. Giải phẫu một HTTP Transaction trong node:http",
+        "calloutType": "concept",
+        "content": "Khi gọi `http.createServer((req, res) => { ... })`, callback được thực thi mỗi khi có HTTP request hợp lệ đi tới socket:\n- **`req` (`http.IncomingMessage`)**: Là một **Readable Stream**, chứa `req.method`, `req.url` (đường dẫn tương đối + query string, ví dụ `'/items?category=books'`), `req.headers` (luôn được Node chuẩn hóa sang lowercase như `'content-type'`), và luồng byte của request body.\n- **`res` (`http.ServerResponse`)**: Là một **Writable Stream**. Bạn thiết lập status code và headers qua `res.writeHead(statusCode, headers)` (hoặc `res.statusCode` + `res.setHeader()`), rồi gửi dữ liệu và đóng kết nối response bằng `res.end(payload)`.\n\nLưu ý sống còn: Mọi nhánh `if/else` trong handler **BẮT BUỘC** phải kết thúc bằng `res.end(...)` và `return` ngay sau đó — nếu không request phía client sẽ treo vĩnh viễn cho tới khi timeout hoặc chương trình chạy tiếp xuống dưới gây lỗi `ERR_HTTP_HEADERS_SENT`."
+      },
+      {
+        "id": "whatwg-url-routing",
+        "title": "2. Phân tích Route & Query String an toàn với WHATWG URL",
+        "calloutType": "concept",
+        "content": "Trong `node:http`, `req.url` là một chuỗi thô gồm cả path lẫn query string (ví dụ `'/items?category=books&limit=10'`), chứ chưa tách sẵn như `req.path` và `req.query` của Express.\n\nTa dùng chuẩn **WHATWG URL API**:\n```js\nconst url = new URL(req.url ?? '/', `http://${req.headers.host || '127.0.0.1'}`);\nconst pathname = url.pathname; // '/items'\nconst category = url.searchParams.get('category'); // 'books'\n```\nKhi chạy thử nghiệm với ephemeral port `127.0.0.1:0`, truyền base URL cố định hợp lệ như `'http://127.0.0.1'` vẫn giúp `new URL(req.url ?? '/', 'http://127.0.0.1')` hoạt động ổn định kể cả khi client không gửi header `Host`."
+      },
+      {
+        "id": "modern-update-node24",
+        "title": "Cập nhật hiện đại (Node 24+): Loại bỏ url.parse() & Đọc Body bằng Async Iterator",
+        "calloutType": "modern-update",
+        "content": "Trong nhiều video hướng dẫn Node.js cũ (bao gồm cả các bài nhập môn trước đây), bạn có thể bắt gặp `const url = require('url'); url.parse(req.url, true)` hoặc gom body bằng cách gắn sự kiện `req.on('data', ...)` + `req.on('end', ...)` thủ công.\n\nTrên **Node.js 24 LTS**:\n1. **Không dùng `url.parse()`** vì API này đã bị đánh dấu deprecated (có nhiều lỗ hổng phân tích host/path không đồng nhất với trình duyệt). Luôn dùng **`new URL(req.url, base)`**.\n2. **Dùng ESM (`import http from 'node:http'`)** với tiền tố `node:` tường minh để phân biệt built-in modules với packages bên thứ ba.\n3. **Đọc body bằng `for await (const chunk of req)`**: Vì `IncomingMessage` triển khai giao thức `AsyncIterable`, bạn có thể đọc tuần tự từng `Buffer` chunk với `async/await`, dễ dàng cộng dồn `totalBytes`, ném lỗi `413 Payload Too Large` ngay lập tức nếu vượt ngưỡng (ví dụ `64KB`) và gọi `req.destroy()`, rồi `Buffer.concat(chunks).toString('utf8')` trước khi `JSON.parse()`!"
+      },
+      {
+        "id": "json-parsing-and-status-codes",
+        "title": "3. Parse JSON Body, Content-Type & Chuẩn hóa phản hồi lỗi JSON",
+        "calloutType": "tip",
+        "content": "Khi xây dựng JSON API bằng `node:http`, hãy tạo một helper dùng chung `sendJson(res, statusCode, data, extraHeaders)` để luôn đảm bảo:\n- Header `'Content-Type': 'application/json; charset=utf-8'` có mặt ở **mọi** phản hồi — kể cả `400 Bad Request`, `404 Not Found`, `405 Method Not Allowed` và `500 Internal Server Error`.\n- Luôn bọc `JSON.parse(rawBody)` trong `try/catch`: nếu client gửi JSON sai cú pháp (`{name:`), tuyệt đối không để crash cả server! Trả ngay `400 Bad Request` kèm `{ error: 'Invalid JSON payload' }`.\n- Kiểm tra kích thước payload ngay trong vòng lặp `for await (const chunk of req)` để chống tấn công làm tràn RAM bằng body khổng lồ."
+      }
+    ],
+    "underTheHood": "Bên dưới `node:http`, Node.js sử dụng parser HTTP hiệu năng cao bằng C/WebAssembly (`llhttp`) chạy trên socket TCP của `libuv`. Khi dữ liệu TCP đến, `llhttp` tách dòng request-line và headers rồi tạo `IncomingMessage` và `ServerResponse` gắn chung trên một socket (hỗ trợ HTTP/1.1 keep-alive tái sử dụng TCP connection). Body chưa được đọc sẵn vào RAM cho tới khi code của bạn tiêu thụ `req` stream; và việc gọi `res.writeHead()` sẽ đóng băng header block để chuẩn bị đẩy byte đầu tiên ra socket.",
+    "codeExamples": [
+      {
+        "id": "ex-async-iterator-body",
+        "title": "Ví dụ 1: Đọc và giới hạn kích thước JSON Body bằng Async Iterator",
+        "language": "javascript",
+        "code": "export async function readJsonBody(req, maxBytes = 64 * 1024) {\n  const chunks = [];\n  let totalBytes = 0;\n\n  for await (const chunk of req) {\n    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);\n    totalBytes += buf.byteLength;\n    if (totalBytes > maxBytes) {\n      const err = new Error('Payload too large');\n      err.statusCode = 413;\n      throw err;\n    }\n    chunks.push(buf);\n  }\n\n  const raw = Buffer.concat(chunks).toString('utf8').trim();\n  if (!raw) {\n    const err = new Error('Request body is required');\n    err.statusCode = 400;\n    throw err;\n  }\n\n  try {\n    return JSON.parse(raw);\n  } catch {\n    const err = new Error('Invalid JSON body');\n    err.statusCode = 400;\n    throw err;\n  }\n}",
+        "explanation": "Kết hợp `for await (const chunk of req)` với `Buffer.concat(chunks)` tránh được lỗi cắt đôi ký tự UTF-8 nhiều byte (như tiếng Việt có dấu) mà phép cộng chuỗi `body += chunk` truyền thống hay mắc phải.",
+        "runnable": false
+      },
+      {
+        "id": "ex-ephemeral-server-test",
+        "title": "Ví dụ 2: Tạo server node:http với WHATWG URL và lắng nghe trên ephemeral port 127.0.0.1:0",
+        "language": "javascript",
+        "code": "import http from 'node:http';\n\nconst server = http.createServer((req, res) => {\n  const url = new URL(req.url ?? '/', 'http://127.0.0.1');\n  if (req.method === 'GET' && url.pathname === '/health') {\n    res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' });\n    res.end(JSON.stringify({ status: 'ok' }));\n    return;\n  }\n  res.writeHead(404, { 'content-type': 'application/json; charset=utf-8' });\n  res.end(JSON.stringify({ error: 'Not Found' }));\n});\n\nawait new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));\nconst { port } = server.address();\nconst response = await fetch(`http://127.0.0.1:${port}/health`);\nconsole.log(response.status, await response.json());\nserver.close();",
+        "explanation": "Lắng nghe cổng `0` trên `127.0.0.1` yêu cầu hệ điều hành cấp phát một port trống tức thời, lý tưởng cho automated test và sandbox mà không bao giờ xung đột cổng 3000/8080.",
+        "runnable": true
+      }
+    ],
+    "diagram": {
+      "title": "Vòng đời HTTP Transaction trong node:http (IncomingMessage -> URL Router -> ServerResponse)",
+      "kind": "svg",
+      "content": "<svg viewBox=\"0 0 820 330\" xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"Native node:http Request Response Lifecycle\">\n  <defs>\n    <marker id=\"arr\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\">\n      <path d=\"M 0 1 L 10 5 L 0 9 z\" fill=\"#334155\" />\n    </marker>\n  </defs>\n  <rect x=\"0\" y=\"0\" width=\"820\" height=\"330\" rx=\"12\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"1.5\" />\n  <text x=\"410\" y=\"30\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"15.5\" font-weight=\"700\" fill=\"#0f172a\">Luồng xử lý Request/Response trong node:http thuần</text>\n\n  <!-- Client -->\n  <rect x=\"26\" y=\"96\" width=\"126\" height=\"98\" rx=\"10\" fill=\"#eff6ff\" stroke=\"#3b82f6\" stroke-width=\"2\" />\n  <text x=\"89\" y=\"124\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"13\" font-weight=\"700\" fill=\"#1d4ed8\">HTTP Client</text>\n  <text x=\"89\" y=\"146\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"11\" fill=\"#1e3a8a\">POST /items</text>\n  <text x=\"89\" y=\"164\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"11\" fill=\"#1e3a8a\">JSON stream</text>\n\n  <!-- llhttp + IncomingMessage -->\n  <rect x=\"188\" y=\"70\" width=\"188\" height=\"150\" rx=\"10\" fill=\"#f5f3ff\" stroke=\"#7c3aed\" stroke-width=\"2\" />\n  <text x=\"282\" y=\"94\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"13\" font-weight=\"700\" fill=\"#5b21b6\">1. IncomingMessage</text>\n  <text x=\"282\" y=\"114\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"11\" fill=\"#4c1d95\">new URL(req.url, base)</text>\n  <rect x=\"204\" y=\"128\" width=\"156\" height=\"32\" rx=\"6\" fill=\"#ede9fe\" stroke=\"#a78bfa\" />\n  <text x=\"282\" y=\"148\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"11\" fill=\"#4c1d95\">for await (chunk of req)</text>\n  <text x=\"282\" y=\"182\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"11\" fill=\"#5b21b6\">Check maxBytes (413)</text>\n  <text x=\"282\" y=\"200\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"11\" fill=\"#5b21b6\">JSON.parse() (400)</text>\n\n  <!-- Router -->\n  <rect x=\"414\" y=\"70\" width=\"184\" height=\"150\" rx=\"10\" fill=\"#ecfdf5\" stroke=\"#059669\" stroke-width=\"2\" />\n  <text x=\"506\" y=\"94\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"13\" font-weight=\"700\" fill=\"#065f46\">2. Route Dispatch</text>\n  <text x=\"506\" y=\"120\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"11\" fill=\"#064e3b\">GET /health -&gt; 200</text>\n  <text x=\"506\" y=\"142\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"11\" fill=\"#064e3b\">GET /items?cat -&gt; 200</text>\n  <text x=\"506\" y=\"164\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"11\" fill=\"#064e3b\">POST /items -&gt; 201</text>\n  <text x=\"506\" y=\"186\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"11\" fill=\"#991b1b\">Khác -&gt; 404 / 405</text>\n\n  <!-- ServerResponse -->\n  <rect x=\"634\" y=\"70\" width=\"160\" height=\"150\" rx=\"10\" fill=\"#fff7ed\" stroke=\"#ea580c\" stroke-width=\"2\" />\n  <text x=\"714\" y=\"94\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"13\" font-weight=\"700\" fill=\"#9a3412\">3. ServerResponse</text>\n  <text x=\"714\" y=\"122\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"11\" fill=\"#7c2d12\">res.writeHead(code,</text>\n  <text x=\"714\" y=\"138\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"11\" fill=\"#7c2d12\">  { 'content-type' })</text>\n  <rect x=\"648\" y=\"154\" width=\"132\" height=\"32\" rx=\"6\" fill=\"#ffedd5\" stroke=\"#fb923c\" />\n  <text x=\"714\" y=\"174\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"11\" fill=\"#7c2d12\">res.end(jsonStr)</text>\n  <text x=\"714\" y=\"206\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"10.5\" fill=\"#9a3412\">Đóng message + return</text>\n\n  <!-- Arrows -->\n  <line x1=\"152\" y1=\"145\" x2=\"182\" y2=\"145\" stroke=\"#334155\" stroke-width=\"2\" marker-end=\"url(#arr)\" />\n  <line x1=\"376\" y1=\"145\" x2=\"408\" y2=\"145\" stroke=\"#334155\" stroke-width=\"2\" marker-end=\"url(#arr)\" />\n  <line x1=\"598\" y1=\"145\" x2=\"628\" y2=\"145\" stroke=\"#334155\" stroke-width=\"2\" marker-end=\"url(#arr)\" />\n  <path d=\"M 714 220 L 714 268 L 89 268 L 89 200\" fill=\"none\" stroke=\"#334155\" stroke-width=\"1.8\" stroke-dasharray=\"5 4\" marker-end=\"url(#arr)\" />\n  <rect x=\"255\" y=\"254\" width=\"310\" height=\"26\" rx=\"13\" fill=\"#e2e8f0\" stroke=\"#94a3b8\" />\n  <text x=\"410\" y=\"271\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"11\" font-weight=\"600\" fill=\"#1e293b\">HTTP Response (Status + Headers + JSON Body)</text>\n</svg>",
+      "caption": "Dữ liệu đi qua Readable stream IncomingMessage, được định tuyến bằng new URL(), và kết thúc gọn gàng qua ServerResponse."
+    },
+    "commonMistakes": [
+      {
+        "title": "Nối chuỗi trực tiếp chunk trong req.on('data') làm hỏng ký tự UTF-8 đa byte",
+        "wrongCode": "let body = '';\nreq.on('data', (chunk) => { body += chunk.toString(); });",
+        "rightCode": "const chunks = [];\nfor await (const chunk of req) chunks.push(chunk);\nconst body = Buffer.concat(chunks).toString('utf8');",
+        "explanation": "Nếu một ký tự tiếng Việt (3 byte UTF-8) bị cắt đôi giữa 2 chunk TCP, gọi `.toString()` trên từng chunk lẻ sẽ tạo ký tự lỗi (replacement character U+FFFD). Gom `Buffer` trước rồi giải mã một lần qua `Buffer.concat()` hoàn toàn an toàn."
+      },
+      {
+        "title": "Quên return sau res.end() dẫn tới lỗi ERR_HTTP_HEADERS_SENT",
+        "wrongCode": "if (url.pathname === '/health') {\n  res.writeHead(200);\n  res.end('ok');\n}\nres.writeHead(404); // Chạy tiếp xuống đây -> CRASH!\nres.end('not found');",
+        "rightCode": "if (url.pathname === '/health') {\n  res.writeHead(200);\n  res.end('ok');\n  return;\n}\nres.writeHead(404);\nres.end('not found');",
+        "explanation": "`res.end()` không tự dừng thực thi hàm JavaScript. Luôn `return` ngay sau khi kết thúc response."
+      },
+      {
+        "title": "Dùng url.parse(req.url) đã deprecated hoặc so sánh thẳng req.url khi có query string",
+        "wrongCode": "if (req.url === '/items') { /* /items?category=books sẽ trượt sang 404! */ }",
+        "rightCode": "const parsed = new URL(req.url ?? '/', 'http://127.0.0.1');\nif (parsed.pathname === '/items') { /* Khớp chuẩn cả khi có query string */ }",
+        "explanation": "`req.url` chứa cả query string. Chỉ `url.pathname` mới chứa phần đường dẫn thuần túy."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js Official Learn: Anatomy of an HTTP Transaction",
+      "url": "https://nodejs.org/en/learn/http/anatomy-of-an-http-transaction",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Bài hướng dẫn chuẩn mực của Node.js về createServer, IncomingMessage stream, headers, statusCode và ServerResponse."
+    },
+    {
+      "title": "Node.js API Reference: HTTP (node:http)",
+      "url": "https://nodejs.org/api/http.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Đặc tả chính thức của http.createServer, http.IncomingMessage và http.ServerResponse trong Node.js."
+    },
+    {
+      "title": "MDN Web Docs: An overview of HTTP",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Overview",
+      "kind": "additional",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Củng cố bức tranh tổng thể về HTTP messages, methods, status codes và statelessness."
+    }
+  ],
+  "video": {
+    "videoId": "GV_tdIbbGeY",
+    "url": "https://www.youtube.com/watch?v=GV_tdIbbGeY",
+    "title": "#12. Hello world với Node.js (Advance) | Backend RESTFul Server Node.JS (SQL/MongoDB)",
+    "instructor": "Hỏi Dân IT",
+    "publishedAt": "2023-02-01",
+    "duration": "13:00",
+    "language": "vi",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video tiếng Việt trực quan từ Hỏi Dân IT hướng dẫn khởi tạo Web Server đầu tiên với node:http và cách cấu hình header/response cơ bản."
+  },
+  "videoSelectionReason": "Video tiếng Việt dễ tiếp cận của Hỏi Dân IT giới thiệu trực quan HTTP server thuần Node.js; kết hợp mục Cập nhật hiện đại (Node 24+) để thay url.parse() và req.on('data') kiểu cũ bằng WHATWG URL và async iterator.",
+  "codeExercises": [
+    {
+      "id": "ex-native-http-items-router",
+      "title": "Xây dựng Native node:http JSON Router (/health, /items, 400, 404, 405, 413)",
+      "type": "build-api",
+      "instructions": "Xây dựng HTTP API thuần sử dụng built-in `node:http` (KHÔNG dùng Express) gồm 2 file `bodyParser.js` và `server.js`:\n\n1. File `bodyParser.js`: Export `async function readJsonBody(req, maxBytes = 64 * 1024)`:\n   - Đọc body bằng `for await (const chunk of req)`.\n   - Nếu tổng byte > `maxBytes`, ném lỗi có `statusCode = 413` (`'Payload too large'`).\n   - Ghép Buffer với `Buffer.concat()`, decode UTF-8 và `JSON.parse()`.\n   - Nếu body rỗng hoặc JSON lỗi cú pháp, ném lỗi có `statusCode = 400`.\n\n2. File `server.js`: Export `createAppHandler()` (trả về listener `(req, res) => ...` có state danh sách `items` riêng cho mỗi instance) và `createServer()` (trả về `http.createServer(createAppHandler())`). Các route bắt buộc:\n   - `GET /health`: Trả `200` JSON `{ status: 'ok', runtime: 'node-http' }`.\n   - `GET /items` (hỗ trợ `?category=...` qua `new URL(req.url ?? '/', 'http://127.0.0.1')`): Trả `200` JSON `{ items: [...] }`. Nếu có query `category`, chỉ trả các item khớp `category`.\n   - `POST /items`: Đọc body qua `readJsonBody(req)` (giới hạn `maxBytes = 16 * 1024`). Kiểm tra `name` và `category` phải là `string` khác rỗng sau `.trim()`. Nếu thiếu/sai kiểu trả `400` JSON `{ error: ... }`. Nếu hợp lệ, tạo item `{ id: randomUUID(), name: name.trim(), category: category.trim() }`, lưu vào mảng và trả `201` JSON `{ item }`.\n   - Method khác trên `/items` (ví dụ `DELETE /items`): Trả `405` JSON `{ error: 'Method Not Allowed' }` kèm header `Allow: GET, POST`.\n   - Mọi route khác: Trả `404` JSON `{ error: 'Not Found', path: pathname }`.\n   - Mọi phản hồi phải đặt header `Content-Type: application/json; charset=utf-8`.",
+      "entryFile": "server.js",
+      "starterFiles": {
+        "bodyParser.js": "export async function readJsonBody(req, maxBytes = 64 * 1024) {\n  // Hoàn thiện đọc chunk bằng for await (const chunk of req), kiểm tra maxBytes và parse JSON\n  throw new Error('Not implemented yet');\n}\n",
+        "server.js": "import { randomUUID } from 'node:crypto';\nimport http from 'node:http';\nimport { fileURLToPath } from 'node:url';\nimport { readJsonBody } from './bodyParser.js';\n\nfunction sendJson(res, statusCode, payload, extraHeaders = {}) {\n  res.writeHead(statusCode, {\n    'content-type': 'application/json; charset=utf-8',\n    ...extraHeaders,\n  });\n  res.end(JSON.stringify(payload));\n}\n\nexport function createAppHandler() {\n  const items = [];\n\n  return async (req, res) => {\n    // Hoàn thiện phân tích URL bằng WHATWG URL và xử lý /health, /items, 404, 405\n    sendJson(res, 501, { error: 'Not implemented yet' });\n  };\n}\n\nexport function createServer() {\n  return http.createServer(createAppHandler());\n}\n\nif (process.argv[1] === fileURLToPath(import.meta.url)) {\n  const server = createServer();\n  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));\n  const addr = server.address();\n  const res = await fetch(`http://127.0.0.1:${addr.port}/health`);\n  console.log('Self-check /health:', res.status, await res.json());\n  await new Promise((resolve) => server.close(resolve));\n}\n"
+      },
+      "referenceSolution": {
+        "bodyParser.js": "export async function readJsonBody(req, maxBytes = 64 * 1024) {\n  const chunks = [];\n  let totalBytes = 0;\n\n  for await (const chunk of req) {\n    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);\n    totalBytes += buf.byteLength;\n    if (totalBytes > maxBytes) {\n      const err = new Error('Payload too large');\n      err.statusCode = 413;\n      throw err;\n    }\n    chunks.push(buf);\n  }\n\n  const raw = Buffer.concat(chunks).toString('utf8').trim();\n  if (!raw) {\n    const err = new Error('Request body is required');\n    err.statusCode = 400;\n    throw err;\n  }\n\n  try {\n    const parsed = JSON.parse(raw);\n    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {\n      const err = new Error('JSON body must be an object');\n      err.statusCode = 400;\n      throw err;\n    }\n    return parsed;\n  } catch (err) {\n    if (err && typeof err === 'object' && 'statusCode' in err) {\n      throw err;\n    }\n    const parseErr = new Error('Malformed JSON payload');\n    parseErr.statusCode = 400;\n    throw parseErr;\n  }\n}\n",
+        "server.js": "import { randomUUID } from 'node:crypto';\nimport http from 'node:http';\nimport { fileURLToPath } from 'node:url';\nimport { readJsonBody } from './bodyParser.js';\n\nfunction sendJson(res, statusCode, payload, extraHeaders = {}) {\n  res.writeHead(statusCode, {\n    'content-type': 'application/json; charset=utf-8',\n    ...extraHeaders,\n  });\n  res.end(JSON.stringify(payload));\n}\n\nexport function createAppHandler() {\n  const items = [];\n\n  return async (req, res) => {\n    try {\n      const method = (req.method ?? 'GET').toUpperCase();\n      const parsedUrl = new URL(req.url ?? '/', 'http://127.0.0.1');\n      const pathname = parsedUrl.pathname;\n\n      if (pathname === '/health') {\n        if (method !== 'GET') {\n          sendJson(res, 405, { error: 'Method Not Allowed' }, { allow: 'GET' });\n          return;\n        }\n        sendJson(res, 200, { status: 'ok', runtime: 'node-http' });\n        return;\n      }\n\n      if (pathname === '/items') {\n        if (method === 'GET') {\n          const category = parsedUrl.searchParams.get('category')?.trim();\n          const filtered = category\n            ? items.filter((item) => item.category === category)\n            : [...items];\n          sendJson(res, 200, { items: filtered });\n          return;\n        }\n\n        if (method === 'POST') {\n          const body = await readJsonBody(req, 16 * 1024);\n          const name = typeof body.name === 'string' ? body.name.trim() : '';\n          const category = typeof body.category === 'string' ? body.category.trim() : '';\n\n          if (!name || !category) {\n            sendJson(res, 400, { error: 'Both name and category must be non-empty strings' });\n            return;\n          }\n\n          const item = { id: randomUUID(), name, category };\n          items.push(item);\n          sendJson(res, 201, { item });\n          return;\n        }\n\n        sendJson(res, 405, { error: 'Method Not Allowed' }, { allow: 'GET, POST' });\n        return;\n      }\n\n      sendJson(res, 404, { error: 'Not Found', path: pathname });\n    } catch (err) {\n      const statusCode = err && typeof err === 'object' && typeof err.statusCode === 'number'\n        ? err.statusCode\n        : 500;\n      const message = statusCode === 500 ? 'Internal server error' : err.message;\n      if (!res.headersSent) {\n        sendJson(res, statusCode, { error: message });\n      } else {\n        res.end();\n      }\n    }\n  };\n}\n\nexport function createServer() {\n  return http.createServer(createAppHandler());\n}\n\nif (process.argv[1] === fileURLToPath(import.meta.url)) {\n  const server = createServer();\n  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));\n  const addr = server.address();\n  const res = await fetch(`http://127.0.0.1:${addr.port}/health`);\n  console.log('Self-check /health:', res.status, await res.json());\n  await new Promise((resolve) => server.close(resolve));\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-health-route",
+          "name": "GET /health trả 200 JSON với header Content-Type chuẩn",
+          "testCode": "const { createServer } = await importEntry();\nconst res = await requestApp(createServer(), { method: 'GET', path: '/health' });\nassert.equal(res.status, 200);\nassert.match(res.headers['content-type'] ?? '', /application\\/json/i);\nassert.deepEqual(res.json(), { status: 'ok', runtime: 'node-http' });"
+        },
+        {
+          "id": "vis-post-and-filter-items",
+          "name": "POST /items trả 201 và GET /items?category=... lọc chính xác qua WHATWG URL",
+          "testCode": "const { createServer } = await importEntry();\nconst server = createServer();\nawait new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));\ntry {\n  const r1 = await requestApp(server, {\n    method: 'POST',\n    path: '/items',\n    body: { name: 'Clean Code', category: 'books' },\n  });\n  assert.equal(r1.status, 201);\n  assert.equal(r1.json().item.name, 'Clean Code');\n  assert.ok(r1.json().item.id);\n\n  const r2 = await requestApp(server, {\n    method: 'POST',\n    path: '/items',\n    body: { name: 'Mechanical Keyboard', category: 'hardware' },\n  });\n  assert.equal(r2.status, 201);\n\n  const filtered = await requestApp(server, { method: 'GET', path: '/items?category=books' });\n  assert.equal(filtered.status, 200);\n  assert.equal(filtered.json().items.length, 1);\n  assert.equal(filtered.json().items[0].name, 'Clean Code');\n} finally {\n  await new Promise((resolve) => server.close(resolve));\n}"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-invalid-json-400",
+          "name": "POST /items với JSON hỏng cú pháp trả 400 JSON và không làm sập server",
+          "testCode": "const { createServer } = await importEntry();\nconst server = createServer();\nawait new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));\ntry {\n  const bad = await requestApp(server, {\n    method: 'POST',\n    path: '/items',\n    headers: { 'content-type': 'application/json' },\n    body: '{\"name\": \"broken', \n  });\n  assert.equal(bad.status, 400);\n  assert.match(bad.headers['content-type'] ?? '', /application\\/json/i);\n  assert.ok(bad.json().error);\n\n  const ok = await requestApp(server, { method: 'GET', path: '/health' });\n  assert.equal(ok.status, 200);\n} finally {\n  await new Promise((resolve) => server.close(resolve));\n}"
+        },
+        {
+          "id": "mand-validation-and-payload-limit",
+          "name": "Trả 400 khi thiếu trường bắt buộc và 413 khi payload vượt ngưỡng 16KB",
+          "testCode": "const { createServer } = await importEntry();\nconst server = createServer();\nawait new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));\ntry {\n  const missing = await requestApp(server, {\n    method: 'POST',\n    path: '/items',\n    body: { name: '   ', category: 'books' },\n  });\n  assert.equal(missing.status, 400);\n\n  const huge = await requestApp(server, {\n    method: 'POST',\n    path: '/items',\n    body: { name: 'x'.repeat(20000), category: 'books' },\n  });\n  assert.equal(huge.status, 413);\n} finally {\n  await new Promise((resolve) => server.close(resolve));\n}"
+        },
+        {
+          "id": "mand-404-and-405",
+          "name": "Route không tồn tại trả 404 JSON và method sai trên /items trả 405 kèm Allow header",
+          "testCode": "const { createServer } = await importEntry();\nconst server = createServer();\nawait new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));\ntry {\n  const notFound = await requestApp(server, { method: 'GET', path: '/unknown-path' });\n  assert.equal(notFound.status, 404);\n  assert.equal(notFound.json().path, '/unknown-path');\n\n  const notAllowed = await requestApp(server, { method: 'DELETE', path: '/items' });\n  assert.equal(notAllowed.status, 405);\n  assert.match(notAllowed.headers.allow ?? '', /GET/);\n  assert.match(notAllowed.headers.allow ?? '', /POST/);\n} finally {\n  await new Promise((resolve) => server.close(resolve));\n}"
+        }
+      ],
+      "hints": [
+        "Trong `bodyParser.js`, duyệt `for await (const chunk of req)`, cộng dồn byte trước khi push vào mảng `chunks`, và dùng `Buffer.concat(chunks).toString('utf8')` để an toàn với UTF-8.",
+        "Trong `server.js`, dùng `const url = new URL(req.url ?? '/', 'http://127.0.0.1')` để lấy `url.pathname` và `url.searchParams.get('category')`.",
+        "Luôn bọc logic async trong `try/catch` để bắt lỗi từ `readJsonBody` (statusCode 400 hoặc 413) và gọi `sendJson` trả về lỗi JSON gọn gàng."
+      ],
+      "executionProfile": "http-sandbox",
+      "timeLimitMs": 5000,
+      "expectedBehavior": "Server node:http xử lý chuẩn GET /health (200), GET /items?category=... (200), POST /items (201), JSON hỏng hoặc thiếu field (400), payload quá lớn (413), sai method (405 + Allow), và route lạ (404 JSON)."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Trong `node:http`, tại sao ta KHÔNG nên dùng `if (req.url === '/items')` để match route cho một REST API có query string?",
+      "type": "debugging",
+      "codeSnippet": "http.createServer((req, res) => {\n  if (req.url === '/items') {\n    return sendItems(res);\n  }\n  res.writeHead(404).end('Not Found');\n});",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì `req.url` luôn bắt đầu bằng `https://`"
+        },
+        {
+          "id": "b",
+          "text": "Vì `req.url` là một Readable stream chứ không phải string"
+        },
+        {
+          "id": "c",
+          "text": "Vì `req.url` bao gồm cả query string (ví dụ `/items?category=books`), nên so sánh bằng chuỗi sẽ trượt sang 404; cần tách pathname bằng `new URL(req.url, base)`"
+        },
+        {
+          "id": "d",
+          "text": "Vì trong Node 24, `req.url` bị đổi tên thành `req.path`"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Trong `node:http`, `req.url` chứa raw target string từ dòng HTTP request (gồm path + query string). Dùng `new URL(req.url ?? '/', 'http://127.0.0.1').pathname` tách sạch phần đường dẫn và `searchParams` tách query string an toàn.",
+      "misconceptionNote": "Thói quen từ Express khiến nhiều người nhầm `req.url` với `req.path` của Express.",
+      "difficulty": "beginner",
+      "testedConcept": "WHATWG URL routing with req.url"
+    },
+    {
+      "id": "q2",
+      "question": "Một request `POST /items` gửi body JSON tiếng Việt (`\"Sách lập trình\"`) bị lỗi `SyntaxError` ngẫu nhiên khi tải cao. Đoạn code đọc body nào sau đây khắc phục triệt để cả lỗi cắt byte UTF-8 lẫn nguy cơ DoS payload khổng lồ?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Dùng `let s = ''; req.on('data', c => s += c.toString());`"
+        },
+        {
+          "id": "b",
+          "text": "Đọc từng chunk bằng `chunk.toString('ascii')`"
+        },
+        {
+          "id": "c",
+          "text": "Gọi `JSON.parse(req.body)` trực tiếp vì `node:http` tự parse sẵn"
+        },
+        {
+          "id": "d",
+          "text": "Dùng `for await (const chunk of req)`, kiểm tra tổng số byte vượt ngưỡng để ném 413, rồi `Buffer.concat(chunks).toString('utf8')`"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Cộng chuỗi từng chunk có thể làm rách ký tự UTF-8 đa byte ở ranh giới TCP packet; còn không giới hạn tổng byte cho phép kẻ tấn công gửi body vài GB làm sập RAM server. `for await` + `maxBytes` + `Buffer.concat()` giải quyết cả hai vấn đề.",
+      "misconceptionNote": "`node:http` thuần KHÔNG có sẵn `req.body` như Express (`express.json()`).",
+      "difficulty": "intermediate",
+      "testedConcept": "Async-iterator body parsing & UTF-8 / DoS safety"
+    },
+    {
+      "id": "q3",
+      "question": "Điều gì xảy ra nếu server xử lý request xong nhánh `if` mà gọi `res.end()` NHƯNG quên `return`, để luồng code chạy tiếp xuống dòng `res.writeHead(404)` ở cuối handler?",
+      "type": "predict-output",
+      "codeSnippet": "if (pathname === '/health') {\n  res.writeHead(200, { 'content-type': 'application/json' });\n  res.end('{\"ok\":true}');\n}\nres.writeHead(404, { 'content-type': 'application/json' });\nres.end('{\"error\":\"Not found\"}');",
+      "options": [
+        {
+          "id": "a",
+          "text": "Node.js ném lỗi `ERR_HTTP_HEADERS_SENT`: Cannot write headers after they are sent to the client"
+        },
+        {
+          "id": "b",
+          "text": "Client nhận được cả hai JSON body nối liền nhau"
+        },
+        {
+          "id": "c",
+          "text": "Node.js tự động bỏ qua lệnh `res.writeHead(404)` một cách âm thầm"
+        },
+        {
+          "id": "d",
+          "text": "Server tự động trả status 500 trước khi đóng socket"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Một khi `res.end()` hoặc `res.write()` đã đẩy headers xuống socket, mọi thao tác gọi `res.writeHead()` hoặc `res.setHeader()` sau đó sẽ làm Node ném `ERR_HTTP_HEADERS_SENT`.",
+      "misconceptionNote": "`res.end()` chỉ đóng response stream chứ không thoát khỏi hàm JavaScript.",
+      "difficulty": "beginner",
+      "testedConcept": "ServerResponse lifecycle & ERR_HTTP_HEADERS_SENT"
+    },
+    {
+      "id": "q4",
+      "question": "Chọn TẤT CẢ các phát biểu ĐÚNG về `node:http` trong Node.js 24+:",
+      "type": "multiple-answer",
+      "options": [
+        {
+          "id": "a",
+          "text": "`req` (`IncomingMessage`) vừa là Readable stream vừa hỗ trợ lặp bất đồng bộ với `for await...of`."
+        },
+        {
+          "id": "b",
+          "text": "`res.writeHead(status, headers)` phải được gọi trước khi `res.end()` gửi dữ liệu."
+        },
+        {
+          "id": "c",
+          "text": "Nên thay `url.parse()` bằng `new URL(req.url, base)` chuẩn WHATWG."
+        },
+        {
+          "id": "d",
+          "text": "Gọi `server.listen(0, '127.0.0.1')` sẽ luôn thất bại vì port 0 không hợp lệ."
+        }
+      ],
+      "correctAnswer": [
+        "a",
+        "b",
+        "c"
+      ],
+      "explanation": "(a), (b), (c) đều chính xác. Riêng (d) sai: truyền port `0` yêu cầu OS tự động cấp một ephemeral port rảnh trên `127.0.0.1`, cực kỳ hữu ích khi viết automated tests song song hoặc chạy trong sandbox.",
+      "misconceptionNote": "Nhiều người mới tưởng port `0` là lỗi cấu hình trong khi đó là chuẩn POSIX để xin port ngẫu nhiên còn trống.",
+      "difficulty": "intermediate",
+      "testedConcept": "node:http streams, WHATWG URL, ephemeral port 0"
+    },
+    {
+      "id": "q5",
+      "question": "Khi client gửi `DELETE /items` tới một endpoint chỉ hỗ trợ `GET` và `POST`, status code và header nào phản ánh chuẩn HTTP nhất?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "200 OK kèm `{ error: 'Not supported' }`"
+        },
+        {
+          "id": "b",
+          "text": "401 Unauthorized"
+        },
+        {
+          "id": "c",
+          "text": "405 Method Not Allowed kèm header `Allow: GET, POST`"
+        },
+        {
+          "id": "d",
+          "text": "502 Bad Gateway"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Theo chuẩn RFC HTTP, khi URI tồn tại (`/items`) nhưng method không được hỗ trợ cho tài nguyên đó, server trả `405 Method Not Allowed` và nên gửi kèm header `Allow` liệt kê các method hợp lệ.",
+      "misconceptionNote": "Dùng nhầm `404` cho sai HTTP method làm client tưởng nhầm sai đường dẫn thay vì sai phương thức.",
+      "difficulty": "intermediate",
+      "testedConcept": "HTTP Status Code 405 & Allow Header"
+    }
+  ],
+  "summary": [
+    "Khi gọi `http.createServer((req, res) => { ... })`, callback được thực thi mỗi khi có HTTP request hợp lệ đi tới socket: - **`req` (`http.IncomingMessage`)**: Là một **Readable Stream**, chứa `req.method`, `req.url` (đường dẫn tương đối + query string, ví dụ `'/items?category=books'`), `req.headers` (luôn được Node chuẩn hóa sang lowercase như `'content-type'`), và luồng byte của request body. - **`res` (`http.ServerResponse`)**: Là một **Writable Stream**.",
+    "Trong nhiều video hướng dẫn Node.js cũ (bao gồm cả các bài nhập môn trước đây), bạn có thể bắt gặp `const url = require('url'); url.parse(req.url, true)` hoặc gom body bằng cách gắn sự kiện `req.on('data', ...)` + `req.on('end', ...)` thủ công.",
+    "Trên **Node.js 24 LTS**: 1. **Không dùng `url.parse()`** vì API này đã bị đánh dấu deprecated (có nhiều lỗ hổng phân tích host/path không đồng nhất với trình duyệt)."
+  ],
+  "technologyVersions": {
+    "node": "24.18.0"
+  },
+  "verificationStatus": "SOURCE_CODE_VERIFIED",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

@@ -1,0 +1,285 @@
+{
+  "id": "node-sqlite-databasesync",
+  "moduleId": "07-relational-databases-sql",
+  "order": 9,
+  "slug": "node-sqlite-databasesync",
+  "title": "Built-in node:sqlite (DatabaseSync), Prepared Statements & WAL Mode",
+  "description": "Sử dụng module node:sqlite tích hợp sẵn trong Node 24 với WAL mode.",
+  "prerequisites": [
+    "sql-transactions-acid-isolation",
+    "node-cjs-vs-esm-interop"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng node:sqlite tích hợp trong Node.js.",
+    "Giải thích và áp dụng prepared statements trong Node.js.",
+    "Giải thích và áp dụng wal và connection trong Node.js."
+  ],
+  "importanceReason": "Built-in `node:sqlite` với WAL mode giúp phát triển local-first backend tốc độ cao mà không cần phụ thuộc hạ tầng bên ngoài.",
+  "learnContent": {
+    "whyThisMatters": "Sử dụng module node:sqlite tích hợp sẵn trong Node 24 với WAL mode. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "node:sqlite tích hợp",
+        "content": "Node 24 có module node:sqlite với DatabaseSync và StatementSync. Có thể mở file hoặc :memory:, dùng db.exec cho schema, db.prepare cho SQL có tham số, statement.run/get/all cho ghi/một row/nhiều row. Module đang ở trạng thái release-candidate trên dòng Node 24 được dùng trong dự án; kiểm tra version triển khai.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Prepared statements",
+        "content": "Dùng placeholder ? và bind values, không nối input vào SQL. Prepared statements giúp tách data khỏi cú pháp và tránh injection qua values; tên bảng/cột phải chọn từ allowlist. DatabaseSync chạy sync và có thể chặn event loop, nên không đưa truy vấn dài vào đường nóng của API nhiều request.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "WAL và connection",
+        "content": "PRAGMA journal_mode=WAL cải thiện đồng thời đọc/ghi cho DB file; không có cùng ý nghĩa với :memory: và không biến SQLite thành nhiều-writer DB. Bật PRAGMA foreign_keys=ON cho từng connection. Đóng db.close khi shutdown và bảo vệ file DB/backup.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "DatabaseSync dùng SQLite C API đồng bộ trong cùng tiến trình. `db.prepare` trả StatementSync; `run` cho metadata changes, `get` một row hoặc undefined, `all` array row. `journal_mode=WAL` trả mode thực tế, cần kiểm tra thay vì giả định. SQLite foreign keys mặc định cần bật.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "import {DatabaseSync} from \"node:sqlite\";const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE notes(id INTEGER PRIMARY KEY,text TEXT)\");db.prepare(\"INSERT INTO notes(text) VALUES(?)\").run(\"hello\");",
+        "explanation": "Node 24 có module node:sqlite với DatabaseSync và StatementSync. Có thể mở file hoặc :memory:, dùng db.exec cho schema, db.prepare cho SQL có tham số, statement.run/get/all cho ghi/một row/nhiều row. Module đang ở trạng thái release-candidate trên dòng Node 24 được dùng trong dự án; kiểm tra version triển khai.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Ghép user input vào SQL hoặc tin WAL luôn bật",
+        "explanation": "Bind values; kiểm tra PRAGMA mode và cấu hình connection rõ."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js SQLite API",
+      "url": "https://nodejs.org/api/sqlite.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "DatabaseSync và StatementSync."
+    },
+    {
+      "title": "SQLite WAL",
+      "url": "https://www.sqlite.org/wal.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "WAL semantics và limits."
+    }
+  ],
+  "video": {
+    "videoId": "AG2geUT7adM",
+    "url": "https://www.youtube.com/watch?v=AG2geUT7adM",
+    "title": "Node.js Has SQLite Built In. No npm install",
+    "instructor": "Code with Sibil",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Tạo notes repository với DatabaseSync",
+      "type": "implement",
+      "instructions": "Import DatabaseSync từ node:sqlite. Viết createNotesRepo() tạo DB :memory:, bật foreign_keys, tạo notes(id INTEGER PRIMARY KEY,text TEXT NOT NULL), trả {add(text),get(id),close()}. add dùng prepared statement và trả lastInsertRowid; get trả plain object {id,text} hoặc null. Không ghép text vào SQL.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import {DatabaseSync} from \"node:sqlite\";\nexport function createNotesRepo(){\n  // DB memory, prepared statements.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import {DatabaseSync} from \"node:sqlite\";\nexport function createNotesRepo(){const db=new DatabaseSync(\":memory:\");db.exec(\"PRAGMA foreign_keys=ON;CREATE TABLE notes(id INTEGER PRIMARY KEY,text TEXT NOT NULL)\");const insert=db.prepare(\"INSERT INTO notes(text) VALUES(?)\"),select=db.prepare(\"SELECT id,text FROM notes WHERE id=?\");return {add(text){if(typeof text!==\"string\"||!text.trim())throw new TypeError(\"Invalid text\");return Number(insert.run(text.trim()).lastInsertRowid)},get(id){const row=select.get(id);return row?{id:row.id,text:row.text}:null},close(){db.close()}};}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {createNotesRepo}=await importEntry();const r=createNotesRepo();const id=r.add(\" hi \");assert.deepEqual(r.get(id),{id,text:\"hi\"});r.close();"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {createNotesRepo}=await importEntry();const r=createNotesRepo();const id=r.add(\" hi \");assert.deepEqual(r.get(id),{id,text:\"hi\"});r.close();"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {createNotesRepo}=await importEntry();const r=createNotesRepo();assert.equal(r.get(99),null);assert.throws(()=>r.add(\" \"),TypeError);r.close();"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {createNotesRepo}=await importEntry();const r=createNotesRepo();const id=r.add(\"x'); DROP TABLE notes; --\");assert.equal(r.get(id).text,\"x'); DROP TABLE notes; --\");assert.equal(r.add(\"second\"),id+1);r.close();"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "sqlite-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Import DatabaseSync từ node:sqlite. Viết createNotesRepo() tạo DB :memory:, bật foreign_keys, tạo notes(id INTEGER PRIMARY KEY,text TEXT NOT NULL), trả {add(text),get(id),close()}. add dùng prepared statement và trả lastInsertRowid; get trả plain object {id,text} hoặc null. Không ghép text vào SQL."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "DatabaseSync có tính chất gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Luôn async"
+        },
+        {
+          "id": "b",
+          "text": "Tự tạo pool"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ browser"
+        },
+        {
+          "id": "d",
+          "text": "Chạy đồng bộ"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "API sync có thể chặn event loop khi query dài.",
+      "difficulty": "beginner",
+      "testedConcept": "node:sqlite tích hợp"
+    },
+    {
+      "id": "q2",
+      "question": "StatementSync.get khi không có row?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "0"
+        },
+        {
+          "id": "b",
+          "text": "[]"
+        },
+        {
+          "id": "c",
+          "text": "undefined"
+        },
+        {
+          "id": "d",
+          "text": "Promise reject"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "get trả một row hoặc undefined.",
+      "difficulty": "beginner",
+      "testedConcept": "Prepared statements"
+    },
+    {
+      "id": "q3",
+      "question": "WAL có làm nhiều writer cùng lúc không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có"
+        },
+        {
+          "id": "b",
+          "text": "Không"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ :memory:"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ Node 24"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "WAL giúp readers/writer đồng thời hơn nhưng vẫn một writer.",
+      "difficulty": "beginner",
+      "testedConcept": "WAL và connection"
+    },
+    {
+      "id": "q4",
+      "question": "Placeholder ? dùng cho gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Bind value"
+        },
+        {
+          "id": "b",
+          "text": "Bind tên bảng tùy ý"
+        },
+        {
+          "id": "c",
+          "text": "Bật WAL"
+        },
+        {
+          "id": "d",
+          "text": "Chọn database file"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Parameter binding tách dữ liệu khỏi SQL syntax.",
+      "difficulty": "beginner",
+      "testedConcept": "node:sqlite tích hợp"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Bật `PRAGMA journal_mode = WAL;` trong `node:sqlite` giải quyết hạn chế gì của chế độ mặc định (`DELETE` journal)?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Cho phép tắt khóa chính PRIMARY KEY"
+        },
+        {
+          "id": "b",
+          "text": "Tự động đồng bộ SQLite sang AWS RDS"
+        },
+        {
+          "id": "c",
+          "text": "Mã hóa toàn bộ file `.db` bằng AES-256"
+        },
+        {
+          "id": "d",
+          "text": "Cho phép nhiều truy vấn đọc (`SELECT`) chạy đồng thời không bị chặn bởi writer đang ghi (`INSERT/UPDATE`), cải thiện concurrency rõ rệt"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "WAL (Write-Ahead Logging) tách luồng ghi nối vào file `-wal` nên reader và writer không chặn lẫn nhau.",
+      "misconceptionNote": "Nếu đặt file SQLite trên network filesystem (NFS) chia sẻ nhiều máy thì WAL có thể gây hỏng dữ liệu — SQLite WAL thiết kế cho local disk của node đó.",
+      "difficulty": "intermediate",
+      "testedConcept": "SQLite WAL concurrency advantage"
+    }
+  ],
+  "summary": [
+    "Node 24 có module node:sqlite với DatabaseSync và StatementSync.",
+    "Dùng placeholder ? và bind values, không nối input vào SQL.",
+    "PRAGMA journal_mode=WAL cải thiện đồng thời đọc/ghi cho DB file; không có cùng ý nghĩa với :memory: và không biến SQLite thành nhiều-writer DB."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

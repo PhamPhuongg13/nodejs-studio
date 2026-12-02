@@ -1,0 +1,263 @@
+{
+  "id": "sec-ssrf-open-redirect-path-traversal",
+  "moduleId": "12-owasp-backend-security",
+  "order": 7,
+  "slug": "sec-ssrf-open-redirect-path-traversal",
+  "title": "Phòng chống SSRF, Open Redirect & Path Traversal",
+  "description": "Chặn đọc file hệ thống và gọi địa chỉ IP nội bộ qua URL/path đầu vào.",
+  "prerequisites": [
+    "http-native-fetch-client",
+    "express5-static-files-path-safety"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng ssrf dùng server làm http client trong Node.js.",
+    "Giải thích và áp dụng open redirect và path traversal trong Node.js.",
+    "Giải thích và áp dụng ràng buộc tại điểm dùng trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Chặn đọc file hệ thống và gọi địa chỉ IP nội bộ qua URL/path đầu vào. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "SSRF dùng server làm HTTP client",
+        "content": "Nếu API fetch URL do user nhập, attacker có thể truy cập localhost, metadata service hoặc mạng nội bộ qua server. URL allowlist theo exact origin là một lớp, nhưng DNS rebinding/redirect vẫn có thể chuyển tới IP nội bộ. Với production, resolve và kiểm mọi IP, pin địa chỉ cho kết nối, tắt/tự kiểm redirect, egress firewall và timeout/size limit. Bài lab chỉ kiểm URL policy trước fetch, không tự nhận là phòng SSRF hoàn chỉnh.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Open redirect và path traversal",
+        "content": "Redirect tới URL input có thể dẫn user tới phishing; ưu tiên relative path trong app, reject //evil, backslash và control chars, hoặc allowlist origin. Path traversal dùng ../, encoded variants/symlink để vượt thư mục; dùng ID-to-file mapping, resolve path và kiểm nằm trong root, kiểm symlink/TOCTOU khi mở file.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Ràng buộc tại điểm dùng",
+        "content": "Parse URL một lần bằng URL API, reject credentials, port/protocol bất ngờ và redirect. Với file, path.resolve plus prefix có separator để tránh /safe2 lọt /safe; nhưng symlink cần realpath/open strategy. Không coi regex blacklist là đủ. Test localhost, 127.0.0.1, @host trick, //evil, ../ và encoding.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "SSRF TOCTOU xảy ra khi validate DNS lần đầu rồi HTTP client resolve lại lần sau. Origin allowlist chỉ mạnh khi kết nối buộc tới IP đã kiểm và redirect cũng được kiểm. Lab không thực hiện DNS/network, cố ý giới hạn vào URL validation và redirect path.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const u=new URL(input);if(u.origin!==\"https://api.partner.example\"||u.username||u.password)throw Error(\"blocked\");",
+        "explanation": "Nếu API fetch URL do user nhập, attacker có thể truy cập localhost, metadata service hoặc mạng nội bộ qua server. URL allowlist theo exact origin là một lớp, nhưng DNS rebinding/redirect vẫn có thể chuyển tới IP nội bộ. Với production, resolve và kiểm mọi IP, pin địa chỉ cho kết nối, tắt/tự kiểm redirect, egress firewall và timeout/size limit. Bài lab chỉ kiểm URL policy trước fetch, không tự nhận là phòng SSRF hoàn chỉnh.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Chỉ kiểm hostname trước fetch rồi cho redirect/DNS tự do",
+        "explanation": "Redirect hoặc rebinding có thể tới nội bộ; kiểm/pin kết nối và egress policy."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "OWASP SSRF Prevention",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "DNS rebinding và egress."
+    },
+    {
+      "title": "OWASP Unvalidated Redirects",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Redirect policy."
+    },
+    {
+      "title": "Node.js path",
+      "url": "https://nodejs.org/api/path.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "resolve và relative."
+    }
+  ],
+  "video": {
+    "videoId": "fC6CFSN9BPI",
+    "url": "https://www.youtube.com/watch?v=fC6CFSN9BPI",
+    "title": "How to prevent SSRF Attacks in Node.js",
+    "instructor": "Snyk",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Validate URL đối tác và local redirect",
+      "type": "implement",
+      "instructions": "Export partnerUrl(input) chỉ cho HTTPS origin chính xác https://api.partner.example, không username/password/hash, trả normalized URL string; reject mọi thứ khác. Export localRedirect(input) chỉ cho path bắt đầu / nhưng không // hoặc backslash/control, reject URL encoded backslash và `..` segment sau decode; trả path. Đây là lớp URL policy, chưa xử lý DNS rebinding cho fetch thật.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function partnerUrl(input){\n  // Exact origin policy.\n}\nexport function localRedirect(input){\n  // Chỉ local path.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function partnerUrl(input){if(typeof input!==\"string\")throw new TypeError(\"Invalid URL\");let u;try{u=new URL(input);}catch{throw new TypeError(\"Invalid URL\");}if(u.origin!==\"https://api.partner.example\"||u.username||u.password||u.hash)throw new TypeError(\"Blocked URL\");return u.toString();}\nexport function localRedirect(input){if(typeof input!==\"string\"||!input.startsWith(\"/\")||input.startsWith(\"//\")||/[\\\\\\u0000-\\u001f\\u007f]/.test(input))throw new TypeError(\"Invalid redirect\");let decoded;try{decoded=decodeURIComponent(input);}catch{throw new TypeError(\"Invalid redirect\");}if(decoded.startsWith(\"//\")||decoded.includes(\"\\\\\")||decoded.split(\"/\").includes(\"..\"))throw new TypeError(\"Invalid redirect\");return input;}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {partnerUrl,localRedirect}=await importEntry();assert.equal(partnerUrl(\"https://api.partner.example/v1?q=1\"),\"https://api.partner.example/v1?q=1\");assert.equal(localRedirect(\"/dashboard\"),\"/dashboard\");"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {partnerUrl,localRedirect}=await importEntry();assert.equal(partnerUrl(\"https://api.partner.example/v1?q=1\"),\"https://api.partner.example/v1?q=1\");assert.equal(localRedirect(\"/dashboard\"),\"/dashboard\");"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {partnerUrl}=await importEntry();for(const u of [\"http://api.partner.example/x\",\"https://api.partner.example.evil/x\",\"https://user@api.partner.example/x\",\"https://127.0.0.1/x\"])assert.throws(()=>partnerUrl(u),TypeError);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {localRedirect}=await importEntry();for(const x of [\"//evil.example\",\"/../admin\",\"/%2e%2e/admin\",\"/x%5cadmin\",\"https://evil.example\"])assert.throws(()=>localRedirect(x),TypeError);assert.equal(localRedirect(\"/tasks/1?tab=code\"),\"/tasks/1?tab=code\");"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Export partnerUrl(input) chỉ cho HTTPS origin chính xác https://api.partner.example, không username/password/hash, trả normalized URL string; reject mọi thứ khác. Export localRedirect(input) chỉ cho path bắt đầu / nhưng không // hoặc backslash/control, reject URL encoded backslash và `..` segment sau decode; trả path. Đây là lớp URL policy, chưa xử lý DNS rebinding cho fetch thật."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Exact hostname allowlist một mình đủ chống SSRF không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không, cần DNS/redirect/egress control"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ HTTPS"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ Node 24"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "DNS rebinding/redirect có thể đổi destination.",
+      "difficulty": "intermediate",
+      "testedConcept": "SSRF dùng server làm HTTP client"
+    },
+    {
+      "id": "q2",
+      "question": "Redirect từ user input nên ưu tiên gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Bất kỳ URL"
+        },
+        {
+          "id": "b",
+          "text": "Local relative path đã validate"
+        },
+        {
+          "id": "c",
+          "text": "javascript: URL"
+        },
+        {
+          "id": "d",
+          "text": "//evil"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Local redirect giảm phishing.",
+      "difficulty": "intermediate",
+      "testedConcept": "Open redirect và path traversal"
+    },
+    {
+      "id": "q3",
+      "question": "path.resolve prefix check có xử lý symlink không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ Linux"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Không"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ Windows"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Symlink có thể dẫn ra ngoài root.",
+      "difficulty": "intermediate",
+      "testedConcept": "Ràng buộc tại điểm dùng"
+    },
+    {
+      "id": "q4",
+      "question": "SSRF là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Cookie flag"
+        },
+        {
+          "id": "b",
+          "text": "Client XSS"
+        },
+        {
+          "id": "c",
+          "text": "SQL injection"
+        },
+        {
+          "id": "d",
+          "text": "Server bị ép gửi request tới đích không được phép"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Attacker lợi dụng quyền mạng của server.",
+      "difficulty": "intermediate",
+      "testedConcept": "SSRF dùng server làm HTTP client"
+    }
+  ],
+  "summary": [
+    "Nếu API fetch URL do user nhập, attacker có thể truy cập localhost, metadata service hoặc mạng nội bộ qua server.Redirect tới URL input có thể dẫn user tới phishing; ưu tiên relative path trong app, reject //evil, backslash và control chars, hoặc allowlist origin.",
+    "Parse URL một lần bằng URL API, reject credentials, port/protocol bất ngờ và redirect."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

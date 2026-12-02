@@ -1,0 +1,250 @@
+{
+  "id": "node-fs-sync-vs-callback",
+  "moduleId": "02-node-core-events-streams",
+  "order": 3,
+  "slug": "node-fs-sync-vs-callback",
+  "title": "node:fs Sync vs Async Callback & Khi nào không dùng Sync",
+  "description": "Phân biệt blocking sync I/O và non-blocking async I/O.",
+  "prerequisites": [
+    "js-event-loop-promises",
+    "node-path-os-modules"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 20,
+  "objectives": [
+    "Giải thích và áp dụng hai kiểu api trong Node.js.",
+    "Giải thích và áp dụng đúng ngữ cảnh trong Node.js.",
+    "Giải thích và áp dụng lỗi và encoding trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Phân biệt blocking sync I/O và non-blocking async I/O. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Hai kiểu API",
+        "content": "readFileSync trả dữ liệu trực tiếp nhưng chặn event loop đến khi I/O xong. fs.readFile(path, callback) trả ngay và gọi callback sau; callback nhận err trước data.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Đúng ngữ cảnh",
+        "content": "Sync có thể chấp nhận trong script khởi động ngắn hoặc CLI đơn giản. Trong request handler, sync I/O làm mọi request trên main thread chờ. Với ứng dụng hiện đại, fs/promises cho await dễ đọc hơn callback.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Lỗi và encoding",
+        "content": "Không truyền encoding thì fs.readFile trả Buffer; truyền \"utf8\" nhận string. Với callback phải kiểm tra err trước khi dùng data; lỗi thường có code như ENOENT, không nên dựa vào text message.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Node chuyển nhiều tác vụ filesystem async sang libuv worker pool. Callback được xếp để chạy trên event loop khi I/O hoàn tất. Async không làm ổ đĩa nhanh hơn; lợi ích chính là main thread có thể tiếp tục xử lý công việc khác.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "import {readFile} from \"node:fs\";readFile(\"note.txt\",\"utf8\",(err,text)=>{if(err) console.error(err.code);else console.log(text);});",
+        "explanation": "readFileSync trả dữ liệu trực tiếp nhưng chặn event loop đến khi I/O xong. fs.readFile(path, callback) trả ngay và gọi callback sau; callback nhận err trước data.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Dùng readFileSync trong mỗi HTTP request",
+        "explanation": "Một thao tác đĩa chậm sẽ chặn toàn bộ event loop của tiến trình."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js File system",
+      "url": "https://nodejs.org/api/fs.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Ví dụ Promise, callback và sync đặt cạnh nhau."
+    }
+  ],
+  "video": {
+    "videoId": "QC-c59ZNAno",
+    "url": "https://www.youtube.com/watch?v=QC-c59ZNAno",
+    "title": "FS Module (Async)",
+    "instructor": "Thapa Technical",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "hi",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Đọc text bằng callback",
+      "type": "implement",
+      "instructions": "Import readFile từ node:fs. Viết readText(path) trả Promise<string> bọc fs.readFile(path,\"utf8\",callback); reject khi err, resolve text khi thành công. Không dùng readFileSync.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import {readFile} from \"node:fs\";\nexport function readText(path) {\n  // Bọc callback thành Promise.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import {readFile} from \"node:fs\";\nexport function readText(path) {\n  return new Promise((resolve,reject)=>readFile(path,\"utf8\",(err,text)=>err?reject(err):resolve(text)));\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const fs=await import(\"node:fs/promises\");await fs.writeFile(\"callback.txt\",\"hello\");const {readText}=await importEntry();assert.equal(await readText(\"callback.txt\"),\"hello\");"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const fs=await import(\"node:fs/promises\");await fs.writeFile(\"callback.txt\",\"hello\");const {readText}=await importEntry();assert.equal(await readText(\"callback.txt\"),\"hello\");"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {readText}=await importEntry();await assert.rejects(readText(\"missing-callback.txt\"),{code:\"ENOENT\"});"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const fs=await import(\"node:fs/promises\");await fs.writeFile(\"unicode.txt\",\"Chào\");const {readText}=await importEntry();assert.equal(await readText(\"unicode.txt\"),\"Chào\");"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Import readFile từ node:fs. Viết readText(path) trả Promise<string> bọc fs.readFile(path,\"utf8\",callback); reject khi err, resolve text khi thành công. Không dùng readFileSync."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "readFileSync ảnh hưởng event loop thế nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tự retry"
+        },
+        {
+          "id": "b",
+          "text": "Không ảnh hưởng"
+        },
+        {
+          "id": "c",
+          "text": "Tạo worker thread JS"
+        },
+        {
+          "id": "d",
+          "text": "Chặn đến khi I/O xong"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Sync API giữ main thread chờ kết quả I/O.",
+      "difficulty": "intermediate",
+      "testedConcept": "Hai kiểu API"
+    },
+    {
+      "id": "q2",
+      "question": "Callback fs.readFile nhận gì đầu tiên?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Path"
+        },
+        {
+          "id": "b",
+          "text": "Data"
+        },
+        {
+          "id": "c",
+          "text": "Error hoặc null"
+        },
+        {
+          "id": "d",
+          "text": "Encoding"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Node callback convention đặt err ở vị trí đầu để kiểm tra trước data.",
+      "difficulty": "intermediate",
+      "testedConcept": "Đúng ngữ cảnh"
+    },
+    {
+      "id": "q3",
+      "question": "Không truyền encoding, readFile trả gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "String"
+        },
+        {
+          "id": "b",
+          "text": "Buffer"
+        },
+        {
+          "id": "c",
+          "text": "Array"
+        },
+        {
+          "id": "d",
+          "text": "URL"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "File bytes được trả dưới dạng Buffer trừ khi yêu cầu decode.",
+      "difficulty": "intermediate",
+      "testedConcept": "Lỗi và encoding"
+    },
+    {
+      "id": "q4",
+      "question": "Async fs có làm đĩa nhanh hơn không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không, giúp main thread không bị chặn"
+        },
+        {
+          "id": "b",
+          "text": "Có luôn"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ Windows"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ SSD"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Async I/O cho phép tiến trình làm việc khác trong thời gian chờ.",
+      "difficulty": "intermediate",
+      "testedConcept": "Hai kiểu API"
+    }
+  ],
+  "summary": [
+    "Sync có thể chấp nhận trong script khởi động ngắn hoặc CLI đơn giản.",
+    "Trong request handler, sync I/O làm mọi request trên main thread chờ.",
+    "Với ứng dụng hiện đại, fs/promises cho await dễ đọc hơn callback."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

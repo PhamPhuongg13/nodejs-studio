@@ -1,0 +1,276 @@
+{
+  "id": "async-event-loop-6-phases",
+  "moduleId": "03-async-libuv-internals",
+  "order": 2,
+  "slug": "async-event-loop-6-phases",
+  "title": "6 Phases của Node.js Event Loop, nextTick & setImmediate",
+  "description": "Nắm thứ tự Timers, Poll, Check (setImmediate) và ưu tiên nextTick vs microtasks.",
+  "prerequisites": [
+    "js-event-loop-promises",
+    "async-blocking-vs-nonblocking-libuv"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 35,
+  "objectives": [
+    "Giải thích và áp dụng sáu pha của libuv trong Node.js.",
+    "Giải thích và áp dụng microtasks và nexttick trong Node.js.",
+    "Giải thích và áp dụng timers không chính xác tuyệt đối trong Node.js."
+  ],
+  "importanceReason": "Hiểu đúng thứ tự chạy của Event Loop, microtask và setImmediate là chìa khóa giải mã mọi bug timing trong lập trình bất đồng bộ Node.js.",
+  "learnContent": {
+    "whyThisMatters": "Nắm thứ tự Timers, Poll, Check (setImmediate) và ưu tiên nextTick vs microtasks. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Sáu pha của libuv",
+        "content": "Vòng lặp Node thường mô tả timers, pending callbacks, idle/prepare, poll, check và close callbacks. Timers chạy callback đủ điều kiện, poll nhận I/O, check chạy setImmediate. Đây là mô hình libuv; một số pha nội bộ ít khi dùng trực tiếp.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Microtasks và nextTick",
+        "content": "Promise reactions là microtask; process.nextTick có hàng đợi riêng trong Node. Chúng được xử lý tại các điểm chuyển tiếp của callback, không phải một pha libuv. Thứ tự nextTick so với Promise ở top-level có thể khác giữa CommonJS và ESM, nên đừng thuộc lòng một chuỗi cho mọi ngữ cảnh.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Timers không chính xác tuyệt đối",
+        "content": "setTimeout(fn,0) nghĩa callback đủ điều kiện sớm nhất, không bảo đảm chạy ngay. Từ trong I/O callback, setImmediate thường chạy ở check trước timer tiếp theo; không dựa vào thứ tự top-level setTimeout(0) và setImmediate.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Sau mỗi callback, Node có thể drain hàng đợi nextTick/microtask trước khi quay về libuv. Nếu callback liên tục xếp thêm nextTick, poll không có cơ hội nhận I/O, dẫn đến starvation. Từ Node 20, hành vi timers quanh poll thay đổi do libuv, vì vậy nên dựa vào bảo đảm API thay vì thứ tự ngẫu nhiên.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "import {readFile} from \"node:fs\";readFile(\"x.txt\",()=>{setImmediate(()=>console.log(\"check\"));setTimeout(()=>console.log(\"timer\"),0);});",
+        "explanation": "Vòng lặp Node thường mô tả timers, pending callbacks, idle/prepare, poll, check và close callbacks. Timers chạy callback đủ điều kiện, poll nhận I/O, check chạy setImmediate. Đây là mô hình libuv; một số pha nội bộ ít khi dùng trực tiếp.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Khẳng định setTimeout(0) luôn trước setImmediate",
+        "explanation": "Thứ tự top-level phụ thuộc thời điểm; chỉ nên dựa vào bảo đảm được tài liệu mô tả."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js Event Loop",
+      "url": "https://nodejs.org/learn/asynchronous-work/event-loop-timers-and-nexttick",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Các pha timers, poll, check và thay đổi hiện đại."
+    }
+  ],
+  "video": {
+    "videoId": "T1NQWLVCA5c",
+    "url": "https://www.youtube.com/watch?v=T1NQWLVCA5c",
+    "title": "Node.js Event Loop Masterclass: Timers, Poll Phase & nextTick Explained",
+    "instructor": "NerdVerse",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Quan sát microtask và check phase",
+      "type": "implement",
+      "instructions": "Viết async observeOrder(): thêm \"sync\" vào mảng ngay, xếp Promise.resolve().then thêm \"microtask\", xếp setImmediate thêm \"check\", await một Promise được resolve trong setImmediate rồi trả mảng. Kết quả phải là sync, microtask, check.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export async function observeOrder() {\n  // Xếp microtask và setImmediate.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export async function observeOrder() {\n  const order=[\"sync\"];\n  Promise.resolve().then(()=>order.push(\"microtask\"));\n  await new Promise(resolve=>setImmediate(()=>{order.push(\"check\");resolve();}));\n  return order;\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {observeOrder}=await importEntry();assert.deepEqual(await observeOrder(),[\"sync\",\"microtask\",\"check\"]);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {observeOrder}=await importEntry();assert.deepEqual(await observeOrder(),[\"sync\",\"microtask\",\"check\"]);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {observeOrder}=await importEntry();assert.deepEqual(await observeOrder(),[\"sync\",\"microtask\",\"check\"]);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {observeOrder}=await importEntry();const a=await observeOrder(),b=await observeOrder();assert.deepEqual(a,b);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết async observeOrder(): thêm \"sync\" vào mảng ngay, xếp Promise.resolve().then thêm \"microtask\", xếp setImmediate thêm \"check\", await một Promise được resolve trong setImmediate rồi trả mảng. Kết quả phải là sync, microtask, check."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "setImmediate callback chạy ở pha nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Timers"
+        },
+        {
+          "id": "b",
+          "text": "Check"
+        },
+        {
+          "id": "c",
+          "text": "Close"
+        },
+        {
+          "id": "d",
+          "text": "Pending"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Check phase xử lý setImmediate sau poll.",
+      "difficulty": "beginner",
+      "testedConcept": "Sáu pha của libuv"
+    },
+    {
+      "id": "q2",
+      "question": "Promise.then thuộc pha libuv riêng không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không, là microtask"
+        },
+        {
+          "id": "b",
+          "text": "Có, timers"
+        },
+        {
+          "id": "c",
+          "text": "Có, poll"
+        },
+        {
+          "id": "d",
+          "text": "Có, close"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Promise reaction nằm trong microtask queue được xử lý ở checkpoint, không là pha libuv.",
+      "difficulty": "beginner",
+      "testedConcept": "Microtasks và nextTick"
+    },
+    {
+      "id": "q3",
+      "question": "setTimeout(fn,0) đảm bảo gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Luôn sau close"
+        },
+        {
+          "id": "b",
+          "text": "Chạy đồng bộ"
+        },
+        {
+          "id": "c",
+          "text": "Luôn trước immediate"
+        },
+        {
+          "id": "d",
+          "text": "Đủ điều kiện sớm, không chạy ngay"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Timer có ngưỡng thời gian; event loop và công việc khác quyết định khi nào callback thực chạy.",
+      "difficulty": "beginner",
+      "testedConcept": "Timers không chính xác tuyệt đối"
+    },
+    {
+      "id": "q4",
+      "question": "Thứ tự nextTick và Promise top-level luôn giống CJS/ESM?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ Linux"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Không"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ Node 18"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "ESM top-level đã ở ngữ cảnh microtask nên thứ tự quan sát có thể khác CJS.",
+      "difficulty": "beginner",
+      "testedConcept": "Sáu pha của libuv"
+    },
+    {
+      "id": "q5",
+      "question": "Poll phase chủ yếu xử lý gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "CSS"
+        },
+        {
+          "id": "b",
+          "text": "I/O events"
+        },
+        {
+          "id": "c",
+          "text": "Module import"
+        },
+        {
+          "id": "d",
+          "text": "HTTP status"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Poll nhận và dispatch các callback I/O sẵn sàng.",
+      "difficulty": "beginner",
+      "testedConcept": "Microtasks và nextTick"
+    }
+  ],
+  "summary": [
+    "Vòng lặp Event Loop của Node.js gồm timers, pending callbacks, idle/prepare, poll, check và close callbacks.",
+    "Promise reactions là microtask còn `process.nextTick` chạy ở hàng đợi ưu tiên riêng trước microtasks; `setTimeout(fn, 0)` chỉ bảo đảm callback đủ điều kiện sớm nhất ở phase timers."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

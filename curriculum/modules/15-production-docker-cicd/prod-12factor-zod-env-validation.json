@@ -1,0 +1,281 @@
+{
+  "id": "prod-12factor-zod-env-validation",
+  "moduleId": "15-production-docker-cicd",
+  "order": 1,
+  "slug": "prod-12factor-zod-env-validation",
+  "title": "12-Factor App & Validate Env Vars khi khởi động bằng Zod",
+  "description": "Fail-fast khi thiếu cấu hình môi trường lúc boot server.",
+  "prerequisites": [
+    "node-process-cli-env-vars",
+    "zod-v4-schema-validation"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích config là input từ bên ngoài trong bối cảnh backend production.",
+    "Áp dụng dùng zod ở ranh giới boot vào một tình huống thực tế.",
+    "Viết và kiểm thử thực hành: 12-factor app & validate env vars khi khởi động bằng zod trong SandboxRunner."
+  ],
+  "importanceReason": "P0: cấu hình thiếu hoặc sai có thể khiến server khởi động với cổng, database URL hay secret không hợp lệ; fail-fast chặn lỗi trước khi nhận traffic.",
+  "learnContent": {
+    "whyThisMatters": "Secret hoặc PORT sai không phải lỗi của một request; nếu server vẫn mở cổng, mọi request đều có thể hỏng hoặc ghi nhầm database.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Config là input từ bên ngoài",
+        "content": "Theo 12-Factor, configuration thay đổi giữa môi trường và được cấp lúc chạy. Đừng hard-code secret trong source hay Docker image. Đọc env đúng một lần khi boot, kiểm tra shape, rồi truyền một config object bất biến cho phần còn lại của app.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Dùng Zod ở ranh giới boot",
+        "content": "Schema có thể dùng z.object({ PORT: z.coerce.number().int().min(1).max(65535), DATABASE_URL: z.url() }).safeParse(process.env). Khi parse thất bại, log tên biến và dừng tiến trình trước app.listen; không in giá trị secret. Zod xử lý input runtime, còn TypeScript chỉ kiểm code lúc biên dịch.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Cập nhật hiện đại (Node 24+ / Express 5)",
+        "content": "Node 24 có --env-file để nạp cấu hình trong local; production nên cấp env qua runtime/secrets manager. Bài tập chạy profile node-core nên hiện thực chính bước fail-fast bằng validator thuần Node; cùng contract có thể thay bằng Zod ở ứng dụng thực.",
+        "calloutType": "modern-update"
+      }
+    ],
+    "underTheHood": "process.env luôn chứa chuỗi hoặc undefined. Khi ép Number, chuỗi rỗng thành 0 và Number(\"abc\") thành NaN; phải kiểm Number.isInteger cùng biên 1–65535.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Mẫu áp dụng",
+        "language": "javascript",
+        "code": "const port = Number(process.env.PORT); if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(\"Invalid PORT\");",
+        "explanation": "Schema có thể dùng z.object({ PORT: z.coerce.number().int().min(1).max(65535), DATABASE_URL: z.url() }).safeParse(process.env). Khi parse thất bại, log tên biến và dừng tiến trình trước app.listen; không in giá trị secret. Zod xử lý input runtime, còn TypeScript chỉ kiểm code lúc biên dịch.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Sai lầm thường gặp",
+        "explanation": "Không dùng Number(value) rồi tin mọi giá trị; NaN, 0 và cổng lớn hơn 65535 đều phải bị từ chối."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Zod Basics",
+      "url": "https://zod.dev/basics",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Hướng dẫn chính thức về safeParse cho runtime input."
+    }
+  ],
+  "video": {
+    "videoId": "FkfNT_nCwHQ",
+    "url": "https://www.youtube.com/watch?v=FkfNT_nCwHQ",
+    "title": "Validate Environment Variables in Express.js Using Zod",
+    "instructor": "Thapa Technical",
+    "publishedAt": "2026-12-02 catalog verification; publication date not recorded",
+    "duration": "19:00",
+    "language": "hi",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video đã được ghi trong catalog và minh họa chủ đề zod; phần cập nhật dùng tài liệu chính thức."
+  },
+  "videoSelectionReason": "Catalog xác nhận metadata của video; bài học bổ sung thực hành Node 24+/Express 5 bằng tài liệu chính thức.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Thực hành: 12-Factor App & Validate Env Vars khi khởi động bằng Zod",
+      "type": "implement",
+      "instructions": "Viết loadConfig(env) nhận object thay vì đọc global. Trả {port, databaseUrl} sau khi kiểm PORT là số nguyên 1–65535 và DATABASE_URL là URL postgres/postgresql có hostname; không trả secret gốc. Ném TypeError cho cấu hình sai.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function loadConfig(env) { throw new Error(\"Implement loadConfig\"); }\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function loadConfig(env) { const port = Number(env.PORT); if (!Number.isInteger(port) || port < 1 || port > 65535 || String(env.PORT).trim() === '') throw new TypeError('Invalid PORT'); let url; try { url = new URL(env.DATABASE_URL); } catch { throw new TypeError('Invalid DATABASE_URL'); } if (!['postgres:', 'postgresql:'].includes(url.protocol) || !url.hostname) throw new TypeError('Invalid DATABASE_URL'); return Object.freeze({ port, databaseUrl: url.href }); }\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Luồng đúng",
+          "testCode": "const {loadConfig}=await importEntry(); assert.deepEqual(loadConfig({PORT:'3000',DATABASE_URL:'postgres://db:5432/app'}),{port:3000,databaseUrl:'postgres://db:5432/app'});"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Trường hợp biên 1",
+          "testCode": "const {loadConfig}=await importEntry(); for (const port of ['0','65536','abc','']) assert.throws(()=>loadConfig({PORT:port,DATABASE_URL:'postgres://db/app'}),TypeError);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Trường hợp biên 2",
+          "testCode": "const {loadConfig}=await importEntry(); assert.throws(()=>loadConfig({PORT:'3000',DATABASE_URL:'https://db/app'}),TypeError); assert.throws(()=>loadConfig({PORT:'3000'}),TypeError);"
+        }
+      ],
+      "hints": [
+        "Xác định contract và các trạng thái đầu vào trước khi code.",
+        "Kiểm lỗi hoặc trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 6000,
+      "expectedBehavior": "Viết loadConfig(env) nhận object thay vì đọc global. Trả {port, databaseUrl} sau khi kiểm PORT là số nguyên 1–65535 và DATABASE_URL là URL postgres/postgresql có hostname; không trả secret gốc. Ném TypeError cho cấu hình sai."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Vì sao nên kiểm env trước app.listen?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để bỏ qua database"
+        },
+        {
+          "id": "b",
+          "text": "Để tăng tốc JSON"
+        },
+        {
+          "id": "c",
+          "text": "Để fail-fast, không nhận request khi cấu hình hỏng"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Fail-fast ngăn instance không sẵn sàng nhận traffic; JSON parsing không liên quan.",
+      "misconceptionNote": "Đáp án khác nhầm vai trò hoặc thời điểm áp dụng của cơ chế này.",
+      "difficulty": "beginner",
+      "testedConcept": "boot validation"
+    },
+    {
+      "id": "q2",
+      "question": "process.env.PORT có kiểu runtime gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "bigint"
+        },
+        {
+          "id": "b",
+          "text": "number"
+        },
+        {
+          "id": "c",
+          "text": "string hoặc undefined"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Node trả chuỗi cho env; cần ép kiểu rồi kiểm biên.",
+      "misconceptionNote": "Đáp án khác nhầm vai trò hoặc thời điểm áp dụng của cơ chế này.",
+      "difficulty": "intermediate",
+      "testedConcept": "env values"
+    },
+    {
+      "id": "q3",
+      "question": "PORT=\"\" qua Number sẽ thành gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "NaN"
+        },
+        {
+          "id": "b",
+          "text": "0"
+        },
+        {
+          "id": "c",
+          "text": "undefined"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Number(\"\") là 0, nên phải bác chuỗi rỗng hoặc giá trị ngoài khoảng.",
+      "misconceptionNote": "Đáp án khác nhầm vai trò hoặc thời điểm áp dụng của cơ chế này.",
+      "difficulty": "beginner",
+      "testedConcept": "coercion"
+    },
+    {
+      "id": "q4",
+      "question": "Lỗi schema env nên log điều gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Token để debug"
+        },
+        {
+          "id": "b",
+          "text": "Toàn bộ process.env"
+        },
+        {
+          "id": "c",
+          "text": "Tên biến và lý do, không in secret"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Log secret tạo rò rỉ trong hệ thống tập trung log.",
+      "misconceptionNote": "Đáp án khác nhầm vai trò hoặc thời điểm áp dụng của cơ chế này.",
+      "difficulty": "intermediate",
+      "testedConcept": "secret handling"
+    },
+    {
+      "id": "q5",
+      "question": "TypeScript có thay Zod khi nhận env không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có, nếu strict"
+        },
+        {
+          "id": "b",
+          "text": "Không, type bị xóa ở runtime"
+        },
+        {
+          "id": "c",
+          "text": "Có, khi build Docker"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "TypeScript không parse dữ liệu ngoài tiến trình.",
+      "misconceptionNote": "Đáp án khác nhầm vai trò hoặc thời điểm áp dụng của cơ chế này.",
+      "difficulty": "beginner",
+      "testedConcept": "runtime boundary"
+    },
+    {
+      "id": "q6",
+      "question": "12-Factor khuyên để config môi trường ở đâu?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Hard-code trong source"
+        },
+        {
+          "id": "b",
+          "text": "Environment lúc chạy"
+        },
+        {
+          "id": "c",
+          "text": "Commit .env chứa secret"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Runtime environment tách cấu hình khỏi build artifact.",
+      "misconceptionNote": "Đáp án khác nhầm vai trò hoặc thời điểm áp dụng của cơ chế này.",
+      "difficulty": "intermediate",
+      "testedConcept": "12-factor config"
+    }
+  ],
+  "summary": [
+    "Theo 12-Factor, configuration thay đổi giữa môi trường và được cấp lúc chạy.",
+    "Schema có thể dùng z.Node 24 có --env-file để nạp cấu hình trong local; production nên cấp env qua runtime/secrets manager."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "express": "5",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

@@ -1,0 +1,284 @@
+{
+  "id": "zod-v4-schema-validation",
+  "moduleId": "09-rest-api-validation",
+  "order": 4,
+  "slug": "zod-v4-schema-validation",
+  "title": "Input Validation với Zod v4: Schemas, Coerce & Custom Errors",
+  "description": "Xác thực payload đầu vào bằng Zod v4 schemas và safeParse.",
+  "prerequisites": [
+    "middleware-validation-factory"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng runtime schema tại biên trong Node.js.",
+    "Giải thích và áp dụng coerce và transform có bẫy trong Node.js.",
+    "Giải thích và áp dụng thông báo lỗi an toàn trong Node.js."
+  ],
+  "importanceReason": "Mọi dữ liệu đi từ mạng vào backend đều là unknown — validate bằng Zod v4 là bắt buộc để bảo vệ nghiệp vụ và đồng bộ kiểu dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Xác thực payload đầu vào bằng Zod v4 schemas và safeParse. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Runtime schema tại biên",
+        "content": "TypeScript type biến mất khi chạy; req.body từ client là unknown. Zod v4 schema kiểm shape/constraint ở runtime rồi trả dữ liệu đã parse. `safeParse` không ném lỗi validation mà trả {success,data} hoặc {success:false,error}; controller dùng result.data, không dùng input gốc.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Coerce và transform có bẫy",
+        "content": "z.coerce.number() dùng Number nên \"\" thành 0; thêm int/min/max và cân nhắc reject chuỗi rỗng trước. z.coerce.boolean() dùng Boolean, nên \"false\" thành true; parse boolean string rõ nếu API cần. `z.string().trim().min(1)` vừa chuẩn hóa vừa validate.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Thông báo lỗi an toàn",
+        "content": "ZodError.issues có path/code/message; map thành lỗi client ngắn, không trả toàn bộ body hay stack. Schema không quyết định authorization hoặc quyền sửa field; dùng `.strict()` hoặc strip theo hợp đồng để tránh mass assignment. Với async refinement dùng safeParseAsync.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Zod parse trả clone/giá trị đã transform, cho phép controller nhận kiểu ổn định. Default được áp khi field undefined, không nhất thiết với null. Schema nên tạo một lần ngoài handler, không tạo lại mỗi request. Validator xử lý payload đã parse JSON; JSON syntax error xảy ra trước safeParse.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "import {z} from \"zod\";const Task=z.object({title:z.string().trim().min(1),done:z.boolean().default(false)});const result=Task.safeParse(req.body);",
+        "explanation": "TypeScript type biến mất khi chạy; req.body từ client là unknown. Zod v4 schema kiểm shape/constraint ở runtime rồi trả dữ liệu đã parse. `safeParse` không ném lỗi validation mà trả {success,data} hoặc {success:false,error}; controller dùng result.data, không dùng input gốc.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Dùng z.coerce.boolean cho query \"false\"",
+        "explanation": "Boolean(\"false\") là true; parse string boolean bằng enum/transform rõ."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Zod Basics",
+      "url": "https://zod.dev/basics",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "safeParse và inferred data."
+    },
+    {
+      "title": "Zod API",
+      "url": "https://zod.dev/api",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Coercion, object và constraints."
+    }
+  ],
+  "video": {
+    "videoId": "YeFo6yoP6ro",
+    "url": "https://www.youtube.com/watch?v=YeFo6yoP6ro",
+    "title": "Type-Safe Express APIs with Zod v4: One Schema, No Duplicate Types",
+    "instructor": "Alex Rusin",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Validate task payload bằng Zod v4",
+      "type": "implement",
+      "instructions": "Import z từ zod. Tạo taskSchema=z.object({title:z.string().trim().min(1).max(100),done:z.boolean().default(false)}).strict(). Export parseTask(input) dùng safeParse; nếu fail ném TypeError(\"Invalid task\"), thành công trả result.data. Test chạy Zod thật trong express-sandbox.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import {z} from \"zod\";\nexport const taskSchema=/* TODO */;\nexport function parseTask(input){\n  // safeParse và result.data.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import {z} from \"zod\";\nexport const taskSchema=z.object({title:z.string().trim().min(1).max(100),done:z.boolean().default(false)}).strict();\nexport function parseTask(input){const result=taskSchema.safeParse(input);if(!result.success)throw new TypeError(\"Invalid task\");return result.data;}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {parseTask}=await importEntry();assert.deepEqual(parseTask({title:\"  Node  \"}),{title:\"Node\",done:false});"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {parseTask}=await importEntry();assert.deepEqual(parseTask({title:\"  Node  \"}),{title:\"Node\",done:false});"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {parseTask}=await importEntry();assert.deepEqual(parseTask({title:\"X\",done:true}),{title:\"X\",done:true});assert.throws(()=>parseTask({title:\"  \"}),TypeError);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {parseTask}=await importEntry();assert.throws(()=>parseTask({title:\"x\",ownerId:\"evil\"}),TypeError);assert.throws(()=>parseTask({title:\"x\",done:\"false\"}),TypeError);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Import z từ zod. Tạo taskSchema=z.object({title:z.string().trim().min(1).max(100),done:z.boolean().default(false)}).strict(). Export parseTask(input) dùng safeParse; nếu fail ném TypeError(\"Invalid task\"), thành công trả result.data. Test chạy Zod thật trong express-sandbox."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "safeParse thất bại làm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Ném luôn"
+        },
+        {
+          "id": "b",
+          "text": "Trả success:false và error"
+        },
+        {
+          "id": "c",
+          "text": "Trả undefined"
+        },
+        {
+          "id": "d",
+          "text": "Gửi HTTP 400 tự động"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "safeParse trả result object để caller xử lý.",
+      "difficulty": "beginner",
+      "testedConcept": "Runtime schema tại biên"
+    },
+    {
+      "id": "q2",
+      "question": "Zod parseTask nên dùng dữ liệu nào sau thành công?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "result.data"
+        },
+        {
+          "id": "b",
+          "text": "req.body gốc"
+        },
+        {
+          "id": "c",
+          "text": "error.issues"
+        },
+        {
+          "id": "d",
+          "text": "JSON string"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "data chứa giá trị đã transform/default.",
+      "difficulty": "beginner",
+      "testedConcept": "Coerce và transform có bẫy"
+    },
+    {
+      "id": "q3",
+      "question": "Boolean(\"false\") là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "undefined"
+        },
+        {
+          "id": "b",
+          "text": "false"
+        },
+        {
+          "id": "c",
+          "text": "TypeError"
+        },
+        {
+          "id": "d",
+          "text": "true"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Chuỗi không rỗng truthy nên coerce.boolean cần thận trọng.",
+      "difficulty": "beginner",
+      "testedConcept": "Thông báo lỗi an toàn"
+    },
+    {
+      "id": "q4",
+      "question": "Zod thay authorization không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ với strict"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Không"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ với POST"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Schema kiểm shape; quyền truy cập cần kiểm riêng.",
+      "difficulty": "beginner",
+      "testedConcept": "Runtime schema tại biên"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Sự khác biệt quan trọng giữa `schema.parse(input)` và `schema.safeParse(input)` trong Zod v4 khi viết Express middleware là gì?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "`safeParse` tự động ghi vào SQLite"
+        },
+        {
+          "id": "b",
+          "text": "`safeParse` trả `{ success, data | error }` không ném exception bất ngờ, còn `parse` ném `ZodError` nếu input sai"
+        },
+        {
+          "id": "c",
+          "text": "`parse` bỏ qua kiểm tra các field lồng nhau"
+        },
+        {
+          "id": "d",
+          "text": "`safeParse` không chạy `.trim()` hay `.default()`"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Cả hai đều chạy cùng transforms/defaults, nhưng `safeParse` giúp bạn xử lý lỗi validation có cấu trúc sạch sẽ và giữ type narrowing tốt.",
+      "misconceptionNote": "Sau khi `safeParse(req.body)` thành công, luôn dùng `result.data` (đã trim/coerce/strip), không dùng lại `req.body` thô.",
+      "difficulty": "intermediate",
+      "testedConcept": "Zod parse vs safeParse & stripped output"
+    }
+  ],
+  "summary": [
+    "TypeScript type biến mất khi chạy; req.body từ client là unknown.",
+    "Zod v4 schema kiểm shape/constraint ở runtime rồi trả dữ liệu đã parse.",
+    "`safeParse` không ném lỗi validation mà trả {success,data} hoặc {success:false,error}; controller dùng result.data, không dùng input gốc."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

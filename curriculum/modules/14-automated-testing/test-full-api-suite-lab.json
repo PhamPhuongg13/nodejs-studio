@@ -1,0 +1,256 @@
+{
+  "id": "test-full-api-suite-lab",
+  "moduleId": "14-automated-testing",
+  "order": 11,
+  "slug": "test-full-api-suite-lab",
+  "title": "Mini-Lab: Xây dựng Full Test Suite (Unit + Supertest + SQLite)",
+  "description": "Hoàn thiện bộ test tự động đạt độ phủ ≥ 90% cho API thực tế.",
+  "objectives": [
+    "Giải thích vai trò của Mini-Lab: Xây dựng Full Test Suite (Unit + Supertest + SQLite) trong chất lượng backend.",
+    "Áp dụng thiết kế suite từ contract vào một trường hợp thực tế.",
+    "Viết và kiểm tra hành vi hoàn thiện repository sqlite cho api user bằng assertion cụ thể.",
+    "Nhận diện lỗi thường gặp và chọn cách kiểm chứng phù hợp."
+  ],
+  "prerequisites": [
+    "test-fixtures-factories-seeds",
+    "test-coverage-flaky-prevention"
+  ],
+  "importance": "P1",
+  "importanceReason": "P1 vì một API đủ tin cậy cần unit cho nghiệp vụ, integration cho HTTP/DB và trường hợp lỗi; lab tổng hợp giúp học viên thấy suite bảo vệ cả dữ liệu lẫn hợp đồng phản hồi.",
+  "estimatedStudyMinutes": 50,
+  "learnContent": {
+    "whyThisMatters": "P1 vì một API đủ tin cậy cần unit cho nghiệp vụ, integration cho HTTP/DB và trường hợp lỗi; lab tổng hợp giúp học viên thấy suite bảo vệ cả dữ liệu lẫn hợp đồng phản hồi.",
+    "sections": [
+      {
+        "id": "concept-1",
+        "title": "Thiết kế suite từ contract",
+        "content": "Liệt kê invariants: email duy nhất, input hợp lệ, status đúng và DB không đổi khi lỗi. Viết case từ hành vi thay vì từ tên hàm nội bộ.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "concept-2",
+        "title": "Tầng unit và integration",
+        "content": "Hàm normalize/validate có unit test riêng; Express route và SQLite :memory: có integration test. Tạo DB mỗi app/test và đóng khi kết thúc.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "concept-3",
+        "title": "Coverage có mục đích",
+        "content": "Mục tiêu ≥90% chỉ hữu ích khi bao gồm nhánh lỗi, rollback và assertions có ý nghĩa. Đừng viết test vô nghĩa chỉ để tăng số.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Trong Mini-Lab: Xây dựng Full Test Suite (Unit + Supertest + SQLite), phép thử chỉ đáng tin khi test tự dựng dữ liệu và quan sát kết quả thật. SandboxRunner chạy Node 24 với quyền giới hạn; bài tập dùng đúng sqlite-lab để kiểm logic mà không phụ thuộc dịch vụ ngoài.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ: Hoàn thiện repository SQLite cho API user",
+        "language": "javascript",
+        "code": "import { DatabaseSync } from \"node:sqlite\";\nexport function createRepository() {\n  const db=new DatabaseSync(\":memory:\");\n  db.exec(\"CREATE TABLE users(id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL)\");\n  return {\n    create(email){if(typeof email!==\"string\"||!email.trim())throw new TypeError(\"Invalid email\");const normalized=email.trim().toLowerCase();db.prepare(\"INSERT INTO users(email) VALUES (?)\").run(normalized);return normalized},\n    all(){return db.prepare(\"SELECT email FROM users ORDER BY id\").all().map(row=>row.email)},\n    close(){db.close()}\n  };\n}",
+        "explanation": "Ví dụ thể hiện hành vi cần kiểm: Export createRepository() dùng DatabaseSync(\":memory:\") và bảng users(email TEXT UNIQUE). Trả {create(email),all(),close()}. create trim+lowercase email, từ chối chuỗi rỗng bằng TypeError(\"Invalid email\"), duplicate trả lỗi SQLite; all trả danh sách email theo thứ tự thêm.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Nhầm phạm vi kiểm thử",
+        "explanation": "Test POST thành công nhưng bỏ case duplicate; app có thể ghi dữ liệu sai hoặc trả 500 thay vì 409."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js Test Runner API",
+      "url": "https://nodejs.org/api/test.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tài liệu chính thức mô tả test, mock, coverage và vòng đời runner."
+    },
+    {
+      "title": "Node.js SQLite API",
+      "url": "https://nodejs.org/api/sqlite.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Hợp đồng DatabaseSync, prepared statements và database :memory:."
+    },
+    {
+      "title": "Express 5 Error Handling",
+      "url": "https://expressjs.com/en/guide/error-handling.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Cơ chế xử lý lỗi bất đồng bộ ở Express 5."
+    }
+  ],
+  "video": {
+    "videoId": "r5L1XRZaCR0",
+    "title": "Testing Express REST API With Jest & Supertest",
+    "instructor": "TomDoesTech",
+    "duration": "55:43",
+    "language": "en",
+    "url": "https://www.youtube.com/watch?v=r5L1XRZaCR0",
+    "publishedAt": "Chưa xác minh",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video Testing Express REST API With Jest & Supertest minh họa công cụ kiểm thử liên quan; phần Mini-Lab: Xây dựng Full Test Suite (Unit + Supertest + SQLite) được đối chiếu với tài liệu chính thức, nhất là điểm khác với Node 24 và Express 5."
+  },
+  "videoSelectionReason": "Video đã có metadata trong playlists-catalog.md; tài liệu chính thức bổ sung chi tiết hiện đại cho Mini-Lab: Xây dựng Full Test Suite (Unit + Supertest + SQLite).",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Hoàn thiện repository SQLite cho API user",
+      "type": "implement",
+      "instructions": "Export createRepository() dùng DatabaseSync(\":memory:\") và bảng users(email TEXT UNIQUE). Trả {create(email),all(),close()}. create trim+lowercase email, từ chối chuỗi rỗng bằng TypeError(\"Invalid email\"), duplicate trả lỗi SQLite; all trả danh sách email theo thứ tự thêm.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import { DatabaseSync } from \"node:sqlite\";\nexport function createRepository() {\n  return undefined;\n}"
+      },
+      "referenceSolution": {
+        "index.js": "import { DatabaseSync } from \"node:sqlite\";\nexport function createRepository() {\n  const db=new DatabaseSync(\":memory:\");\n  db.exec(\"CREATE TABLE users(id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL)\");\n  return {\n    create(email){if(typeof email!==\"string\"||!email.trim())throw new TypeError(\"Invalid email\");const normalized=email.trim().toLowerCase();db.prepare(\"INSERT INTO users(email) VALUES (?)\").run(normalized);return normalized},\n    all(){return db.prepare(\"SELECT email FROM users ORDER BY id\").all().map(row=>row.email)},\n    close(){db.close()}\n  };\n}"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Hành vi chính",
+          "testCode": "const {createRepository}=await importEntry();const r=createRepository();try{assert.equal(r.create(\" A@EXAMPLE.COM \"),\"a@example.com\");assert.deepEqual(r.all(),[\"a@example.com\"]);}finally{r.close();}"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Ranh giới và lỗi",
+          "testCode": "const {createRepository}=await importEntry();const r=createRepository();try{r.create(\"a@example.com\");assert.throws(()=>r.create(\"A@example.com\"));assert.throws(()=>r.create(\" \"),TypeError);assert.deepEqual(r.all(),[\"a@example.com\"]);}finally{r.close();}"
+        }
+      ],
+      "hints": [
+        "Xác định input, output và trạng thái lỗi của hoàn thiện repository sqlite cho api user.",
+        "Kiểm nhánh lỗi và tài nguyên cần đóng trong finally."
+      ],
+      "executionProfile": "sqlite-lab",
+      "timeLimitMs": 5000,
+      "expectedBehavior": "Export createRepository() dùng DatabaseSync(\":memory:\") và bảng users(email TEXT UNIQUE). Trả {create(email),all(),close()}. create trim+lowercase email, từ chối chuỗi rỗng bằng TypeError(\"Invalid email\"), duplicate trả lỗi SQLite; all trả danh sách email theo thứ tự thêm."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Full suite cần bao gồm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ happy path"
+        },
+        {
+          "id": "b",
+          "text": "Unit, integration và nhánh lỗi quan trọng"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ coverage report"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ mock DB"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Nhiều tầng kiểm các ranh giới khác nhau và error path bảo vệ dữ liệu.",
+      "difficulty": "beginner",
+      "testedConcept": "Full suite cần bao gồm gì?"
+    },
+    {
+      "id": "q2",
+      "question": "Duplicate email phải được chặn ở đâu cuối cùng?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Unique constraint trong DB"
+        },
+        {
+          "id": "b",
+          "text": "Chỉ ở UI"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ bằng regex"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ bằng cache"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Hai request đồng thời có thể vượt check trước insert; constraint DB bảo vệ cuối cùng.",
+      "difficulty": "beginner",
+      "testedConcept": "Duplicate email phải được chặn ở đâu cuối cùng?"
+    },
+    {
+      "id": "q3",
+      "question": "Sau POST lỗi, test cần assert gì?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Số line coverage"
+        },
+        {
+          "id": "b",
+          "text": "Chỉ response time"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ stdout"
+        },
+        {
+          "id": "d",
+          "text": "DB không đổi và status phù hợp"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Side effect sau lỗi là regression nguy hiểm, phải kiểm trạng thái lưu trữ.",
+      "difficulty": "intermediate",
+      "testedConcept": "Sau POST lỗi, test cần assert gì?"
+    },
+    {
+      "id": "q4",
+      "question": "Mục tiêu coverage ≥90% nên hiểu thế nào?",
+      "type": "debugging",
+      "options": [
+        {
+          "id": "a",
+          "text": "Lý do bỏ review"
+        },
+        {
+          "id": "b",
+          "text": "Bảo đảm không bug"
+        },
+        {
+          "id": "c",
+          "text": "Thước đo phần chạy, cần assertion có ý nghĩa"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ đo E2E"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Coverage không thay thế chất lượng case và assertion.",
+      "difficulty": "intermediate",
+      "testedConcept": "Mục tiêu coverage ≥90% nên hiểu thế nào?"
+    }
+  ],
+  "summary": [
+    "Liệt kê invariants: email duy nhất, input hợp lệ, status đúng và DB không đổi khi lỗi.",
+    "Hàm normalize/validate có unit test riêng; Express route và SQLite :memory: có integration test.",
+    "Mục tiêu ≥90% chỉ hữu ích khi bao gồm nhánh lỗi, rollback và assertions có ý nghĩa."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "express": "5",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

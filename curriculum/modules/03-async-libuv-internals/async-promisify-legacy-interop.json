@@ -1,0 +1,222 @@
+{
+  "id": "async-promisify-legacy-interop",
+  "moduleId": "03-async-libuv-internals",
+  "order": 8,
+  "slug": "async-promisify-legacy-interop",
+  "title": "util.promisify & Bọc Legacy Callback APIs an toàn",
+  "description": "Chuyển đổi legacy callback APIs sang Promise bằng util.promisify.",
+  "prerequisites": [
+    "js-callbacks-timers",
+    "js-event-loop-promises"
+  ],
+  "importance": "P2",
+  "estimatedStudyMinutes": 20,
+  "objectives": [
+    "Giải thích và áp dụng callback error-first trong Node.js.",
+    "Giải thích và áp dụng ràng buộc chữ ký trong Node.js.",
+    "Giải thích và áp dụng ưu tiên api hiện đại trong Node.js."
+  ],
+  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "learnContent": {
+    "whyThisMatters": "Chuyển đổi legacy callback APIs sang Promise bằng util.promisify. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Callback error-first",
+        "content": "Node callback truyền err ở tham số đầu, value ở sau. util.promisify đổi hàm callback-last thành hàm trả Promise để dùng await; khi err khác null, Promise reject.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Ràng buộc chữ ký",
+        "content": "promisify giả định callback là tham số cuối và chỉ một success value. Với method phụ thuộc this, cần bind đúng receiver trước khi promisify. Nếu API có nhiều callback hoặc callback khác chuẩn, viết adapter rõ ràng.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Ưu tiên API hiện đại",
+        "content": "Nhiều module đã có bản Promise riêng như fs/promises; dùng bản đó trước. promisify chủ yếu để tương tác thư viện hoặc code legacy; không promisify một hàm đã trả Promise.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "promisify tạo wrapper đăng ký callback và resolve/reject Promise khi callback được gọi. Wrapper không tự biến code sync nặng thành nonblocking; nó chỉ đổi cách nhận kết quả. API tùy biến có thể định nghĩa util.promisify.custom.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "import {promisify} from \"node:util\";const legacy=(n,cb)=>setImmediate(()=>cb(null,n*2));const double=promisify(legacy);console.log(await double(3));",
+        "explanation": "Node callback truyền err ở tham số đầu, value ở sau. util.promisify đổi hàm callback-last thành hàm trả Promise để dùng await; khi err khác null, Promise reject.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Mất this khi promisify method",
+        "explanation": "Bind method với object trước, nếu không thuộc tính this có thể undefined."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js util.promisify",
+      "url": "https://nodejs.org/api/util.html#utilpromisifyoriginal",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Chữ ký callback-last và custom promisify."
+    }
+  ],
+  "video": {
+    "videoId": "0c3rINjjg9s",
+    "url": "https://www.youtube.com/watch?v=0c3rINjjg9s",
+    "title": "Emulating bluebird.promisifyAll with util.promisify in Node.js",
+    "instructor": "The Debug Zone",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Bọc API callback cũ",
+      "type": "implement",
+      "instructions": "Import promisify từ node:util. Viết async callLegacy(api,input): api là hàm (input,callback) với callback(err,value); dùng promisify(api), await và trả value. Lỗi callback phải reject.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import {promisify} from \"node:util\";\nexport async function callLegacy(api,input) {\n  // Chuyển callback sang Promise.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import {promisify} from \"node:util\";\nexport async function callLegacy(api,input) {\n  return promisify(api)(input);\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {callLegacy}=await importEntry();assert.equal(await callLegacy((x,cb)=>cb(null,x*2),3),6);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {callLegacy}=await importEntry();assert.equal(await callLegacy((x,cb)=>cb(null,x*2),3),6);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {callLegacy}=await importEntry();await assert.rejects(callLegacy((x,cb)=>cb(new Error(\"fail\")),1),/fail/);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {callLegacy}=await importEntry();assert.equal(await callLegacy((x,cb)=>setImmediate(()=>cb(null,x+1)),4),5);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Import promisify từ node:util. Viết async callLegacy(api,input): api là hàm (input,callback) với callback(err,value); dùng promisify(api), await và trả value. Lỗi callback phải reject."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "util.promisify yêu cầu callback ở đâu?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không callback"
+        },
+        {
+          "id": "b",
+          "text": "Tham số đầu"
+        },
+        {
+          "id": "c",
+          "text": "Tham số cuối"
+        },
+        {
+          "id": "d",
+          "text": "Trong Promise"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "promisify giả định callback-last theo convention Node.",
+      "difficulty": "beginner",
+      "testedConcept": "Callback error-first"
+    },
+    {
+      "id": "q2",
+      "question": "Callback báo lỗi bằng gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Event ready"
+        },
+        {
+          "id": "b",
+          "text": "Giá trị return"
+        },
+        {
+          "id": "c",
+          "text": "HTTP status"
+        },
+        {
+          "id": "d",
+          "text": "Tham số err đầu"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Error-first callback truyền err trước kết quả.",
+      "difficulty": "beginner",
+      "testedConcept": "Ràng buộc chữ ký"
+    },
+    {
+      "id": "q3",
+      "question": "Với fs mới nên ưu tiên gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "fs/promises"
+        },
+        {
+          "id": "b",
+          "text": "promisify readFileSync"
+        },
+        {
+          "id": "c",
+          "text": "Callback lồng"
+        },
+        {
+          "id": "d",
+          "text": "process.exit"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Node đã có Promise API trực tiếp cho fs, rõ ràng hơn adapter legacy.",
+      "difficulty": "beginner",
+      "testedConcept": "Ưu tiên API hiện đại"
+    }
+  ],
+  "summary": [
+    "Node callback truyền err ở tham số đầu, value ở sau.promisify giả định callback là tham số cuối và chỉ một success value.",
+    "Nhiều module đã có bản Promise riêng như fs/promises; dùng bản đó trước."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

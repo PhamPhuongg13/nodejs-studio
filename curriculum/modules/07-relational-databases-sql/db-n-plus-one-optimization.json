@@ -1,0 +1,257 @@
+{
+  "id": "db-n-plus-one-optimization",
+  "moduleId": "07-relational-databases-sql",
+  "order": 12,
+  "slug": "db-n-plus-one-optimization",
+  "title": "Nhận diện & Khắc phục N+1 Query Problem",
+  "description": "Phát hiện và loại bỏ lỗi N+1 queries bằng JOIN hoặc batch loading.",
+  "prerequisites": [
+    "sql-joins-subqueries",
+    "sql-indexes-btrees-explain"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng n+1 xuất hiện thế nào trong Node.js.",
+    "Giải thích và áp dụng join hoặc batch trong Node.js.",
+    "Giải thích và áp dụng giới hạn và đo trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Phát hiện và loại bỏ lỗi N+1 queries bằng JOIN hoặc batch loading. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "N+1 xuất hiện thế nào",
+        "content": "Một query lấy N users, rồi vòng lặp chạy N query lấy tasks của từng user: tổng N+1 round trips. Với N nhỏ có thể khó thấy, nhưng latency tích lũy và pool bị chiếm khi danh sách lớn. Đếm SQL thực thi cho một request, không chỉ đo thời gian một query.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "JOIN hoặc batch",
+        "content": "JOIN lấy dữ liệu liên quan trong một query rồi group trong code; cần chú ý row duplication khi parent có nhiều child. Batch loading lấy user IDs rồi một query WHERE user_id IN (...) và group theo key, hợp khi cần nhiều collection. Eager loading trong ORM cũng phải kiểm SQL tạo ra.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Giới hạn và đo",
+        "content": "Đặt page size, index foreign key và xem query plan. Một JOIN khổng lồ có thể tệ hơn hai batch query; tối ưu theo dữ liệu/shape. Test số query cho endpoint danh sách để tránh hồi quy N+1 khi thêm field.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "JOIN parent-child tạo một row mỗi cặp, parent không child vẫn một row NULL với LEFT JOIN. Nhóm lại trong JS cần Map để tránh lặp parent. Test query count bằng wrapper DB giúp xác nhận thiết kế một query, không suy diễn từ code.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const rows=db.prepare(\"SELECT u.id AS userId,t.id AS taskId FROM users u LEFT JOIN tasks t ON t.user_id=u.id\").all();",
+        "explanation": "Một query lấy N users, rồi vòng lặp chạy N query lấy tasks của từng user: tổng N+1 round trips. Với N nhỏ có thể khó thấy, nhưng latency tích lũy và pool bị chiếm khi danh sách lớn. Đếm SQL thực thi cho một request, không chỉ đo thời gian một query.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Gọi repo.findTasks(user.id) trong loop users",
+        "explanation": "Tạo N query bổ sung; dùng JOIN hoặc batch theo danh sách ID."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "PostgreSQL Performance Tips",
+      "url": "https://www.postgresql.org/docs/current/performance-tips.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Đọc query plan."
+    },
+    {
+      "title": "SQLite SELECT",
+      "url": "https://www.sqlite.org/lang_select.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "JOIN và grouping result."
+    }
+  ],
+  "video": {
+    "videoId": "_QmT0GmQJ8o",
+    "url": "https://www.youtube.com/watch?v=_QmT0GmQJ8o",
+    "title": "N+1 Query Problem Explained: Fix Slow ORM Performance",
+    "instructor": "EasyDev",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Load users và tasks bằng một JOIN",
+      "type": "implement",
+      "instructions": "Viết listUsersWithTasks(db) chạy đúng một SELECT LEFT JOIN users/tasks, trả [{id,email,tasks:[{id,title}]}] theo user id/task id. User không task có tasks:[]; không chạy query trong loop. Test dùng SQLite thật và wrapper đếm prepare calls.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function listUsersWithTasks(db){\n  // Một LEFT JOIN rồi group bằng Map.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function listUsersWithTasks(db){const rows=db.prepare(\"SELECT u.id AS userId,u.email AS email,t.id AS taskId,t.title AS taskTitle FROM users u LEFT JOIN tasks t ON t.user_id=u.id ORDER BY u.id,t.id\").all();const users=new Map();for(const row of rows){if(!users.has(row.userId))users.set(row.userId,{id:row.userId,email:row.email,tasks:[]});if(row.taskId!==null)users.get(row.userId).tasks.push({id:row.taskId,title:row.taskTitle});}return [...users.values()];}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {listUsersWithTasks}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE users(id INTEGER,email TEXT);CREATE TABLE tasks(id INTEGER,user_id INTEGER,title TEXT);INSERT INTO users VALUES(1,'a'),(2,'b');INSERT INTO tasks VALUES(10,1,'x')\");assert.deepEqual(listUsersWithTasks(db),[{id:1,email:\"a\",tasks:[{id:10,title:\"x\"}]},{id:2,email:\"b\",tasks:[]}]);db.close();"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {listUsersWithTasks}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE users(id INTEGER,email TEXT);CREATE TABLE tasks(id INTEGER,user_id INTEGER,title TEXT);INSERT INTO users VALUES(1,'a'),(2,'b');INSERT INTO tasks VALUES(10,1,'x')\");assert.deepEqual(listUsersWithTasks(db),[{id:1,email:\"a\",tasks:[{id:10,title:\"x\"}]},{id:2,email:\"b\",tasks:[]}]);db.close();"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {listUsersWithTasks}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE users(id INTEGER,email TEXT);CREATE TABLE tasks(id INTEGER,user_id INTEGER,title TEXT);INSERT INTO users VALUES(1,'a');INSERT INTO tasks VALUES(10,1,'x'),(11,1,'y')\");let n=0;const wrapped={prepare(sql){n++;return db.prepare(sql)}};assert.equal(listUsersWithTasks(wrapped)[0].tasks.length,2);assert.equal(n,1);db.close();"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {listUsersWithTasks}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE users(id INTEGER,email TEXT);CREATE TABLE tasks(id INTEGER,user_id INTEGER,title TEXT)\");assert.deepEqual(listUsersWithTasks(db),[]);db.close();"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "sqlite-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết listUsersWithTasks(db) chạy đúng một SELECT LEFT JOIN users/tasks, trả [{id,email,tasks:[{id,title}]}] theo user id/task id. User không task có tasks:[]; không chạy query trong loop. Test dùng SQLite thật và wrapper đếm prepare calls."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "N+1 với N users tạo bao nhiêu query?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "1+N"
+        },
+        {
+          "id": "b",
+          "text": "1"
+        },
+        {
+          "id": "c",
+          "text": "N/2"
+        },
+        {
+          "id": "d",
+          "text": "N*N luôn"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Một query parent và một query child cho từng parent.",
+      "difficulty": "intermediate",
+      "testedConcept": "N+1 xuất hiện thế nào"
+    },
+    {
+      "id": "q2",
+      "question": "LEFT JOIN user không task trả taskId gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "0"
+        },
+        {
+          "id": "b",
+          "text": "NULL"
+        },
+        {
+          "id": "c",
+          "text": "False"
+        },
+        {
+          "id": "d",
+          "text": "Lỗi"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Phía child không khớp có cột NULL.",
+      "difficulty": "intermediate",
+      "testedConcept": "JOIN hoặc batch"
+    },
+    {
+      "id": "q3",
+      "question": "Cách sửa thường gặp?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Bỏ index"
+        },
+        {
+          "id": "b",
+          "text": "Tăng timeout thôi"
+        },
+        {
+          "id": "c",
+          "text": "JOIN hoặc batch loading"
+        },
+        {
+          "id": "d",
+          "text": "Thêm loop"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Gộp truy xuất liên quan thay vì query từng row.",
+      "difficulty": "intermediate",
+      "testedConcept": "Giới hạn và đo"
+    },
+    {
+      "id": "q4",
+      "question": "JOIN luôn tốt hơn batch không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ SQLite"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ PostgreSQL"
+        },
+        {
+          "id": "d",
+          "text": "Không"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Shape và kích thước kết quả quyết định chi phí.",
+      "difficulty": "intermediate",
+      "testedConcept": "N+1 xuất hiện thế nào"
+    }
+  ],
+  "summary": [
+    "Một query lấy N users, rồi vòng lặp chạy N query lấy tasks của từng user: tổng N+1 round trips.",
+    "JOIN lấy dữ liệu liên quan trong một query rồi group trong code; cần chú ý row duplication khi parent có nhiều child.",
+    "Đặt page size, index foreign key và xem query plan."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

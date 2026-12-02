@@ -1,0 +1,257 @@
+{
+  "id": "perf-v8-gc-memory-leaks",
+  "moduleId": "16-performance-concurrency-profiling",
+  "order": 3,
+  "slug": "perf-v8-gc-memory-leaks",
+  "title": "V8 Heap, Garbage Collection & Săn Memory Leaks (Heap Snapshots)",
+  "description": "Hiểu cơ chế New Space / Old Space của V8 Garbage Collector và cách săn Memory Leaks bằng Heap Snapshots & WeakRef.",
+  "objectives": [
+    "Phân biệt `rss`, `heapTotal`, `heapUsed`, `external` và `arrayBuffers` trong `process.memoryUsage()`.",
+    "Hiểu cơ chế Generational GC của V8 (Scavenger ở Young Generation vs Mark-Sweep-Compact ở Old Generation).",
+    "Nhận diện các nguyên nhân gây Memory Leak phổ biến (unbounded cache, EventEmitter listeners, closures) và dùng kỹ thuật so sánh 3 Heap Snapshots."
+  ],
+  "prerequisites": [
+    "perf-event-loop-lag-cpu-prof",
+    "node-event-emitter-pattern"
+  ],
+  "importance": "P1",
+  "importanceReason": "Server Node.js chạy dài ngày (long-lived process) rất dễ bị OOM crash nếu rò rỉ bộ nhớ dần theo thời gian; nắm V8 Heap và Heap Snapshot giúp chẩn đoán triệt để.",
+  "estimatedStudyMinutes": 35,
+  "learnContent": {
+    "whyThisMatters": "Một script CLI chạy 2 giây có rò rỉ 5MB RAM cũng không sao, nhưng một backend API chạy liên tục nhiều tuần bị rò rỉ 1KB mỗi request sẽ tích lũy đến sập container (OOMKilled). Hiểu V8 heap và biết cách đọc `process.memoryUsage()` + Heap Snapshots là kỹ năng chẩn đoán bắt buộc.",
+    "sections": [
+      {
+        "id": "memory-usage-anatomy",
+        "title": "1. Giải phẫu `process.memoryUsage()` & V8 Generational GC",
+        "calloutType": "concept",
+        "content": "- **`rss` (Resident Set Size)**: Tổng RAM vật lý tiến trình đang chiếm (gồm code, stack, V8 heap, C++ Buffers).\n- **`heapTotal` / `heapUsed`**: Vùng nhớ V8 cấp phát cho JS objects.\n- **`external` / `arrayBuffers`**: Bộ nhớ C++ gắn với JS objects (như `Buffer`, `Uint8Array`).\n\nV8 chia Heap thành **Young Generation (New Space)** — nơi các object ngắn hạn (biến trong HTTP request) được dọn siêu nhanh bằng thuật toán Scavenger — và **Old Generation (Old Space)** — nơi object sống sót qua nhiều lần GC được chuyển vào và dọn bằng Mark-Sweep-Compact (tốn CPU hơn)."
+      },
+      {
+        "id": "common-leak-sources",
+        "title": "2. Thủ phạm gây Memory Leak & Quy tắc 3 Heap Snapshots",
+        "calloutType": "tip",
+        "content": "Các nguồn leak kinh điển trong Node.js:\n1. **Unbounded Map/Array cache toàn cục** không có eviction/TTL.\n2. **EventEmitter listeners** đăng ký lặp lại mỗi request mà không `off()`/`removeListener()`.\n3. **Closures** giữ tham chiếu đến object khổng lồ dù chỉ dùng một field nhỏ.\n\n**Kỹ thuật 3 Heap Snapshots (`node:v8` `writeHeapSnapshot()` hoặc `--heapsnapshot-signal`)**: Chụp Snapshot 1 -> chạy tải -> chụp Snapshot 2 -> chạy tải lặp lại -> chụp Snapshot 3. Dùng chế độ *Objects allocated between Snapshot 1 and 2* trong Chrome DevTools để tìm object vẫn còn bị giữ sau lượt tải thứ 2!"
+      },
+      {
+        "id": "modern-update-node24",
+        "title": "Cập nhật hiện đại (Node 24+): `--heapsnapshot-signal` & `v8.getHeapStatistics()`",
+        "calloutType": "modern-update",
+        "content": "Node.js hỗ trợ `node --heapsnapshot-signal=SIGUSR2 app.js` và API `v8.writeHeapSnapshot()` / `v8.getHeapStatistics()` ngay trong `node:v8` để lấy snapshot hoặc theo dõi `heap_size_limit` tự động trước khi chạm ngưỡng OOM."
+      }
+    ],
+    "underTheHood": "Garbage Collector chỉ thu hồi được object khi nó không còn reachable từ GC Roots (global scope, call stack hiện tại, active timers/handles). Nếu một `Map` toàn cục vẫn giữ key/value, GC coi đó là dữ liệu còn dùng và liên tục đẩy chúng sang Old Space cho tới khi vượt `--max-old-space-size`.",
+    "codeExamples": [
+      {
+        "id": "ex-v8-heap-stats",
+        "title": "Đọc thông số Heap từ node:v8",
+        "language": "javascript",
+        "code": "import v8 from 'node:v8';\nconst stats = v8.getHeapStatistics();\nconsole.log('Heap limit MB:', Math.round(stats.heap_size_limit / 1024 / 1024));",
+        "explanation": "`v8.getHeapStatistics()` cho biết chính xác ngưỡng heap tối đa (`heap_size_limit`) của V8 isolate.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Thấy heapUsed tăng tạm thời sau 100 request rồi kết luận Memory Leak",
+        "wrongCode": "// Thấy heapUsed từ 25MB lên 42MB -> hoảng loạn báo Leak!",
+        "rightCode": "// Quan sát xu hướng sau nhiều chu kỳ GC: đường cưa răng cưa hồi về nền ổn định là bình thường; chỉ leak khi đáy sau mỗi lần GC tăng tuyến tính.",
+        "explanation": "V8 trì hoãn GC cho đến khi gần chạm ngưỡng thuận tiện để tiết kiệm CPU; đường `heapUsed` khỏe mạnh có hình răng cưa."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js API Reference: V8 (node:v8)",
+      "url": "https://nodejs.org/api/v8.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Đặc tả getHeapStatistics(), getHeapSpaceStatistics() và writeHeapSnapshot()."
+    },
+    {
+      "title": "Node.js API Reference: process.memoryUsage()",
+      "url": "https://nodejs.org/api/process.html#processmemoryusage",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Giải thích chi tiết rss, heapTotal, heapUsed, external và arrayBuffers."
+    }
+  ],
+  "video": {
+    "videoId": "hliOMEQRqf8",
+    "url": "https://www.youtube.com/watch?v=hliOMEQRqf8",
+    "title": "Understanding and Debugging Memory Leaks in Your Node.js Applications [I]",
+    "instructor": "node.js",
+    "publishedAt": "2020-06-01",
+    "duration": "30:48",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video từ kênh chính thức Node.js hướng dẫn đọc V8 Heap và debug memory leaks bằng Heap Snapshots."
+  },
+  "videoSelectionReason": "Video chính thức của Node.js giải thích tường tận V8 memory layout và phương pháp tìm leak; bài học cập nhật thêm API `node:v8` trên Node 24.",
+  "codeExercises": [
+    {
+      "id": "ex-memory-leak-detector",
+      "title": "Xây dựng Bounded Session Cache & Heap Telemetry Reporter",
+      "type": "implement",
+      "instructions": "Hoàn thiện `createBoundedStore(maxEntries = 100)` và `getMemorySnapshot()` trong `index.js`:\n1. `createBoundedStore(maxEntries)`: Dùng `Map` có kiểm soát kích thước tối đa (`maxEntries >= 1`, sai ném `RangeError`).\n   - `set(key, value)`: Nếu `key` đã tồn tại, xóa và chèn lại để cập nhật thứ tự mới nhất; nếu chưa tồn tại và `map.size >= maxEntries`, xóa entry cũ nhất (`map.keys().next().value`) trước khi thêm mới để bộ nhớ KHÔNG BAO GIỜ tăng vô hạn.\n   - `get(key)`, `size()`, `clear()`.\n2. `getMemorySnapshot()`: Đọc `process.memoryUsage()` và `v8.getHeapStatistics()`, trả về `{ rssMb, heapUsedMb, heapTotalMb, heapLimitMb, heapUsedPercent }` (làm tròn 2 chữ số thập phân, `1 MB = 1024 * 1024`).",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import v8 from 'node:v8';\n\nexport function createBoundedStore(maxEntries = 100) {\n  throw new Error('Not implemented yet');\n}\n\nexport function getMemorySnapshot() {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import v8 from 'node:v8';\n\nconst MB = 1024 * 1024;\n\nexport function createBoundedStore(maxEntries = 100) {\n  if (!Number.isInteger(maxEntries) || maxEntries < 1) {\n    throw new RangeError('maxEntries must be a positive integer');\n  }\n  const map = new Map();\n  return {\n    set(key, value) {\n      if (map.has(key)) {\n        map.delete(key);\n      } else if (map.size >= maxEntries) {\n        const oldest = map.keys().next().value;\n        map.delete(oldest);\n      }\n      map.set(key, value);\n    },\n    get(key) {\n      return map.get(key);\n    },\n    has(key) {\n      return map.has(key);\n    },\n    size() {\n      return map.size;\n    },\n    clear() {\n      map.clear();\n    },\n  };\n}\n\nexport function getMemorySnapshot() {\n  const mem = process.memoryUsage();\n  const heap = v8.getHeapStatistics();\n  const toMb = (bytes) => Number((bytes / MB).toFixed(2));\n  return {\n    rssMb: toMb(mem.rss),\n    heapUsedMb: toMb(mem.heapUsed),\n    heapTotalMb: toMb(mem.heapTotal),\n    heapLimitMb: toMb(heap.heap_size_limit),\n    heapUsedPercent: Number(((mem.heapUsed / heap.heap_size_limit) * 100).toFixed(2)),\n  };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-bounded-eviction",
+          "name": "Giới hạn số lượng phần tử đúng maxEntries và đuổi phần tử cũ nhất",
+          "testCode": "const { createBoundedStore } = await importEntry();\nconst s = createBoundedStore(2);\ns.set('a', 1); s.set('b', 2); s.set('c', 3);\nassert.equal(s.size(), 2);\nassert.equal(s.get('a'), undefined);\nassert.equal(s.get('c'), 3);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-refresh-existing",
+          "name": "Ghi đè key đang tồn tại giữ key đó mới hơn key chưa cập nhật",
+          "testCode": "const { createBoundedStore } = await importEntry();\nconst s = createBoundedStore(2);\ns.set('a', 1); s.set('b', 2); s.set('a', 10); s.set('c', 3);\nassert.equal(s.get('a'), 10);\nassert.equal(s.get('b'), undefined);\nassert.throws(() => createBoundedStore(0), RangeError);"
+        },
+        {
+          "id": "mand-memory-snapshot",
+          "name": "getMemorySnapshot trả số liệu dương hợp lệ từ V8 và process.memoryUsage",
+          "testCode": "const { getMemorySnapshot } = await importEntry();\nconst snap = getMemorySnapshot();\nassert.ok(snap.rssMb > 0 && snap.heapUsedMb > 0 && snap.heapLimitMb > snap.heapUsedMb);\nassert.ok(snap.heapUsedPercent > 0 && snap.heapUsedPercent < 100);"
+        }
+      ],
+      "hints": [
+        "`Map` trong JS duy trì thứ tự chèn; `map.keys().next().value` luôn trả về key cũ nhất.",
+        "Chia bytes cho `1024 * 1024` để đổi sang MB."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Cài đặt store giới hạn kích thước chống leak và hàm đọc chỉ số bộ nhớ V8."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Buffer dung lượng lớn (ví dụ `Buffer.alloc(50 * 1024 * 1024)`) chủ yếu làm tăng chỉ số nào trong `process.memoryUsage()`?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ heapUsed"
+        },
+        {
+          "id": "b",
+          "text": "Không tăng chỉ số nào"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ heapTotal"
+        },
+        {
+          "id": "d",
+          "text": "external / arrayBuffers và rss"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Buffer của Node.js cấp phát vùng nhớ nhị phân ngoài V8 JS Heap (`arrayBuffers` là tập con của `external`), làm tăng `rss` tổng thể.",
+      "misconceptionNote": "Nhiều người chỉ monitor `heapUsed` nên bỏ lỡ memory leak từ Buffer/Streams (`external`).",
+      "difficulty": "intermediate",
+      "testedConcept": "process.memoryUsage Buffer allocation"
+    },
+    {
+      "id": "q2",
+      "question": "Làm sao phân biệt chắc chắn Memory Leak thật với biến động bình thường của Garbage Collector?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Kiểm tra heapUsed tăng sau 1 request đầu tiên"
+        },
+        {
+          "id": "b",
+          "text": "Tắt GC bằng cờ --no-gc"
+        },
+        {
+          "id": "c",
+          "text": "So sánh nhiều chu kỳ tải (3 Heap Snapshots): các object được giữ lại tăng đều sau mỗi chu kỳ mà không được giải phóng sau GC"
+        },
+        {
+          "id": "d",
+          "text": "Đếm số dòng code"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Kỹ thuật 3-Snapshot loại bỏ nhiễu khởi động và lọc chính xác các đối tượng sinh ra ở vòng lặp tải nhưng không bao giờ bị thu hồi.",
+      "misconceptionNote": "Heap tăng sau warmup đầu là bình thường, không phải leak.",
+      "difficulty": "intermediate",
+      "testedConcept": "3-Heap Snapshot technique"
+    },
+    {
+      "id": "q3",
+      "question": "Vùng nhớ nào của V8 thu hồi rác nhanh nhất đối với các biến tạm sinh ra trong mỗi HTTP request?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Old Space (Mark-Sweep-Compact)"
+        },
+        {
+          "id": "b",
+          "text": "New Space / Young Generation (Scavenger)"
+        },
+        {
+          "id": "c",
+          "text": "Code Space"
+        },
+        {
+          "id": "d",
+          "text": "Swap Disk"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Hầu hết object chết sớm ngay sau khi request kết thúc nên Scavenger dọn New Space cực nhanh theo giả thuyết thế hệ (generational hypothesis).",
+      "misconceptionNote": "Chỉ những object sống dai mới bị promote lên Old Space.",
+      "difficulty": "beginner",
+      "testedConcept": "V8 Generational GC"
+    },
+    {
+      "id": "q4",
+      "question": "Cảnh báo `MaxListenersExceededWarning: Possible EventEmitter memory leak detected` thường xuất phát từ lỗi nào?",
+      "type": "debugging",
+      "options": [
+        {
+          "id": "a",
+          "text": "Đăng ký `.on(...)` lên một emitter dùng chung (global/shared) bên trong mỗi HTTP request mà quên gỡ bỏ hoặc không dùng `.once()`"
+        },
+        {
+          "id": "b",
+          "text": "Dùng quá 10 biến `const` trong một file"
+        },
+        {
+          "id": "c",
+          "text": "Chạy Express trên port > 3000"
+        },
+        {
+          "id": "d",
+          "text": "Đặt `highWaterMark` bằng 16KB"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Mỗi request gắn thêm listener mới mà không cleanup khiến mảng listener và closure giữ sau nó phình to mãi.",
+      "misconceptionNote": "Không nên chữa cháy bằng cách tăng `setMaxListeners(9999)` mà phải kiểm tra lại vòng đời đăng ký listener.",
+      "difficulty": "beginner",
+      "testedConcept": "EventEmitter listener leak"
+    }
+  ],
+  "summary": [
+    "Theo dõi cả `heapUsed`, `external`/`arrayBuffers` và `rss` trong production.",
+    "Luôn đặt giới hạn kích thước (bounded LRU/TTL) cho mọi cache in-memory và dọn dẹp EventEmitter listeners."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS",
+    "node:v8": "Built-in"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

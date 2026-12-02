@@ -1,0 +1,255 @@
+{
+  "id": "express5-static-files-path-safety",
+  "moduleId": "05-express5-fundamentals-routing",
+  "order": 6,
+  "slug": "express5-static-files-path-safety",
+  "title": "Phục vụ Static Files (express.static) & Path Traversal Safety",
+  "description": "Serve static assets an toàn với import.meta.dirname.",
+  "prerequisites": [
+    "express5-req-res-helpers",
+    "node-path-os-modules"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 20,
+  "objectives": [
+    "Giải thích và áp dụng static middleware trong Node.js.",
+    "Giải thích và áp dụng đường dẫn gốc ổn định trong Node.js.",
+    "Giải thích và áp dụng ranh giới bảo mật trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Serve static assets an toàn với import.meta.dirname. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Static middleware",
+        "content": "express.static(root) phục vụ file từ một thư mục cố định, dùng cho CSS/JS/image. Mount /assets để tách URL công khai khỏi đường dẫn filesystem. Không mount thư mục dự án hoặc thư mục có secret.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Đường dẫn gốc ổn định",
+        "content": "Path tương đối dựa trên current working directory, có thể đổi giữa dev và production. Dùng path.join(import.meta.dirname,\"public\") hoặc fileURLToPath cho ESM tương thích; cấu hình root tuyệt đối rõ ràng.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Ranh giới bảo mật",
+        "content": "express.static có xử lý đường dẫn trong root, nhưng cấu hình root quá rộng vẫn có thể lộ file. Khi tự dùng res.sendFile, chọn base directory, kiểm tra path và tránh nối trực tiếp input người dùng. Dùng cache headers phù hợp với asset có hash tên file.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Middleware thử tìm file và gọi next nếu không có, trừ cấu hình khác. Thứ tự mount ảnh hưởng route trùng tên. import.meta.dirname có trên Node hiện đại; với runtime cũ cần fileURLToPath(import.meta.url).",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "import path from \"node:path\";app.use(\"/assets\",express.static(path.join(import.meta.dirname,\"public\")));",
+        "explanation": "express.static(root) phục vụ file từ một thư mục cố định, dùng cho CSS/JS/image. Mount /assets để tách URL công khai khỏi đường dẫn filesystem. Không mount thư mục dự án hoặc thư mục có secret.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Mount thư mục gốc repo làm public",
+        "explanation": "Có thể vô tình phục vụ config, source hoặc file bí mật; chỉ mount thư mục asset được chọn."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Express Static Files",
+      "url": "https://expressjs.com/en/starter/static-files/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Mount path và static root."
+    },
+    {
+      "title": "Node.js ESM",
+      "url": "https://nodejs.org/api/esm.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "import.meta.dirname trên Node hiện đại."
+    }
+  ],
+  "video": {
+    "videoId": "GbD4ngyk1gw",
+    "url": "https://www.youtube.com/watch?v=GbD4ngyk1gw",
+    "title": "How to Serve Static Files in Express JS",
+    "instructor": "procademy",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Tạo static root cố định",
+      "type": "implement",
+      "instructions": "Import express và path. Viết createAssetApp(baseDir) tạo app, mount /assets với express.static(path.join(baseDir,\"public\")) và trả app. baseDir phải là absolute path, nếu không ném TypeError. Không mount baseDir trực tiếp.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import express from \"express\";\nimport path from \"node:path\";\nexport function createAssetApp(baseDir){\n  // Validate baseDir và mount /assets.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import express from \"express\";\nimport path from \"node:path\";\nexport function createAssetApp(baseDir){if(typeof baseDir!==\"string\"||!path.isAbsolute(baseDir))throw new TypeError(\"Absolute baseDir required\");const app=express();app.use(\"/assets\",express.static(path.join(baseDir,\"public\")));return app;}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {createAssetApp}=await importEntry();const app=createAssetApp(\"/tmp/studio\");assert.equal(app.router.stack.length,1);assert.equal(app.router.stack[0].path,undefined);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {createAssetApp}=await importEntry();const app=createAssetApp(\"/tmp/studio\");assert.equal(app.router.stack.length,1);assert.equal(app.router.stack[0].path,undefined);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {createAssetApp}=await importEntry();assert.throws(()=>createAssetApp(\"relative\"),TypeError);assert.throws(()=>createAssetApp(null),TypeError);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {createAssetApp}=await importEntry();const app=createAssetApp(\"/tmp/studio\");assert.equal(typeof app.router.stack[0].handle,\"function\");assert.equal(app.router.stack.length,1);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Import express và path. Viết createAssetApp(baseDir) tạo app, mount /assets với express.static(path.join(baseDir,\"public\")) và trả app. baseDir phải là absolute path, nếu không ném TypeError. Không mount baseDir trực tiếp."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "express.static nhận gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Root directory"
+        },
+        {
+          "id": "b",
+          "text": "URL tuyệt đối bắt buộc"
+        },
+        {
+          "id": "c",
+          "text": "Database connection"
+        },
+        {
+          "id": "d",
+          "text": "Cookie secret"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Middleware phục vụ file từ thư mục root được chỉ định.",
+      "difficulty": "intermediate",
+      "testedConcept": "Static middleware"
+    },
+    {
+      "id": "q2",
+      "question": "Vì sao dùng absolute root?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Bật CORS"
+        },
+        {
+          "id": "b",
+          "text": "Không phụ thuộc cwd"
+        },
+        {
+          "id": "c",
+          "text": "Bật JSON"
+        },
+        {
+          "id": "d",
+          "text": "Tự nén"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "CWD có thể khác khi chạy từ nơi khác.",
+      "difficulty": "intermediate",
+      "testedConcept": "Đường dẫn gốc ổn định"
+    },
+    {
+      "id": "q3",
+      "question": "Mount root repo có nguy cơ gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tắt TLS"
+        },
+        {
+          "id": "b",
+          "text": "Tự 404"
+        },
+        {
+          "id": "c",
+          "text": "Lộ config và secret"
+        },
+        {
+          "id": "d",
+          "text": "Đổi method"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Root quá rộng có thể lộ file không nên public.",
+      "difficulty": "intermediate",
+      "testedConcept": "Ranh giới bảo mật"
+    },
+    {
+      "id": "q4",
+      "question": "Static file không tìm thấy thường làm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Dừng process"
+        },
+        {
+          "id": "b",
+          "text": "Trả 201"
+        },
+        {
+          "id": "c",
+          "text": "Tạo file mới"
+        },
+        {
+          "id": "d",
+          "text": "Chuyển middleware tiếp"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "express.static thường gọi next khi không tìm thấy file.",
+      "difficulty": "intermediate",
+      "testedConcept": "Static middleware"
+    }
+  ],
+  "summary": [
+    "Path tương đối dựa trên current working directory, có thể đổi giữa dev và production.express."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

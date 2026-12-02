@@ -1,0 +1,264 @@
+{
+  "id": "realtime-notifications-lab",
+  "moduleId": "11-realtime-integrations",
+  "order": 9,
+  "slug": "realtime-notifications-lab",
+  "title": "Mini-Lab: Live Notification Feed (SSE + Authenticated Socket)",
+  "description": "Thực hành đẩy thông báo realtime và dọn kết nối sạch khi client đóng tab.",
+  "prerequisites": [
+    "realtime-sse-express5",
+    "realtime-socketio-rooms-auth"
+  ],
+  "importance": "P2",
+  "estimatedStudyMinutes": 45,
+  "objectives": [
+    "Giải thích và áp dụng thông báo cần state và delivery trong Node.js.",
+    "Giải thích và áp dụng sse event và replay trong Node.js.",
+    "Giải thích và áp dụng quy mô và giới hạn trong Node.js."
+  ],
+  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "learnContent": {
+    "whyThisMatters": "Thực hành đẩy thông báo realtime và dọn kết nối sạch khi client đóng tab. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Thông báo cần state và delivery",
+        "content": "SSE/WebSocket chỉ là đường truyền; thông báo cần lưu bền với ID, recipient, payload và thời điểm, để client lấy lại khi reconnect. User A không được subscribe hay đọc notification của user B. API GET list dùng cursor theo ID; đánh dấu read là hành động có quyền.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "SSE event và replay",
+        "content": "Khi tạo notification, ghi DB trước rồi phát event `id:` cho sockets của recipient. EventSource reconnect gửi Last-Event-ID; server truy vấn notification id>cursor và user_id=? theo thứ tự. Nếu stream đứt hoặc fanout thất bại, DB vẫn là source of truth. Bài lab chạy real SQLite cho create/list/markRead; không bind SSE server.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Quy mô và giới hạn",
+        "content": "Số kết nối dài cần cleanup, heartbeat và backpressure; nhiều instances cần broker nhưng database replay vẫn đảm bảo không mất. Payload không chứa secret và giới hạn size. Cursor phải thuộc user scope; không tin ID từ client là quyền. Tách UI badge count khỏi giao thức truyền.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "INSERT rồi đọc lastInsertRowid tạo monotonic ID trong một SQLite DB. Query WHERE user_id=? AND id>? ORDER BY id LIMIT ? có index (user_id,id) hỗ trợ replay. UPDATE ... WHERE user_id=? AND id=? bảo vệ cross-user mark read.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const rows=db.prepare(\"SELECT id,message FROM notifications WHERE user_id=? AND id>? ORDER BY id LIMIT ?\").all(userId,cursor,limit);",
+        "explanation": "SSE/WebSocket chỉ là đường truyền; thông báo cần lưu bền với ID, recipient, payload và thời điểm, để client lấy lại khi reconnect. User A không được subscribe hay đọc notification của user B. API GET list dùng cursor theo ID; đánh dấu read là hành động có quyền.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Chỉ emit rồi không lưu notification",
+        "explanation": "Client offline/mất kết nối sẽ bỏ lỡ vĩnh viễn; lưu trước và replay theo cursor."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "MDN Server-sent events",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Last-Event-ID/reconnect."
+    },
+    {
+      "title": "SQLite SELECT",
+      "url": "https://www.sqlite.org/lang_select.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Keyset query."
+    },
+    {
+      "title": "OWASP BOLA",
+      "url": "https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "User scope."
+    }
+  ],
+  "video": {
+    "videoId": "ieUsuDsQY0o",
+    "url": "https://www.youtube.com/watch?v=ieUsuDsQY0o",
+    "title": "Crash Course: Server-Sent Events (SSE) with Express.js & EventSource",
+    "instructor": "Coding With Adam",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Notification store với replay và owner check",
+      "type": "implement",
+      "instructions": "Export createNotification(db,userId,message), listNotifications(db,userId,cursor=0,limit=20), markRead(db,userId,id). Bảng notifications(id INTEGER PRIMARY KEY,user_id INTEGER,message TEXT,read INTEGER DEFAULT 0). Validate positive userId, nonempty message; cursor nonnegative, limit 1..100. list trả plain {id,message,read} của user với id>cursor theo id; markRead trả boolean changes===1. SQLite thật.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function createNotification(db,userId,message){\n  // INSERT.\n}\nexport function listNotifications(db,userId,cursor=0,limit=20){\n  // Replay theo user.\n}\nexport function markRead(db,userId,id){\n  // Chỉ owner.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "const positive=n=>Number.isSafeInteger(n)&&n>0;\nexport function createNotification(db,userId,message){if(!positive(userId)||typeof message!==\"string\"||!message.trim())throw new TypeError(\"Invalid notification\");const r=db.prepare(\"INSERT INTO notifications(user_id,message,read) VALUES(?,?,0)\").run(userId,message);return Number(r.lastInsertRowid);}\nexport function listNotifications(db,userId,cursor=0,limit=20){if(!positive(userId)||!Number.isSafeInteger(cursor)||cursor<0||!positive(limit)||limit>100)throw new TypeError(\"Invalid page\");return db.prepare(\"SELECT id,message,read FROM notifications WHERE user_id=? AND id>? ORDER BY id LIMIT ?\").all(userId,cursor,limit).map(({id,message,read})=>({id,message,read}));}\nexport function markRead(db,userId,id){if(!positive(userId)||!positive(id))throw new TypeError(\"Invalid id\");return db.prepare(\"UPDATE notifications SET read=1 WHERE user_id=? AND id=?\").run(userId,id).changes===1;}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {createNotification,listNotifications,markRead}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE notifications(id INTEGER PRIMARY KEY,user_id INTEGER,message TEXT,read INTEGER DEFAULT 0)\");const id=createNotification(db,1,\"Hello\");assert.deepEqual(listNotifications(db,1),[{id,message:\"Hello\",read:0}]);assert.equal(markRead(db,1,id),true);assert.equal(listNotifications(db,1)[0].read,1);db.close();"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {createNotification,listNotifications,markRead}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE notifications(id INTEGER PRIMARY KEY,user_id INTEGER,message TEXT,read INTEGER DEFAULT 0)\");const id=createNotification(db,1,\"Hello\");assert.deepEqual(listNotifications(db,1),[{id,message:\"Hello\",read:0}]);assert.equal(markRead(db,1,id),true);assert.equal(listNotifications(db,1)[0].read,1);db.close();"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {createNotification,listNotifications,markRead}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE notifications(id INTEGER PRIMARY KEY,user_id INTEGER,message TEXT,read INTEGER DEFAULT 0)\");const a=createNotification(db,1,\"A\"),b=createNotification(db,2,\"B\"),c=createNotification(db,1,\"C\");assert.deepEqual(listNotifications(db,1,a).map(x=>x.id),[c]);assert.equal(markRead(db,2,a),false);assert.equal(listNotifications(db,2)[0].id,b);db.close();"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {createNotification,listNotifications}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE notifications(id INTEGER PRIMARY KEY,user_id INTEGER,message TEXT,read INTEGER DEFAULT 0)\");createNotification(db,1,\"A\");createNotification(db,1,\"B\");assert.equal(listNotifications(db,1,0,1).length,1);assert.throws(()=>listNotifications(db,1,-1),TypeError);assert.throws(()=>createNotification(db,1,\" \"),TypeError);db.close();"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Export createNotification(db,userId,message), listNotifications(db,userId,cursor=0,limit=20), markRead(db,userId,id). Bảng notifications(id INTEGER PRIMARY KEY,user_id INTEGER,message TEXT,read INTEGER DEFAULT 0). Validate positive userId, nonempty message; cursor nonnegative, limit 1..100. list trả plain {id,message,read} của user với id>cursor theo id; markRead trả boolean changes===1. SQLite thật."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "SSE event không nhận được khi offline thì làm sao?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Mất luôn"
+        },
+        {
+          "id": "b",
+          "text": "Replay từ DB theo cursor"
+        },
+        {
+          "id": "c",
+          "text": "Tăng timeout vô hạn"
+        },
+        {
+          "id": "d",
+          "text": "Dùng CSS"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Lưu bền trước fanout cho phép reconnect.",
+      "difficulty": "beginner",
+      "testedConcept": "Thông báo cần state và delivery"
+    },
+    {
+      "id": "q2",
+      "question": "Query replay phải lọc gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "user_id và id>cursor"
+        },
+        {
+          "id": "b",
+          "text": "Chỉ id"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ message"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ status"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "User scope ngăn lộ thông báo người khác.",
+      "difficulty": "beginner",
+      "testedConcept": "SSE event và replay"
+    },
+    {
+      "id": "q3",
+      "question": "markRead cần điều kiện nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không cần WHERE"
+        },
+        {
+          "id": "b",
+          "text": "Chỉ id=?"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ read=0"
+        },
+        {
+          "id": "d",
+          "text": "user_id=? và id=?"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Object-level authorization tại write.",
+      "difficulty": "beginner",
+      "testedConcept": "Quy mô và giới hạn"
+    },
+    {
+      "id": "q4",
+      "question": "Fanout SSE có phải source of truth không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ với Redis"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Không, DB là nguồn bền"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ khi login"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Kết nối có thể đứt và bỏ lỡ event.",
+      "difficulty": "beginner",
+      "testedConcept": "Thông báo cần state và delivery"
+    }
+  ],
+  "summary": [
+    "SSE/WebSocket chỉ là đường truyền; thông báo cần lưu bền với ID, recipient, payload và thời điểm, để client lấy lại khi reconnect.",
+    "Khi tạo notification, ghi DB trước rồi phát event `id:` cho sockets của recipient.",
+    "Số kết nối dài cần cleanup, heartbeat và backpressure; nhiều instances cần broker nhưng database replay vẫn đảm bảo không mất."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

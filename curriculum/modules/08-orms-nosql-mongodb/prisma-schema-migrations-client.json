@@ -1,0 +1,262 @@
+{
+  "id": "prisma-schema-migrations-client",
+  "moduleId": "08-orms-nosql-mongodb",
+  "order": 2,
+  "slug": "prisma-schema-migrations-client",
+  "title": "Prisma ORM: Schema, Migrate & Prisma Client",
+  "description": "Định nghĩa model với Prisma DSL, chạy migrations và gọi Prisma Client.",
+  "prerequisites": [
+    "orm-raw-sql-vs-query-builder-vs-orm"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 35,
+  "objectives": [
+    "Giải thích và áp dụng model và schema trong Node.js.",
+    "Giải thích và áp dụng migration workflow trong Node.js.",
+    "Giải thích và áp dụng client crud trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Định nghĩa model với Prisma DSL, chạy migrations và gọi Prisma Client. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Model và schema",
+        "content": "Prisma ORM 7 dùng schema.prisma để định nghĩa model User với id, email, relation và datasource/generator; Prisma Client được generate từ model. Prisma 8 đang đổi cách tổ chức sang contract/emit, nên khóa major version và dùng docs đúng version, không trộn lệnh CLI giữa v7/v8.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Migration workflow",
+        "content": "Với Prisma 7: sửa schema, chạy `prisma migrate dev` ở dev để tạo SQL migration, xem nội dung, commit migration; production dùng `prisma migrate deploy`. `db push` phù hợp prototype nhưng không thay migration history. Dữ liệu quan trọng cần backup và quy trình thay đổi tương thích.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Client CRUD",
+        "content": "`prisma.user.create({data:{email}})` tạo record; `findUnique({where:{id}})` tìm theo unique key. Client giúp type checking nhưng vẫn cần validate input từ HTTP và xử lý unique conflict. Kết nối/đóng client theo vòng đời app, không tạo một client mới cho mọi request.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Generated Prisma Client ánh xạ model sang query; migration tạo SQL cần review. Major version 8 thay đổi contract/CLI nên bài tập dùng API client CRUD tương thích v7 đã khóa. Sandbox không cài Prisma hoặc database service; exercise chạy service function với injected Prisma-compatible client, còn migration/DB integration cần local lab riêng.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "// Prisma ORM 7 schema.prisma: model User { id Int @id @default(autoincrement()) email String @unique }\nconst user=await prisma.user.create({data:{email:\"a@example.com\"}});",
+        "explanation": "Prisma ORM 7 dùng schema.prisma để định nghĩa model User với id, email, relation và datasource/generator; Prisma Client được generate từ model. Prisma 8 đang đổi cách tổ chức sang contract/emit, nên khóa major version và dùng docs đúng version, không trộn lệnh CLI giữa v7/v8.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Chạy db push trên production thay migration",
+        "explanation": "Schema có thể drift và thiếu lịch sử thay đổi review được."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Prisma ORM 7 Schema",
+      "url": "https://www.prisma.io/docs/orm/v7/prisma-schema/overview",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Model và schema version 7."
+    },
+    {
+      "title": "Prisma ORM 7 Migrate",
+      "url": "https://www.prisma.io/docs/orm/v7/prisma-migrate",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Migration workflow."
+    },
+    {
+      "title": "Prisma ORM 7 CRUD",
+      "url": "https://www.prisma.io/docs/orm/v7/prisma-client/queries/crud",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Client create/find."
+    }
+  ],
+  "video": {
+    "videoId": "-_nz4q_Cyr4",
+    "url": "https://www.youtube.com/watch?v=-_nz4q_Cyr4",
+    "title": "Prisma ORM in One Video: Setup, Migrations, CRUD & Best Practices",
+    "instructor": "Thapa Technical",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "hi",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Tạo user qua Prisma Client contract",
+      "type": "implement",
+      "instructions": "Viết async createUser(prisma,email). Chỉ nhận email string trim không rỗng, lowercase, có @ và tối đa 254 ký tự; gọi prisma.user.create({data:{email:clean}}) đúng một lần và trả result. Đây là validation minh họa, không phải email validator RFC đầy đủ. Test chạy function thật với Prisma-compatible client double; integration Prisma DB cần local lab.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export async function createUser(prisma,email){\n  // Validate rồi gọi prisma.user.create.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export async function createUser(prisma,email){if(typeof email!==\"string\")throw new TypeError(\"Invalid email\");const clean=email.trim().toLowerCase();if(!clean||clean.length>254||!clean.includes(\"@\"))throw new TypeError(\"Invalid email\");return prisma.user.create({data:{email:clean}});}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {createUser}=await importEntry();let input;const prisma={user:{async create(x){input=x;return {id:1,...x.data}}}};assert.deepEqual(await createUser(prisma,\" A@EXAMPLE.COM \"),{id:1,email:\"a@example.com\"});assert.deepEqual(input,{data:{email:\"a@example.com\"}});"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {createUser}=await importEntry();let input;const prisma={user:{async create(x){input=x;return {id:1,...x.data}}}};assert.deepEqual(await createUser(prisma,\" A@EXAMPLE.COM \"),{id:1,email:\"a@example.com\"});assert.deepEqual(input,{data:{email:\"a@example.com\"}});"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {createUser}=await importEntry();let calls=0;const prisma={user:{async create(){calls++}}};await assert.rejects(createUser(prisma,\"bad\"),TypeError);await assert.rejects(createUser(prisma,\" \"),TypeError);assert.equal(calls,0);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {createUser}=await importEntry();let calls=0;const prisma={user:{async create(x){calls++;return x.data}}};assert.deepEqual(await createUser(prisma,\"x@y.z\"),{email:\"x@y.z\"});assert.equal(calls,1);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết async createUser(prisma,email). Chỉ nhận email string trim không rỗng, lowercase, có @ và tối đa 254 ký tự; gọi prisma.user.create({data:{email:clean}}) đúng một lần và trả result. Đây là validation minh họa, không phải email validator RFC đầy đủ. Test chạy function thật với Prisma-compatible client double; integration Prisma DB cần local lab."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Prisma 7 migrate dev dùng ở đâu?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Trong SQL SELECT"
+        },
+        {
+          "id": "b",
+          "text": "Production deploy mặc định"
+        },
+        {
+          "id": "c",
+          "text": "Browser"
+        },
+        {
+          "id": "d",
+          "text": "Development"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "migrate dev tạo và áp dụng migration trong môi trường phát triển.",
+      "difficulty": "intermediate",
+      "testedConcept": "Model và schema"
+    },
+    {
+      "id": "q2",
+      "question": "Production Prisma 7 áp migration bằng gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "generate"
+        },
+        {
+          "id": "b",
+          "text": "db push"
+        },
+        {
+          "id": "c",
+          "text": "migrate deploy"
+        },
+        {
+          "id": "d",
+          "text": "findUnique"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "migrate deploy áp lịch sử migration đã commit.",
+      "difficulty": "intermediate",
+      "testedConcept": "Migration workflow"
+    },
+    {
+      "id": "q3",
+      "question": "Prisma Client type checking thay input validation không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có"
+        },
+        {
+          "id": "b",
+          "text": "Không"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ với email"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ POST"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "HTTP input vẫn phải validate ở runtime.",
+      "difficulty": "intermediate",
+      "testedConcept": "Client CRUD"
+    },
+    {
+      "id": "q4",
+      "question": "Vì sao pin major version Prisma?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "CLI/schema có thể đổi giữa v7 và v8"
+        },
+        {
+          "id": "b",
+          "text": "Để tăng port"
+        },
+        {
+          "id": "c",
+          "text": "Để tắt SQL"
+        },
+        {
+          "id": "d",
+          "text": "Để bỏ migration"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Docs và command khác nhau giữa major versions.",
+      "difficulty": "intermediate",
+      "testedConcept": "Model và schema"
+    }
+  ],
+  "summary": [
+    "Prisma ORM 7 dùng schema.",
+    "Với Prisma 7: sửa schema, chạy `prisma migrate dev` ở dev để tạo SQL migration, xem nội dung, commit migration; production dùng `prisma migrate deploy`.`prisma."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

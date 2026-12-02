@@ -1,0 +1,217 @@
+{
+  "id": "bullmq-flows-monitoring",
+  "moduleId": "17-redis-bullmq-scaling",
+  "order": 7,
+  "slug": "bullmq-flows-monitoring",
+  "title": "BullMQ Flows (Parent-Child Jobs) & Queue Observability",
+  "description": "Điều phối chuỗi tác vụ phụ thuộc nhau (DAG Parent-Child) với BullMQ FlowProducer và giám sát queue depth, wait time, failed rates.",
+  "objectives": [
+    "Hiểu cơ chế Parent-Child Flow (`FlowProducer`): Parent job chỉ chuyển sang `waiting` khi TẤT CẢ các Child jobs đã hoàn tất.",
+    "Tổng hợp kết quả từ các child jobs qua `await job.getChildrenValues()`.",
+    "Thiết lập các chỉ số Queue Observability: `waiting`, `active`, `delayed`, `failed`, queue lag và cảnh báo."
+  ],
+  "prerequisites": [
+    "bullmq-retries-dlq-cron"
+  ],
+  "importance": "P2",
+  "importanceReason": "Các quy trình xử lý dữ liệu phức tạp (tạo nhiều báo cáo con rồi ghép PDF tổng hợp) cần điều phối phụ thuộc chính xác và giám sát queue depth tránh tắc nghẽn âm thầm.",
+  "estimatedStudyMinutes": 25,
+  "learnContent": {
+    "whyThisMatters": "Giả sử bạn cần xử lý video bài giảng ở 3 độ phân giải (1080p, 720p, 480p) song song trên nhiều workers, rồi CHỈ SAU KHI cả 3 hoàn tất mới chạy job `publish-course`. `FlowProducer` của BullMQ biến mô hình Fan-Out / Fan-In này thành cấu trúc cây cực kỳ gọn.",
+    "sections": [
+      {
+        "id": "flow-producer-fanout-fanin",
+        "title": "1. Fan-Out / Fan-In với `FlowProducer`",
+        "calloutType": "concept",
+        "content": "Trong `FlowProducer.add({ name: 'publish', queueName: 'course', children: [...] })`:\n- Các **children jobs** được đẩy vào queue và chạy song song trước.\n- **Parent job** được giữ ở trạng thái `waiting-children` cho tới khi toàn bộ children đạt `completed`.\n- Khi parent bắt đầu chạy, worker gọi `await job.getChildrenValues()` để nhận map kết quả trả về từ từng child job!"
+      },
+      {
+        "id": "queue-observability",
+        "title": "2. Giám sát Queue Depth & Cảnh báo Tắc nghẽn",
+        "calloutType": "tip",
+        "content": "Đọc `await queue.getJobCounts('waiting', 'active', 'delayed', 'failed', 'waiting-children')` định kỳ:\n- Nếu `waiting` tăng liên tục (Queue Depth > ngưỡng) -> thiếu Worker concurrency hoặc cần scale thêm Worker pods.\n- Nếu `failed` tăng đột biến -> lỗi ở dịch vụ ngoài hoặc bug code mới deploy."
+      }
+    ],
+    "underTheHood": "Nếu một child job thất bại hẳn (vượt `attempts`), tùy chọn `failParentOnFailure: true` sẽ tự động fail parent job ngay lập tức thay vì để parent chờ mãi ở trạng thái `waiting-children`.",
+    "codeExamples": [
+      {
+        "id": "ex-flow-tree",
+        "title": "Cấu trúc cây FlowProducer Fan-Out / Fan-In",
+        "language": "javascript",
+        "code": "const flowSpec = {\n  name: 'merge-report',\n  queueName: 'reports',\n  children: [\n    { name: 'fetch-sales', queueName: 'steps', data: { region: 'apac' } },\n    { name: 'fetch-users', queueName: 'steps', data: { region: 'apac' } },\n  ],\n};\nconsole.log('Children count:', flowSpec.children.length);",
+        "explanation": "Parent `merge-report` chỉ chạy sau khi cả `fetch-sales` và `fetch-users` hoàn thành.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Quên xử lý trường hợp child job fail khiến parent kẹt ở `waiting-children`",
+        "wrongCode": "// Mặc định child fail không tự fail parent nếu không cấu hình failParentOnFailure / ignoreDependencyOnFailure.",
+        "rightCode": "// Bật `opts: { failParentOnFailure: true }` trên các child bắt buộc để parent biết ngay khi nhánh con hỏng.",
+        "explanation": "Cấu hình rõ chính sách lỗi của child (bắt buộc fail parent hay cho phép bỏ qua) tránh job treo vô thời hạn."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "BullMQ Official Docs: Flows (Parent-Child Jobs)",
+      "url": "https://docs.bullmq.io/guide/flows",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Đặc tả chính thức FlowProducer, waiting-children và getChildrenValues()."
+    },
+    {
+      "title": "BullMQ Official Docs: Metrics & Job Counts",
+      "url": "https://docs.bullmq.io/guide/metrics",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Theo dõi throughput, waiting counts và failure rates."
+    }
+  ],
+  "video": {
+    "videoId": "90WGktxfNUw",
+    "url": "https://www.youtube.com/watch?v=90WGktxfNUw",
+    "title": "BullMQ Tutorial in Node.js: Step-by-Step with Redis & Docker | Real Project & Microservice Usage",
+    "instructor": "Code Architecture",
+    "publishedAt": "2024-06-01",
+    "duration": "44:42",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Giới thiệu BullMQ thực chiến trong microservices; bài học tập trung vào FlowProducer parent-child và observability."
+  },
+  "videoSelectionReason": "Củng cố thực hành BullMQ; bài tập lập trình triển khai Flow DAG runner kiểm chứng đúng thứ tự Fan-Out/Fan-In.",
+  "codeExercises": [
+    {
+      "id": "ex-flow-dag-runner",
+      "title": "Xây dựng FlowProducer Fan-Out / Fan-In Runner",
+      "type": "implement",
+      "instructions": "Hoàn thiện `executeFlow(flowNode, runStep)` trong `index.js`:\n- `flowNode`: `{ id, name, data, opts?: { failParentOnFailure?: boolean }, children?: flowNode[] }`.\n- Nếu có `children` (mảng không rỗng):\n  - Thực thi đệ quy tất cả `children` song song (`Promise.allSettled`).\n  - Nếu bất kỳ child nào bị reject mà `child.opts?.failParentOnFailure !== false` (mặc định `true`), ném lỗi `'Child flow failed: ...'` và KHÔNG chạy `runStep` của parent!\n  - Nếu tất cả đạt (hoặc các child fail có `failParentOnFailure: false` trả `{ error: reason }`), gom map `childrenValues` theo `child.id`.\n- Chạy `await runStep(flowNode, childrenValues)` và trả kết quả của node hiện tại.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export async function executeFlow(flowNode, runStep) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export async function executeFlow(flowNode, runStep) {\n  if (!flowNode || typeof flowNode.id !== 'string') throw new TypeError('Invalid flowNode');\n  if (typeof runStep !== 'function') throw new TypeError('Invalid runStep');\n\n  const children = flowNode.children ?? [];\n  const childrenValues = {};\n\n  if (children.length > 0) {\n    const settled = await Promise.allSettled(children.map((c) => executeFlow(c, runStep)));\n    for (let i = 0; i < children.length; i += 1) {\n      const child = children[i];\n      const outcome = settled[i];\n      if (outcome.status === 'fulfilled') {\n        childrenValues[child.id] = outcome.value;\n      } else {\n        const failParent = child.opts?.failParentOnFailure !== false;\n        if (failParent) {\n          const msg = outcome.reason instanceof Error ? outcome.reason.message : String(outcome.reason);\n          throw new Error(`Child flow failed (${child.id}): ${msg}`);\n        }\n        childrenValues[child.id] = { error: outcome.reason instanceof Error ? outcome.reason.message : String(outcome.reason) };\n      }\n    }\n  }\n\n  return runStep(flowNode, childrenValues);\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-fanout-fanin-order",
+          "name": "Children chạy xong trước khi parent nhận childrenValues",
+          "testCode": "const { executeFlow } = await importEntry();\nconst log = [];\nconst out = await executeFlow({\n  id: 'parent', name: 'merge',\n  children: [\n    { id: 'c1', name: 'part', data: 10 },\n    { id: 'c2', name: 'part', data: 25 },\n  ],\n}, async (node, childVals) => {\n  log.push(node.id);\n  if (node.id === 'parent') return childVals.c1 + childVals.c2;\n  await new Promise(r => setTimeout(r, 15));\n  return node.data;\n});\nassert.equal(out, 35);\nassert.equal(log[2], 'parent');"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-fail-parent-and-optional-child",
+          "name": "Child lỗi chặn parent theo mặc định, hoặc cho phép đi tiếp nếu failParentOnFailure: false",
+          "testCode": "const { executeFlow } = await importEntry();\nlet parentRan = false;\nawait assert.rejects(() => executeFlow({\n  id: 'p', name: 'p', children: [{ id: 'bad', name: 'bad' }]\n}, async (n) => { if (n.id === 'p') parentRan = true; throw new Error('boom'); }), /Child flow failed/);\nassert.equal(parentRan, false);\nconst res = await executeFlow({\n  id: 'p2', name: 'p2', children: [{ id: 'opt', name: 'opt', opts: { failParentOnFailure: false } }, { id: 'ok', name: 'ok' }]\n}, async (n, cv) => n.id === 'opt' ? Promise.reject(new Error('skip')) : (n.id === 'ok' ? 7 : cv));\nassert.equal(res.ok, 7); assert.equal(res.opt.error, 'skip');"
+        }
+      ],
+      "hints": [
+        "Dùng `Promise.allSettled` cho mảng `children` để kiểm tra từng child kết hợp `opts?.failParentOnFailure`.",
+        "Chỉ gọi `runStep(flowNode, childrenValues)` sau khi vòng kiểm tra `children` hoàn tất."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Điều phối parent-child job DAG chính xác với failParentOnFailure."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Trong BullMQ FlowProducer, khi tất cả các child jobs chưa chạy xong thì parent job nằm ở trạng thái nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "`completed`"
+        },
+        {
+          "id": "b",
+          "text": "`waiting-children`"
+        },
+        {
+          "id": "c",
+          "text": "`failed`"
+        },
+        {
+          "id": "d",
+          "text": "`stalled`"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "BullMQ giữ parent ở `waiting-children` và chỉ tự động chuyển nó sang `waiting` khi child cuối cùng hoàn tất.",
+      "misconceptionNote": "Parent không chiếm worker slot trong lúc chờ children.",
+      "difficulty": "beginner",
+      "testedConcept": "waiting-children state"
+    },
+    {
+      "id": "q2",
+      "question": "Hàm nào trên object `job` của parent worker dùng để lấy kết quả trả về từ các child jobs?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "await job.getChildrenValues()"
+        },
+        {
+          "id": "b",
+          "text": "job.readChildrenSync()"
+        },
+        {
+          "id": "c",
+          "text": "queue.getWaiting()"
+        },
+        {
+          "id": "d",
+          "text": "process.exit()"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "`job.getChildrenValues()` trả về object ánh xạ `<queue>:<jobId>` -> return value của mỗi child.",
+      "misconceptionNote": "Nếu child không trả về giá trị (return undefined), giá trị nhận được sẽ rỗng.",
+      "difficulty": "intermediate",
+      "testedConcept": "getChildrenValues"
+    },
+    {
+      "id": "q3",
+      "question": "Chỉ số Queue Observability nào báo hiệu sớm nhất rằng số lượng Workers hiện tại không xử lý kịp tốc độ đẩy job vào?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Thời gian chạy của `GET /health` là 2ms"
+        },
+        {
+          "id": "b",
+          "text": "Số lượng `completed` bằng 0 lúc vừa khởi động server"
+        },
+        {
+          "id": "c",
+          "text": "Tên queue có dấu gạch ngang"
+        },
+        {
+          "id": "d",
+          "text": "Số lượng `waiting` (Queue Depth) và thời gian chờ trong queue tăng liên tục theo thời gian"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Khi tốc độ nhập (`enqueue rate`) lớn hơn tốc độ xử lý (`drain rate`), backlog `waiting` phình to và queue lag tăng vọt.",
+      "misconceptionNote": "Không nên đợi tới khi `failed` tăng mới cảnh báo; backlog `waiting` tăng là dấu hiệu cần scale worker.",
+      "difficulty": "beginner",
+      "testedConcept": "Queue depth monitoring"
+    }
+  ],
+  "summary": [
+    "Dùng `FlowProducer` để điều phối Fan-Out / Fan-In với chính sách `failParentOnFailure` rõ ràng.",
+    "Theo dõi `waiting`, `active`, `delayed`, `failed` để phát hiện nghẽn queue kịp thời."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS",
+    "BullMQ": "5.x Flows"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

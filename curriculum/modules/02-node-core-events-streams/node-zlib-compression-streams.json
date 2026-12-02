@@ -1,0 +1,249 @@
+{
+  "id": "node-zlib-compression-streams",
+  "moduleId": "02-node-core-events-streams",
+  "order": 10,
+  "slug": "node-zlib-compression-streams",
+  "title": "Nén dữ liệu bằng node:zlib (Gzip/Brotli) qua Pipeline",
+  "description": "Nén và giải nén stream bằng node:zlib qua pipeline().",
+  "prerequisites": [
+    "node-fs-streams-pipeline"
+  ],
+  "importance": "P2",
+  "estimatedStudyMinutes": 20,
+  "objectives": [
+    "Giải thích và áp dụng nén theo stream trong Node.js.",
+    "Giải thích và áp dụng chọn định dạng và giới hạn trong Node.js.",
+    "Giải thích và áp dụng giải nén an toàn trong Node.js."
+  ],
+  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "learnContent": {
+    "whyThisMatters": "Nén và giải nén stream bằng node:zlib qua pipeline(). Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Nén theo stream",
+        "content": "node:zlib có createGzip/createGunzip và Brotli Transform. Ghép nguồn file, compressor và đích bằng pipeline để nén mà không đọc toàn bộ file vào RAM.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Chọn định dạng và giới hạn",
+        "content": "Gzip phổ biến cho file và HTTP; Brotli thường tốt cho text web nhưng có chi phí CPU. Dữ liệu đã nén như JPEG thường không giảm nhiều. Không giả định nén luôn làm file nhỏ hơn.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Giải nén an toàn",
+        "content": "Dữ liệu nén không tin cậy có thể nở rất lớn hoặc lỗi định dạng. Giới hạn số byte giải nén và xử lý lỗi pipeline; không dùng một nén stream cho nhiều tác vụ độc lập.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Gzip/Brotli Transform nhận chunk vào và phát chunk nén ra theo trạng thái nội bộ; ranh giới input và output không tương ứng. pipeline chuyển lỗi compressor/decompressor thành rejection và đóng luồng. Một tệp gzip có header và checksum nên output không phải text UTF-8.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "import {createGzip} from \"node:zlib\";import {pipeline} from \"node:stream/promises\";await pipeline(source,createGzip(),destination);",
+        "explanation": "node:zlib có createGzip/createGunzip và Brotli Transform. Ghép nguồn file, compressor và đích bằng pipeline để nén mà không đọc toàn bộ file vào RAM.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "toString UTF-8 trên bytes gzip",
+        "explanation": "Output gzip là binary; lưu Buffer hoặc file, giải nén trước khi đọc text."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js Zlib",
+      "url": "https://nodejs.org/api/zlib.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "createGzip, createGunzip và pipeline."
+    }
+  ],
+  "video": {
+    "videoId": "gMT0G8BFQ28",
+    "url": "https://www.youtube.com/watch?v=gMT0G8BFQ28",
+    "title": "How Compression Works in Node.js | zlib, Gzip, Lossless & Lossy Explained Simply",
+    "instructor": "Leela Web Dev",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Nén và giải nén bằng stream",
+      "type": "implement",
+      "instructions": "Import Readable, createGzip/createGunzip và pipeline. Viết async gzipRoundTrip(text): pipeline Readable.from([Buffer.from(text)]) qua createGzip vào Writable gom Buffer; rồi pipeline bytes nén qua createGunzip để lấy text gốc. Trả text được giải nén.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import {Readable,Writable} from \"node:stream\";\nimport {pipeline} from \"node:stream/promises\";\nimport {createGzip,createGunzip} from \"node:zlib\";\nexport async function gzipRoundTrip(text) {\n  // Nén rồi giải nén qua pipeline.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import {Readable,Writable} from \"node:stream\";\nimport {pipeline} from \"node:stream/promises\";\nimport {createGzip,createGunzip} from \"node:zlib\";\nasync function collect(source,transform){const parts=[];await pipeline(source,transform,new Writable({write(chunk,enc,cb){parts.push(Buffer.from(chunk));cb();}}));return Buffer.concat(parts);}\nexport async function gzipRoundTrip(text) {\n  const zipped=await collect(Readable.from([Buffer.from(text,\"utf8\")]),createGzip());\n  const plain=await collect(Readable.from([zipped]),createGunzip());\n  return plain.toString(\"utf8\");\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {gzipRoundTrip}=await importEntry();assert.equal(await gzipRoundTrip(\"hello\"),\"hello\");"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {gzipRoundTrip}=await importEntry();assert.equal(await gzipRoundTrip(\"hello\"),\"hello\");"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {gzipRoundTrip}=await importEntry();assert.equal(await gzipRoundTrip(\"Chào Node\"),\"Chào Node\");"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {gzipRoundTrip}=await importEntry();assert.equal(await gzipRoundTrip(\"\"),\"\");"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Import Readable, createGzip/createGunzip và pipeline. Viết async gzipRoundTrip(text): pipeline Readable.from([Buffer.from(text)]) qua createGzip vào Writable gom Buffer; rồi pipeline bytes nén qua createGunzip để lấy text gốc. Trả text được giải nén."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "createGzip trả loại gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "String"
+        },
+        {
+          "id": "b",
+          "text": "HTTP server"
+        },
+        {
+          "id": "c",
+          "text": "Transform stream"
+        },
+        {
+          "id": "d",
+          "text": "FileHandle"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Gzip nhận chunk và phát byte nén như một Transform.",
+      "difficulty": "beginner",
+      "testedConcept": "Nén theo stream"
+    },
+    {
+      "id": "q2",
+      "question": "Nén luôn làm dữ liệu nhỏ hơn không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ JSON"
+        },
+        {
+          "id": "b",
+          "text": "Luôn có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ UTF-8"
+        },
+        {
+          "id": "d",
+          "text": "Không"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Header và dữ liệu đã nén có thể khiến output bằng hoặc lớn hơn input.",
+      "difficulty": "beginner",
+      "testedConcept": "Chọn định dạng và giới hạn"
+    },
+    {
+      "id": "q3",
+      "question": "Output gzip nên xử lý như gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Binary bytes"
+        },
+        {
+          "id": "b",
+          "text": "UTF-8 text ngay"
+        },
+        {
+          "id": "c",
+          "text": "URL"
+        },
+        {
+          "id": "d",
+          "text": "Promise"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Bytes nén không phải text có thể đọc trực tiếp; cần giải nén.",
+      "difficulty": "beginner",
+      "testedConcept": "Giải nén an toàn"
+    },
+    {
+      "id": "q4",
+      "question": "Dữ liệu nén không tin cậy cần giới hạn gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ tên file"
+        },
+        {
+          "id": "b",
+          "text": "Kích thước sau giải nén"
+        },
+        {
+          "id": "c",
+          "text": "UUID"
+        },
+        {
+          "id": "d",
+          "text": "Số module"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Input nhỏ có thể nở rất lớn; giới hạn output giúp tránh cạn tài nguyên.",
+      "difficulty": "beginner",
+      "testedConcept": "Nén theo stream"
+    }
+  ],
+  "summary": [
+    "node:zlib có createGzip/createGunzip và Brotli Transform.",
+    "Gzip phổ biến cho file và HTTP; Brotli thường tốt cho text web nhưng có chi phí CPU.",
+    "Dữ liệu nén không tin cậy có thể nở rất lớn hoặc lỗi định dạng."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

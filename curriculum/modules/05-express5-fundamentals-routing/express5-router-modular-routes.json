@@ -1,0 +1,284 @@
+{
+  "id": "express5-router-modular-routes",
+  "moduleId": "05-express5-fundamentals-routing",
+  "order": 7,
+  "slug": "express5-router-modular-routes",
+  "title": "express.Router() & Tổ chức Routes theo Feature",
+  "description": "Tách routes theo domain module với express.Router().",
+  "prerequisites": [
+    "express5-route-params-path-syntax",
+    "express5-query-params-parser"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng router là app con cho route trong Node.js.",
+    "Giải thích và áp dụng tách theo feature trong Node.js.",
+    "Giải thích và áp dụng params qua mount trong Node.js."
+  ],
+  "importanceReason": "Tổ chức Router theo từng feature giữ mã nguồn API gọn gàng và dễ mở rộng khi dự án tăng từ 5 lên hàng trăm endpoints.",
+  "learnContent": {
+    "whyThisMatters": "Tách routes theo domain module với express.Router(). Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Router là app con cho route",
+        "content": "express.Router() gom các route của một feature. Mount app.use(\"/tasks\",taskRouter) để trong router chỉ viết / và /:id; URL công khai là prefix cộng đường dẫn router. Một router có middleware riêng.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Tách theo feature",
+        "content": "Đặt route, controller, service và repo của tasks gần nhau khi dự án lớn dần; giữ entrypoint ngắn, dễ thấy thứ tự middleware toàn cục. Không tạo quá nhiều file cho app nhỏ: tách khi có trách nhiệm riêng cần test/tái sử dụng.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Params qua mount",
+        "content": "Nếu route cha có param và router con cần truy cập, cân nhắc express.Router({mergeParams:true}). Prefix, thứ tự mount và fallback 404 quyết định request đi đâu. Route cụ thể nên đăng ký trước route động mơ hồ.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Router cũng là middleware; app.use gắn nó vào pipeline ở vị trí hiện tại. Router.handle đi qua layer trong thứ tự đăng ký, nên một handler gửi response hoặc next. `mergeParams` mặc định false; chỉ bật khi thật sự cần params từ parent.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const tasks=express.Router();tasks.get(\"/\",(_req,res)=>res.json({items:[]}));app.use(\"/tasks\",tasks);",
+        "explanation": "express.Router() gom các route của một feature. Mount app.use(\"/tasks\",taskRouter) để trong router chỉ viết / và /:id; URL công khai là prefix cộng đường dẫn router. Một router có middleware riêng.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Lặp /tasks ở cả mount và router",
+        "explanation": "app.use(\"/tasks\",router) cộng router.get(\"/tasks\") thành /tasks/tasks."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Express Router API",
+      "url": "https://expressjs.com/en/5x/api/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "express.Router và mount."
+    },
+    {
+      "title": "Express Routing",
+      "url": "https://expressjs.com/en/guide/routing/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Modular routers."
+    }
+  ],
+  "video": {
+    "videoId": "Dx0c4EShPPQ",
+    "url": "https://www.youtube.com/watch?v=Dx0c4EShPPQ",
+    "title": "Express JS Router Tutorial: Modular Routing",
+    "instructor": "Alex Rusin",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Tách tasks thành router",
+      "type": "implement",
+      "instructions": "Import express. Viết createTaskRouter(listTasks) trả Router có GET / trả res.json({items:listTasks()}); viết createApp(listTasks) tạo app và mount router tại /tasks. Không mở port.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import express from \"express\";\nexport function createTaskRouter(listTasks){\n  // GET / trong router.\n}\nexport function createApp(listTasks){\n  // Mount tại /tasks.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import express from \"express\";\nexport function createTaskRouter(listTasks){const router=express.Router();router.get(\"/\",(_req,res)=>res.json({items:listTasks()}));return router;}\nexport function createApp(listTasks){const app=express();app.use(\"/tasks\",createTaskRouter(listTasks));return app;}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {createTaskRouter}=await importEntry();const router=createTaskRouter(()=>[]);assert.equal(router.stack[0].route.path,\"/\");"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {createTaskRouter}=await importEntry();const router=createTaskRouter(()=>[]);assert.equal(router.stack[0].route.path,\"/\");"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {createTaskRouter}=await importEntry();const router=createTaskRouter(()=>[{id:\"1\"}]);let data;router.stack[0].route.stack[0].handle({}, {json(v){data=v}});assert.deepEqual(data,{items:[{id:\"1\"}]});"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {createApp}=await importEntry();const app=createApp(()=>[]);assert.equal(app.router.stack.length,1);assert.equal(typeof app.router.stack[0].handle,\"function\");"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Import express. Viết createTaskRouter(listTasks) trả Router có GET / trả res.json({items:listTasks()}); viết createApp(listTasks) tạo app và mount router tại /tasks. Không mở port."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Mount /tasks và router GET / tạo URL nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "/tasks"
+        },
+        {
+          "id": "b",
+          "text": "/tasks/tasks"
+        },
+        {
+          "id": "c",
+          "text": "/"
+        },
+        {
+          "id": "d",
+          "text": "/api"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Router path được gắn dưới prefix mount.",
+      "difficulty": "beginner",
+      "testedConcept": "Router là app con cho route"
+    },
+    {
+      "id": "q2",
+      "question": "Router có thể có middleware riêng không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ JSON"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ static"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Router là pipeline con gồm middleware và routes.",
+      "difficulty": "beginner",
+      "testedConcept": "Tách theo feature"
+    },
+    {
+      "id": "q3",
+      "question": "mergeParams mặc định là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "undefined và lỗi"
+        },
+        {
+          "id": "b",
+          "text": "true"
+        },
+        {
+          "id": "c",
+          "text": "false"
+        },
+        {
+          "id": "d",
+          "text": "Luôn auto"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Router không tự kế thừa params từ parent nếu không bật mergeParams.",
+      "difficulty": "beginner",
+      "testedConcept": "Params qua mount"
+    },
+    {
+      "id": "q4",
+      "question": "Vì sao tách router theo feature?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tự có DB"
+        },
+        {
+          "id": "b",
+          "text": "Tăng số port"
+        },
+        {
+          "id": "c",
+          "text": "Bỏ validation"
+        },
+        {
+          "id": "d",
+          "text": "Giữ route cùng domain dễ bảo trì"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Feature router gom endpoint liên quan và giảm độ dài entrypoint.",
+      "difficulty": "beginner",
+      "testedConcept": "Router là app con cho route"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Khi tách `usersRouter` (`/:userId/orders`) và mount `ordersRouter` vào đó (`usersRouter.use(\"/:userId/orders\", ordersRouter)`), cấu hình nào giúp `ordersRouter` đọc được `req.params.userId`?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "`app.set(\"query parser\", \"extended\")`"
+        },
+        {
+          "id": "b",
+          "text": "`express.Router({ strict: false })`"
+        },
+        {
+          "id": "c",
+          "text": "`express.Router({ mergeParams: true })` trên `ordersRouter`"
+        },
+        {
+          "id": "d",
+          "text": "Không cần cấu hình vì router con tự kế thừa `req.params` từ router cha"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Mặc định mỗi `express.Router()` cô lập `req.params` riêng; phải bật `mergeParams: true` cho nested routers.",
+      "misconceptionNote": "Thiếu `mergeParams: true` khiến `req.params.userId` bên trong child router trả về `undefined`.",
+      "difficulty": "intermediate",
+      "testedConcept": "Nested Express Router mergeParams"
+    }
+  ],
+  "summary": [
+    "Đặt route, controller, service và repo của tasks gần nhau khi dự án lớn dần; giữ entrypoint ngắn, dễ thấy thứ tự middleware toàn cục.",
+    "Nếu route cha có param và router con cần truy cập, cân nhắc express."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

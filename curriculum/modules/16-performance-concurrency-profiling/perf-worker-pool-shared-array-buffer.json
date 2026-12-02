@@ -1,0 +1,223 @@
+{
+  "id": "perf-worker-pool-shared-array-buffer",
+  "moduleId": "16-performance-concurrency-profiling",
+  "order": 5,
+  "slug": "perf-worker-pool-shared-array-buffer",
+  "title": "Thiết kế Worker Pool & SharedArrayBuffer / Transferables",
+  "description": "Xây dựng Worker Pool có hàng đợi bounded queue và truyền dữ liệu nhị phân zero-copy bằng Transferables & SharedArrayBuffer.",
+  "objectives": [
+    "Thiết kế Worker Pool với số worker cố định, hàng đợi tác vụ (bounded queue) và backpressure.",
+    "Phân biệt Structured Clone, Transferable Objects (`postMessage(buf, [buf.buffer])`) và `SharedArrayBuffer` + `Atomics`.",
+    "Tránh Data Race khi dùng `SharedArrayBuffer` bằng `Atomics.add` / `Atomics.load`."
+  ],
+  "prerequisites": [
+    "perf-worker-threads-cpu-offload"
+  ],
+  "importance": "P2",
+  "importanceReason": "Hữu ích khi xử lý payload nhị phân lớn hoặc hàng trăm tác vụ CPU đồng thời, giúp tối ưu RAM và độ trễ bằng zero-copy và backpressure.",
+  "estimatedStudyMinutes": 30,
+  "learnContent": {
+    "whyThisMatters": "Nếu bạn gửi một `ArrayBuffer` 50MB qua `postMessage(buf)` thông thường, Node phải cấp phát thêm 50MB nữa để copy! Bằng Transferables hoặc `SharedArrayBuffer`, bạn đạt tốc độ truyền tải O(1) không tốn bộ nhớ nhân bản — kết hợp hàng đợi Worker Pool có giới hạn để server không tràn RAM khi quá tải.",
+    "sections": [
+      {
+        "id": "transferables-vs-sab",
+        "title": "1. Transferables (Zero-Copy Transfer) vs SharedArrayBuffer",
+        "calloutType": "concept",
+        "content": "- **Transferables (`port.postMessage(ab, [ab])`)**: Chuyển hẳn quyền sở hữu `ArrayBuffer` sang bên nhận trong O(1). Sau khi gửi, `ab.byteLength` ở bên gửi trở thành `0` (detached) — an toàn tuyệt đối không sợ race condition!\n- **`SharedArrayBuffer` + `Atomics`**: Cả hai thread cùng đọc/ghi chung một vùng nhớ. BẮT BUỘC dùng `Atomics.add`, `Atomics.compareExchange`, `Atomics.load` để đảm bảo tính nguyên tử (atomic) và thứ tự bộ nhớ."
+      },
+      {
+        "id": "bounded-worker-pool",
+        "title": "2. Thiết kế Bounded Worker Pool & Backpressure",
+        "calloutType": "tip",
+        "content": "Một Worker Pool đạt chuẩn production cần:\n1. **Fixed concurrency (`poolSize`)**: Chỉ cho chạy tối đa `poolSize` tác vụ đồng thời.\n2. **Bounded Queue (`maxQueueSize`)**: Khi cả `poolSize` worker đều bận và hàng đợi đã đầy, lập tức reject với lỗi `QueueFullError` (để API trả `503 Service Unavailable`) thay vì xếp hàng vô tận làm OOM."
+      }
+    ],
+    "underTheHood": "Transferable chỉ chuyển con trỏ vùng nhớ giữa hai V8 isolates rồi đánh dấu buffer cũ là detached (`byteLength === 0`). Trong khi đó, `SharedArrayBuffer` không detach mà yêu cầu thao tác nguyên tử qua `Atomics` vì CPU đa nhân có store buffers và bộ nhớ đệm L1/L2 riêng.",
+    "codeExamples": [
+      {
+        "id": "ex-transferable-detach",
+        "title": "Chuyển quyền sở hữu ArrayBuffer qua MessageChannel",
+        "language": "javascript",
+        "code": "const { port1, port2 } = new MessageChannel();\nconst buf = new Uint8Array([10, 20, 30]).buffer;\nport2.once('message', (received) => {\n  console.log('Received bytes:', new Uint8Array(received).length, 'Sender byteLength:', buf.byteLength);\n  port1.close(); port2.close();\n});\nport1.postMessage(buf, [buf]);",
+        "explanation": "Sau `postMessage(buf, [buf])`, `buf.byteLength` ở phía gửi lập tức về `0` vì quyền sở hữu đã chuyển sang `port2` (zero-copy).",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Cộng trừ trực tiếp trên SharedArrayBuffer thay vì dùng Atomics",
+        "wrongCode": "view[0] = view[0] + 1; // Data race giữa 2 threads -> mất lượt cộng!",
+        "rightCode": "Atomics.add(view, 0, 1); // Thao tác nguyên tử an toàn đa luồng",
+        "explanation": "Phép `view[0] + 1` gồm đọc rồi ghi tách rời; hai thread chạy cùng lúc sẽ ghi đè kết quả của nhau."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "MDN Web Docs: Transferable Objects",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Transferable_objects",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Giải thích chi tiết cơ chế zero-copy transfer và detached ArrayBuffer."
+    },
+    {
+      "title": "MDN Web Docs: Atomics & SharedArrayBuffer",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Atomics",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Đặc tả các phép toán nguyên tử add, sub, load, store và compareExchange."
+    }
+  ],
+  "video": {
+    "videoId": "Vej327jN8WI",
+    "url": "https://www.youtube.com/watch?v=Vej327jN8WI",
+    "title": "Worker Threads in Node.js: The Secret to High-Performance Backends 🔥",
+    "instructor": "ByteMonk",
+    "publishedAt": "2024-03-01",
+    "duration": "7:52",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Giới thiệu mô hình worker threads và tối ưu truyền thông điệp giữa các luồng."
+  },
+  "videoSelectionReason": "Củng cố nền tảng worker threads trước khi đi sâu vào hàng đợi Bounded Worker Pool, Transferables và SharedArrayBuffer.",
+  "codeExercises": [
+    {
+      "id": "ex-bounded-task-pool",
+      "title": "Xây dựng Bounded Worker Pool & Atomic Counter",
+      "type": "implement",
+      "instructions": "Hoàn thiện `createTaskPool({ size, maxQueue, handler })` và `incrementSharedCounter(sharedBuf, times)` trong `index.js`:\n1. `createTaskPool({ size, maxQueue, handler })`:\n   - Validate `size >= 1`, `maxQueue >= 0`, `typeof handler === 'function'`.\n   - `submit(payload)`: Nếu số task đang chạy < `size`, chạy ngay; nếu không, đẩy vào hàng đợi nếu `queue.length < maxQueue`, ngược lại trả `Promise.reject(new Error('Pool queue full'))`.\n   - Theo dõi `stats()`: trả về `{ active, queued, completed, failed }`.\n2. `incrementSharedCounter(sharedBuf, times)`: Kiểm tra `sharedBuf instanceof SharedArrayBuffer`, tạo `Int32Array(sharedBuf)`, dùng `Atomics.add(view, 0, 1)` đúng `times` lần và trả về giá trị cuối cùng bằng `Atomics.load(view, 0)`.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function createTaskPool({ size, maxQueue, handler }) {\n  throw new Error('Not implemented yet');\n}\n\nexport function incrementSharedCounter(sharedBuf, times) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function createTaskPool({ size, maxQueue, handler }) {\n  if (!Number.isInteger(size) || size < 1) throw new RangeError('Invalid size');\n  if (!Number.isInteger(maxQueue) || maxQueue < 0) throw new RangeError('Invalid maxQueue');\n  if (typeof handler !== 'function') throw new TypeError('Invalid handler');\n\n  let active = 0;\n  let completed = 0;\n  let failed = 0;\n  const queue = [];\n\n  function drain() {\n    while (active < size && queue.length > 0) {\n      const item = queue.shift();\n      active += 1;\n      Promise.resolve()\n        .then(() => handler(item.payload))\n        .then(\n          (res) => {\n            active -= 1;\n            completed += 1;\n            drain();\n            item.resolve(res);\n          },\n          (err) => {\n            active -= 1;\n            failed += 1;\n            drain();\n            item.reject(err);\n          },\n        );\n    }\n  }\n\n  return {\n    submit(payload) {\n      if (active >= size && queue.length >= maxQueue) {\n        return Promise.reject(new Error('Pool queue full'));\n      }\n      return new Promise((resolve, reject) => {\n        queue.push({ payload, resolve, reject });\n        drain();\n      });\n    },\n    stats() {\n      return { active, queued: queue.length, completed, failed };\n    },\n  };\n}\n\nexport function incrementSharedCounter(sharedBuf, times) {\n  if (!(sharedBuf instanceof SharedArrayBuffer)) {\n    throw new TypeError('Expected SharedArrayBuffer');\n  }\n  const view = new Int32Array(sharedBuf);\n  for (let i = 0; i < times; i += 1) {\n    Atomics.add(view, 0, 1);\n  }\n  return Atomics.load(view, 0);\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-pool-concurrency-and-backpressure",
+          "name": "Giới hạn concurrency và reject khi tràn maxQueue",
+          "testCode": "const { createTaskPool } = await importEntry();\nlet maxSeen = 0, cur = 0;\nconst pool = createTaskPool({ size: 2, maxQueue: 1, handler: async (x) => { cur++; maxSeen = Math.max(maxSeen, cur); await new Promise(r => setTimeout(r, 30)); cur--; return x * 2; } });\nconst p1 = pool.submit(1);\nconst p2 = pool.submit(2);\nconst p3 = pool.submit(3);\nawait assert.rejects(() => pool.submit(4), /Pool queue full/);\nassert.deepEqual(await Promise.all([p1, p2, p3]), [2, 4, 6]);\nassert.equal(maxSeen, 2);\nassert.equal(pool.stats().completed, 3);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-sab-atomics",
+          "name": "incrementSharedCounter cập nhật nguyên tử đúng trên SharedArrayBuffer",
+          "testCode": "const { incrementSharedCounter } = await importEntry();\nconst sab = new SharedArrayBuffer(4);\nassert.equal(incrementSharedCounter(sab, 5), 5);\nassert.equal(incrementSharedCounter(sab, 7), 12);\nassert.throws(() => incrementSharedCounter(new ArrayBuffer(4), 1), TypeError);"
+        },
+        {
+          "id": "mand-failed-task-releases-slot",
+          "name": "Task bị reject vẫn giải phóng slot để task kế tiếp chạy",
+          "testCode": "const { createTaskPool } = await importEntry();\nconst pool = createTaskPool({ size: 1, maxQueue: 2, handler: async (x) => { if (x < 0) throw new Error('neg'); return x; } });\nawait assert.rejects(() => pool.submit(-1), /neg/);\nassert.equal(await pool.submit(42), 42);\nassert.deepEqual(pool.stats(), { active: 0, queued: 0, completed: 1, failed: 1 });"
+        }
+      ],
+      "hints": [
+        "Luôn giảm `active` và gọi `drain()` trong `.finally()` để task lỗi không làm kẹt slot vĩnh viễn.",
+        "Kiểm tra `active >= size && queue.length >= maxQueue` trước khi thêm vào hàng đợi."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Cài đặt Bounded Worker Pool có backpressure và thao tác nguyên tử trên SharedArrayBuffer."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Điều gì xảy ra với `arrayBuffer.byteLength` ở bên gửi ngay sau `port.postMessage(arrayBuffer, [arrayBuffer])`?",
+      "type": "predict-output",
+      "options": [
+        {
+          "id": "a",
+          "text": "Giữ nguyên kích thước cũ"
+        },
+        {
+          "id": "b",
+          "text": "Trở thành 0 (detached) vì quyền sở hữu bộ nhớ đã chuyển sang bên nhận"
+        },
+        {
+          "id": "c",
+          "text": "Tăng gấp đôi"
+        },
+        {
+          "id": "d",
+          "text": "Ném lỗi RangeError"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Cơ chế Transferable chuyển giao ownership O(1) mà không sao chép, đồng thời ngăn bên gửi truy cập vào vùng nhớ đã chuyển.",
+      "misconceptionNote": "Không thể tiếp tục đọc dữ liệu từ `arrayBuffer` cũ sau khi đã đưa nó vào transfer list.",
+      "difficulty": "intermediate",
+      "testedConcept": "Transferable detached buffer"
+    },
+    {
+      "id": "q2",
+      "question": "Tại sao một Worker Pool phải có `maxQueue` (bounded queue) thay vì đẩy task vào mảng chờ vô hạn?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để từ chối sớm (fail-fast / 503 backpressure) tránh tích tụ hàng trăm nghìn request gây sập OOM toàn bộ process"
+        },
+        {
+          "id": "b",
+          "text": "Vì Array trong JS tối đa 1000 phần tử"
+        },
+        {
+          "id": "c",
+          "text": "Để Node tự động chạy trong browser"
+        },
+        {
+          "id": "d",
+          "text": "Để tăng CPU usage lên 100%"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Hàng đợi không giới hạn khi tốc độ request > tốc độ xử lý sẽ ngốn hết RAM cho tới khi OOM.",
+      "misconceptionNote": "Thà trả `503` cho 10% request dư thừa còn hơn để 100% người dùng bị crash sập server.",
+      "difficulty": "beginner",
+      "testedConcept": "Bounded queue backpressure"
+    },
+    {
+      "id": "q3",
+      "question": "Để cộng bộ đếm trên `SharedArrayBuffer` an toàn giữa nhiều threads, phải dùng API nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "setImmediate()"
+        },
+        {
+          "id": "b",
+          "text": "JSON.stringify()"
+        },
+        {
+          "id": "c",
+          "text": "Object.freeze()"
+        },
+        {
+          "id": "d",
+          "text": "Atomics.add(typedArray, index, value)"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "`Atomics.add` thực hiện phép đọc-cộng-ghi nguyên tử ở mức phần cứng CPU.",
+      "misconceptionNote": "`Object.freeze` không có tác dụng khóa vùng nhớ nhị phân của TypedArray.",
+      "difficulty": "beginner",
+      "testedConcept": "Atomics"
+    }
+  ],
+  "summary": [
+    "- **Transferables (`port.postMessage(ab, [ab])`)**: Chuyển hẳn quyền sở hữu `ArrayBuffer` sang bên nhận trong O(1).",
+    "Sau khi gửi, `ab.byteLength` ở bên gửi trở thành `0` (detached) — an toàn tuyệt đối không sợ race condition! - **`SharedArrayBuffer` + `Atomics`**: Cả hai thread cùng đọc/ghi chung một vùng nhớ.",
+    "BẮT BUỘC dùng `Atomics.add`, `Atomics.compareExchange`, `Atomics.load` để đảm bảo tính nguyên tử (atomic) và thứ tự bộ nhớ."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS",
+    "ECMAScript": "Atomics / SharedArrayBuffer"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

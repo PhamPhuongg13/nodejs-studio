@@ -1,0 +1,286 @@
+{
+  "id": "web-client-server-dns-http",
+  "moduleId": "01-web-node-runtime",
+  "order": 1,
+  "slug": "web-client-server-dns-http",
+  "title": "Client-Server Model, DNS, TCP/TLS & HTTP Overview",
+  "description": "Đường đi của một request từ browser qua DNS, TCP/TLS đến backend server.",
+  "prerequisites": [],
+  "importance": "P0",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích client và server và áp dụng vào tình huống backend.",
+    "Giải thích dns trước kết nối và áp dụng vào tình huống backend.",
+    "Giải thích http trên kết nối và áp dụng vào tình huống backend."
+  ],
+  "importanceReason": "Nền tảng bắt buộc để hiểu và xây dựng backend Node.js an toàn.",
+  "learnContent": {
+    "whyThisMatters": "Đường đi của một request từ browser qua DNS, TCP/TLS đến backend server. Đây là nền tảng cần nắm vững trước các module sau.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Client và server",
+        "content": "Browser hoặc app là client gửi request; server xử lý và trả response. Một request mang method, URL, headers và có thể có body; response có status, headers và body.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "DNS trước kết nối",
+        "content": "DNS ánh xạ tên miền thành địa chỉ IP. Trình duyệt thường tra cache trước; DNS không tải trang và không quyết định HTTP method.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "HTTP trên kết nối",
+        "content": "Sau khi có địa chỉ, client kết nối bằng TCP hoặc QUIC tùy HTTP version; HTTPS thêm TLS. Server trả status và nội dung. HTTP là giao thức request/response, không đồng nghĩa với HTML.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Một lượt tải trang có thể tái dùng kết nối và phát nhiều HTTP request cho HTML, CSS, JS và dữ liệu. DNS có cache và HTTPS xác thực server qua TLS; URL hostname không tự đảm bảo server là đáng tin nếu chứng chỉ hoặc kết nối bị sai. Response status và body là hai phần riêng: 404 vẫn có thể mang HTML hoặc JSON giải thích lỗi.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Client và server",
+        "language": "javascript",
+        "code": "const response = await fetch('https://example.com'); console.log(response.status);",
+        "explanation": "Browser hoặc app là client gửi request; server xử lý và trả response. Một request mang method, URL, headers và có thể có body; response có status, headers và body.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Nhầm DNS với HTTP",
+        "explanation": "DNS tìm địa chỉ cho hostname; HTTP định nghĩa thông điệp trao đổi với server."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Tài liệu tham khảo chính",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tài liệu trực tiếp cho API và khái niệm của bài học."
+    },
+    {
+      "title": "DNS — MDN",
+      "url": "https://developer.mozilla.org/en-US/docs/Glossary/DNS",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Phân biệt bước phân giải tên miền với HTTP."
+    }
+  ],
+  "video": {
+    "videoId": "PANUQGHgxCI",
+    "url": "https://www.youtube.com/watch?v=PANUQGHgxCI",
+    "title": "How the Web Really Works! DNS, HTTP & HTTPS",
+    "instructor": "Thapa Technical",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "hi",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video theo đúng chủ đề; dùng tài liệu đọc để cập nhật hành vi Node.js hiện đại."
+  },
+  "videoSelectionReason": "Video theo đúng chủ đề; tài liệu đọc là nguồn cho chi tiết kỹ thuật hiện đại.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Viết describeRequest(method, url)",
+      "type": "implement",
+      "instructions": "Viết describeRequest(method, url): trả object {method: chữ hoa, host: hostname, path: pathname}. URL phải tuyệt đối và hợp lệ.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function describeRequest(method, url) {\n  // Dùng WHATWG URL.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function describeRequest(method, url) {\n  const parsed = new URL(url);\n  return { method: method.toUpperCase(), host: parsed.hostname, path: parsed.pathname };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "test-1",
+          "name": "Tình huống 1",
+          "testCode": "const {describeRequest}=await importEntry(); assert.deepEqual(describeRequest(\"get\",\"https://example.com/a?x=1\"),{\"method\": \"GET\", \"host\": \"example.com\", \"path\": \"/a\"});"
+        },
+        {
+          "id": "test-2",
+          "name": "Tình huống 2",
+          "testCode": "const {describeRequest}=await importEntry(); assert.deepEqual(describeRequest(\"post\",\"https://api.test/users\"),{\"method\": \"POST\", \"host\": \"api.test\", \"path\": \"/users\"});"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {describeRequest}=await importEntry(); assert.deepEqual(describeRequest(\"get\",\"https://example.com/a?x=1\"),{\"method\": \"GET\", \"host\": \"example.com\", \"path\": \"/a\"});"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 2",
+          "testCode": "const {describeRequest}=await importEntry(); assert.deepEqual(describeRequest(\"post\",\"https://api.test/users\"),{\"method\": \"POST\", \"host\": \"api.test\", \"path\": \"/users\"});"
+        },
+        {
+          "id": "test-boundary",
+          "name": "Trường hợp biên",
+          "testCode": "const {describeRequest}=await importEntry(); assert.deepEqual(describeRequest(\"patch\",\"https://a.test:443/\"),{method:\"PATCH\",host:\"a.test\",path:\"/\"});"
+        }
+      ],
+      "hints": [
+        "Đọc kỹ kiểu đầu vào và đầu ra.",
+        "Thử ví dụ đầu tiên trước rồi xét trường hợp biên."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết describeRequest(method, url): trả object {method: chữ hoa, host: hostname, path: pathname}. URL phải tuyệt đối và hợp lệ."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "DNS giải quyết việc gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chọn HTTP status"
+        },
+        {
+          "id": "b",
+          "text": "Parse JSON body"
+        },
+        {
+          "id": "c",
+          "text": "Tìm địa chỉ IP cho tên miền"
+        },
+        {
+          "id": "d",
+          "text": "Mã hóa TLS"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "DNS tra địa chỉ cho hostname; HTTP mới mô tả request và response.",
+      "difficulty": "intermediate",
+      "testedConcept": "Client và server"
+    },
+    {
+      "id": "q2",
+      "question": "Trong HTTP, status thuộc về gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "URL fragment"
+        },
+        {
+          "id": "b",
+          "text": "DNS record"
+        },
+        {
+          "id": "c",
+          "text": "TCP port"
+        },
+        {
+          "id": "d",
+          "text": "Response"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Status code do server đặt trong response để báo kết quả xử lý.",
+      "difficulty": "intermediate",
+      "testedConcept": "DNS trước kết nối"
+    },
+    {
+      "id": "q3",
+      "question": "HTTPS thêm lớp nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "TLS"
+        },
+        {
+          "id": "b",
+          "text": "CSV"
+        },
+        {
+          "id": "c",
+          "text": "npm"
+        },
+        {
+          "id": "d",
+          "text": "ESM"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "HTTPS dùng TLS để bảo vệ kết nối; nó không thay thế HTTP.",
+      "difficulty": "intermediate",
+      "testedConcept": "HTTP trên kết nối"
+    },
+    {
+      "id": "q4",
+      "question": "Một request HTTP có thể có gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ HTML"
+        },
+        {
+          "id": "b",
+          "text": "Method, URL, headers, body"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ IP"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ status"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Request có method, URL, headers và body tùy phương thức; status thuộc response.",
+      "difficulty": "intermediate",
+      "testedConcept": "Client và server"
+    },
+    {
+      "id": "q5",
+      "question": "HTTP/3 thường dùng transport nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "FTP"
+        },
+        {
+          "id": "b",
+          "text": "SMTP"
+        },
+        {
+          "id": "c",
+          "text": "QUIC"
+        },
+        {
+          "id": "d",
+          "text": "SQLite"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "HTTP/3 truyền trên QUIC, còn HTTP/1.1 và HTTP/2 thường dùng TCP.",
+      "difficulty": "intermediate",
+      "testedConcept": "DNS trước kết nối"
+    }
+  ],
+  "summary": [
+    "Browser hoặc app là client gửi request; server xử lý và trả response.",
+    "DNS ánh xạ tên miền thành địa chỉ IP.",
+    "Sau khi có địa chỉ, client kết nối bằng TCP hoặc QUIC tùy HTTP version; HTTPS thêm TLS."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

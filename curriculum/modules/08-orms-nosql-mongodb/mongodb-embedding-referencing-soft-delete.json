@@ -1,0 +1,262 @@
+{
+  "id": "mongodb-embedding-referencing-soft-delete",
+  "moduleId": "08-orms-nosql-mongodb",
+  "order": 9,
+  "slug": "mongodb-embedding-referencing-soft-delete",
+  "title": "Data Modeling: Embedding vs Referencing & Soft Delete Pattern",
+  "description": "Thiết kế document hiệu năng cao và cơ chế soft delete với deletedAt.",
+  "prerequisites": [
+    "mongoose-schemas-models-hooks"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng embed theo vòng đời trong Node.js.",
+    "Giải thích và áp dụng soft delete có chủ ý trong Node.js.",
+    "Giải thích và áp dụng consistency và truy cập trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Thiết kế document hiệu năng cao và cơ chế soft delete với deletedAt. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Embed theo vòng đời",
+        "content": "Embed child nhỏ/bounded thường đọc cùng parent, ví dụ địa chỉ giao hàng snapshot trong order. Nếu child lớn dần vô hạn hoặc được chia sẻ, reference bằng ID sang collection khác. Không embed toàn bộ lịch sử activity vào user document.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Soft delete có chủ ý",
+        "content": "deletedAt:null nghĩa active; khi xóa, update deletedAt timestamp thay vì delete vật lý để audit/khôi phục. Mọi query thông thường phải lọc active, kể cả count/aggregation; unique index cần cân nhắc partial filter nếu muốn tái dùng key sau xóa.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Consistency và truy cập",
+        "content": "Reference không tự có FK như SQL; app phải xử lý orphan và cập nhật nhiều document bằng transaction khi invariant yêu cầu. Soft delete không phải bảo mật: vẫn kiểm quyền ở mọi read/write và có chính sách retention/xóa thật theo nhu cầu.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Trong MongoDB filter `{deletedAt:null}` khớp cả field null và field thiếu, hữu ích khi migrate dữ liệu cũ nhưng cần hiểu semantics. `$set:{deletedAt:date}` giữ document; `updateOne` có matchedCount để phân biệt không tìm thấy. Test dùng collection contract double vì MongoDB server không ở runner.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "await tasks.updateOne({_id:id,ownerId,deletedAt:null},{$set:{deletedAt:new Date()}});",
+        "explanation": "Embed child nhỏ/bounded thường đọc cùng parent, ví dụ địa chỉ giao hàng snapshot trong order. Nếu child lớn dần vô hạn hoặc được chia sẻ, reference bằng ID sang collection khác. Không embed toàn bộ lịch sử activity vào user document.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Quên deletedAt trong một endpoint list",
+        "explanation": "Bản ghi đã xóa xuất hiện lại; gom active filter vào repository và test."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "MongoDB Data Modeling",
+      "url": "https://www.mongodb.com/docs/manual/data-modeling/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Embed/reference theo access pattern."
+    },
+    {
+      "title": "MongoDB Unbounded Arrays",
+      "url": "https://www.mongodb.com/docs/manual/data-modeling/design-antipatterns/unbounded-arrays/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Rủi ro array không giới hạn."
+    },
+    {
+      "title": "MongoDB Update Documents",
+      "url": "https://www.mongodb.com/docs/manual/tutorial/update-documents/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "updateOne và $set."
+    }
+  ],
+  "video": {
+    "videoId": "NQ1li804gWk",
+    "url": "https://www.youtube.com/watch?v=NQ1li804gWk",
+    "title": "11 Guidelines for Embedding or Referencing in MongoDB",
+    "instructor": "MongoDB",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Soft delete theo owner và active status",
+      "type": "implement",
+      "instructions": "Viết async softDeleteTask(collection,id,ownerId,now=()=>new Date()). Kiểm tra id/ownerId string không rỗng; gọi updateOne({_id:id,ownerId,deletedAt:null},{$set:{deletedAt:now()}}), trả true khi matchedCount===1, false khi 0. Không gọi deleteOne và không cho user xóa task của owner khác.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export async function softDeleteTask(collection,id,ownerId,now=()=>new Date()){\n  // updateOne với owner + active filter.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export async function softDeleteTask(collection,id,ownerId,now=()=>new Date()){if(typeof id!==\"string\"||!id.trim()||typeof ownerId!==\"string\"||!ownerId.trim())throw new TypeError(\"Invalid id\");const result=await collection.updateOne({_id:id,ownerId,deletedAt:null},{$set:{deletedAt:now()}});return result.matchedCount===1;}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {softDeleteTask}=await importEntry();let args;const date=new Date(0);const c={async updateOne(...x){args=x;return {matchedCount:1}}};assert.equal(await softDeleteTask(c,\"t1\",\"u1\",()=>date),true);assert.deepEqual(args,[{_id:\"t1\",ownerId:\"u1\",deletedAt:null},{$set:{deletedAt:date}}]);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {softDeleteTask}=await importEntry();let args;const date=new Date(0);const c={async updateOne(...x){args=x;return {matchedCount:1}}};assert.equal(await softDeleteTask(c,\"t1\",\"u1\",()=>date),true);assert.deepEqual(args,[{_id:\"t1\",ownerId:\"u1\",deletedAt:null},{$set:{deletedAt:date}}]);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {softDeleteTask}=await importEntry();const c={async updateOne(){return {matchedCount:0}}};assert.equal(await softDeleteTask(c,\"t\",\"u\"),false);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {softDeleteTask}=await importEntry();let calls=0;const c={async updateOne(){calls++}};await assert.rejects(softDeleteTask(c,\"\",\"u\"),TypeError);assert.equal(calls,0);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết async softDeleteTask(collection,id,ownerId,now=()=>new Date()). Kiểm tra id/ownerId string không rỗng; gọi updateOne({_id:id,ownerId,deletedAt:null},{$set:{deletedAt:now()}}), trả true khi matchedCount===1, false khi 0. Không gọi deleteOne và không cho user xóa task của owner khác."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Embed phù hợp khi nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Child tăng vô hạn"
+        },
+        {
+          "id": "b",
+          "text": "Child bounded và đọc cùng parent"
+        },
+        {
+          "id": "c",
+          "text": "Dữ liệu chia sẻ nhiều nơi"
+        },
+        {
+          "id": "d",
+          "text": "Mọi trường hợp"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Dữ liệu nhỏ cùng vòng đời đọc chung có lợi khi embed.",
+      "difficulty": "intermediate",
+      "testedConcept": "Embed theo vòng đời"
+    },
+    {
+      "id": "q2",
+      "question": "Soft delete thường cập nhật gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "deletedAt"
+        },
+        {
+          "id": "b",
+          "text": "$unset _id"
+        },
+        {
+          "id": "c",
+          "text": "Xóa collection"
+        },
+        {
+          "id": "d",
+          "text": "Đổi DB"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Timestamp đánh dấu xóa mà vẫn giữ document.",
+      "difficulty": "intermediate",
+      "testedConcept": "Soft delete có chủ ý"
+    },
+    {
+      "id": "q3",
+      "question": "Filter {deletedAt:null} trong Mongo khớp gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không document"
+        },
+        {
+          "id": "b",
+          "text": "Chỉ null chính xác"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ string null"
+        },
+        {
+          "id": "d",
+          "text": "Null hoặc field thiếu"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "MongoDB so khớp null gồm cả field missing.",
+      "difficulty": "intermediate",
+      "testedConcept": "Consistency và truy cập"
+    },
+    {
+      "id": "q4",
+      "question": "Reference có FK tự động như SQL không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ Atlas"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Không"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ Mongoose"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "App/transaction phải giữ liên kết nếu dùng reference.",
+      "difficulty": "intermediate",
+      "testedConcept": "Embed theo vòng đời"
+    }
+  ],
+  "summary": [
+    "Embed child nhỏ/bounded thường đọc cùng parent, ví dụ địa chỉ giao hàng snapshot trong order.deletedAt:null nghĩa active; khi xóa, update deletedAt timestamp thay vì delete vật lý để audit/khôi phục.",
+    "Reference không tự có FK như SQL; app phải xử lý orphan và cập nhật nhiều document bằng transaction khi invariant yêu cầu."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

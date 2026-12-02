@@ -1,0 +1,245 @@
+{
+  "id": "arch-dependency-injection-ioc",
+  "moduleId": "18-clean-architecture-solid-nestjs",
+  "order": 3,
+  "slug": "arch-dependency-injection-ioc",
+  "title": "Dependency Injection & IoC Containers (Manual DI vs Framework DI)",
+  "description": "Hiểu cơ chế Dependency Injection (Composition Root), thiết kế IoC Container đơn giản bằng tay trước khi dùng NestJS DI.",
+  "objectives": [
+    "Phân biệt Dependency Injection (DI) và IoC Container.",
+    "Tổ chức Composition Root tập trung nơi lắp ghép toàn bộ graph phụ thuộc lúc boot server.",
+    "Hiểu Scope của dependency (`singleton` vs `transient` vs `request-scoped`) và phát hiện Circular Dependency."
+  ],
+  "prerequisites": [
+    "arch-clean-hexagonal-ports-adapters"
+  ],
+  "importance": "P1",
+  "importanceReason": "Hiểu DI và Composition Root giúp bạn nắm vững bản chất cách NestJS, Awilix hoặc Manual DI lắp ráp hệ thống lớn và tránh bẫy vòng lặp phụ thuộc / memory leak request scope.",
+  "estimatedStudyMinutes": 30,
+  "learnContent": {
+    "whyThisMatters": "Rất nhiều lập trình viên dùng `@Injectable()` trong NestJS theo thói quen mà không hiểu bên dưới container hoạt động ra sao — dẫn đến lỗi `Circular dependency` hoặc rò rỉ dữ liệu khi gắn nhầm state request vào singleton service. Tự tay xây một IoC Container nhỏ sẽ xóa sạch mọi 'ma thuật'.",
+    "sections": [
+      {
+        "id": "composition-root",
+        "title": "1. Manual DI (Composition Root) vs IoC Container",
+        "calloutType": "concept",
+        "content": "- **Manual DI**: Tạo 1 file `container.ts` (Composition Root) duy nhất ở lúc khởi động `main.ts`, khởi tạo `db` -> `userRepo` -> `authService` -> `authController`. Rõ ràng 100% lúc compile TypeScript, zero reflection magic.\n- **IoC Container**: Đăng ký factory/class theo token + scope (`singleton`, `transient`), container tự giải quyết đồ thị phụ thuộc (dependency graph) và phát hiện vòng lặp `A -> B -> A`."
+      },
+      {
+        "id": "scopes-explained",
+        "title": "2. Lifetimes: Singleton vs Transient",
+        "calloutType": "tip",
+        "content": "- **Singleton**: Khởi tạo 1 lần và dùng chung suốt vòng đời server (Database Pool, Logger, Stateless Services).\n- **Transient**: Tạo mới mỗi lần `resolve()` được gọi (Stateful builders, per-task objects)."
+      }
+    ],
+    "underTheHood": "Khi IoC Container gọi `resolve(token)`, nó duy trì một `resolvingStack: Set<string>` để nếu gặp lại `token` đang nằm trong stack thì lập tức ném lỗi `CircularDependencyError` thay vì để xảy ra `Maximum call stack size exceeded`.",
+    "codeExamples": [
+      {
+        "id": "ex-manual-composition",
+        "title": "Composition Root thuần không cần thư viện ngoài",
+        "language": "typescript",
+        "code": "export function buildAppContainer() {\n  const config = { env: 'prod' };\n  const logger = { log: (m: string) => console.log(`[${config.env}] ${m}`) };\n  return { config, logger };\n}\nbuildAppContainer().logger.log('Wired cleanly');",
+        "explanation": "Trong ứng dụng vừa và nhỏ, Composition Root bằng hàm TypeScript thuần vừa nhẹ vừa an toàn kiểu 100%.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Lưu dữ liệu của một user (`currentUser`) lên property của Singleton Service",
+        "wrongCode": "class OrderService { currentUserId!: string; setUser(id: string) { this.currentUserId = id; } }",
+        "rightCode": "// Truyền `userId` làm tham số method `createOrder(userId, dto)` — giữ Singleton stateless!",
+        "explanation": "Hai request đồng thời dùng chung singleton sẽ ghi đè `this.currentUserId` của nhau gây lỗ hổng bảo mật nghiêm trọng."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Martin Fowler: Inversion of Control Containers and Dependency Injection",
+      "url": "https://martinfowler.com/articles/injection.html",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Bài kinh điển giải thích Constructor/Factory Injection và Service Locator anti-pattern."
+    },
+    {
+      "title": "NestJS Official Docs: Custom Providers & Dependency Injection",
+      "url": "https://docs.nestjs.com/fundamentals/custom-providers",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Hiểu token, useFactory, singleton và scope trong NestJS IoC."
+    }
+  ],
+  "video": {
+    "videoId": "VmY22KuRDbk",
+    "url": "https://www.youtube.com/watch?v=VmY22KuRDbk",
+    "title": "How to implement Clean Architecture in Node.js (and why it's important)",
+    "instructor": "Web Dev Cody",
+    "publishedAt": "2023-02-01",
+    "duration": "19:31",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Trình bày thực tế cách tiêm dependencies vào UseCases và Repositories trong Node.js."
+  },
+  "videoSelectionReason": "Củng cố thực hành Dependency Injection trong Node.js trước khi tự cài đặt IoC Container có kiểm tra vòng lặp.",
+  "codeExercises": [
+    {
+      "id": "ex-ioc-container-ts",
+      "title": "Xây dựng TypeScript IoC Container (Singleton, Transient & Cycle Detection)",
+      "type": "implement",
+      "instructions": "Hoàn thiện `createContainer()` trong `index.ts`:\n- `register<T>(token: string, factory: (c: Container) => T, opts?: { scope?: 'singleton' | 'transient' })`: Đăng ký provider theo `token` (mặc định `scope: 'singleton'`).\n- `resolve<T>(token: string): T`:\n  - Nếu `token` chưa đăng ký -> ném `Error('Missing provider: ' + token)`.\n  - Nếu `token` đang nằm trong chuỗi resolve hiện tại -> ném `Error('Circular dependency: ...')`.\n  - Nếu `scope === 'singleton'` và đã cache instance -> trả lại đúng instance cũ.\n  - Nếu `scope === 'transient'` -> luôn gọi `factory` tạo instance mới mỗi lần `resolve`.\n  - Nhớ xóa `token` khỏi `resolvingSet` trong `finally` nếu factory ném lỗi!",
+      "entryFile": "index.ts",
+      "starterFiles": {
+        "index.ts": "export interface Container {\n  register<T>(token: string, factory: (c: Container) => T, opts?: { scope?: 'singleton' | 'transient' }): void;\n  resolve<T>(token: string): T;\n}\n\nexport function createContainer(): Container {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.ts": "export interface Container {\n  register<T>(token: string, factory: (c: Container) => T, opts?: { scope?: 'singleton' | 'transient' }): void;\n  resolve<T>(token: string): T;\n}\n\nexport function createContainer(): Container {\n  const registry = new Map<string, { factory: (c: Container) => unknown; scope: 'singleton' | 'transient' }>();\n  const singletons = new Map<string, unknown>();\n  const resolving = new Set<string>();\n\n  const container: Container = {\n    register(token, factory, opts) {\n      registry.set(token, { factory, scope: opts?.scope ?? 'singleton' });\n      singletons.delete(token);\n    },\n    resolve<T>(token: string): T {\n      const entry = registry.get(token);\n      if (!entry) throw new Error(`Missing provider: ${token}`);\n      if (entry.scope === 'singleton' && singletons.has(token)) {\n        return singletons.get(token) as T;\n      }\n      if (resolving.has(token)) {\n        throw new Error(`Circular dependency: ${[...resolving, token].join(' -> ')}`);\n      }\n      resolving.add(token);\n      try {\n        const instance = entry.factory(container);\n        if (entry.scope === 'singleton') {\n          singletons.set(token, instance);\n        }\n        return instance as T;\n      } finally {\n        resolving.delete(token);\n      }\n    },\n  };\n\n  return container;\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-singleton-vs-transient",
+          "name": "Singleton trả cùng instance, Transient tạo instance mới mỗi lần resolve",
+          "testCode": "const { createContainer } = await importEntry();\nconst c = createContainer();\nlet seq = 0;\nc.register('db', () => ({ id: ++seq }), { scope: 'singleton' });\nc.register('reqCtx', (di) => ({ db: di.resolve('db'), n: ++seq }), { scope: 'transient' });\nassert.strictEqual(c.resolve('db'), c.resolve('db'));\nconst r1 = c.resolve('reqCtx'); const r2 = c.resolve('reqCtx');\nassert.notStrictEqual(r1, r2);\nassert.strictEqual(r1.db, r2.db);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-circular-and-missing-detection",
+          "name": "Phát hiện Circular Dependency và Missing Provider sạch sẽ",
+          "testCode": "const { createContainer } = await importEntry();\nconst c = createContainer();\nc.register('A', (di) => ({ b: di.resolve('B') }));\nc.register('B', (di) => ({ a: di.resolve('A') }));\nassert.throws(() => c.resolve('A'), /Circular dependency/);\nassert.throws(() => c.resolve('NOPE'), /Missing provider/);"
+        }
+      ],
+      "hints": [
+        "Dùng `resolving` Set kèm `try ... finally` để vừa phát hiện vòng lặp `A -> B -> A` vừa dọn sạch trạng thái khi lỗi.",
+        "Lưu `singletons` trong `Map` riêng cho các provider `scope === 'singleton'`."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "TypeScript IoC Container hỗ trợ Singleton, Transient và phát hiện Circular Dependency."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Mối nguy hiểm lớn nhất khi lưu biến trạng thái của từng HTTP request (như `this.currentUser`) làm thuộc tính trên một Singleton Service là gì?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "RAM giảm xuống 0"
+        },
+        {
+          "id": "b",
+          "text": "Singleton tự biến thành Transient"
+        },
+        {
+          "id": "c",
+          "text": "Code không biên dịch được"
+        },
+        {
+          "id": "d",
+          "text": "Hai request chạy xen kẽ bất đồng bộ sẽ ghi đè dữ liệu của nhau (cross-request data leak)"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Singleton tồn tại duy nhất trong toàn process nên chỉ được giữ dependencies stateless hoặc config dùng chung.",
+      "misconceptionNote": "Nếu cần ngữ cảnh per-request mà không muốn truyền tham số dài dòng, hãy dùng `AsyncLocalStorage`.",
+      "difficulty": "intermediate",
+      "testedConcept": "Stateless singletons"
+    },
+    {
+      "id": "q2",
+      "question": "Điều gì xảy ra nếu Service A inject Service B và Service B lại inject ngược Service A trong IoC Container không có cơ chế kiểm tra?",
+      "type": "debugging",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chạy nhanh gấp đôi"
+        },
+        {
+          "id": "b",
+          "text": "Tự động hợp nhất hai class làm một"
+        },
+        {
+          "id": "c",
+          "text": "Đệ quy vô hạn dẫn đến `RangeError: Maximum call stack size exceeded` khi khởi tạo"
+        },
+        {
+          "id": "d",
+          "text": "Tự động chuyển sang SQLite"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Circular dependency chỉ ra thiết kế ranh giới module đang bị rối; cách giải tốt nhất là tách phần chung ra service thứ 3 hoặc dùng Event.",
+      "misconceptionNote": "Đừng lạm dụng `forwardRef()` để che giấu lỗi thiết kế vòng lặp nếu có thể tách module sạch hơn.",
+      "difficulty": "beginner",
+      "testedConcept": "Circular dependency"
+    },
+    {
+      "id": "q3",
+      "question": "Nơi duy nhất nên lắp ghép toàn bộ các dependencies cụ thể (DB, Redis, Repos, Services, Controllers) khi dùng Manual DI gọi là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Bên trong Domain Entity"
+        },
+        {
+          "id": "b",
+          "text": "Composition Root (nằm sát điểm khởi chạy app)"
+        },
+        {
+          "id": "c",
+          "text": "Bên trong file CSS"
+        },
+        {
+          "id": "d",
+          "text": "Bên trong middleware 404"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Composition Root giữ mọi phần còn lại của ứng dụng tách rời khỏi chi tiết lắp đặt.",
+      "misconceptionNote": "Tránh gọi `container.resolve()` rải rác khắp các business service (Service Locator anti-pattern).",
+      "difficulty": "beginner",
+      "testedConcept": "Composition Root"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Tại sao KHÔNG BAO GIỜ lưu dữ liệu của phiên request hiện tại (như `this.currentUser = req.user`) lên property của một Singleton Service?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì TypeScript cấm dùng `this` trong class"
+        },
+        {
+          "id": "b",
+          "text": "Vì Singleton chỉ cho phép lưu số nguyên"
+        },
+        {
+          "id": "c",
+          "text": "Vì IoC container tự xóa mọi property sau 1ms"
+        },
+        {
+          "id": "d",
+          "text": "Vì chỉ có 1 instance duy nhất dùng chung cho mọi request đồng thời: request B vào ngay sau sẽ ghi đè `this.currentUser` khi request A đang `await` DB, gây lộ/nhầm dữ liệu giữa 2 user!"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Singleton Service phải stateless; dữ liệu từng request chỉ truyền qua tham số hàm hoặc `AsyncLocalStorage` / request-scoped provider.",
+      "misconceptionNote": "Lỗi concurrency qua mutable singleton state rất khó tái hiện khi test 1 người dùng đơn lẻ nhưng bùng nổ trên production.",
+      "difficulty": "intermediate",
+      "testedConcept": "Singleton concurrency state hazard"
+    }
+  ],
+  "summary": [
+    "Giữ các Singleton Service hoàn toàn stateless; truyền context qua tham số hoặc AsyncLocalStorage.",
+    "Loại bỏ Circular Dependency bằng cách tách lớp trung gian hoặc sự kiện miền."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS",
+    "TypeScript": "5.9.x"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

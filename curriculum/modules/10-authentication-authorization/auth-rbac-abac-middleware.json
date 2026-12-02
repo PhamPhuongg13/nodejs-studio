@@ -1,0 +1,292 @@
+{
+  "id": "auth-rbac-abac-middleware",
+  "moduleId": "10-authentication-authorization",
+  "order": 8,
+  "slug": "auth-rbac-abac-middleware",
+  "title": "RBAC, ABAC & Ownership Checks (Chống IDOR/BOLA)",
+  "description": "Kiểm tra vai trò và quyền sở hữu tài nguyên ngăn chặn IDOR/BOLA.",
+  "prerequisites": [
+    "auth-jwt-anatomy-pitfalls",
+    "middleware-validation-factory"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 35,
+  "objectives": [
+    "Giải thích và áp dụng rbac ánh xạ role sang quyền trong Node.js.",
+    "Giải thích và áp dụng abac thêm ngữ cảnh và object trong Node.js.",
+    "Giải thích và áp dụng middleware và test quyền trong Node.js."
+  ],
+  "importanceReason": "Kiểm tra quyền sở hữu tài nguyên (ownership check) chặn lỗ hổng IDOR/BOLA — nhóm lỗ hổng đứng đầu OWASP API Top 10.",
+  "learnContent": {
+    "whyThisMatters": "Kiểm tra vai trò và quyền sở hữu tài nguyên ngăn chặn IDOR/BOLA. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "RBAC ánh xạ role sang quyền",
+        "content": "Role như admin/editor/viewer gom permissions theo policy phía server; client không được tự chọn role trong JWT/body rồi tin ngay. Deny by default, quyền tối thiểu, kiểm policy ở server cho từng route. Role đơn lẻ dễ dùng nhưng có thể quá rộng.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "ABAC thêm ngữ cảnh và object",
+        "content": "ABAC quyết định từ thuộc tính subject, resource, action, environment: ownerId, tenantId, trạng thái task, giờ hoặc vùng tin cậy. Ví dụ editor chỉ sửa draft của cùng tenant; admin vẫn phải bị giới hạn tenant nếu không phải superadmin. Kiểm object từ DB, không lấy ownerId do client gửi.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Middleware và test quyền",
+        "content": "Auth middleware tạo identity, authorization middleware nhận action/resource đã load và trả 401/403/404 theo chính sách. Test ma trận role x owner x tenant x action, đặc biệt user chéo tenant. Policy nên là hàm thuần để review dễ; DB query vẫn scope tenant khi list, không chỉ filter sau khi load.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Policy evaluation không thay query filtering: list SELECT không có tenant_id=? có thể lộ dữ liệu trước khi kiểm từng row. Với quyền thay đổi, token claim role cũ dễ stale; tra quyền hiện hành hoặc tokenVersion/TTL ngắn. Quyền mặc định false nếu thiếu bất kỳ thuộc tính cần thiết.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const allow=actor.role===\"admin\"&&actor.tenantId===task.tenantId || actor.role===\"editor\"&&actor.tenantId===task.tenantId&&task.ownerId===actor.id&&task.status===\"draft\";",
+        "explanation": "Role như admin/editor/viewer gom permissions theo policy phía server; client không được tự chọn role trong JWT/body rồi tin ngay. Deny by default, quyền tối thiểu, kiểm policy ở server cho từng route. Role đơn lẻ dễ dùng nhưng có thể quá rộng.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Cho admin toàn quyền qua mọi tenant không chủ đích",
+        "explanation": "Admin thường là quyền trong một tenant; scope tenant phải kiểm riêng."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "OWASP Authorization Cheat Sheet",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Deny by default và object level checks."
+    },
+    {
+      "title": "OWASP API1:2023 Broken Object Level Authorization",
+      "url": "https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Phòng chống IDOR/BOLA ở từng đối tượng và phân quyền ngữ cảnh ABAC."
+    },
+    {
+      "title": "Express middleware",
+      "url": "https://expressjs.com/en/guide/using-middleware.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Cách gắn policy vào route."
+    }
+  ],
+  "video": {
+    "videoId": "zFQHn1nk-uw",
+    "url": "https://www.youtube.com/watch?v=zFQHn1nk-uw",
+    "title": "Node js & Express Attribute Based Authorization Tutorial",
+    "instructor": "Dipesh Malvia",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Policy RBAC + owner + tenant",
+      "type": "implement",
+      "instructions": "Export canTask(actor,task,action). actor null => false; action chỉ read/write, khác ném TypeError. Bắt buộc actor.tenantId===task.tenantId. Admin cùng tenant read/write; viewer cùng tenant chỉ read; editor cùng tenant read mọi task, write chỉ nếu task.ownerId===actor.id và task.status=\"draft\". Các role khác deny.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function canTask(actor,task,action){\n  // Deny mặc định, scope tenant trước.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function canTask(actor,task,action){if(![\"read\",\"write\"].includes(action))throw new TypeError(\"Invalid action\");if(!actor||!task||!Number.isSafeInteger(actor.id)||actor.tenantId!==task.tenantId)return false;if(actor.role===\"admin\")return true;if(actor.role===\"viewer\")return action===\"read\";if(actor.role===\"editor\")return action===\"read\"||(task.ownerId===actor.id&&task.status===\"draft\");return false;}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {canTask}=await importEntry();const t={tenantId:1,ownerId:2,status:\"draft\"};assert.equal(canTask({id:2,tenantId:1,role:\"editor\"},t,\"write\"),true);assert.equal(canTask({id:3,tenantId:1,role:\"editor\"},t,\"write\"),false);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {canTask}=await importEntry();const t={tenantId:1,ownerId:2,status:\"draft\"};assert.equal(canTask({id:2,tenantId:1,role:\"editor\"},t,\"write\"),true);assert.equal(canTask({id:3,tenantId:1,role:\"editor\"},t,\"write\"),false);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {canTask}=await importEntry();const t={tenantId:2,ownerId:1,status:\"draft\"};assert.equal(canTask({id:9,tenantId:1,role:\"admin\"},t,\"read\"),false);assert.equal(canTask({id:9,tenantId:2,role:\"admin\"},t,\"write\"),true);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {canTask}=await importEntry();const t={tenantId:1,ownerId:2,status:\"done\"};assert.equal(canTask({id:2,tenantId:1,role:\"editor\"},t,\"write\"),false);assert.equal(canTask({id:3,tenantId:1,role:\"viewer\"},t,\"read\"),true);assert.equal(canTask({id:3,tenantId:1,role:\"viewer\"},t,\"write\"),false);assert.throws(()=>canTask(null,t,\"delete\"),TypeError);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Export canTask(actor,task,action). actor null => false; action chỉ read/write, khác ném TypeError. Bắt buộc actor.tenantId===task.tenantId. Admin cùng tenant read/write; viewer cùng tenant chỉ read; editor cùng tenant read mọi task, write chỉ nếu task.ownerId===actor.id và task.status=\"draft\". Các role khác deny."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "RBAC dựa trên gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ cookie"
+        },
+        {
+          "id": "b",
+          "text": "Chỉ IP"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ HTTP method"
+        },
+        {
+          "id": "d",
+          "text": "Role và permission"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "RBAC map role sang quyền.",
+      "difficulty": "beginner",
+      "testedConcept": "RBAC ánh xạ role sang quyền"
+    },
+    {
+      "id": "q2",
+      "question": "ABAC thêm yếu tố nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ password"
+        },
+        {
+          "id": "b",
+          "text": "Chỉ role"
+        },
+        {
+          "id": "c",
+          "text": "Thuộc tính resource và ngữ cảnh"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ database name"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "ABAC dùng subject/resource/action/environment.",
+      "difficulty": "beginner",
+      "testedConcept": "ABAC thêm ngữ cảnh và object"
+    },
+    {
+      "id": "q3",
+      "question": "Admin tenant A có mặc nhiên đọc tenant B không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có"
+        },
+        {
+          "id": "b",
+          "text": "Không"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ GET"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ khi JWT"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Tenant scope phải được kiểm rõ.",
+      "difficulty": "beginner",
+      "testedConcept": "Middleware và test quyền"
+    },
+    {
+      "id": "q4",
+      "question": "Quyền mặc định khi thiếu thuộc tính nên là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Deny"
+        },
+        {
+          "id": "b",
+          "text": "Allow"
+        },
+        {
+          "id": "c",
+          "text": "Retry vô hạn"
+        },
+        {
+          "id": "d",
+          "text": "Ẩn UI"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Deny by default giảm lộ dữ liệu.",
+      "difficulty": "beginner",
+      "testedConcept": "RBAC ánh xạ role sang quyền"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Trong hệ thống Multi-tenant (nhiều công ty dùng chung ứng dụng), kiểm tra `actor.role === \"ADMIN\"` thôi đã đủ để cho phép sửa hóa đơn `:invoiceId` chưa?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ cần ẩn nút Sửa trên giao diện React"
+        },
+        {
+          "id": "b",
+          "text": "Đủ rồi vì `ADMIN` mặc định quản lý toàn hệ thống"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ cần kiểm tra `req.headers.origin`"
+        },
+        {
+          "id": "d",
+          "text": "Chưa: phải kiểm tra thêm `invoice.tenantId === actor.tenantId` (ABAC/scope check) để Admin công ty A không sửa được dữ liệu của công ty B"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "RBAC trả lời vai trò trong tổ chức, còn ABAC/Tenant scoping giới hạn phạm vi dữ liệu thuộc đúng tổ chức/chủ sở hữu.",
+      "misconceptionNote": "Cross-tenant BOLA là lỗi cực nặng trên sản phẩm SaaS B2B.",
+      "difficulty": "intermediate",
+      "testedConcept": "Tenant scoping in RBAC/ABAC"
+    }
+  ],
+  "summary": [
+    "Role như admin/editor/viewer gom permissions theo policy phía server; client không được tự chọn role trong JWT/body rồi tin ngay.",
+    "ABAC quyết định từ thuộc tính subject, resource, action, environment: ownerId, tenantId, trạng thái task, giờ hoặc vùng tin cậy.",
+    "Auth middleware tạo identity, authorization middleware nhận action/resource đã load và trả 401/403/404 theo chính sách."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

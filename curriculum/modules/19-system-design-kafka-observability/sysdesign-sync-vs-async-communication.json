@@ -1,0 +1,222 @@
+{
+  "id": "sysdesign-sync-vs-async-communication",
+  "moduleId": "19-system-design-kafka-observability",
+  "order": 5,
+  "slug": "sysdesign-sync-vs-async-communication",
+  "title": "Giao tiếp giữa Services: REST vs gRPC vs Event-Driven Messaging",
+  "description": "So sánh chi tiết REST/JSON, gRPC/Protobuf và Message Broker bất đồng bộ để chọn đúng kênh giao tiếp.",
+  "objectives": [
+    "Phân biệt Synchronous Request-Response (REST, gRPC) và Asynchronous Event-Driven Messaging.",
+    "Hiểu ưu nhược điểm của gRPC (HTTP/2, Protobuf, strict contract) so với REST JSON nội bộ.",
+    "Tránh hiệu ứng dây chuyền sụp đổ (Cascading Failure) bằng bất đồng bộ hóa và Circuit Breaker."
+  ],
+  "prerequisites": [
+    "sysdesign-monolith-vs-microservices"
+  ],
+  "importance": "P2",
+  "importanceReason": "Chọn sai mô hình giao tiếp (gọi chuỗi đồng bộ 5 service liên tiếp) làm độ trễ cộng dồn và nhân xác suất sập hệ thống theo cấp số nhân.",
+  "estimatedStudyMinutes": 25,
+  "learnContent": {
+    "whyThisMatters": "Nếu `Service A -> B -> C -> D` gọi nhau đồng bộ bằng HTTP/gRPC, thì chỉ cần D chậm hoặc sập là A, B, C đều nghẽn kết nối theo (Cascading Failure). Ngược lại, dùng Kafka/Queue cho mọi thao tác đơn giản như kiểm tra tồn tại user lúc đăng nhập lại gây thừa độ trễ và phức tạp UX. Bạn cần biết dùng cái nào ở đúng chỗ.",
+    "sections": [
+      {
+        "id": "sync-rest-grpc",
+        "title": "1. Giao tiếp Đồng bộ: REST (JSON) vs gRPC (HTTP/2 + Protobuf)",
+        "calloutType": "concept",
+        "content": "- **REST/JSON**: Phổ biến nhất cho API hướng ra ngoài (Public/Web/Mobile) vì dễ đọc, dễ cache HTTP, thân thiện trình duyệt.\n- **gRPC (Protobuf)**: Nhị phân nhỏ gọn hơn JSON 3–5 lần, chạy trên HTTP/2 multiplexing và sinh type code tự động từ `.proto`. Rất mạnh cho giao tiếp nội bộ Service-to-Service cần độ trễ thấp và hợp đồng chặt chẽ."
+      },
+      {
+        "id": "async-event-driven",
+        "title": "2. Giao tiếp Bất đồng bộ (Event-Driven qua Broker)",
+        "calloutType": "tip",
+        "content": "Service phát ra một sự kiện (`OrderCreated`) vào broker (Kafka/RabbitMQ/Redis Streams) và trả phản hồi ngay cho client. Các service khác (Email, Analytics, Kho, Điểm thưởng) tự lắng nghe độc lập.\n- **Lợi ích**: Tách rời thời gian (temporal decoupling) — nếu Email service bảo trì 10 phút, sự kiện vẫn nằm trong broker chờ xử lý khi Email sống lại, không làm lỗi luồng đặt hàng."
+      },
+      {
+        "id": "availability-math",
+        "title": "3. Toán học độ sẵn sàng cho chuỗi gọi đồng bộ",
+        "calloutType": "note",
+        "content": "Nếu 4 service đều đạt `99.9%` availability nhưng gọi nối tiếp đồng bộ nhau cho 1 request, độ sẵn sàng tổng giảm xuống `0.999^4 = 99.6%` (tức tăng gấp 4 lần downtime!). Vì vậy hãy giới hạn độ sâu chuỗi đồng bộ và chuyển các tác vụ phụ sang bất đồng bộ."
+      }
+    ],
+    "underTheHood": "Circuit Breaker bảo vệ giao tiếp đồng bộ bằng 3 trạng thái: `CLOSED` (cho gọi bình thường) -> `OPEN` (tỉ lệ lỗi vượt ngưỡng -> ngắt ngay tức thì trả fallback mà không chờ timeout) -> `HALF_OPEN` (thử nhỏ giọt vài request sau `cooldownMs` xem upstream đã hồi phục chưa).",
+    "codeExamples": [
+      {
+        "id": "ex-chain-availability",
+        "title": "Tính tổng độ sẵn sàng và tổng p99 của chuỗi đồng bộ",
+        "language": "javascript",
+        "code": "export function syncChainImpact(availabilities, latenciesMs) {\n  const combinedAvailability = availabilities.reduce((acc, a) => acc * a, 1);\n  const totalLatencyMs = latenciesMs.reduce((acc, ms) => acc + ms, 0);\n  return { combinedAvailability: Number(combinedAvailability.toFixed(6)), totalLatencyMs };\n}\nconsole.log(syncChainImpact([0.999, 0.999, 0.999, 0.999], [20, 30, 25, 15]));",
+        "explanation": "Thấy ngay lý do tránh chuỗi RPC đồng bộ quá dài trên critical path.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Gọi đồng bộ sang Analytics, Push Notification và Invoicing trong API Checkout",
+        "wrongCode": "await invoiceSvc.generate(); await analyticsSvc.track(); await mailerSvc.send();",
+        "rightCode": "await outbox.publish('order.confirmed', { orderId }); return res.status(201).json({ orderId });",
+        "explanation": "Đặt các tác vụ không cần phản hồi ngay ra khỏi critical path giúp API Checkout nhanh và sống sót kể cả khi Analytics bị treo."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "gRPC Official Docs — Introduction to gRPC",
+      "url": "https://grpc.io/docs/what-is-grpc/introduction/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tài liệu gốc so sánh kiến trúc gRPC + Protocol Buffers trong giao tiếp nội bộ."
+    },
+    {
+      "title": "Microsoft Azure Architecture — Asynchronous Request-Reply Pattern",
+      "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/async-request-reply",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Mẫu giao tiếp bất đồng bộ chuẩn để tránh timeout trên tác vụ dài."
+    }
+  ],
+  "video": {
+    "videoId": "gTwXG8lC2GM",
+    "url": "https://www.youtube.com/watch?v=gTwXG8lC2GM",
+    "title": "The Ultimate Guide of Using Kafka with Node.js",
+    "instructor": "Florian Ludewig",
+    "publishedAt": "2024-04-01",
+    "duration": "9:10",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Giải thích rõ sự khác nhau giữa gọi HTTP đồng bộ và phát/nhận sự kiện bất đồng bộ qua broker."
+  },
+  "videoSelectionReason": "Hướng dẫn thực tế lý do chuyển các tác vụ liên service sang event-driven thay vì HTTP đồng bộ dây chuyền.",
+  "codeExercises": [
+    {
+      "id": "ex-circuit-breaker-fsm",
+      "title": "Triển khai Circuit Breaker chống Cascading Failure",
+      "type": "implement",
+      "instructions": "Hoàn thiện `createCircuitBreaker({ failureThreshold, cooldownMs, nowFn = () => Date.now() })` trong `index.js`:\n- Trạng thái ban đầu `'CLOSED'`, `failures = 0`.\n- Phương thức `async exec(fn)`: \n  - Nếu đang `'OPEN'`: kiểm tra `nowFn() - openedAt >= cooldownMs`. Nếu chưa đủ, từ chối ngay không gọi `fn()` bằng `Error('CIRCUIT_OPEN')`. Nếu đã đủ cooldown, chuyển sang `'HALF_OPEN'` và cho phép thử gọi `fn()`.\n  - Nếu gọi `fn()` thành công: reset `failures = 0`, chuyển về `'CLOSED'` và trả về kết quả.\n  - Nếu `fn()` ném lỗi: nếu đang `'HALF_OPEN'`, chuyển ngay lại `'OPEN'` với `openedAt = nowFn()`; nếu đang `'CLOSED'`, tăng `failures++` và nếu `failures >= failureThreshold` thì mở mạch (`'OPEN'`, `openedAt = nowFn()`). Ném lại đúng lỗi gốc của `fn()`.\n- Phương thức `getState()` trả về trạng thái hiện tại (`'CLOSED' | 'OPEN' | 'HALF_OPEN'`).",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function createCircuitBreaker({ failureThreshold = 3, cooldownMs = 5000, nowFn = () => Date.now() } = {}) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function createCircuitBreaker({ failureThreshold = 3, cooldownMs = 5000, nowFn = () => Date.now() } = {}) {\n  let state = 'CLOSED';\n  let failures = 0;\n  let openedAt = 0;\n\n  return {\n    getState() {\n      return state;\n    },\n    async exec(fn) {\n      if (state === 'OPEN') {\n        if (nowFn() - openedAt < cooldownMs) {\n          throw new Error('CIRCUIT_OPEN');\n        }\n        state = 'HALF_OPEN';\n      }\n\n      try {\n        const res = await fn();\n        failures = 0;\n        state = 'CLOSED';\n        return res;\n      } catch (err) {\n        if (state === 'HALF_OPEN') {\n          state = 'OPEN';\n          openedAt = nowFn();\n        } else {\n          failures += 1;\n          if (failures >= failureThreshold) {\n            state = 'OPEN';\n            openedAt = nowFn();\n          }\n        }\n        throw err;\n      }\n    },\n  };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-breaker-opens-after-threshold",
+          "name": "Mở mạch sau 2 lỗi liên tiếp và fail-fast không gọi downstream trong thời gian cooldown",
+          "testCode": "const { createCircuitBreaker } = await importEntry();\nlet now = 1000;\nlet called = 0;\nconst cb = createCircuitBreaker({ failureThreshold: 2, cooldownMs: 5000, nowFn: () => now });\nfor (let i = 0; i < 2; i++) {\n  await assert.rejects(() => cb.exec(async () => { called++; throw new Error('boom'); }), /boom/);\n}\nassert.equal(cb.getState(), 'OPEN');\nawait assert.rejects(() => cb.exec(async () => { called++; return 'ok'; }), /CIRCUIT_OPEN/);\nassert.equal(called, 2);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-breaker-half-open-recovery-and-reopen",
+          "name": "Chuyển sang CLOSED khi probe sau cooldown thành công, hoặc OPEN lại ngay nếu probe thất bại",
+          "testCode": "const { createCircuitBreaker } = await importEntry();\nlet now = 0;\nconst cb = createCircuitBreaker({ failureThreshold: 2, cooldownMs: 1000, nowFn: () => now });\nawait assert.rejects(() => cb.exec(async () => { throw new Error('e1'); }));\nawait assert.rejects(() => cb.exec(async () => { throw new Error('e2'); }));\nnow = 1500;\nawait assert.rejects(() => cb.exec(async () => { throw new Error('still down'); }), /still down/);\nassert.equal(cb.getState(), 'OPEN');\nnow = 2600;\nconst ok = await cb.exec(async () => 'recovered');\nassert.equal(ok, 'recovered');\nassert.equal(cb.getState(), 'CLOSED');"
+        }
+      ],
+      "hints": [
+        "Lưu `openedAt = nowFn()` mỗi lần chuyển sang `'OPEN'` để so sánh cooldown.",
+        "Trong `HALF_OPEN`, chỉ cần 1 lần thành công là reset `failures = 0` và về `'CLOSED'`; 1 lần lỗi là về ngay `'OPEN'`."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 3000,
+      "expectedBehavior": "Circuit Breaker state machine chuyển đổi CLOSED <-> OPEN <-> HALF_OPEN chính xác."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Khi nào nên ưu tiên gRPC (Protobuf) thay vì REST/JSON?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Giao tiếp nội bộ tốc độ cao giữa các microservices với schema nghiêm ngặt hoặc streaming hai chiều"
+        },
+        {
+          "id": "b",
+          "text": "Làm API public trực tiếp cho form HTML trình duyệt không cần proxy"
+        },
+        {
+          "id": "c",
+          "text": "Lưu trữ ảnh JPEG trên ổ đĩa"
+        },
+        {
+          "id": "d",
+          "text": "Thay thế hoàn toàn PostgreSQL"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "gRPC tối ưu cho giao tiếp nội bộ Service-to-Service nhờ Protobuf nhỏ gọn và HTTP/2 multiplexing.",
+      "misconceptionNote": "Browser không gọi thẳng native gRPC HTTP/2 dễ dàng mà thường cần gRPC-Web hoặc REST Gateway phía trước.",
+      "difficulty": "beginner",
+      "testedConcept": "gRPC vs REST use cases"
+    },
+    {
+      "id": "q2",
+      "question": "Tác dụng chính của mẫu Event-Driven Messaging trong luồng đặt hàng là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Đảm bảo 100% email được đọc ngay lập tức bởi người dùng"
+        },
+        {
+          "id": "b",
+          "text": "Tách các tác vụ phụ (gửi email, tích điểm, ghi thống kê) ra khỏi critical path để API nhanh và chịu lỗi tốt hơn"
+        },
+        {
+          "id": "c",
+          "text": "Xóa bỏ hoàn toàn nhu cầu validation input"
+        },
+        {
+          "id": "d",
+          "text": "Không cần database nữa"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Broker đệm các sự kiện giúp hệ thống chịu tải đột biến và cô lập sự cố của dịch vụ phụ.",
+      "misconceptionNote": "Những bước bắt buộc có kết quả ngay như xác thực thẻ hoặc kiểm tra tồn kho vẫn có thể cần kiểm tra trước khi xác nhận đơn.",
+      "difficulty": "beginner",
+      "testedConcept": "Event-driven decoupling"
+    },
+    {
+      "id": "q3",
+      "question": "Trạng thái `OPEN` của Circuit Breaker ngăn chặn thảm họa gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Mã hóa mật khẩu Argon2"
+        },
+        {
+          "id": "b",
+          "text": "Tự động tăng RAM cho server downstream"
+        },
+        {
+          "id": "c",
+          "text": "Ngăn việc giữ hàng ngàn request treo chờ timeout vào một downstream đang chết, gây sập lan sang dịch vụ gọi"
+        },
+        {
+          "id": "d",
+          "text": "Xóa log trên ổ đĩa"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Fail-fast trả lỗi/fallback ngay lập tức giúp bảo toàn thread/connection pool và cho downstream thời gian hồi phục.",
+      "misconceptionNote": "Đừng retry điên cuồng không giới hạn khi upstream đã mở mạch hoặc đang quá tải.",
+      "difficulty": "intermediate",
+      "testedConcept": "Circuit Breaker protection"
+    }
+  ],
+  "summary": [
+    "REST/JSON hợp cho giao tiếp biên ngoài; gRPC hợp cho nội bộ throughput cao; Event-driven tách các tác vụ không cần chờ ngay.",
+    "Dùng Circuit Breaker để ngăn Cascading Failure khi gọi đồng bộ."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

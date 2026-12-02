@@ -1,0 +1,262 @@
+{
+  "id": "sql-aggregations-ctes-windows",
+  "moduleId": "07-relational-databases-sql",
+  "order": 5,
+  "slug": "sql-aggregations-ctes-windows",
+  "title": "GROUP BY, HAVING, CTEs (WITH) & Window Functions cơ bản",
+  "description": "Viết truy vấn báo cáo, phân nhóm và ranking hiệu năng cao.",
+  "prerequisites": [
+    "sql-joins-subqueries"
+  ],
+  "importance": "P2",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng group by và having trong Node.js.",
+    "Giải thích và áp dụng cte làm truy vấn dễ đọc trong Node.js.",
+    "Giải thích và áp dụng window functions trong Node.js."
+  ],
+  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "learnContent": {
+    "whyThisMatters": "Viết truy vấn báo cáo, phân nhóm và ranking hiệu năng cao. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "GROUP BY và HAVING",
+        "content": "GROUP BY gom row theo key, COUNT/SUM/AVG tính trên nhóm. WHERE lọc row trước khi nhóm; HAVING lọc nhóm sau aggregate. LEFT JOIN rồi COUNT(t.id) đếm task thật, còn COUNT(*) tính cả row NULL đại diện user không có task.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "CTE làm truy vấn dễ đọc",
+        "content": "WITH name AS (...) đặt tên cho subquery trong một câu SQL. Nó hữu ích khi chia truy vấn nhiều bước, nhưng không mặc định nhanh hơn; query planner có thể inline/materialize tùy DB và tình huống.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Window functions",
+        "content": "ROW_NUMBER() OVER(PARTITION BY user_id ORDER BY created_at DESC,id DESC) đánh số trong từng user mà không gom mất từng row. Dùng cho top-N mỗi nhóm, running total và rank; cần ORDER BY tie-breaker để kết quả ổn định.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Aggregate trả một row mỗi nhóm; window function tính trên cửa sổ nhưng vẫn giữ mỗi row gốc. COUNT(column) bỏ NULL. HAVING không thay thế WHERE cho filter thường vì có thể làm DB xử lý nhiều row hơn.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "WITH counts AS (SELECT user_id,COUNT(*) AS n FROM tasks GROUP BY user_id) SELECT user_id,n,RANK() OVER(ORDER BY n DESC) AS rank FROM counts;",
+        "explanation": "GROUP BY gom row theo key, COUNT/SUM/AVG tính trên nhóm. WHERE lọc row trước khi nhóm; HAVING lọc nhóm sau aggregate. LEFT JOIN rồi COUNT(t.id) đếm task thật, còn COUNT(*) tính cả row NULL đại diện user không có task.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Dùng COUNT(*) sau LEFT JOIN để đếm child",
+        "explanation": "User không có child vẫn có một row NULL; dùng COUNT(child.id)."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "SQLite SELECT",
+      "url": "https://www.sqlite.org/lang_select.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "GROUP BY và HAVING."
+    },
+    {
+      "title": "SQLite Window Functions",
+      "url": "https://www.sqlite.org/windowfunctions.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "OVER/PARTITION BY."
+    },
+    {
+      "title": "SQLite WITH",
+      "url": "https://www.sqlite.org/lang_with.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "CTE."
+    }
+  ],
+  "video": {
+    "videoId": "D2xUEYR-GIY",
+    "url": "https://www.youtube.com/watch?v=D2xUEYR-GIY",
+    "title": "Advanced SQL Full Course | Master Joins, Window Functions, Subqueries, CTEs in SQL",
+    "instructor": "DataCamp",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Đếm task mỗi user bằng CTE",
+      "type": "implement",
+      "instructions": "Viết taskCounts(db) dùng CTE với LEFT JOIN users/tasks và GROUP BY, trả [{userId,count}] theo userId tăng dần, kể cả user có 0 task. Dùng COUNT(t.id), không COUNT(*). Test chạy SQL thật.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function taskCounts(db){\n  // WITH counts AS (...).\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function taskCounts(db){return db.prepare(\"WITH counts AS (SELECT u.id AS userId,COUNT(t.id) AS count FROM users u LEFT JOIN tasks t ON t.user_id=u.id GROUP BY u.id) SELECT userId,count FROM counts ORDER BY userId\").all().map(({userId,count})=>({userId,count}));}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {taskCounts}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE users(id INTEGER);CREATE TABLE tasks(id INTEGER,user_id INTEGER);INSERT INTO users VALUES(1),(2);INSERT INTO tasks VALUES(10,1)\");assert.deepEqual(taskCounts(db),[{userId:1,count:1},{userId:2,count:0}]);db.close();"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {taskCounts}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE users(id INTEGER);CREATE TABLE tasks(id INTEGER,user_id INTEGER);INSERT INTO users VALUES(1),(2);INSERT INTO tasks VALUES(10,1)\");assert.deepEqual(taskCounts(db),[{userId:1,count:1},{userId:2,count:0}]);db.close();"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {taskCounts}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE users(id INTEGER);CREATE TABLE tasks(id INTEGER,user_id INTEGER);INSERT INTO users VALUES(1);INSERT INTO tasks VALUES(10,1),(11,1)\");assert.deepEqual(taskCounts(db),[{userId:1,count:2}]);db.close();"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {taskCounts}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE users(id INTEGER);CREATE TABLE tasks(id INTEGER,user_id INTEGER)\");assert.deepEqual(taskCounts(db),[]);db.close();"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "sqlite-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết taskCounts(db) dùng CTE với LEFT JOIN users/tasks và GROUP BY, trả [{userId,count}] theo userId tăng dần, kể cả user có 0 task. Dùng COUNT(t.id), không COUNT(*). Test chạy SQL thật."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "COUNT(t.id) sau LEFT JOIN với không task trả gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "1"
+        },
+        {
+          "id": "b",
+          "text": "0"
+        },
+        {
+          "id": "c",
+          "text": "NULL"
+        },
+        {
+          "id": "d",
+          "text": "Lỗi"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "COUNT(column) bỏ NULL nên user không task có 0.",
+      "difficulty": "beginner",
+      "testedConcept": "GROUP BY và HAVING"
+    },
+    {
+      "id": "q2",
+      "question": "HAVING lọc lúc nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Sau khi nhóm"
+        },
+        {
+          "id": "b",
+          "text": "Trước WHERE"
+        },
+        {
+          "id": "c",
+          "text": "Trước FROM"
+        },
+        {
+          "id": "d",
+          "text": "Sau LIMIT luôn"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "HAVING áp dụng điều kiện lên aggregate/group.",
+      "difficulty": "beginner",
+      "testedConcept": "CTE làm truy vấn dễ đọc"
+    },
+    {
+      "id": "q3",
+      "question": "Window function có gom mất row gốc không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ SQLite"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ ROW_NUMBER"
+        },
+        {
+          "id": "d",
+          "text": "Không"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Window trả giá trị cho từng row mà vẫn giữ row.",
+      "difficulty": "beginner",
+      "testedConcept": "Window functions"
+    },
+    {
+      "id": "q4",
+      "question": "CTE WITH là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Index"
+        },
+        {
+          "id": "b",
+          "text": "Bảng vĩnh viễn"
+        },
+        {
+          "id": "c",
+          "text": "Subquery có tên trong câu SQL"
+        },
+        {
+          "id": "d",
+          "text": "Transaction"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "WITH định nghĩa tập kết quả tạm để dùng trong statement.",
+      "difficulty": "beginner",
+      "testedConcept": "GROUP BY và HAVING"
+    }
+  ],
+  "summary": [
+    "GROUP BY gom row theo key, COUNT/SUM/AVG tính trên nhóm.",
+    "ROW_NUMBER() OVER(PARTITION BY user_id ORDER BY created_at DESC,id DESC) đánh số trong từng user mà không gom mất từng row."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

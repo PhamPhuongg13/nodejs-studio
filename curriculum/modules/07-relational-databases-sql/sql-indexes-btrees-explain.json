@@ -1,0 +1,284 @@
+{
+  "id": "sql-indexes-btrees-explain",
+  "moduleId": "07-relational-databases-sql",
+  "order": 6,
+  "slug": "sql-indexes-btrees-explain",
+  "title": "Indexes, B-Trees & Phân tích truy vấn với EXPLAIN ANALYZE",
+  "description": "Tối ưu truy vấn chậm bằng B-Tree index và đọc query plan.",
+  "prerequisites": [
+    "sql-joins-subqueries"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng index đổi trade-off trong Node.js.",
+    "Giải thích và áp dụng composite index và thứ tự trong Node.js.",
+    "Giải thích và áp dụng đọc plan đúng dialect trong Node.js."
+  ],
+  "importanceReason": "Biết đánh B-Tree index và đọc EXPLAIN ANALYZE giúp xử lý 90% sự cố truy vấn chậm khi bảng dữ liệu tăng lên hàng triệu dòng.",
+  "learnContent": {
+    "whyThisMatters": "Tối ưu truy vấn chậm bằng B-Tree index và đọc query plan. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Index đổi trade-off",
+        "content": "B-tree index giúp tìm theo key/range mà không quét mọi row, nhưng tốn disk và làm INSERT/UPDATE/DELETE phải duy trì thêm cấu trúc. Tạo index theo truy vấn thật, đặc biệt WHERE/JOIN/ORDER BY, không index mọi cột.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Composite index và thứ tự",
+        "content": "Index (user_id,created_at) hữu ích khi lọc user_id rồi sort/range created_at; quy tắc leftmost prefix thường quyết định cách dùng. Selectivity và kích thước bảng ảnh hưởng planner; index tồn tại không bảo đảm được chọn.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Đọc plan đúng dialect",
+        "content": "SQLite dùng EXPLAIN QUERY PLAN và thấy SCAN/SEARCH/USING INDEX; PostgreSQL dùng EXPLAIN (ANALYZE, BUFFERS) để đo thực thi. Không chạy EXPLAIN ANALYZE như SQLite syntax. Đo với dữ liệu tương tự production, kiểm tra latency và write cost trước/sau.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "B-tree giữ keys có thứ tự và con trỏ tới row; covering index có đủ dữ liệu query cần nên giảm lookup bảng. Planner dựa vào thống kê, có thể đổi plan sau ANALYZE hoặc khi phân bố dữ liệu đổi. Query plan format có thể thay đổi giữa phiên bản SQLite, nên test chỉ kiểm tra dấu hiệu SEARCH với index rõ ràng.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "CREATE INDEX idx_tasks_user_created ON tasks(user_id,created_at); EXPLAIN QUERY PLAN SELECT id FROM tasks WHERE user_id=1 ORDER BY created_at;",
+        "explanation": "B-tree index giúp tìm theo key/range mà không quét mọi row, nhưng tốn disk và làm INSERT/UPDATE/DELETE phải duy trì thêm cấu trúc. Tạo index theo truy vấn thật, đặc biệt WHERE/JOIN/ORDER BY, không index mọi cột.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Tạo index rồi kết luận query đã nhanh",
+        "explanation": "Phải xem plan và đo trên dữ liệu thật; index thêm chi phí ghi."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "SQLite EXPLAIN QUERY PLAN",
+      "url": "https://www.sqlite.org/eqp.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "SCAN, SEARCH và index."
+    },
+    {
+      "title": "PostgreSQL EXPLAIN",
+      "url": "https://www.postgresql.org/docs/current/using-explain.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "EXPLAIN ANALYZE và chi phí."
+    }
+  ],
+  "video": {
+    "videoId": "teMXE6hzva0",
+    "url": "https://www.youtube.com/watch?v=teMXE6hzva0",
+    "title": "How SQL Indexes Actually Work (Step-by-Step)",
+    "instructor": "Milan Jovanović",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Tạo index và đọc SQLite query plan",
+      "type": "implement",
+      "instructions": "Viết indexTasks(db) tạo index idx_tasks_user_id trên tasks(user_id), rồi trả array detail strings từ EXPLAIN QUERY PLAN SELECT id FROM tasks WHERE user_id=?. Bind 1 cho query plan. Test xác nhận index tồn tại và plan dùng SEARCH.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function indexTasks(db){\n  // CREATE INDEX rồi EXPLAIN QUERY PLAN.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function indexTasks(db){db.exec(\"CREATE INDEX idx_tasks_user_id ON tasks(user_id)\");return db.prepare(\"EXPLAIN QUERY PLAN SELECT id FROM tasks WHERE user_id=?\").all(1).map(row=>row.detail);}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {indexTasks}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE tasks(id INTEGER PRIMARY KEY,user_id INTEGER,title TEXT)\");const plan=indexTasks(db);assert.ok(plan.some(x=>x.includes(\"idx_tasks_user_id\")));db.close();"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {indexTasks}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE tasks(id INTEGER PRIMARY KEY,user_id INTEGER,title TEXT)\");const plan=indexTasks(db);assert.ok(plan.some(x=>x.includes(\"idx_tasks_user_id\")));db.close();"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {indexTasks}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE tasks(id INTEGER PRIMARY KEY,user_id INTEGER,title TEXT)\");const plan=indexTasks(db);assert.ok(plan.some(x=>x.includes(\"SEARCH\")));assert.equal(db.prepare(\"SELECT count(*) AS n FROM sqlite_master WHERE type='index' AND name='idx_tasks_user_id'\").get().n,1);db.close();"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {indexTasks}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE tasks(id INTEGER PRIMARY KEY,user_id INTEGER,title TEXT);INSERT INTO tasks VALUES(1,2,'a')\");indexTasks(db);assert.equal(db.prepare(\"SELECT id FROM tasks WHERE user_id=2\").get().id,1);db.close();"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "sqlite-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết indexTasks(db) tạo index idx_tasks_user_id trên tasks(user_id), rồi trả array detail strings từ EXPLAIN QUERY PLAN SELECT id FROM tasks WHERE user_id=?. Bind 1 cho query plan. Test xác nhận index tồn tại và plan dùng SEARCH."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "SQLite xem plan bằng lệnh nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "EXPLAIN QUERY PLAN"
+        },
+        {
+          "id": "b",
+          "text": "EXPLAIN ANALYZE"
+        },
+        {
+          "id": "c",
+          "text": "SHOW PLAN"
+        },
+        {
+          "id": "d",
+          "text": "PROFILE"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "SQLite dùng EXPLAIN QUERY PLAN; PostgreSQL có EXPLAIN ANALYZE.",
+      "difficulty": "beginner",
+      "testedConcept": "Index đổi trade-off"
+    },
+    {
+      "id": "q2",
+      "question": "Index có chi phí gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không chi phí"
+        },
+        {
+          "id": "b",
+          "text": "Disk và ghi chậm hơn"
+        },
+        {
+          "id": "c",
+          "text": "Tự auth"
+        },
+        {
+          "id": "d",
+          "text": "Tự cache API"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Mỗi ghi phải duy trì cấu trúc index.",
+      "difficulty": "beginner",
+      "testedConcept": "Composite index và thứ tự"
+    },
+    {
+      "id": "q3",
+      "question": "Composite index (a,b) thường hữu ích khi lọc gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không cột nào"
+        },
+        {
+          "id": "b",
+          "text": "Chỉ b"
+        },
+        {
+          "id": "c",
+          "text": "a trước"
+        },
+        {
+          "id": "d",
+          "text": "Mọi cột bất kỳ"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Leftmost prefix là điểm khởi đầu quan trọng.",
+      "difficulty": "beginner",
+      "testedConcept": "Đọc plan đúng dialect"
+    },
+    {
+      "id": "q4",
+      "question": "Có index thì DB chắc chắn dùng không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ trên 1 row"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ SQLite"
+        },
+        {
+          "id": "d",
+          "text": "Không"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Planner chọn theo thống kê và chi phí ước lượng.",
+      "difficulty": "beginner",
+      "testedConcept": "Index đổi trade-off"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Một bảng `orders` có Composite B-Tree Index `(user_id, created_at DESC)`. Truy vấn nào tận dụng được Index tốt nhất (tránh Full Table Scan)?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "`WHERE LOWER(user_id) = ?`"
+        },
+        {
+          "id": "b",
+          "text": "`WHERE created_at > ?` (chỉ lọc cột đứng sau `created_at` mà bỏ qua cột đầu `user_id`)"
+        },
+        {
+          "id": "c",
+          "text": "`WHERE user_id = ? ORDER BY created_at DESC LIMIT 20`"
+        },
+        {
+          "id": "d",
+          "text": "`WHERE note LIKE \"%urgent%\"`"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Theo quy tắc Leftmost Prefix của B-Tree, điều kiện phải bắt đầu từ cột dẫn đầu `user_id` mới dùng được cây chỉ mục hiệu quả.",
+      "misconceptionNote": "Tạo index bừa bãi lên mọi cột sẽ làm chậm `INSERT/UPDATE/DELETE` và tốn bộ nhớ đệm (buffer pool).",
+      "difficulty": "intermediate",
+      "testedConcept": "B-Tree leftmost prefix rule"
+    }
+  ],
+  "summary": [
+    "B-tree index giúp tìm theo key/range mà không quét mọi row, nhưng tốn disk và làm INSERT/UPDATE/DELETE phải duy trì thêm cấu trúc.",
+    "Index (user_id,created_at) hữu ích khi lọc user_id rồi sort/range created_at; quy tắc leftmost prefix thường quyết định cách dùng.",
+    "SQLite dùng EXPLAIN QUERY PLAN và thấy SCAN/SEARCH/USING INDEX; PostgreSQL dùng EXPLAIN (ANALYZE, BUFFERS) để đo thực thi."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

@@ -1,0 +1,292 @@
+{
+  "id": "integrations-webhooks-hmac-idempotency",
+  "moduleId": "11-realtime-integrations",
+  "order": 5,
+  "slug": "integrations-webhooks-hmac-idempotency",
+  "title": "Webhooks Production: Raw Body HMAC Verification & Idempotency",
+  "description": "Xác thực chữ ký webhook trên raw body bằng timingSafeEqual và chống xử lý trùng.",
+  "prerequisites": [
+    "node-crypto-hashing-uuid",
+    "rest-put-vs-patch-idempotency"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 35,
+  "objectives": [
+    "Giải thích và áp dụng webhook là request không tin cậy trong Node.js.",
+    "Giải thích và áp dụng idempotency theo event id trong Node.js.",
+    "Giải thích và áp dụng raw body và giới hạn trong Node.js."
+  ],
+  "importanceReason": "Webhook cổng thanh toán luôn có nguy cơ giả mạo và gửi lặp; verify HMAC trên raw body kết hợp idempotency key là bắt buộc để không cấp nhầm đơn.",
+  "learnContent": {
+    "whyThisMatters": "Xác thực chữ ký webhook trên raw body bằng timingSafeEqual và chống xử lý trùng. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Webhook là request không tin cậy",
+        "content": "Provider gọi endpoint của bạn khi có sự kiện; internet cũng có thể gọi endpoint đó. Verify HMAC signature trên raw request body bytes trước JSON.parse, dùng secret riêng và timing-safe comparison. Nếu provider có timestamp, kiểm cửa sổ thời gian để giảm replay; format ký phải theo đúng provider, không tự đoán.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Idempotency theo event ID",
+        "content": "Provider retry khi timeout/5xx, nên một event có thể tới nhiều lần hoặc sai thứ tự. Lưu unique event ID và trạng thái xử lý trong DB; side effect như tạo order, gửi email phải được bảo vệ khỏi lặp. Trả 2xx cho event đã xử lý; queue hóa công việc dài sau khi ghi nhận bền. Cân nhắc outbox để DB commit và publish không lệch.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Raw body và giới hạn",
+        "content": "Express JSON middleware có thể biến đổi body nên route webhook cần raw body hoặc verify hook phù hợp. Giới hạn kích thước request, không log payload nhạy cảm, rotate secret an toàn. Test chữ ký sai, timestamp cũ, duplicate, và crash sau ghi nhận. Lab kiểm HMAC thật và dedup SQLite; không nhận network webhook trong sandbox.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "HMAC-SHA256 tính trên `${timestamp}.${rawBody}` là hợp đồng lab; provider thực có format khác, phải theo tài liệu provider. Bảng UNIQUE(event_id) chặn duplicate ở tầng DB. Ghi event và side effect trong cùng transaction nếu side effect cùng DB; external side effect cần outbox/idempotency key.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const payload=`${timestamp}.${rawBody}`;const sig=createHmac(\"sha256\",secret).update(payload).digest(\"hex\");",
+        "explanation": "Provider gọi endpoint của bạn khi có sự kiện; internet cũng có thể gọi endpoint đó. Verify HMAC signature trên raw request body bytes trước JSON.parse, dùng secret riêng và timing-safe comparison. Nếu provider có timestamp, kiểm cửa sổ thời gian để giảm replay; format ký phải theo đúng provider, không tự đoán.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Ký JSON.stringify(req.body) sau parse",
+        "explanation": "Whitespace/key order có thể đổi so với raw bytes và làm sai signature; xác minh raw body."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "GitHub Webhook signature validation",
+      "url": "https://docs.github.com/en/webhooks/using-webhooks/validating-webhook-deliveries",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Ví dụ HMAC raw body."
+    },
+    {
+      "title": "Stripe webhook best practices",
+      "url": "https://docs.stripe.com/webhooks",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Retries, signature và idempotency."
+    },
+    {
+      "title": "Node.js crypto HMAC",
+      "url": "https://nodejs.org/api/crypto.html#cryptocreatehmacalgorithm-key-options",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "HMAC API."
+    }
+  ],
+  "video": {
+    "videoId": "eWM0CVReP04",
+    "url": "https://www.youtube.com/watch?v=eWM0CVReP04",
+    "title": "Webhooks: how the server calls you",
+    "instructor": "Sriniously",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Verify HMAC webhook và dedup event",
+      "type": "implement",
+      "instructions": "Export verifyWebhook(rawBody,timestamp,signature,secret,now). rawBody string, timestamp/now integer seconds, lệch quá 300 giây false; signature hex 64 ký HMAC-SHA256 trên `${timestamp}.${rawBody}`, timingSafeEqual. Export recordEvent(db,eventId) dùng bảng webhook_events(id TEXT PRIMARY KEY), INSERT OR IGNORE trả true nếu mới, false nếu duplicate. Test HMAC và SQLite thật.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import {createHmac,timingSafeEqual} from \"node:crypto\";\nexport function verifyWebhook(rawBody,timestamp,signature,secret,now){\n  // Verify raw body và timestamp.\n}\nexport function recordEvent(db,eventId){\n  // Unique event ID.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import {createHmac,timingSafeEqual} from \"node:crypto\";\nexport function verifyWebhook(rawBody,timestamp,signature,secret,now){if(typeof rawBody!==\"string\"||!Number.isSafeInteger(timestamp)||!Number.isSafeInteger(now)||Math.abs(now-timestamp)>300||typeof signature!==\"string\"||!/^[0-9a-f]{64}$/.test(signature)||typeof secret!==\"string\"||!secret)return false;const expected=createHmac(\"sha256\",secret).update(`${timestamp}.${rawBody}`).digest();const actual=Buffer.from(signature,\"hex\");return actual.length===expected.length&&timingSafeEqual(actual,expected);}\nexport function recordEvent(db,eventId){if(typeof eventId!==\"string\"||!eventId)throw new TypeError(\"Invalid event ID\");return db.prepare(\"INSERT OR IGNORE INTO webhook_events(id) VALUES(?)\").run(eventId).changes===1;}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {createHmac}=await import(\"node:crypto\");const {verifyWebhook}=await importEntry();const raw=\"{\\\"id\\\":1}\";const sig=createHmac(\"sha256\",\"secret\").update(`100.${raw}`).digest(\"hex\");assert.equal(verifyWebhook(raw,100,sig,\"secret\",200),true);assert.equal(verifyWebhook(raw+\" \",100,sig,\"secret\",200),false);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {createHmac}=await import(\"node:crypto\");const {verifyWebhook}=await importEntry();const raw=\"{\\\"id\\\":1}\";const sig=createHmac(\"sha256\",\"secret\").update(`100.${raw}`).digest(\"hex\");assert.equal(verifyWebhook(raw,100,sig,\"secret\",200),true);assert.equal(verifyWebhook(raw+\" \",100,sig,\"secret\",200),false);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {createHmac}=await import(\"node:crypto\");const {verifyWebhook}=await importEntry();const sig=createHmac(\"sha256\",\"k\").update(\"100.x\").digest(\"hex\");assert.equal(verifyWebhook(\"x\",100,sig,\"k\",401),false);assert.equal(verifyWebhook(\"x\",100,sig,\"wrong\",100),false);assert.equal(verifyWebhook(\"x\",100,\"bad\",\"k\",100),false);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {recordEvent}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE webhook_events(id TEXT PRIMARY KEY)\");assert.equal(recordEvent(db,\"evt-1\"),true);assert.equal(recordEvent(db,\"evt-1\"),false);assert.equal(recordEvent(db,\"evt-2\"),true);assert.equal(db.prepare(\"SELECT count(*) AS n FROM webhook_events\").get().n,2);db.close();"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Export verifyWebhook(rawBody,timestamp,signature,secret,now). rawBody string, timestamp/now integer seconds, lệch quá 300 giây false; signature hex 64 ký HMAC-SHA256 trên `${timestamp}.${rawBody}`, timingSafeEqual. Export recordEvent(db,eventId) dùng bảng webhook_events(id TEXT PRIMARY KEY), INSERT OR IGNORE trả true nếu mới, false nếu duplicate. Test HMAC và SQLite thật."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "HMAC webhook nên ký dữ liệu nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ URL"
+        },
+        {
+          "id": "b",
+          "text": "JSON stringify sau parse"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ event ID"
+        },
+        {
+          "id": "d",
+          "text": "Raw body bytes theo provider contract"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Signature phụ thuộc chính xác bytes.",
+      "difficulty": "beginner",
+      "testedConcept": "Webhook là request không tin cậy"
+    },
+    {
+      "id": "q2",
+      "question": "Provider có thể gửi lại cùng event không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ test"
+        },
+        {
+          "id": "b",
+          "text": "Không"
+        },
+        {
+          "id": "c",
+          "text": "Có"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ localhost"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Retry khi timeout/lỗi là bình thường.",
+      "difficulty": "beginner",
+      "testedConcept": "Idempotency theo event ID"
+    },
+    {
+      "id": "q3",
+      "question": "Unique event ID giúp gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Mã hóa payload"
+        },
+        {
+          "id": "b",
+          "text": "Dedup side effect"
+        },
+        {
+          "id": "c",
+          "text": "Bỏ auth"
+        },
+        {
+          "id": "d",
+          "text": "Tăng TTL"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "DB unique bảo vệ trước duplicate.",
+      "difficulty": "beginner",
+      "testedConcept": "Raw body và giới hạn"
+    },
+    {
+      "id": "q4",
+      "question": "Timestamp check giảm rủi ro gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Replay cũ"
+        },
+        {
+          "id": "b",
+          "text": "SQL injection"
+        },
+        {
+          "id": "c",
+          "text": "XSS"
+        },
+        {
+          "id": "d",
+          "text": "CORS"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Cửa sổ thời gian hạn chế replay.",
+      "difficulty": "beginner",
+      "testedConcept": "Webhook là request không tin cậy"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Khi viết Express route nhận Webhook tại `/webhooks/stripe`, vì sao `app.use(express.json())` chạy trước route này lại làm hỏng kiểm tra chữ ký HMAC?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "`express.json()` mã hóa payload sang XML"
+        },
+        {
+          "id": "b",
+          "text": "`express.json()` tự động xóa header chữ ký"
+        },
+        {
+          "id": "c",
+          "text": "Express 5 không hỗ trợ HTTP POST cho webhook"
+        },
+        {
+          "id": "d",
+          "text": "`express.json()` tiêu thụ stream và biến raw bytes thành object đã parse; muốn verify HMAC chuẩn phải dùng `express.raw({ type: \"application/json\" })` cho route webhook đó"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Chữ ký HMAC phụ thuộc chính xác từng byte (dấu cách, xuống dòng, thứ tự key) của body gốc trên đường truyền.",
+      "misconceptionNote": "Gọi `JSON.stringify(req.body)` không thể khôi phục chính xác raw bytes ban đầu.",
+      "difficulty": "intermediate",
+      "testedConcept": "Raw body preservation for HMAC webhooks"
+    }
+  ],
+  "summary": [
+    "Provider gọi endpoint của bạn khi có sự kiện; internet cũng có thể gọi endpoint đó.",
+    "Provider retry khi timeout/5xx, nên một event có thể tới nhiều lần hoặc sai thứ tự.",
+    "Express JSON middleware có thể biến đổi body nên route webhook cần raw body hoặc verify hook phù hợp."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

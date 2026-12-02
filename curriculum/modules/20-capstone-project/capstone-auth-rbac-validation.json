@@ -1,0 +1,281 @@
+{
+  "id": "capstone-auth-rbac-validation",
+  "moduleId": "20-capstone-project",
+  "order": 3,
+  "slug": "capstone-auth-rbac-validation",
+  "title": "Capstone 3: Auth (Argon2/Scrypt + JWT Rotation + RBAC) & Zod v4 Validation",
+  "description": "Hoàn thiện tầng xác thực an toàn với password hashing chống timing attack, JWT + Refresh Token Rotation, Reuse Detection và RBAC.",
+  "objectives": [
+    "Băm và kiểm tra mật khẩu an toàn bằng per-user random salt (`crypto.scryptSync` / Argon2id) kết hợp `crypto.timingSafeEqual`.",
+    "Cài đặt Refresh Token Rotation + Reuse Detection trong `node:sqlite`: thu hồi toàn bộ chuỗi token nếu phát hiện token cũ bị dùng lại.",
+    "Viết kiểm tra RBAC & Resource Ownership (`ADMIN` hoặc đúng `ownerId`) tránh lỗ hổng BOLA/IDOR."
+  ],
+  "prerequisites": [
+    "capstone-ts-db-migrations-setup",
+    "auth-hybrid-session-jwt-revocation",
+    "auth-rbac-abac-middleware"
+  ],
+  "importance": "P0",
+  "importanceReason": "Auth và phân quyền là tuyến bảo vệ tối quan trọng trong Capstone; chỉ cần thiếu reuse detection hoặc ownership check sẽ tạo lỗ hổng chí mạng.",
+  "estimatedStudyMinutes": 60,
+  "learnContent": {
+    "whyThisMatters": "Hầu hết sự cố bảo mật ở backend đến từ: (1) mật khẩu băm yếu hoặc so sánh thiếu timing-safe, (2) refresh token không thu hồi khi rò rỉ, và (3) lỗi IDOR cho phép user này sửa/xem đơn hàng của user khác. Trong bước 3 của Capstone, ta triển khai đầy đủ chuỗi xác thực chuẩn production vào SQLite.",
+    "sections": [
+      {
+        "id": "password-hashing",
+        "title": "1. Password Hashing & Timing-Safe Verification",
+        "calloutType": "concept",
+        "content": "Mỗi user có một `salt` ngẫu nhiên 16 bytes riêng. Lưu dạng `saltHex:derivedKeyHex`. Khi kiểm tra đăng nhập, băm lại với đúng salt đó rồi so sánh bằng `crypto.timingSafeEqual(bufA, bufB)` để loại bỏ rò rỉ thời gian (timing side-channel)."
+      },
+      {
+        "id": "refresh-rotation-reuse",
+        "title": "2. Refresh Token Rotation & Reuse Detection",
+        "calloutType": "note",
+        "content": "- Chỉ lưu **SHA-256 hash** của Refresh Token trong bảng `refresh_tokens(token_hash, user_id, family_id, revoked_at, replaced_by_hash)` — nếu DB bị lộ dump cũng không dùng được token thô!\n- Mỗi lần gọi `refresh(rawToken)`: đánh dấu token cũ đã thu hồi (`revoked_at`) và cấp cặp mới cùng `family_id`.\n- **Reuse Detection**: Nếu kẻ trộm (hoặc victim) gửi lại 1 token ĐÃ bị thu hồi (`revoked_at IS NOT NULL`), lập tức **thu hồi TOÀN BỘ family** (`UPDATE refresh_tokens SET revoked_at = ... WHERE family_id = ?`) để đá cả attacker lẫn phiên bị đánh cắp!"
+      },
+      {
+        "id": "rbac-ownership",
+        "title": "3. Phân quyền RBAC & Chống IDOR (BOLA)",
+        "calloutType": "tip",
+        "content": "Quy tắc chuẩn: `actor.role === 'ADMIN' || resource.userId === actor.userId`. Không bao giờ tin `req.body.userId` — luôn lấy `actor.userId` từ JWT đã verify chữ ký HMAC."
+      }
+    ],
+    "underTheHood": "Khi so sánh chữ ký HMAC-SHA256 của JWT hoặc hash mật khẩu bằng phép `===`, JavaScript dừng sớm ngay ký tự đầu tiên khác nhau; `crypto.timingSafeEqual` luôn duyệt hết toàn bộ byte để thời gian thực thi hằng số.",
+    "codeExamples": [
+      {
+        "id": "ex-hmac-jwt-sign",
+        "title": "Ký và xác thực HMAC-SHA256 JWT bằng Node crypto chuẩn",
+        "language": "javascript",
+        "code": "import crypto from 'node:crypto';\nexport function signHs256(payload, secret) {\n  const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');\n  const body = Buffer.from(JSON.stringify(payload)).toString('base64url');\n  const sig = crypto.createHmac('sha256', secret).update(`${header}.${body}`).digest('base64url');\n  return `${header}.${body}.${sig}`;\n}\nconsole.log(signHs256({ sub: 1, role: 'USER' }, 'secret-key-min-32-chars-example').split('.').length === 3);",
+        "explanation": "Dùng chuẩn `base64url` cho 3 phần header.payload.signature.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Lưu Refresh Token dạng plain-text trong SQL database",
+        "wrongCode": "INSERT INTO refresh_tokens (token, user_id) VALUES (?, ?);",
+        "rightCode": "const hash = crypto.createHash('sha256').update(rawToken).digest('hex');",
+        "explanation": "Chỉ lưu hash một chiều giúp bản sao lưu DB không biến thành chìa khóa đăng nhập tự do."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "OWASP Cheat Sheet — JSON Web Token & Password Storage",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Chuẩn bảo mật OWASP về Argon2id/scrypt, random salt và so sánh timing-safe."
+    },
+    {
+      "title": "Auth0 Docs — Refresh Token Rotation & Automatic Reuse Detection",
+      "url": "https://auth0.com/docs/secure/tokens/refresh-tokens/refresh-token-rotation",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Mô tả chi tiết cơ chế phát hiện reuse theo token family."
+    }
+  ],
+  "video": {
+    "videoId": "5qPQXftnlZA",
+    "url": "https://www.youtube.com/watch?v=5qPQXftnlZA",
+    "title": "Hybrid Authentication: Sessions + JWT (Access & Refresh Token)",
+    "instructor": "Thapa Technical",
+    "publishedAt": "2025-03-01",
+    "duration": "17:54",
+    "language": "hi",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Giải thích kiến trúc Access + Refresh Token rotation và thu hồi phiên khi phát hiện bất thường."
+  },
+  "videoSelectionReason": "Hướng dẫn kiến trúc kết hợp ngắn hạn JWT Access Token và Refresh Token có khả năng thu hồi trong database.",
+  "codeExercises": [
+    {
+      "id": "ex-capstone-auth-service",
+      "title": "Xây dựng Auth & RBAC Store với Scrypt, HMAC JWT & Refresh Reuse Detection (node:sqlite)",
+      "type": "implement",
+      "instructions": "Hoàn thiện `createAuthService({ db, jwtSecret })` trong `index.ts`:\n- Tự tạo bảng `users(id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'USER')` và `refresh_tokens(token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL, family_id TEXT NOT NULL, revoked INTEGER NOT NULL DEFAULT 0)`.\n- `register({ email, password, role = 'USER' })`: Hash password bằng `scryptSync` + 16-byte random hex salt, lưu user, trả `{ id, email, role }`.\n- `login({ email, password })`: Kiểm tra password bằng `timingSafeEqual`; sai ném `Error('INVALID_CREDENTIALS')`. Đúng -> ký `accessToken` HMAC-SHA256 (`sub`, `role`, `exp` = now + 900s) và tạo `refreshToken` ngẫu nhiên lưu SHA-256 hash vào `refresh_tokens`, trả `{ accessToken, refreshToken }`.\n- `verifyAccessToken(token)`: Xác thực chữ ký HMAC bằng `timingSafeEqual` và kiểm tra `exp`, trả payload; lỗi ném `Error('UNAUTHORIZED')`.\n- `rotateRefreshToken(rawToken)`: Tra theo SHA-256 hash. Không có -> ném `Error('INVALID_REFRESH')`. Nếu `row.revoked === 1` -> **Reuse Detected!** Lập tức `UPDATE refresh_tokens SET revoked = 1 WHERE family_id = ?` và ném `Error('TOKEN_REUSE_DETECTED')`. Nếu hợp lệ -> thu hồi token cũ, cấp `{ accessToken, refreshToken }` mới cùng `family_id`.\n- `assertCanAccessOrder(actor, orderOwnerId)`: Trả `true` nếu `actor.role === 'ADMIN' || actor.sub === orderOwnerId`, ngược lại ném `Error('FORBIDDEN')`.",
+      "entryFile": "index.ts",
+      "starterFiles": {
+        "index.ts": "import crypto from 'node:crypto';\nimport { DatabaseSync } from 'node:sqlite';\n\nexport function createAuthService({ db, jwtSecret }: { db: DatabaseSync; jwtSecret: string }) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.ts": "import crypto from 'node:crypto';\nimport { DatabaseSync } from 'node:sqlite';\n\nfunction sha256Hex(raw: string): string {\n  return crypto.createHash('sha256').update(raw).digest('hex');\n}\n\nexport function createAuthService({ db, jwtSecret }: { db: DatabaseSync; jwtSecret: string }) {\n  db.exec(`\n    CREATE TABLE IF NOT EXISTS users (\n      id INTEGER PRIMARY KEY AUTOINCREMENT,\n      email TEXT UNIQUE NOT NULL,\n      password_hash TEXT NOT NULL,\n      role TEXT NOT NULL DEFAULT 'USER'\n    );\n    CREATE TABLE IF NOT EXISTS refresh_tokens (\n      token_hash TEXT PRIMARY KEY,\n      user_id INTEGER NOT NULL,\n      family_id TEXT NOT NULL,\n      revoked INTEGER NOT NULL DEFAULT 0\n    );\n  `);\n\n  function signJwt(payload: { sub: number; role: string; exp: number }): string {\n    const h = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');\n    const b = Buffer.from(JSON.stringify(payload)).toString('base64url');\n    const sig = crypto.createHmac('sha256', jwtSecret).update(`${h}.${b}`).digest('base64url');\n    return `${h}.${b}.${sig}`;\n  }\n\n  function verifyJwt(token: string): { sub: number; role: string; exp: number } {\n    const parts = String(token).split('.');\n    if (parts.length !== 3) throw new Error('UNAUTHORIZED');\n    const [h, b, sig] = parts;\n    const expected = crypto.createHmac('sha256', jwtSecret).update(`${h}.${b}`).digest();\n    const actual = Buffer.from(sig, 'base64url');\n    if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) {\n      throw new Error('UNAUTHORIZED');\n    }\n    const payload = JSON.parse(Buffer.from(b, 'base64url').toString('utf8')) as { sub: number; role: string; exp: number };\n    if (typeof payload.exp !== 'number' || payload.exp < Math.floor(Date.now() / 1000)) {\n      throw new Error('UNAUTHORIZED');\n    }\n    return payload;\n  }\n\n  function issuePair(userId: number, role: string, familyId: string) {\n    const accessToken = signJwt({ sub: userId, role, exp: Math.floor(Date.now() / 1000) + 900 });\n    const refreshToken = crypto.randomBytes(32).toString('base64url');\n    db.prepare('INSERT INTO refresh_tokens (token_hash, user_id, family_id, revoked) VALUES (?, ?, ?, 0)')\n      .run(sha256Hex(refreshToken), userId, familyId);\n    return { accessToken, refreshToken };\n  }\n\n  return {\n    register({ email, password, role = 'USER' }: { email: string; password: string; role?: string }) {\n      const salt = crypto.randomBytes(16).toString('hex');\n      const derived = crypto.scryptSync(password, salt, 32).toString('hex');\n      const info = db.prepare('INSERT INTO users (email, password_hash, role) VALUES (?, ?, ?)')\n        .run(email.toLowerCase().trim(), `${salt}:${derived}`, role);\n      return { id: Number(info.lastInsertRowid), email: email.toLowerCase().trim(), role };\n    },\n    login({ email, password }: { email: string; password: string }) {\n      const row = db.prepare('SELECT id, password_hash, role FROM users WHERE email = ?')\n        .get(email.toLowerCase().trim()) as { id: number; password_hash: string; role: string } | undefined;\n      if (!row) throw new Error('INVALID_CREDENTIALS');\n      const [salt, hex] = row.password_hash.split(':');\n      const expected = Buffer.from(hex, 'hex');\n      const actual = crypto.scryptSync(password, salt, 32);\n      if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) {\n        throw new Error('INVALID_CREDENTIALS');\n      }\n      return issuePair(row.id, row.role, crypto.randomUUID());\n    },\n    verifyAccessToken: verifyJwt,\n    rotateRefreshToken(rawToken: string) {\n      const hash = sha256Hex(rawToken);\n      const row = db.prepare('SELECT token_hash, user_id, family_id, revoked FROM refresh_tokens WHERE token_hash = ?')\n        .get(hash) as { token_hash: string; user_id: number; family_id: string; revoked: number } | undefined;\n      if (!row) throw new Error('INVALID_REFRESH');\n      if (row.revoked === 1) {\n        db.prepare('UPDATE refresh_tokens SET revoked = 1 WHERE family_id = ?').run(row.family_id);\n        throw new Error('TOKEN_REUSE_DETECTED');\n      }\n      const user = db.prepare('SELECT role FROM users WHERE id = ?').get(row.user_id) as { role: string };\n      db.prepare('UPDATE refresh_tokens SET revoked = 1 WHERE token_hash = ?').run(hash);\n      return issuePair(row.user_id, user.role, row.family_id);\n    },\n    assertCanAccessOrder(actor: { sub: number; role: string }, orderOwnerId: number) {\n      if (actor.role === 'ADMIN' || actor.sub === orderOwnerId) return true;\n      throw new Error('FORBIDDEN');\n    },\n  };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-register-login-jwt-rbac",
+          "name": "Đăng ký, đăng nhập scrypt, xác thực JWT và kiểm tra RBAC ownership",
+          "testCode": "const { DatabaseSync } = await import('node:sqlite');\nconst { createAuthService } = await importEntry();\nconst db = new DatabaseSync(':memory:');\ntry {\n  const auth = createAuthService({ db, jwtSecret: 'capstone-secret-key-at-least-32-chars' });\n  const u = auth.register({ email: 'alice@orderflow.dev', password: 'StrongPassword#2026' });\n  const pair = auth.login({ email: 'alice@orderflow.dev', password: 'StrongPassword#2026' });\n  const payload = auth.verifyAccessToken(pair.accessToken);\n  assert.equal(payload.sub, u.id);\n  assert.equal(auth.assertCanAccessOrder(payload, u.id), true);\n  assert.throws(() => auth.assertCanAccessOrder(payload, 999), /FORBIDDEN/);\n  assert.equal(auth.assertCanAccessOrder({ sub: 99, role: 'ADMIN' }, u.id), true);\n} finally { db.close(); }"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-refresh-rotation-reuse-detection",
+          "name": "Xoay vòng refresh token và thu hồi toàn bộ family khi phát hiện dùng lại token cũ",
+          "testCode": "const { DatabaseSync } = await import('node:sqlite');\nconst { createAuthService } = await importEntry();\nconst db = new DatabaseSync(':memory:');\ntry {\n  const auth = createAuthService({ db, jwtSecret: 'capstone-secret-key-at-least-32-chars' });\n  auth.register({ email: 'bob@orderflow.dev', password: 'Password@12345' });\n  const t1 = auth.login({ email: 'bob@orderflow.dev', password: 'Password@12345' });\n  const t2 = auth.rotateRefreshToken(t1.refreshToken);\n  assert.notEqual(t2.refreshToken, t1.refreshToken);\n  assert.throws(() => auth.rotateRefreshToken(t1.refreshToken), /TOKEN_REUSE_DETECTED/);\n  assert.throws(() => auth.rotateRefreshToken(t2.refreshToken), /TOKEN_REUSE_DETECTED/);\n} finally { db.close(); }"
+        }
+      ],
+      "hints": [
+        "Đặt `entryFile` là `index.ts` và viết sạch kiểu erasable TS cho Node 24.",
+        "Trong `rotateRefreshToken`, nếu `row.revoked === 1`, cập nhật `revoked = 1` cho tất cả row cùng `family_id` trước khi ném `TOKEN_REUSE_DETECTED`."
+      ],
+      "executionProfile": "sqlite-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Password scrypt + JWT HS256 + Refresh Rotation Reuse Detection + RBAC ownership."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Tại sao phải lưu `SHA-256(refreshToken)` thay vì `refreshToken` gốc vào database?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để ngay cả khi bảng `refresh_tokens` bị lộ qua SQL Injection hay backup rò rỉ, kẻ tấn công không thể dùng chuỗi hash đó gọi API `/refresh`"
+        },
+        {
+          "id": "b",
+          "text": "Để Refresh Token hết hạn nhanh hơn"
+        },
+        {
+          "id": "c",
+          "text": "Vì SQLite không lưu được base64url"
+        },
+        {
+          "id": "d",
+          "text": "Để bỏ qua chữ ký JWT"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Vì Refresh Token có entropy cao ngẫu nhiên (32 bytes), băm nhanh SHA-256 là đủ an toàn một chiều giống như cách bảo vệ API keys.",
+      "misconceptionNote": "Đối với mật khẩu người dùng đặt (entropy thấp), KHÔNG dùng SHA-256 mà phải dùng Argon2id hoặc scrypt với salt ngẫu nhiên.",
+      "difficulty": "beginner",
+      "testedConcept": "Hashed refresh tokens"
+    },
+    {
+      "id": "q2",
+      "question": "Khi phát hiện một Refresh Token đã từng được xoay vòng trước đó (`revoked === 1`) lại được gửi lên một lần nữa, hệ thống nên phản ứng thế nào?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Cấp lại đúng cặp token cũ"
+        },
+        {
+          "id": "b",
+          "text": "Thu hồi toàn bộ chuỗi token (`family_id`) để chặn cả token mới nhất đang bị chiếm đoạt và buộc đăng nhập lại"
+        },
+        {
+          "id": "c",
+          "text": "Xóa tài khoản user"
+        },
+        {
+          "id": "d",
+          "text": "Im lặng trả 200 OK"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Việc dùng lại token đã rotated là dấu hiệu rõ ràng một trong hai bên (user hoặc attacker) vừa bị đánh cắp refresh token.",
+      "misconceptionNote": "Không nên thu hồi riêng lẻ 1 token mà bỏ qua token con mới hơn trong cùng family.",
+      "difficulty": "intermediate",
+      "testedConcept": "Token family revocation"
+    },
+    {
+      "id": "q3",
+      "question": "API `GET /orders/501` chỉ kiểm tra JWT hợp lệ (`requireAuth`) mà không kiểm tra `order.userId === req.user.sub` sẽ dính lỗ hổng OWASP nào?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "SQL Syntax Error"
+        },
+        {
+          "id": "b",
+          "text": "ReDoS"
+        },
+        {
+          "id": "c",
+          "text": "Broken Object Level Authorization (BOLA / IDOR) — bất kỳ user nào đăng nhập cũng xem được đơn của người khác"
+        },
+        {
+          "id": "d",
+          "text": "CORS Preflight"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Authentication (bạn là ai) chưa đủ — mỗi endpoint truy xuất tài nguyên riêng tư phải qua Authorization/Ownership check.",
+      "misconceptionNote": "BOLA luôn đứng Top 1 trong danh sách OWASP API Security Top 10.",
+      "difficulty": "beginner",
+      "testedConcept": "BOLA / IDOR prevention"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Trong `AuthService`, tại sao cần so sánh chữ ký HMAC của JWT và hash mật khẩu bằng `crypto.timingSafeEqual` thay vì toán tử `===`?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì `timingSafeEqual` tự động giải mã JWT"
+        },
+        {
+          "id": "b",
+          "text": "Vì `===` không so sánh được chuỗi hex"
+        },
+        {
+          "id": "c",
+          "text": "`===` dừng ngay ở ký tự sai đầu tiên nên tạo chênh lệch thời gian (timing side-channel), còn `timingSafeEqual` duyệt toàn bộ độ dài buffer trong thời gian hằng số"
+        },
+        {
+          "id": "d",
+          "text": "Vì TypeScript bắt buộc dùng cho Buffer"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "So sánh timing-safe là tiêu chuẩn bắt buộc cho bất kỳ phép đối chiếu secret/MAC/digest nhạy cảm nào.",
+      "misconceptionNote": "Lưu ý luôn kiểm tra `bufA.length === bufB.length` trước khi gọi `timingSafeEqual` vì khác độ dài sẽ throw `RangeError`.",
+      "difficulty": "intermediate",
+      "testedConcept": "Timing-safe comparison in auth"
+    },
+    {
+      "id": "q-extra-2",
+      "question": "Khi đặt `JWT_SECRET`, vì sao tối thiểu nên dùng chuỗi ngẫu nhiên entropy cao (>= 32 ký tự / 256 bits) cho HMAC-SHA256?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để token tự chuyển thành HTTP-only cookie"
+        },
+        {
+          "id": "b",
+          "text": "Vì HMAC-SHA256 ném lỗi nếu chuỗi dưới 32 ký tự"
+        },
+        {
+          "id": "c",
+          "text": "Để JWT hết hạn chậm hơn"
+        },
+        {
+          "id": "d",
+          "text": "Để ngăn kẻ tấn công thực hiện brute-force ngoại tuyến tìm ra `JWT_SECRET` từ một JWT hợp lệ mà chúng thu thập được"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Bất kỳ ai cầm một JWT hợp lệ đều có thể thử đoán secret cục bộ với tốc độ hàng tỷ lần/giây nếu secret quá ngắn hoặc là từ điển dễ đoán.",
+      "misconceptionNote": "Chữ ký HS256 chỉ mạnh khi khóa bí mật có đủ entropy.",
+      "difficulty": "intermediate",
+      "testedConcept": "JWT HMAC key entropy"
+    }
+  ],
+  "summary": [
+    "Dùng scrypt/Argon2id kèm per-user random salt + `crypto.timingSafeEqual` cho mật khẩu và verify JWT HMAC-SHA256.",
+    "Lưu SHA-256 hash của Refresh Token kèm Rotation + Reuse Detection (thu hồi toàn bộ `family_id` khi phát hiện token cũ bị gửi lại) và kiểm tra Ownership chặn IDOR/BOLA."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS",
+    "TypeScript": "5.9"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

@@ -1,0 +1,264 @@
+{
+  "id": "ts-migration-express-lab",
+  "moduleId": "13-typescript-for-backend",
+  "order": 10,
+  "slug": "ts-migration-express-lab",
+  "title": "Mini-Lab: Chuyển đổi JS Express 5 API sang Strict TypeScript",
+  "description": "Refactor một Express 5 REST API sang strict TypeScript đạt zero errors.",
+  "prerequisites": [
+    "ts-zod-infer-e2e-safety",
+    "ts-typed-database-layers"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 50,
+  "objectives": [
+    "Chuyển handler Express sang TypeScript với kiểu dữ liệu đầu vào chưa tin cậy.",
+    "Dùng Zod parse request body và trả lỗi 400 có cấu trúc.",
+    "Tách chức năng tạo app khỏi lệnh listen để integration test không chiếm cổng."
+  ],
+  "importanceReason": "P1 vì chuyển Express JavaScript sang TypeScript theo từng route giúp giảm lỗi hợp đồng dữ liệu khi mở rộng backend; bài lab kết nối types, runtime validation và test trước khi áp dụng trên codebase lớn.",
+  "learnContent": {
+    "whyThisMatters": "P1 vì chuyển Express JavaScript sang TypeScript theo từng route giúp giảm lỗi hợp đồng dữ liệu khi mở rộng backend; bài lab kết nối types, runtime validation và test trước khi áp dụng trên codebase lớn.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Ranh giới request vẫn là unknown",
+        "content": "TypeScript không thể bảo đảm client gửi đúng JSON. Khai báo schema Zod, gọi `safeParse(req.body)`, dùng `result.data` đã validate. Đừng cast `req.body as Task` rồi tin rằng runtime đã an toàn.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Tách app và server",
+        "content": "Export `createApp()` để bài test tạo instance và gửi request vào cổng tạm. Chỉ gọi `listen()` ở entrypoint production. Cách này cho phép migration từng route và tránh test treo do server mở mãi.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Cập nhật hiện đại (Node 24+ / Express 5)",
+        "content": "Express 5 chuyển Promise rejection từ async handler sang error middleware. Dù vậy lỗi validation dự kiến nên được xử lý thành 400 ngay tại ranh giới request; đừng để nó đi thành 500. Node 24 strip TypeScript types trong file `.ts`, còn Zod vẫn parse ở runtime.",
+        "calloutType": "modern-update"
+      }
+    ],
+    "underTheHood": "Express nhận bytes từ HTTP, JSON middleware tạo object có kiểu runtime tùy client. Type annotation bị xóa trước khi chạy; chỉ `safeParse` kiểm giá trị và cung cấp `data` để handler sử dụng.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Route tạo task có validation",
+        "language": "typescript",
+        "code": "const result = taskSchema.safeParse(req.body); if (!result.success) return res.status(400).json({ error: \"INVALID_TASK\" }); return res.status(201).json(result.data);",
+        "explanation": "`safeParse` phân tách lỗi dữ liệu người dùng khỏi lỗi server; response 201 chỉ dùng dữ liệu đã parse.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Ép kiểu request body thành domain type",
+        "explanation": "Cast chỉ làm compiler im lặng; body giả mạo vẫn đi vào business logic."
+      },
+      {
+        "title": "Bắt mọi lỗi thành 400",
+        "explanation": "Lỗi lập trình hoặc DB không phải lỗi nhập liệu; chỉ validation failure được trả 400."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Express 5 migration guide",
+      "url": "https://expressjs.com/en/guide/migrating-5.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Nêu thay đổi async error handling khi chuyển Express 5."
+    },
+    {
+      "title": "Express error handling",
+      "url": "https://expressjs.com/en/guide/error-handling.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Giải thích lỗi middleware và Promise rejection."
+    },
+    {
+      "title": "Zod Basics",
+      "url": "https://zod.dev/basics",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Mẫu safeParse và inferred types cho boundary validation."
+    }
+  ],
+  "video": {
+    "videoId": "f7Su4KoqSio",
+    "url": "https://www.youtube.com/watch?v=f7Su4KoqSio",
+    "title": "Clean Architecture in TypeScript",
+    "instructor": "Donny Roufs",
+    "publishedAt": "Chưa xác minh trong catalog",
+    "duration": "58:19",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video minh họa tách TypeScript domain khỏi adapter; tài liệu Express 5 và Zod chính thức bổ sung chi tiết migration route."
+  },
+  "videoSelectionReason": "Video minh họa tách TypeScript domain khỏi adapter; tài liệu Express 5 và Zod chính thức bổ sung chi tiết migration route.",
+  "codeExercises": [
+    {
+      "id": "exercise-express-ts-migration",
+      "title": "Chuyển POST /tasks sang TypeScript và Zod",
+      "type": "implement",
+      "instructions": "Trong `index.ts`, export `createApp()` trả Express 5 app có `express.json()` và route POST /tasks, đồng thời export `createTask(req,res)` làm handler. Dùng Zod schema cho body `{title: string}`: trim, dài 1–80 ký tự, reject field lạ. Handler trả 201 `{id: 1, title}` với dữ liệu đã parse; body sai trả 400 `{error:\"INVALID_TASK\"}`. Không gọi listen trong module. Sandbox kiểm handler bằng response recorder và kiểm app factory, vì môi trường kiểm không mở TCP socket.",
+      "entryFile": "index.ts",
+      "starterFiles": {
+        "index.ts": "import express from \"express\";\nimport { z } from \"zod\";\nexport function createTask(req: express.Request, res: express.Response) {\n  throw new Error(\"Hãy validate body và tạo response\");\n}\nexport function createApp() {\n  throw new Error(\"Hãy tạo app và đăng ký route\");\n}\n"
+      },
+      "referenceSolution": {
+        "index.ts": "import express from \"express\";\nimport { z } from \"zod\";\nconst taskSchema=z.strictObject({title:z.string().trim().min(1).max(80)});\nexport type TaskInput=z.infer<typeof taskSchema>;\nexport function createTask(req: express.Request,res: express.Response){\n  const parsed=taskSchema.safeParse(req.body);\n  if(!parsed.success) return res.status(400).json({error:\"INVALID_TASK\"});\n  return res.status(201).json({id:1,title:parsed.data.title});\n}\nexport function createApp(){\n  const app=express();\n  app.use(express.json());\n  app.post(\"/tasks\",createTask);\n  return app;\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tạo task hợp lệ",
+          "testCode": "const {createTask,createApp}=await importEntry();const res={statusCode:200,status(n){this.statusCode=n;return this},json(body){this.body=body;return this}};createTask({body:{title:\"  Học Node  \"}},res);assert.equal(res.statusCode,201);assert.deepEqual(res.body,{id:1,title:\"Học Node\"});assert.equal(typeof createApp(),\"function\");"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Từ chối chuỗi rỗng sau trim",
+          "testCode": "const {createTask}=await importEntry();const res={statusCode:200,status(n){this.statusCode=n;return this},json(body){this.body=body;return this}};createTask({body:{title:\"   \"}},res);assert.equal(res.statusCode,400);assert.deepEqual(res.body,{error:\"INVALID_TASK\"});"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Từ chối field lạ và sai kiểu",
+          "testCode": "const {createTask}=await importEntry();for(const body of [{title:\"A\",role:\"admin\"},{title:42}]){const res={statusCode:200,status(n){this.statusCode=n;return this},json(body){this.body=body;return this}};createTask({body},res);assert.equal(res.statusCode,400);assert.deepEqual(res.body,{error:\"INVALID_TASK\"});}"
+        }
+      ],
+      "hints": [
+        "Tạo schema ở cấp module; `safeParse` bên trong route.",
+        "Dùng `parsed.data.title`, không đọc lại `req.body.title` sau validation."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 5000,
+      "expectedBehavior": "Trong `index.ts`, export `createApp()` trả Express 5 app có `express.json()` và route POST /tasks, đồng thời export `createTask(req,res)` làm handler. Dùng Zod schema cho body `{title: string}`: trim, dài 1–80 ký tự, reject field lạ. Handler trả 201 `{id: 1, title}` với dữ liệu đã parse; body sai trả 400 `{error:\"INVALID_TASK\"}`. Không gọi listen trong module. Sandbox kiểm handler bằng response recorder và kiểm app factory, vì môi trường kiểm không mở TCP socket."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Vì sao `req.body as TaskInput` chưa đủ an toàn?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì Express không hỗ trợ JSON"
+        },
+        {
+          "id": "b",
+          "text": "Vì TypeScript cấm object literal"
+        },
+        {
+          "id": "c",
+          "text": "Vì cast chỉ tác động compiler, không parse runtime"
+        },
+        {
+          "id": "d",
+          "text": "Vì Zod chỉ dùng với database"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "HTTP client có thể gửi bất kỳ JSON nào; TypeScript cast không kiểm dữ liệu runtime.",
+      "difficulty": "intermediate",
+      "testedConcept": "boundary validation"
+    },
+    {
+      "id": "q2",
+      "question": "Sau khi `safeParse` thành công, handler nên lấy title từ đâu?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "req.body.title"
+        },
+        {
+          "id": "b",
+          "text": "process.env.TITLE"
+        },
+        {
+          "id": "c",
+          "text": "res.locals.title"
+        },
+        {
+          "id": "d",
+          "text": "parsed.data.title"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "`parsed.data` là giá trị đã trim và validate; `req.body` vẫn là bản gốc chưa tin cậy.",
+      "difficulty": "intermediate",
+      "testedConcept": "parsed output"
+    },
+    {
+      "id": "q3",
+      "question": "Vì sao export `createApp()` riêng với `listen()`?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để integration test tạo server tạm và đóng sau test"
+        },
+        {
+          "id": "b",
+          "text": "Để bỏ JSON middleware"
+        },
+        {
+          "id": "c",
+          "text": "Để TypeScript tự typecheck request"
+        },
+        {
+          "id": "d",
+          "text": "Để route chạy đồng bộ"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Tách app khỏi network startup cho phép test request mà không giữ cổng production hoặc treo process.",
+      "difficulty": "intermediate",
+      "testedConcept": "testable app"
+    },
+    {
+      "id": "q4",
+      "question": "Express 5 xử lý async handler reject như thế nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Luôn trả 200"
+        },
+        {
+          "id": "b",
+          "text": "Tự chuyển tới error middleware"
+        },
+        {
+          "id": "c",
+          "text": "Bỏ qua rejection"
+        },
+        {
+          "id": "d",
+          "text": "Biến thành lỗi TypeScript"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Express 5 chuyển rejection của Promise từ handler sang error middleware; validation failure dự kiến vẫn nên trả 400.",
+      "difficulty": "intermediate",
+      "testedConcept": "Express 5 errors"
+    }
+  ],
+  "summary": [
+    "Kiểu TypeScript không thay runtime validation: parse request bằng Zod.",
+    "Export app factory để integration test route với cổng tạm.",
+    "Trả 400 cho body sai; trả 201 với dữ liệu đã parse."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "typescript": "5.8+",
+    "express": "5.x"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

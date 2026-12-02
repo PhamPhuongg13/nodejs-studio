@@ -1,0 +1,289 @@
+{
+  "id": "ts-tsconfig-strict-nodenext",
+  "moduleId": "13-typescript-for-backend",
+  "order": 2,
+  "slug": "ts-tsconfig-strict-nodenext",
+  "title": "Cấu hình tsconfig.json Strict Mode & Module NodeNext",
+  "description": "Thiết lập strict, noUncheckedIndexedAccess và module resolution chuẩn Node.",
+  "prerequisites": [
+    "ts-node24-native-type-stripping"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng tsconfig là hợp đồng compiler trong Node.js.",
+    "Giải thích và áp dụng nodenext mô phỏng node esm trong Node.js.",
+    "Giải thích và áp dụng erasable syntax và types trong Node.js."
+  ],
+  "importanceReason": "Cấu hình strict và NodeNext ngăn hàng loạt lỗi null/undefined ngầm ẩn và lỗi import ESM trước khi code kịp lên staging.",
+  "learnContent": {
+    "whyThisMatters": "Thiết lập strict, noUncheckedIndexedAccess và module resolution chuẩn Node. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "tsconfig là hợp đồng compiler",
+        "content": "`strict:true` bật nhiều kiểm tra, giảm implicit any/null errors; `noUncheckedIndexedAccess` khiến arr[i] có thể undefined; `exactOptionalPropertyTypes` phân biệt optional vắng mặt với gán undefined. `noEmit:true` hợp khi Node chạy `.ts` trực tiếp hoặc bundler lo emit. Type checking ở CI cần `tsc --noEmit`.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "NodeNext mô phỏng Node ESM",
+        "content": "module và moduleResolution đều NodeNext để TypeScript theo package.json type, exports/imports và extension rules của Node. Relative imports cần extension runtime; với Node native TS, import `.ts` và `allowImportingTsExtensions:true` khi noEmit. Với build JS, dùng `rewriteRelativeImportExtensions` hoặc import `.js` theo source/build strategy; không trộn tùy tiện.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Erasable syntax và types",
+        "content": "`erasableSyntaxOnly:true` giúp phát hiện enum/parameter property không chạy native stripping; `types:[\"node\"]` và @types/node phù hợp runtime. `skipLibCheck` có thể tiết kiệm thời gian nhưng không thay kiểm code của mình. Lab tạo config cho Node-native TS và test các lựa chọn; không tự chạy tsc trong editor sandbox.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "tsconfig chỉ hướng dẫn TypeScript compiler/editor. Node 24 khi chạy file.ts không đọc tsconfig, nên config đúng không tự sửa lỗi import/runtime. `noEmit`+`allowImportingTsExtensions` phối hợp cho workflow native; `moduleResolution:bundler` không phản ánh Node ESM extension rules.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "{\"compilerOptions\":{\"module\":\"NodeNext\",\"moduleResolution\":\"NodeNext\",\"strict\":true,\"noEmit\":true,\"allowImportingTsExtensions\":true,\"erasableSyntaxOnly\":true}}",
+        "explanation": "`strict:true` bật nhiều kiểm tra, giảm implicit any/null errors; `noUncheckedIndexedAccess` khiến arr[i] có thể undefined; `exactOptionalPropertyTypes` phân biệt optional vắng mặt với gán undefined. `noEmit:true` hợp khi Node chạy `.ts` trực tiếp hoặc bundler lo emit. Type checking ở CI cần `tsc --noEmit`.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Dùng moduleResolution bundler rồi chạy bằng Node trực tiếp",
+        "explanation": "Type check có thể chấp nhận import mà Node không resolve được; dùng NodeNext."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "TypeScript TSConfig Reference",
+      "url": "https://www.typescriptlang.org/tsconfig/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Compiler options."
+    },
+    {
+      "title": "Node.js TypeScript Modules",
+      "url": "https://nodejs.org/api/typescript.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Recommended tsconfig cho native stripping."
+    },
+    {
+      "title": "TypeScript NodeNext",
+      "url": "https://www.typescriptlang.org/docs/handbook/modules/reference.html#node16-nodenext",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Module resolution."
+    }
+  ],
+  "video": {
+    "videoId": "0XrviXgk_rY",
+    "url": "https://www.youtube.com/watch?v=0XrviXgk_rY",
+    "title": "TypeScript tsconfig.json Explained: Strict Mode, Paths & More",
+    "instructor": "Sukrid LearnHub",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Tạo tsconfig cho Node native TypeScript",
+      "type": "implement",
+      "instructions": "Export nodeNativeTsconfig() trả object {compilerOptions:{target:\"ES2022\",module:\"NodeNext\",moduleResolution:\"NodeNext\",strict:true,noEmit:true,allowImportingTsExtensions:true,erasableSyntaxOnly:true,noUncheckedIndexedAccess:true,types:[\"node\"]},include:[\"src/**/*.ts\"]}. Bài tập cấu hình, runtime tests kiểm shape; chạy tsc --noEmit riêng để kiểm project thực.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function nodeNativeTsconfig(){\n  return {compilerOptions:{\n    // NodeNext + strict + noEmit.\n  },include:[\"src/**/*.ts\"]};\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function nodeNativeTsconfig(){return {compilerOptions:{target:\"ES2022\",module:\"NodeNext\",moduleResolution:\"NodeNext\",strict:true,noEmit:true,allowImportingTsExtensions:true,erasableSyntaxOnly:true,noUncheckedIndexedAccess:true,types:[\"node\"]},include:[\"src/**/*.ts\"]};}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {nodeNativeTsconfig}=await importEntry();const c=nodeNativeTsconfig();assert.equal(c.compilerOptions.module,\"NodeNext\");assert.equal(c.compilerOptions.strict,true);assert.equal(c.compilerOptions.noEmit,true);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {nodeNativeTsconfig}=await importEntry();const c=nodeNativeTsconfig();assert.equal(c.compilerOptions.module,\"NodeNext\");assert.equal(c.compilerOptions.strict,true);assert.equal(c.compilerOptions.noEmit,true);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {nodeNativeTsconfig}=await importEntry();const c=nodeNativeTsconfig();assert.equal(c.compilerOptions.moduleResolution,\"NodeNext\");assert.equal(c.compilerOptions.allowImportingTsExtensions,true);assert.equal(c.compilerOptions.erasableSyntaxOnly,true);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {nodeNativeTsconfig}=await importEntry();const c=nodeNativeTsconfig();assert.equal(c.compilerOptions.noUncheckedIndexedAccess,true);assert.deepEqual(c.compilerOptions.types,[\"node\"]);assert.deepEqual(c.include,[\"src/**/*.ts\"]);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Export nodeNativeTsconfig() trả object {compilerOptions:{target:\"ES2022\",module:\"NodeNext\",moduleResolution:\"NodeNext\",strict:true,noEmit:true,allowImportingTsExtensions:true,erasableSyntaxOnly:true,noUncheckedIndexedAccess:true,types:[\"node\"]},include:[\"src/**/*.ts\"]}. Bài tập cấu hình, runtime tests kiểm shape; chạy tsc --noEmit riêng để kiểm project thực."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "NodeNext giúp TypeScript kiểm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Node ESM/CJS resolution"
+        },
+        {
+          "id": "b",
+          "text": "SQL schema"
+        },
+        {
+          "id": "c",
+          "text": "HTTP headers"
+        },
+        {
+          "id": "d",
+          "text": "Cookie flags"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "NodeNext mô phỏng module resolution Node.",
+      "difficulty": "beginner",
+      "testedConcept": "tsconfig là hợp đồng compiler"
+    },
+    {
+      "id": "q2",
+      "question": "strict:true có đủ cho index access undefined không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có"
+        },
+        {
+          "id": "b",
+          "text": "Không, bật noUncheckedIndexedAccess"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ arrays"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ maps"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Indexed access cần option riêng.",
+      "difficulty": "beginner",
+      "testedConcept": "NodeNext mô phỏng Node ESM"
+    },
+    {
+      "id": "q3",
+      "question": "Node runtime có đọc tsconfig không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ Node 24"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Không"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ ESM"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "tsconfig dành cho compiler/editor.",
+      "difficulty": "beginner",
+      "testedConcept": "Erasable syntax và types"
+    },
+    {
+      "id": "q4",
+      "question": "Workflow native .ts noEmit dùng gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "declarationMap"
+        },
+        {
+          "id": "b",
+          "text": "module bundler"
+        },
+        {
+          "id": "c",
+          "text": "outDir bắt buộc"
+        },
+        {
+          "id": "d",
+          "text": "allowImportingTsExtensions"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Import .ts cần option khi typecheck noEmit.",
+      "difficulty": "beginner",
+      "testedConcept": "tsconfig là hợp đồng compiler"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Bật `\"noUncheckedIndexedAccess\": true` trong `tsconfig.json` giúp tránh bug runtime nào khi truy cập `const item = arr[0]` hoặc `dict[key]`?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Cho phép bỏ qua phần mở rộng `.js` trong import ESM"
+        },
+        {
+          "id": "b",
+          "text": "Tự động chuyển object thành `Map` lúc chạy"
+        },
+        {
+          "id": "c",
+          "text": "Bắt buộc kiểu trả về là `T | undefined`, ép developer kiểm tra tồn tại trước khi dùng property thay vì tin rằng phần tử luôn có mặt"
+        },
+        {
+          "id": "d",
+          "text": "Tắt `strictNullChecks`"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Mặc định TypeScript xem `arr[i]` có kiểu `T` (không có `undefined`), là nguyên nhân gây vô số lỗi `Cannot read properties of undefined` ở runtime.",
+      "misconceptionNote": "Kiểm tra rõ `if (!item) ...` vừa làm TypeScript hài lòng vừa bảo vệ logic runtime.",
+      "difficulty": "intermediate",
+      "testedConcept": "noUncheckedIndexedAccess protection"
+    }
+  ],
+  "summary": [
+    "`strict:true` bật nhiều kiểm tra, giảm implicit any/null errors; `noUncheckedIndexedAccess` khiến arr[i] có thể undefined; `exactOptionalPropertyTypes` phân biệt optional vắng mặt với gán undefined.module và moduleResolution đều NodeNext để TypeScript theo package.`erasableSyntaxOnly:true` giúp phát hiện enum/parameter property không chạy native stripping; `types:[\"node\"]` và @types/node phù hợp runtime."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

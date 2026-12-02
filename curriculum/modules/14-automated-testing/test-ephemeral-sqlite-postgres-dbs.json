@@ -1,0 +1,276 @@
+{
+  "id": "test-ephemeral-sqlite-postgres-dbs",
+  "moduleId": "14-automated-testing",
+  "order": 6,
+  "slug": "test-ephemeral-sqlite-postgres-dbs",
+  "title": "Testing Database cô lập: :memory: SQLite & Ephemeral Test DBs",
+  "description": "Chạy integration tests trên DB sạch riêng biệt tránh đụng dữ liệu.",
+  "objectives": [
+    "Giải thích vai trò của Testing Database cô lập: :memory: SQLite & Ephemeral Test DBs trong chất lượng backend.",
+    "Áp dụng mỗi test một database vào một trường hợp thực tế.",
+    "Viết và kiểm tra hành vi tạo kho user sqlite cô lập bằng assertion cụ thể.",
+    "Nhận diện lỗi thường gặp và chọn cách kiểm chứng phù hợp."
+  ],
+  "prerequisites": [
+    "test-supertest-express5-integration",
+    "node-sqlite-databasesync"
+  ],
+  "importance": "P0",
+  "importanceReason": "P0 vì test ghi vào database dùng chung có thể phá dữ liệu thật, rò trạng thái giữa case và cho kết quả phụ thuộc thứ tự. Database cô lập là điều kiện để integration suite đáng tin.",
+  "estimatedStudyMinutes": 30,
+  "learnContent": {
+    "whyThisMatters": "P0 vì test ghi vào database dùng chung có thể phá dữ liệu thật, rò trạng thái giữa case và cho kết quả phụ thuộc thứ tự. Database cô lập là điều kiện để integration suite đáng tin.",
+    "sections": [
+      {
+        "id": "concept-1",
+        "title": "Mỗi test một database",
+        "content": "Node SQLite DatabaseSync(\":memory:\") tạo DB riêng trong process; tạo schema khi setup, seed tối thiểu, close trong finally. Với Postgres, dùng database/schema/transaction riêng và cleanup rõ ràng.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "concept-2",
+        "title": "Kiểm transaction và constraint",
+        "content": "Test cả unique constraint, rollback và truy vấn sau lỗi. Mock DB sẽ không bắt sai SQL hoặc thiếu constraint.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "concept-3",
+        "title": "Cập nhật hiện đại (Node 24+ / Express 5)",
+        "content": "node:sqlite cho phép lab SQLite thật trong sandbox. DatabaseSync là synchronous; dùng phù hợp test nhỏ, tránh hiểu nhầm là driver Postgres production.",
+        "calloutType": "modern-update"
+      }
+    ],
+    "underTheHood": "Trong Testing Database cô lập: :memory: SQLite & Ephemeral Test DBs, phép thử chỉ đáng tin khi test tự dựng dữ liệu và quan sát kết quả thật. SandboxRunner chạy Node 24 với quyền giới hạn; bài tập dùng đúng sqlite-lab để kiểm logic mà không phụ thuộc dịch vụ ngoài.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ: Tạo kho user SQLite cô lập",
+        "language": "javascript",
+        "code": "import { DatabaseSync } from \"node:sqlite\";\nexport function createUserStore() {\n  const db=new DatabaseSync(\":memory:\");\n  db.exec(\"CREATE TABLE users(id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL)\");\n  return {\n    add(email){return Number(db.prepare(\"INSERT INTO users(email) VALUES (?)\").run(email).lastInsertRowid)},\n    find(id){return db.prepare(\"SELECT email FROM users WHERE id=?\").get(id)?.email ?? null},\n    close(){db.close()}\n  };\n}",
+        "explanation": "Ví dụ thể hiện hành vi cần kiểm: Export createUserStore() tạo DatabaseSync(\":memory:\"), bảng users(id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL), trả {add(email),find(id),close()}. add dùng prepared statement, trả id; find trả email hoặc null.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Nhầm phạm vi kiểm thử",
+        "explanation": "Dùng một file SQLite cố định cho cả suite; case trước để lại row làm case sau pass/fail tùy thứ tự."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js SQLite API",
+      "url": "https://nodejs.org/api/sqlite.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Hợp đồng DatabaseSync, prepared statements và database :memory:."
+    },
+    {
+      "title": "Node.js Test Runner API",
+      "url": "https://nodejs.org/api/test.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tài liệu chính thức mô tả test, mock, coverage và vòng đời runner."
+    }
+  ],
+  "video": {
+    "videoId": "r5L1XRZaCR0",
+    "title": "Testing Express REST API With Jest & Supertest",
+    "instructor": "TomDoesTech",
+    "duration": "55:43",
+    "language": "en",
+    "url": "https://www.youtube.com/watch?v=r5L1XRZaCR0",
+    "publishedAt": "Chưa xác minh",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video Testing Express REST API With Jest & Supertest minh họa công cụ kiểm thử liên quan; phần Testing Database cô lập: :memory: SQLite & Ephemeral Test DBs được đối chiếu với tài liệu chính thức, nhất là điểm khác với Node 24 và Express 5."
+  },
+  "videoSelectionReason": "Video đã có metadata trong playlists-catalog.md; tài liệu chính thức bổ sung chi tiết hiện đại cho Testing Database cô lập: :memory: SQLite & Ephemeral Test DBs.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Tạo kho user SQLite cô lập",
+      "type": "implement",
+      "instructions": "Export createUserStore() tạo DatabaseSync(\":memory:\"), bảng users(id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL), trả {add(email),find(id),close()}. add dùng prepared statement, trả id; find trả email hoặc null.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import { DatabaseSync } from \"node:sqlite\";\nexport function createUserStore() {\n  return undefined;\n}"
+      },
+      "referenceSolution": {
+        "index.js": "import { DatabaseSync } from \"node:sqlite\";\nexport function createUserStore() {\n  const db=new DatabaseSync(\":memory:\");\n  db.exec(\"CREATE TABLE users(id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL)\");\n  return {\n    add(email){return Number(db.prepare(\"INSERT INTO users(email) VALUES (?)\").run(email).lastInsertRowid)},\n    find(id){return db.prepare(\"SELECT email FROM users WHERE id=?\").get(id)?.email ?? null},\n    close(){db.close()}\n  };\n}"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Hành vi chính",
+          "testCode": "const {createUserStore}=await importEntry();const s=createUserStore();try{const id=s.add(\"a@example.com\");assert.equal(s.find(id),\"a@example.com\");assert.equal(s.find(999),null);}finally{s.close();}"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Ranh giới và lỗi",
+          "testCode": "const {createUserStore}=await importEntry();const a=createUserStore(),b=createUserStore();try{a.add(\"same@example.com\");assert.equal(b.find(1),null);assert.throws(()=>a.add(\"same@example.com\"));}finally{a.close();b.close();}"
+        }
+      ],
+      "hints": [
+        "Xác định input, output và trạng thái lỗi của tạo kho user sqlite cô lập.",
+        "Kiểm nhánh lỗi và tài nguyên cần đóng trong finally."
+      ],
+      "executionProfile": "sqlite-lab",
+      "timeLimitMs": 5000,
+      "expectedBehavior": "Export createUserStore() tạo DatabaseSync(\":memory:\"), bảng users(id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL), trả {add(email),find(id),close()}. add dùng prepared statement, trả id; find trả email hoặc null."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": ":memory: giúp gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tạo DB riêng không lưu trên đĩa"
+        },
+        {
+          "id": "b",
+          "text": "Tự đồng bộ với production"
+        },
+        {
+          "id": "c",
+          "text": "Bỏ SQL constraint"
+        },
+        {
+          "id": "d",
+          "text": "Tăng coverage tự động"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Mỗi DatabaseSync(\":memory:\") có trạng thái riêng trong process.",
+      "difficulty": "beginner",
+      "testedConcept": ":memory: giúp gì?"
+    },
+    {
+      "id": "q2",
+      "question": "Vì sao integration test dùng DB thật?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để unit test chậm hơn"
+        },
+        {
+          "id": "b",
+          "text": "Bắt lỗi SQL, schema và constraint"
+        },
+        {
+          "id": "c",
+          "text": "Vì mock không hoạt động"
+        },
+        {
+          "id": "d",
+          "text": "Để có network"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "DB thật phát hiện sai câu SQL hoặc constraint mà mock thường bỏ sót.",
+      "difficulty": "beginner",
+      "testedConcept": "Vì sao integration test dùng DB thật?"
+    },
+    {
+      "id": "q3",
+      "question": "Cần làm gì sau test DB?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ xóa file source"
+        },
+        {
+          "id": "b",
+          "text": "Giữ để test sau dùng"
+        },
+        {
+          "id": "c",
+          "text": "Đóng connection trong cleanup"
+        },
+        {
+          "id": "d",
+          "text": "Restart Node"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Đóng DB giải phóng tài nguyên và ngăn rò trạng thái.",
+      "difficulty": "intermediate",
+      "testedConcept": "Cần làm gì sau test DB?"
+    },
+    {
+      "id": "q4",
+      "question": "Prepared statement có lợi gì?",
+      "type": "debugging",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chạy mọi DB giống nhau"
+        },
+        {
+          "id": "b",
+          "text": "Tự tạo mock"
+        },
+        {
+          "id": "c",
+          "text": "Bỏ schema"
+        },
+        {
+          "id": "d",
+          "text": "Bind dữ liệu an toàn, không ghép SQL thủ công"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Bind parameter tách dữ liệu khỏi cú pháp SQL và xử lý input an toàn.",
+      "difficulty": "intermediate",
+      "testedConcept": "Prepared statement có lợi gì?"
+    },
+    {
+      "id": "q5",
+      "question": "Postgres test DB nên cô lập bằng gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Database/schema hoặc transaction riêng với cleanup"
+        },
+        {
+          "id": "b",
+          "text": "Dùng production DB"
+        },
+        {
+          "id": "c",
+          "text": "Dùng shared schema không reset"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ đổi tên test"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Cô lập và cleanup ngăn test chạm dữ liệu thật và ảnh hưởng nhau.",
+      "difficulty": "intermediate",
+      "testedConcept": "Postgres test DB nên cô lập bằng gì?"
+    }
+  ],
+  "summary": [
+    "Node SQLite DatabaseSync(\":memory:\") tạo DB riêng trong process; tạo schema khi setup, seed tối thiểu, close trong finally.",
+    "Test cả unique constraint, rollback và truy vấn sau lỗi.",
+    "node:sqlite cho phép lab SQLite thật trong sandbox."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "express": "5",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

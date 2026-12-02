@@ -1,0 +1,274 @@
+{
+  "id": "redis-architecture-data-structures",
+  "moduleId": "17-redis-bullmq-scaling",
+  "order": 1,
+  "slug": "redis-architecture-data-structures",
+  "title": "Redis Architecture, Data Structures (String/Hash/SortedSet) & TTL",
+  "description": "Hiểu mô hình single-threaded in-memory của Redis, các cấu trúc dữ liệu String/Hash/List/Set/Sorted Set và chiến lược TTL/Eviction.",
+  "objectives": [
+    "Giải thích tại sao Redis đơn luồng vẫn đạt hàng trăm nghìn ops/giây nhờ cấu trúc dữ liệu tối ưu và I/O multiplexing.",
+    "Chọn đúng kiểu dữ liệu Redis: String, Hash, List, Set và Sorted Set (ZSET).",
+    "Cấu hình TTL và hiểu chính sách đuổi key (`maxmemory-policy`, ví dụ `allkeys-lru` vs `noeviction`)."
+  ],
+  "prerequisites": [
+    "prod-docker-compose-stack"
+  ],
+  "importance": "P0",
+  "importanceReason": "Redis là hạ tầng xương sống đứng sau distributed caching, session store, rate limiting và job queues trong hầu hết mọi backend Node.js production.",
+  "estimatedStudyMinutes": 30,
+  "learnContent": {
+    "whyThisMatters": "Khi mở rộng hệ thống ra nhiều server Node.js, bộ nhớ RAM cục bộ không thể chia sẻ giữa các instances. Redis cung cấp kho lưu trữ key-value in-memory dùng chung có độ trễ dưới 1ms cùng các phép toán nguyên tử và TTL tự động hết hạn.",
+    "sections": [
+      {
+        "id": "redis-data-structures",
+        "title": "1. Năm cấu trúc dữ liệu cốt lõi & Ứng dụng Backend",
+        "calloutType": "concept",
+        "content": "- **String**: Lưu JSON cache, session token, distributed counter (`INCR`, `SET ... EX 60 NX`).\n- **Hash (`HSET`, `HGETALL`)**: Lưu object có nhiều field (ví dụ profile user, giỏ hàng) và cập nhật từng field mà không cần serialize lại toàn bộ JSON.\n- **List (`LPUSH`/`RPOP`)**: Hàng đợi đơn giản (nhưng với job queue production nên dùng Streams/BullMQ).\n- **Set (`SADD`, `SISMEMBER`)**: Tập hợp duy nhất (online users, tags, revocation set).\n- **Sorted Set / ZSET (`ZADD`, `ZRANGEBYSCORE`)**: Bảng xếp hạng realtime, **Sliding Window Rate Limiter** theo timestamp score!"
+      },
+      {
+        "id": "ttl-and-eviction",
+        "title": "2. TTL & Chính sách bộ nhớ (`maxmemory-policy`)",
+        "calloutType": "tip",
+        "content": "Phân biệt rõ hai vai trò Redis để tránh mất dữ liệu thảm khốc:\n- **Redis làm Cache**: Bật `maxmemory-policy allkeys-lru` để tự đuổi key ít dùng khi RAM đầy.\n- **Redis làm BullMQ Queue / Rate-Limit Store**: BẮT BUỘC đặt **`maxmemory-policy noeviction`**! Nếu để `allkeys-lru`, Redis sẽ âm thầm xóa mất job queue hoặc lock khi thiếu RAM."
+      }
+    ],
+    "underTheHood": "Redis xử lý command trên một luồng chính tuần tự (single-threaded command execution) kết hợp epoll/kqueue I/O multiplexing. Nhờ không cần khóa mutex phức tạp giữa các cấu trúc dữ liệu, mỗi thao tác như `INCR` hay `ZADD` đều nguyên tử tự nhiên — nhưng tuyệt đối tránh lệnh `KEYS *` hay `HGETALL` trên key hàng triệu phần tử vì sẽ làm treo toàn bộ Redis.",
+    "codeExamples": [
+      {
+        "id": "ex-redis-key-naming",
+        "title": "Quy ước đặt tên key phân cấp & TTL",
+        "language": "javascript",
+        "code": "const userProfileKey = (tenantId, userId) => `v1:tenant:${tenantId}:user:${userId}:profile`;\nconsole.log(userProfileKey('acme', 42));",
+        "explanation": "Luôn đặt prefix phiên bản và namespace bằng dấu `:` để dễ theo dõi theo nhóm domain và tránh đụng key.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Chạy lệnh `KEYS *` trong code production thay vì `SCAN`",
+        "wrongCode": "await redis.keys('session:*'); // Block toàn bộ Redis khi có 2 triệu keys!",
+        "rightCode": "for await (const key of redis.scanIterator({ MATCH: 'session:*', COUNT: 100 })) { /* ... */ }",
+        "explanation": "`KEYS *` quét toàn bộ keyspace trong một lần chặn mọi client khác; `SCAN` lặp từng lô nhỏ non-blocking."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Redis Docs: Data Types Overview",
+      "url": "https://redis.io/docs/latest/develop/data-types/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Đặc tả chính thức String, Hash, List, Set, Sorted Set và Streams trong Redis."
+    },
+    {
+      "title": "Redis Docs: Connect with Node.js (node-redis)",
+      "url": "https://redis.io/docs/latest/develop/connect/clients/nodejs/",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Hướng dẫn chính thức kết nối Redis từ Node.js và quản lý TTL/commands."
+    }
+  ],
+  "video": {
+    "videoId": "jgpVdJB2sKQ",
+    "url": "https://www.youtube.com/watch?v=jgpVdJB2sKQ",
+    "title": "Redis Crash Course",
+    "instructor": "Web Dev Simplified",
+    "publishedAt": "2021-07-01",
+    "duration": "27:31",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Trình bày trực quan String, Hash, List, Set, TTL và thực hành tích hợp Redis caching trong Node.js/Express."
+  },
+  "videoSelectionReason": "Minh họa rõ từng kiểu dữ liệu Redis và tích hợp thực tế vào Node.js; bài học bổ sung `maxmemory-policy` cho cache vs BullMQ.",
+  "codeExercises": [
+    {
+      "id": "ex-redis-inmemory-engine",
+      "title": "Mô phỏng Mini Redis Engine (String, Hash, ZSET & TTL Expiration)",
+      "type": "implement",
+      "instructions": "Hoàn thiện `createMiniRedis()` trong `index.js` mô phỏng chính xác hành vi Redis:\n- `set(key, value, { exMs, nx } = {})`: Lưu chuỗi/giá trị; nếu `nx === true` và `key` còn hạn thì KHÔNG ghi đè và trả `false`, ngược lại ghi và trả `true`. Nếu có `exMs > 0` đặt hạn `Date.now() + exMs`.\n- `get(key)`: Nếu chưa có hoặc đã hết hạn (xóa lười lazy delete) trả `null`, ngược lại trả giá trị.\n- `incr(key)`: Nếu chưa có hoặc hết hạn khởi tạo `0`, tăng `+1` (nếu giá trị hiện tại không phải số nguyên ném `Error('WRONGTYPE')`), giữ nguyên TTL cũ nếu có, trả về giá trị mới.\n- `hset(key, field, val)` / `hgetall(key)`: Lưu Hash map.\n- `zadd(key, score, member)` / `zrangeByScore(key, min, max)`: Lưu Sorted Set (mỗi member duy nhất theo tên, cập nhật score mới nếu trùng), trả về mảng `member` sắp theo `score` tăng dần trong `[min, max]`.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function createMiniRedis() {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function createMiniRedis() {\n  const store = new Map();\n\n  function readEntry(key) {\n    const entry = store.get(key);\n    if (!entry) return null;\n    if (entry.expiresAt !== null && Date.now() >= entry.expiresAt) {\n      store.delete(key);\n      return null;\n    }\n    return entry;\n  }\n\n  return {\n    set(key, value, opts = {}) {\n      const existing = readEntry(key);\n      if (opts.nx && existing !== null) return false;\n      const expiresAt = typeof opts.exMs === 'number' && opts.exMs > 0 ? Date.now() + opts.exMs : null;\n      store.set(key, { type: 'string', value, expiresAt });\n      return true;\n    },\n    get(key) {\n      const entry = readEntry(key);\n      if (!entry) return null;\n      if (entry.type !== 'string') throw new Error('WRONGTYPE');\n      return entry.value;\n    },\n    incr(key) {\n      const entry = readEntry(key);\n      if (!entry) {\n        store.set(key, { type: 'string', value: 1, expiresAt: null });\n        return 1;\n      }\n      if (entry.type !== 'string' || !Number.isInteger(Number(entry.value))) {\n        throw new Error('WRONGTYPE');\n      }\n      const next = Number(entry.value) + 1;\n      entry.value = next;\n      return next;\n    },\n    hset(key, field, value) {\n      let entry = readEntry(key);\n      if (!entry) {\n        entry = { type: 'hash', value: new Map(), expiresAt: null };\n        store.set(key, entry);\n      }\n      if (entry.type !== 'hash') throw new Error('WRONGTYPE');\n      entry.value.set(field, value);\n    },\n    hgetall(key) {\n      const entry = readEntry(key);\n      if (!entry) return {};\n      if (entry.type !== 'hash') throw new Error('WRONGTYPE');\n      return Object.fromEntries(entry.value.entries());\n    },\n    zadd(key, score, member) {\n      let entry = readEntry(key);\n      if (!entry) {\n        entry = { type: 'zset', value: new Map(), expiresAt: null };\n        store.set(key, entry);\n      }\n      if (entry.type !== 'zset') throw new Error('WRONGTYPE');\n      entry.value.set(member, score);\n    },\n    zrangeByScore(key, min, max) {\n      const entry = readEntry(key);\n      if (!entry) return [];\n      if (entry.type !== 'zset') throw new Error('WRONGTYPE');\n      return [...entry.value.entries()]\n        .filter(([, score]) => score >= min && score <= max)\n        .sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]))\n        .map(([member]) => member);\n    },\n  };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-string-nx-ttl",
+          "name": "SET NX, TTL expiration và INCR hoạt động đúng chuẩn Redis",
+          "testCode": "const { createMiniRedis } = await importEntry();\nconst r = createMiniRedis();\nassert.equal(r.set('lock:1', 'ownerA', { nx: true, exMs: 40 }), true);\nassert.equal(r.set('lock:1', 'ownerB', { nx: true, exMs: 40 }), false);\nassert.equal(r.get('lock:1'), 'ownerA');\nawait new Promise(res => setTimeout(res, 55));\nassert.equal(r.get('lock:1'), null);\nassert.equal(r.incr('hits'), 1); assert.equal(r.incr('hits'), 2);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-hash-and-zset",
+          "name": "HSET/HGETALL, ZADD/ZRANGEBYSCORE và lỗi WRONGTYPE",
+          "testCode": "const { createMiniRedis } = await importEntry();\nconst r = createMiniRedis();\nr.hset('user:1', 'name', 'An'); r.hset('user:1', 'role', 'admin');\nassert.deepEqual(r.hgetall('user:1'), { name: 'An', role: 'admin' });\nassert.throws(() => r.get('user:1'), /WRONGTYPE/);\nr.zadd('board', 120, 'bob'); r.zadd('board', 300, 'alice'); r.zadd('board', 150, 'bob');\nassert.deepEqual(r.zrangeByScore('board', 100, 300), ['bob', 'alice']);"
+        }
+      ],
+      "hints": [
+        "Kiểm tra `expiresAt !== null && Date.now() >= expiresAt` ở mọi thao tác đọc (`readEntry`).",
+        "Lưu ZSET bằng `Map<member, score>` để mỗi `member` là duy nhất và cập nhật lại score dễ dàng."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Mô phỏng chính xác Redis String (NX/EX/INCR), Hash, ZSET và kiểu lỗi WRONGTYPE."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Khi dùng Redis làm backend cho hàng đợi BullMQ, chính sách `maxmemory-policy` nào là BẮT BUỘC?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "noeviction — từ chối ghi thêm thay vì âm thầm xóa mất job queue khi đầy RAM"
+        },
+        {
+          "id": "b",
+          "text": "allkeys-lru"
+        },
+        {
+          "id": "c",
+          "text": "volatile-random"
+        },
+        {
+          "id": "d",
+          "text": "allkeys-lfu"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "BullMQ lưu metadata job, lịch retry và lock trong Redis; nếu bật eviction LRU, Redis sẽ làm mất job và hỏng trạng thái queue.",
+      "misconceptionNote": "Không dùng chung một Redis instance bật `allkeys-lru` cho cả cache lẫn BullMQ queue.",
+      "difficulty": "intermediate",
+      "testedConcept": "Redis maxmemory-policy for queues"
+    },
+    {
+      "id": "q2",
+      "question": "Cấu trúc dữ liệu nào của Redis phù hợp nhất để làm Bảng xếp hạng (Leaderboard) hoặc Sliding Window Rate Limiter theo timestamp?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "String"
+        },
+        {
+          "id": "b",
+          "text": "Sorted Set (ZSET)"
+        },
+        {
+          "id": "c",
+          "text": "List"
+        },
+        {
+          "id": "d",
+          "text": "HyperLogLog"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "ZSET gắn mỗi member với một score số thực, tự động sắp xếp và cho phép xóa/đếm theo khoảng score (`ZREMRANGEBYSCORE`, `ZCARD`).",
+      "misconceptionNote": "List không tự sắp theo score và không loại trùng member.",
+      "difficulty": "beginner",
+      "testedConcept": "Sorted Set use cases"
+    },
+    {
+      "id": "q3",
+      "question": "Tại sao không được dùng lệnh `KEYS pattern:*` trên môi trường Redis production?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì `KEYS` chỉ chạy trên Windows"
+        },
+        {
+          "id": "b",
+          "text": "Vì `KEYS` tự động xóa toàn bộ TTL"
+        },
+        {
+          "id": "c",
+          "text": "Vì lệnh này duyệt toàn bộ keyspace trong một thao tác đơn luồng, chặn đứng mọi kết nối khác"
+        },
+        {
+          "id": "d",
+          "text": "Vì `KEYS` tốn 10GB mạng"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Phải dùng `SCAN` theo cursor từng batch nhỏ để không gây block latency spike trên Redis.",
+      "misconceptionNote": "Trong local dev có vài chục key `KEYS *` chạy ngay lập tức, nhưng ở production vài triệu key sẽ gây downtime.",
+      "difficulty": "beginner",
+      "testedConcept": "KEYS vs SCAN"
+    },
+    {
+      "id": "q4",
+      "question": "Lệnh Redis `SET lock:order:1 tok EX 30 NX` dùng cờ `NX` để làm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Xóa key sau khi đọc 1 lần"
+        },
+        {
+          "id": "b",
+          "text": "Ghi đè luôn bất kể key đã có"
+        },
+        {
+          "id": "c",
+          "text": "Tự động nhân bản sang 3 node"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ ghi key nếu key CHƯA tồn tại — đảm bảo tính nguyên tử khi tranh giành lock"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "`NX` (Not eXists) kết hợp `EX` (expire) cho phép kiểm tra và chiếm lock trong đúng 1 lệnh nguyên tử.",
+      "misconceptionNote": "Tách riêng `GET` rồi `SET` sẽ dính race condition giữa hai request đồng thời.",
+      "difficulty": "intermediate",
+      "testedConcept": "SET NX EX atomic semantics"
+    },
+    {
+      "id": "q5",
+      "question": "Khi lưu thông tin một đối tượng có nhiều thuộc tính hay cập nhật lẻ tẻ (ví dụ giỏ hàng), cấu trúc nào gọn hơn việc serialize cả JSON vào String?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Hash (`HSET`, `HINCRBY`, `HGETALL`)"
+        },
+        {
+          "id": "b",
+          "text": "Pub/Sub channel"
+        },
+        {
+          "id": "c",
+          "text": "Bitmap"
+        },
+        {
+          "id": "d",
+          "text": "GeoHash"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Hash cho phép đọc/cập nhật từng field riêng biệt (như `HINCRBY cart:u1 item_42 1`) mà không cần đọc-parse-serialize toàn bộ JSON.",
+      "misconceptionNote": "Lưu ý không nhồi hàng trăm nghìn field vào 1 Hash khổng lồ vì `HGETALL` sẽ chậm.",
+      "difficulty": "beginner",
+      "testedConcept": "Redis Hash"
+    }
+  ],
+  "summary": [
+    "EX 60 NX`). - **Hash (`HSET`, `HGETALL`)**: Lưu object có nhiều field (ví dụ profile user, giỏ hàng) và cập nhật từng field mà không cần serialize lại toàn bộ JSON. - **List (`LPUSH`/`RPOP`)**: Hàng đợi đơn giản (nhưng với job queue production nên dùng Streams/BullMQ). - **Set (`SADD`, `SISMEMBER`)**: Tập hợp duy nhất (online users, tags, revocation set). - **Sorted Set / ZSET (`ZADD`, `ZRANGEBYSCORE`)**: Bảng xếp hạng realtime, **Sliding Window Rate Limiter** theo timestamp score!",
+    "Phân biệt rõ hai vai trò Redis để tránh mất dữ liệu thảm khốc: - **Redis làm Cache**: Bật `maxmemory-policy allkeys-lru` để tự đuổi key ít dùng khi RAM đầy. - **Redis làm BullMQ Queue / Rate-Limit Store**: BẮT BUỘC đặt **`maxmemory-policy noeviction`**!",
+    "Nếu để `allkeys-lru`, Redis sẽ âm thầm xóa mất job queue hoặc lock khi thiếu RAM."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS",
+    "Redis": "7.x / 8.x"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

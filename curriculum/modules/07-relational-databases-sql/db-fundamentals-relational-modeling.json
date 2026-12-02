@@ -1,0 +1,282 @@
+{
+  "id": "db-fundamentals-relational-modeling",
+  "moduleId": "07-relational-databases-sql",
+  "order": 1,
+  "slug": "db-fundamentals-relational-modeling",
+  "title": "Database Fundamentals, Normalization (1NF–3NF) & ERD",
+  "description": "Thiết kế bảng quan hệ, khóa ngoại và chuẩn hóa 1NF–3NF.",
+  "prerequisites": [],
+  "importance": "P0",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng bảng biểu diễn quan hệ trong Node.js.",
+    "Giải thích và áp dụng cardinality và bảng nối trong Node.js.",
+    "Giải thích và áp dụng chuẩn hóa hợp lý trong Node.js."
+  ],
+  "importanceReason": "Thiết kế mô hình dữ liệu quan hệ chuẩn ngay từ đầu quyết định độ tin cậy, tốc độ truy vấn và khả năng mở rộng lâu dài của backend.",
+  "learnContent": {
+    "whyThisMatters": "Thiết kế bảng quan hệ, khóa ngoại và chuẩn hóa 1NF–3NF. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Bảng biểu diễn quan hệ",
+        "content": "Một bảng lưu tập record cùng cấu trúc; mỗi row là một thực thể hoặc một quan hệ. Primary key định danh row ổn định, foreign key tham chiếu row ở bảng khác. Ví dụ users(id,email) và tasks(id,user_id,title) là quan hệ một user có nhiều task.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Cardinality và bảng nối",
+        "content": "Một-nhiều đặt foreign key ở phía nhiều. Nhiều-nhiều cần bảng nối như task_tags(task_id,tag_id) với khóa ghép để tránh trùng. Không nhét mảng ID vào một TEXT column nếu cần join, ràng buộc và truy vấn thường xuyên.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Chuẩn hóa hợp lý",
+        "content": "Tách dữ liệu lặp theo entity để tránh update anomaly: đổi email user ở một chỗ, không sửa mọi task. Nhưng không tách máy móc mọi thuộc tính; thiết kế theo invariant và truy vấn thật. Vẽ entity, khóa, cardinality trước khi viết CREATE TABLE.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Relational model nói về tập row và quan hệ; thứ tự row không được đảm bảo nếu không ORDER BY. Foreign key chỉ bảo vệ tham chiếu nếu DB bật/enforce constraint; với SQLite cần PRAGMA foreign_keys=ON trên từng connection. Primary key và unique constraint không thay thế validation nghiệp vụ.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "CREATE TABLE users(id INTEGER PRIMARY KEY,email TEXT NOT NULL UNIQUE); CREATE TABLE tasks(id INTEGER PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES users(id),title TEXT NOT NULL);",
+        "explanation": "Một bảng lưu tập record cùng cấu trúc; mỗi row là một thực thể hoặc một quan hệ. Primary key định danh row ổn định, foreign key tham chiếu row ở bảng khác. Ví dụ users(id,email) và tasks(id,user_id,title) là quan hệ một user có nhiều task.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Lưu user email lặp trong mỗi task",
+        "explanation": "Đổi email phải cập nhật nhiều row và dễ lệch dữ liệu; dùng user_id foreign key."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "SQLite Foreign Keys",
+      "url": "https://www.sqlite.org/foreignkeys.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Mô hình parent/child và enforcement."
+    },
+    {
+      "title": "PostgreSQL Constraints",
+      "url": "https://www.postgresql.org/docs/current/ddl-constraints.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Primary/foreign keys và uniqueness."
+    }
+  ],
+  "video": {
+    "videoId": "e9Z-ixSPUvo",
+    "url": "https://www.youtube.com/watch?v=e9Z-ixSPUvo",
+    "title": "Database Design - Primary and Foreign Keys, Schemas and Database Relationships",
+    "instructor": "Data Guy",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Tạo schema users và tasks một-nhiều",
+      "type": "implement",
+      "instructions": "Viết createSchema(db) bật PRAGMA foreign_keys=ON rồi tạo users(id INTEGER PRIMARY KEY,email TEXT NOT NULL UNIQUE) và tasks(id INTEGER PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES users(id),title TEXT NOT NULL). Dùng db.exec. Test chạy thật trên node:sqlite in-memory.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function createSchema(db){\n  // Bật FK và tạo hai bảng.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function createSchema(db){db.exec(\"PRAGMA foreign_keys=ON; CREATE TABLE users(id INTEGER PRIMARY KEY,email TEXT NOT NULL UNIQUE); CREATE TABLE tasks(id INTEGER PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES users(id),title TEXT NOT NULL);\");}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {createSchema}=await importEntry();const db=new DatabaseSync(\":memory:\");createSchema(db);assert.equal(db.prepare(\"SELECT count(*) AS n FROM sqlite_master WHERE type='table' AND name IN ('users','tasks')\").get().n,2);db.close();"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {createSchema}=await importEntry();const db=new DatabaseSync(\":memory:\");createSchema(db);assert.equal(db.prepare(\"SELECT count(*) AS n FROM sqlite_master WHERE type='table' AND name IN ('users','tasks')\").get().n,2);db.close();"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {createSchema}=await importEntry();const db=new DatabaseSync(\":memory:\");createSchema(db);db.prepare(\"INSERT INTO users(id,email) VALUES(?,?)\").run(1,\"a@example.com\");db.prepare(\"INSERT INTO tasks(id,user_id,title) VALUES(?,?,?)\").run(2,1,\"Learn\");assert.equal(db.prepare(\"SELECT user_id FROM tasks WHERE id=2\").get().user_id,1);db.close();"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {createSchema}=await importEntry();const db=new DatabaseSync(\":memory:\");createSchema(db);assert.throws(()=>db.exec(\"INSERT INTO tasks(id,user_id,title) VALUES(1,99,'orphan')\"));db.close();"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "sqlite-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết createSchema(db) bật PRAGMA foreign_keys=ON rồi tạo users(id INTEGER PRIMARY KEY,email TEXT NOT NULL UNIQUE) và tasks(id INTEGER PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES users(id),title TEXT NOT NULL). Dùng db.exec. Test chạy thật trên node:sqlite in-memory."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Quan hệ user có nhiều task đặt FK ở đâu?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "tasks.user_id"
+        },
+        {
+          "id": "b",
+          "text": "users.task_id"
+        },
+        {
+          "id": "c",
+          "text": "Email string"
+        },
+        {
+          "id": "d",
+          "text": "Không cần"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Phía nhiều tham chiếu khóa của phía một.",
+      "difficulty": "beginner",
+      "testedConcept": "Bảng biểu diễn quan hệ"
+    },
+    {
+      "id": "q2",
+      "question": "Nhiều-nhiều thường cần gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Một cột CSV"
+        },
+        {
+          "id": "b",
+          "text": "Bảng nối"
+        },
+        {
+          "id": "c",
+          "text": "Một JSON string bắt buộc"
+        },
+        {
+          "id": "d",
+          "text": "Hai primary keys cùng bảng"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Bảng nối biểu diễn từng cặp quan hệ và có thể ràng buộc trùng.",
+      "difficulty": "beginner",
+      "testedConcept": "Cardinality và bảng nối"
+    },
+    {
+      "id": "q3",
+      "question": "Primary key làm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Mã hóa row"
+        },
+        {
+          "id": "b",
+          "text": "Sắp xếp mặc định"
+        },
+        {
+          "id": "c",
+          "text": "Định danh row"
+        },
+        {
+          "id": "d",
+          "text": "Tự tạo index mọi cột"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Khóa chính xác định một row duy nhất.",
+      "difficulty": "beginner",
+      "testedConcept": "Chuẩn hóa hợp lý"
+    },
+    {
+      "id": "q4",
+      "question": "SQLite cần gì để enforce foreign keys?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ WAL"
+        },
+        {
+          "id": "b",
+          "text": "Chỉ CREATE TABLE"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ index"
+        },
+        {
+          "id": "d",
+          "text": "PRAGMA foreign_keys=ON cho connection"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "SQLite yêu cầu bật foreign key enforcement trên kết nối.",
+      "difficulty": "beginner",
+      "testedConcept": "Bảng biểu diễn quan hệ"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Quan hệ Nhiều-Nhiều (N-N) giữa `orders` và `products` được thiết kế chuẩn quan hệ bằng cách nào?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tạo cố định 10 cột `product_1 ... product_10` trên bảng `orders`"
+        },
+        {
+          "id": "b",
+          "text": "Lưu chuỗi `\"1,4,9\"` trong cột `product_ids TEXT` của bảng `orders`"
+        },
+        {
+          "id": "c",
+          "text": "Tạo bảng trung gian `order_items` chứa khóa ngoại `(order_id, product_id)` kèm thuộc tính quan hệ như `qty`, `unit_price_cents`"
+        },
+        {
+          "id": "d",
+          "text": "Nhân bản toàn bộ cột sản phẩm vào bảng `users`"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Bảng nối (junction table) đạt chuẩn 1NF–3NF, hỗ trợ khóa ngoại, JOIN/aggregate chính xác và dễ đánh index.",
+      "misconceptionNote": "Lưu danh sách ID ngăn cách bởi dấu phẩy phá vỡ toàn vẹn khóa ngoại và làm mất khả năng dùng B-Tree index.",
+      "difficulty": "intermediate",
+      "testedConcept": "Many-to-Many junction table modeling"
+    }
+  ],
+  "summary": [
+    "Một bảng lưu tập record cùng cấu trúc; mỗi row là một thực thể hoặc một quan hệ.",
+    "Một-nhiều đặt foreign key ở phía nhiều.",
+    "Tách dữ liệu lặp theo entity để tránh update anomaly: đổi email user ở một chỗ, không sửa mọi task."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

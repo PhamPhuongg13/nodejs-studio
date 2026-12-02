@@ -1,0 +1,220 @@
+{
+  "id": "node-debugging-inspector",
+  "moduleId": "01-web-node-runtime",
+  "order": 10,
+  "slug": "node-debugging-inspector",
+  "title": "Debugging Node.js với --inspect, Chrome DevTools & VS Code",
+  "description": "Đặt breakpoint và inspect call stack thực tế thay cho console.log.",
+  "prerequisites": [
+    "node-install-repl-watch-mode"
+  ],
+  "importance": "P2",
+  "estimatedStudyMinutes": 20,
+  "objectives": [
+    "Giải thích và áp dụng breakpoints hơn log ngẫu nhiên trong Node.js.",
+    "Giải thích và áp dụng cách khởi động trong Node.js.",
+    "Giải thích và áp dụng sửa nguyên nhân trong Node.js."
+  ],
+  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "learnContent": {
+    "whyThisMatters": "Đặt breakpoint và inspect call stack thực tế thay cho console.log. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Breakpoints hơn log ngẫu nhiên",
+        "content": "Debugger tạm dừng tại breakpoint để xem biến, call stack và thứ tự thực thi. Đặt breakpoint gần nơi trạng thái sai xuất hiện, sau đó bước từng dòng để tìm nơi giá trị đổi.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Cách khởi động",
+        "content": "node inspect app.js mở debugger dòng lệnh; node --inspect app.js cho phép DevTools kết nối. --inspect-brk tạm dừng ngay đầu chương trình. Chỉ bind inspector trên localhost khi phát triển vì endpoint có quyền chạy code trong tiến trình.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Sửa nguyên nhân",
+        "content": "Đọc stack trace từ lỗi đầu tiên, tái tạo input tối thiểu, rồi thêm test hồi quy. Bước qua code để xác nhận giả thuyết; xóa debugger statement sau khi sửa.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Inspector dùng giao thức debug có quyền điều khiển V8. Breakpoint tạm ngừng event loop của tiến trình, nên request khác có thể chờ. Vì vậy không bật endpoint inspector công khai trên môi trường thật.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "export function subtotal(items) {\n  debugger;\n  return items.reduce((sum, item) => sum + item.price, 0);\n}",
+        "explanation": "Debugger tạm dừng tại breakpoint để xem biến, call stack và thứ tự thực thi. Đặt breakpoint gần nơi trạng thái sai xuất hiện, sau đó bước từng dòng để tìm nơi giá trị đổi.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Mở --inspect trên 0.0.0.0",
+        "explanation": "Inspector có thể cho client chạy code; chỉ dùng localhost trong môi trường phát triển."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js Debugger",
+      "url": "https://nodejs.org/api/debugger.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Lệnh node inspect, breakpoint và stepping."
+    }
+  ],
+  "video": {
+    "videoId": "yDqZVK84exk",
+    "url": "https://www.youtube.com/watch?v=yDqZVK84exk",
+    "title": "Mastering Node.js Debugging with Inspect | Step-by-Step Tutorial",
+    "instructor": "Technical Rajni",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Sửa lỗi tính tổng khi có giá bằng 0",
+      "type": "debug",
+      "instructions": "Hàm subtotal hiện bỏ qua item có price = 0 vì kiểm tra truthy và có thể cộng chuỗi. Sửa để nhận price là số hữu hạn (kể cả 0), ném TypeError nếu sai và trả tổng. Dùng bài này để thực hành đặt breakpoint ở nhánh kiểm tra.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function subtotal(items) {\n  let sum=0;\n  for(const item of items) {\n    if(item.price) sum += item.price;\n  }\n  return sum;\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function subtotal(items) {\n  let sum=0;\n  for(const item of items) {\n    if(typeof item.price!==\"number\" || !Number.isFinite(item.price)) throw new TypeError(\"price must be finite number\");\n    sum += item.price;\n  }\n  return sum;\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {subtotal}=await importEntry();assert.equal(subtotal([{price:0},{price:5}]),5);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {subtotal}=await importEntry();assert.equal(subtotal([{price:0},{price:5}]),5);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {subtotal}=await importEntry();assert.throws(()=>subtotal([{price:\"5\"}]),TypeError);assert.throws(()=>subtotal([{price:Infinity}]),TypeError);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {subtotal}=await importEntry();assert.equal(subtotal([{price:1.5},{price:2}]),3.5);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Hàm subtotal hiện bỏ qua item có price = 0 vì kiểm tra truthy và có thể cộng chuỗi. Sửa để nhận price là số hữu hạn (kể cả 0), ném TypeError nếu sai và trả tổng. Dùng bài này để thực hành đặt breakpoint ở nhánh kiểm tra."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "node --inspect khác node inspect ở đâu?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Mở endpoint cho debugger kết nối"
+        },
+        {
+          "id": "b",
+          "text": "Luôn dừng đầu file"
+        },
+        {
+          "id": "c",
+          "text": "Chạy test tự động"
+        },
+        {
+          "id": "d",
+          "text": "Tắt breakpoint"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "--inspect mở inspector endpoint; node inspect khởi chạy debugger CLI.",
+      "difficulty": "beginner",
+      "testedConcept": "Breakpoints hơn log ngẫu nhiên"
+    },
+    {
+      "id": "q2",
+      "question": "Lệnh nào dừng ngay đầu script?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "--watch"
+        },
+        {
+          "id": "b",
+          "text": "--inspect-brk"
+        },
+        {
+          "id": "c",
+          "text": "--test"
+        },
+        {
+          "id": "d",
+          "text": "--check"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "--inspect-brk bật inspector và break trước khi code người dùng chạy.",
+      "difficulty": "beginner",
+      "testedConcept": "Cách khởi động"
+    },
+    {
+      "id": "q3",
+      "question": "Vì sao không bind inspector công khai?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Lỗi DNS"
+        },
+        {
+          "id": "b",
+          "text": "Tăng dung lượng file"
+        },
+        {
+          "id": "c",
+          "text": "Client có thể điều khiển tiến trình"
+        },
+        {
+          "id": "d",
+          "text": "Không có TLS mặc định"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Inspector cho phép đánh giá code trong tiến trình nên chỉ mở trên localhost có kiểm soát.",
+      "difficulty": "beginner",
+      "testedConcept": "Sửa nguyên nhân"
+    }
+  ],
+  "summary": [
+    "Debugger tạm dừng tại breakpoint để xem biến, call stack và thứ tự thực thi.node inspect app.Đọc stack trace từ lỗi đầu tiên, tái tạo input tối thiểu, rồi thêm test hồi quy."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

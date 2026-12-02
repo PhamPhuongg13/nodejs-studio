@@ -1,0 +1,283 @@
+{
+  "id": "http-native-fetch-client",
+  "moduleId": "04-native-http-networking",
+  "order": 6,
+  "slug": "http-native-fetch-client",
+  "title": "Native fetch() trong Node 24+, Undici & Timeout Handling",
+  "description": "Gọi downstream APIs với native fetch() và AbortSignal.timeout().",
+  "prerequisites": [
+    "async-timeouts-abortsignal",
+    "http-headers-content-negotiation"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng fetch trong node trong Node.js.",
+    "Giải thích và áp dụng deadline và hủy trong Node.js.",
+    "Giải thích và áp dụng đọc body an toàn trong Node.js."
+  ],
+  "importanceReason": "Backend hiện đại liên tục gọi dịch vụ ngoài qua native fetch(), đòi hỏi luôn cấu hình AbortSignal timeout và đọc/đóng body an toàn.",
+  "learnContent": {
+    "whyThisMatters": "Gọi downstream APIs với native fetch() và AbortSignal.timeout(). Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "fetch trong Node",
+        "content": "Node cung cấp fetch dựa trên Undici. fetch trả Response khi nhận headers; HTTP 404/500 vẫn là response hợp lệ và không tự reject. Kiểm tra response.ok hoặc status theo hợp đồng trước khi dùng body.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Deadline và hủy",
+        "content": "Truyền AbortSignal.timeout(ms) để chặn downstream treo. Nếu caller đã có signal, kết hợp bằng AbortSignal.any để giữ cả quyền hủy từ caller lẫn deadline. Đọc response body cũng có thể bị hủy; xử lý lỗi AbortError/TimeoutError theo tình huống.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Đọc body an toàn",
+        "content": "response.json() đọc và parse body; không gọi hai lần trên cùng body. Kiểm tra Content-Type trước khi tin JSON, giới hạn dữ liệu nếu endpoint không tin cậy và tránh đưa URL do người dùng nhập thẳng vào fetch vì SSRF. Không log Authorization hoặc body nhạy cảm.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Undici quản lý kết nối HTTP và pool phía dưới fetch. Response body là Web ReadableStream; tiêu thụ hoặc hủy body giúp giải phóng tài nguyên kết nối. fetch không coi status 4xx/5xx là lỗi mạng.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const res=await fetch(\"https://example.com/api\",{signal:AbortSignal.timeout(3000)});if(!res.ok)throw new Error(`HTTP ${res.status}`);const data=await res.json();",
+        "explanation": "Node cung cấp fetch dựa trên Undici. fetch trả Response khi nhận headers; HTTP 404/500 vẫn là response hợp lệ và không tự reject. Kiểm tra response.ok hoặc status theo hợp đồng trước khi dùng body.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Tưởng fetch reject khi 404",
+        "explanation": "Promise vẫn resolve với Response; phải kiểm tra status hoặc ok."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js Fetch with Undici",
+      "url": "https://nodejs.org/learn/getting-started/fetch",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "fetch tích hợp trong Node."
+    },
+    {
+      "title": "MDN Response",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Response",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "ok, status và body."
+    }
+  ],
+  "video": {
+    "videoId": "mwzoSJD1EVQ",
+    "url": "https://www.youtube.com/watch?v=mwzoSJD1EVQ",
+    "title": "How to Make HTTP Requests in Node.js With Fetch API",
+    "instructor": "Oxylabs",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Gọi JSON endpoint có deadline",
+      "type": "implement",
+      "instructions": "Viết async fetchJson(url, fetchImpl=fetch). Chỉ chấp nhận URL https; gọi fetchImpl với signal AbortSignal.timeout(2000), Accept: application/json; nếu !ok ném Error chứa status. Kiểm tra Content-Type có application/json rồi trả await response.json(). Dependency injection giúp test không dùng mạng; app thật cần thêm allowlist host để chống SSRF.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export async function fetchJson(url,fetchImpl=fetch){\n  // Kiểm tra URL, gọi fetch và xử lý response.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export async function fetchJson(url,fetchImpl=fetch){\n  const parsed=new URL(url);if(parsed.protocol!==\"https:\")throw new TypeError(\"HTTPS required\");\n  const response=await fetchImpl(parsed.href,{headers:{Accept:\"application/json\"},signal:AbortSignal.timeout(2000)});\n  if(!response.ok)throw new Error(`HTTP ${response.status}`);\n  if(!response.headers.get(\"content-type\")?.toLowerCase().includes(\"application/json\"))throw new TypeError(\"Expected JSON\");\n  return response.json();\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {fetchJson}=await importEntry();let opts;const got=await fetchJson(\"https://example.com/api\",async(_url,o)=>{opts=o;return {ok:true,headers:new Headers({\"content-type\":\"application/json\"}),json:async()=>({n:1})}});assert.deepEqual(got,{n:1});assert.equal(opts.headers.Accept,\"application/json\");assert.ok(opts.signal instanceof AbortSignal);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {fetchJson}=await importEntry();let opts;const got=await fetchJson(\"https://example.com/api\",async(_url,o)=>{opts=o;return {ok:true,headers:new Headers({\"content-type\":\"application/json\"}),json:async()=>({n:1})}});assert.deepEqual(got,{n:1});assert.equal(opts.headers.Accept,\"application/json\");assert.ok(opts.signal instanceof AbortSignal);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {fetchJson}=await importEntry();await assert.rejects(fetchJson(\"http://example.com\",async()=>{throw Error(\"called\")}),TypeError);await assert.rejects(fetchJson(\"https://example.com\",async()=>({ok:false,status:503})),/503/);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {fetchJson}=await importEntry();await assert.rejects(fetchJson(\"https://example.com\",async()=>({ok:true,headers:new Headers({\"content-type\":\"text/html\"})})),TypeError);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "http-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết async fetchJson(url, fetchImpl=fetch). Chỉ chấp nhận URL https; gọi fetchImpl với signal AbortSignal.timeout(2000), Accept: application/json; nếu !ok ném Error chứa status. Kiểm tra Content-Type có application/json rồi trả await response.json(). Dependency injection giúp test không dùng mạng; app thật cần thêm allowlist host để chống SSRF."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "fetch gặp HTTP 404 thì Promise tự reject không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ trong Node"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Không"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ với JSON"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "HTTP status là response; kiểm tra response.ok hoặc status.",
+      "difficulty": "beginner",
+      "testedConcept": "fetch trong Node"
+    },
+    {
+      "id": "q2",
+      "question": "AbortSignal.timeout dùng để làm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chọn DNS"
+        },
+        {
+          "id": "b",
+          "text": "Đổi status"
+        },
+        {
+          "id": "c",
+          "text": "Parse JSON"
+        },
+        {
+          "id": "d",
+          "text": "Đặt deadline/hủy request"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Signal được abort khi hết thời gian.",
+      "difficulty": "beginner",
+      "testedConcept": "Deadline và hủy"
+    },
+    {
+      "id": "q3",
+      "question": "Response.json() có thể đọc body hai lần không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ nếu 200"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ nếu cache"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Body là stream một lần; cần lưu giá trị parse nếu dùng lại.",
+      "difficulty": "beginner",
+      "testedConcept": "Đọc body an toàn"
+    },
+    {
+      "id": "q4",
+      "question": "Nguy cơ khi fetch URL do user nhập tùy ý?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "XSS duy nhất"
+        },
+        {
+          "id": "b",
+          "text": "SSRF"
+        },
+        {
+          "id": "c",
+          "text": "SQL injection trực tiếp"
+        },
+        {
+          "id": "d",
+          "text": "Bỏ qua TLS tự động"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Server có thể bị yêu cầu truy cập địa chỉ nội bộ hoặc metadata service.",
+      "difficulty": "beginner",
+      "testedConcept": "fetch trong Node"
+    },
+    {
+      "id": "q5",
+      "question": "fetch của Node dựa trên gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Axios"
+        },
+        {
+          "id": "b",
+          "text": "Express"
+        },
+        {
+          "id": "c",
+          "text": "Undici"
+        },
+        {
+          "id": "d",
+          "text": "http.createServer"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Undici là implementation HTTP client đằng sau fetch tích hợp.",
+      "difficulty": "beginner",
+      "testedConcept": "Deadline và hủy"
+    }
+  ],
+  "summary": [
+    "Node cung cấp fetch dựa trên Undici.",
+    "Truyền AbortSignal.response."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

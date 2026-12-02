@@ -1,0 +1,275 @@
+{
+  "id": "capstone-core-apis-transactions",
+  "moduleId": "20-capstone-project",
+  "order": 4,
+  "slug": "capstone-core-apis-transactions",
+  "title": "Capstone 4: Core Domain APIs, Atomic Transactions & Cursor Pagination",
+  "description": "Xây dựng các nghiệp vụ đặt đơn đa sản phẩm nguyên tử với SQLite ACID Transactions và Keyset Cursor Pagination.",
+  "objectives": [
+    "Trừ tồn kho và tạo `orders` + `order_items` trong một SQLite `BEGIN IMMEDIATE` Transaction chống oversell.",
+    "Đảm bảo ràng buộc `CHECK(stock >= 0)` ở tầng database và rollback sạch khi thiếu hàng hoặc sai mã sản phẩm.",
+    "Cài đặt Keyset Cursor Pagination `(created_at, id)` mã hóa `base64url` cho danh sách đơn hàng."
+  ],
+  "prerequisites": [
+    "capstone-auth-rbac-validation",
+    "db-orders-inventory-lab",
+    "rest-pagination-offset-vs-cursor"
+  ],
+  "importance": "P0",
+  "importanceReason": "Trừ tồn kho thiếu nguyên tử hoặc dùng `OFFSET` trên dữ liệu triệu dòng là lỗi kinh điển khiến hệ thống đặt hàng thất bại khi traffic tăng.",
+  "estimatedStudyMinutes": 60,
+  "learnContent": {
+    "whyThisMatters": "Một đơn hàng có thể gồm 3–5 sản phẩm khác nhau. Nếu sản phẩm thứ nhất trừ kho thành công nhưng sản phẩm thứ 3 hết hàng mà hệ thống không rollback, bạn sẽ làm lệch tồn kho mãi mãi. Đồng thời, danh sách đơn hàng tăng dần theo thời gian đòi hỏi Keyset Cursor Pagination để tránh bỏ sót hoặc trùng dòng khi có đơn mới chèn vào.",
+    "sections": [
+      {
+        "id": "atomic-checkout-tx",
+        "title": "1. Đặt đơn nguyên tử với Atomic Conditional Update",
+        "calloutType": "concept",
+        "content": "Trong `BEGIN IMMEDIATE`: Với mỗi item, dùng câu SQL điều kiện `UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?`. Kiểm tra `result.changes === 1`: nếu `0` thì lập tức `ROLLBACK` và ném lỗi `'OUT_OF_STOCK'`. Cuối cùng tính tổng `total_cents` trực tiếp từ giá DB (không bao giờ tin `totalPrice` do client gửi lên!)."
+      },
+      {
+        "id": "cursor-pagination",
+        "title": "2. Keyset Cursor Pagination `(created_at DESC, id DESC)`",
+        "calloutType": "tip",
+        "content": "Thay vì `OFFSET 1000` chậm dần tuyến tính `O(N)`, hãy mã hóa vị trí bản ghi cuối trang thành opaque cursor `base64url(JSON.stringify({ createdAt, id }))` và truy vấn:\n`WHERE (created_at < ?) OR (created_at = ? AND id < ?) ORDER BY created_at DESC, id DESC LIMIT ?` (lấy `limit + 1` dòng để xác định chính xác `hasMore`)."
+      }
+    ],
+    "underTheHood": "Sử dụng `BEGIN IMMEDIATE` trong SQLite chiếm khóa ghi (write lock) ngay khi bắt đầu transaction, tránh tình trạng hai transaction đọc trước rồi cùng nâng cấp lên ghi gây lỗi `SQLITE_BUSY` deadlock giữa chừng.",
+    "codeExamples": [
+      {
+        "id": "ex-cursor-codec",
+        "title": "Mã hóa và giải mã Opaque Keyset Cursor",
+        "language": "javascript",
+        "code": "export function encodeCursor(row) {\n  return Buffer.from(JSON.stringify({ ts: row.created_at, id: row.id })).toString('base64url');\n}\nexport function decodeCursor(token) {\n  return JSON.parse(Buffer.from(token, 'base64url').toString('utf8'));\n}\nconst tok = encodeCursor({ created_at: '2026-12-02T10:00:00Z', id: 42 });\nconsole.log(tok, '->', decodeCursor(tok));",
+        "explanation": "Opaque cursor giúp backend giữ tự do thay đổi cấu trúc sắp xếp nội bộ mà không phá vỡ API client.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Tin tưởng `price` và `totalCents` gửi từ request body frontend",
+        "wrongCode": "const total = req.body.totalCents; // Kẻ tấn công sửa request thành 1 cent!",
+        "rightCode": "const total = items.reduce((sum, it) => sum + dbProduct.price_cents * it.qty, 0);",
+        "explanation": "Frontend chỉ gửi `{ productId, qty }`; mọi tính toán giá tiền bắt buộc đọc từ DB server."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "SQLite Official Docs — Transactions (DEFERRED, IMMEDIATE, EXCLUSIVE)",
+      "url": "https://www.sqlite.org/lang_transaction.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Hiểu lý do dùng `BEGIN IMMEDIATE` trong transaction vừa đọc vừa ghi."
+    },
+    {
+      "title": "Use The Index, Luke — Keyset Pagination (No-Offset)",
+      "url": "https://use-the-index-luke.com/no-offset",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Giải thích hiệu năng O(1) seek method của keyset pagination so với OFFSET."
+    }
+  ],
+  "video": {
+    "videoId": "1JK3T5Wi93c",
+    "url": "https://www.youtube.com/watch?v=1JK3T5Wi93c",
+    "title": "DBMS Transactions & ACID Properties",
+    "instructor": "Thapa Technical",
+    "publishedAt": "2025-03-10",
+    "duration": "15:42",
+    "language": "hi",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Ôn tập bản chất ACID Transactions trước khi cài đặt trừ tồn kho đa sản phẩm trong SQLite."
+  },
+  "videoSelectionReason": "Củng cố nền tảng ACID Transaction và Rollback để áp dụng cho nghiệp vụ đặt hàng nguyên tử.",
+  "codeExercises": [
+    {
+      "id": "ex-capstone-orders-repo",
+      "title": "Triển khai Atomic Order Placement & Keyset Cursor Pagination trên node:sqlite",
+      "type": "implement",
+      "instructions": "Hoàn thiện `createOrdersModule(db)` trong `index.ts`:\n- Tự khởi tạo các bảng `products(id INTEGER PRIMARY KEY AUTOINCREMENT, sku TEXT UNIQUE NOT NULL, price_cents INTEGER NOT NULL CHECK(price_cents >= 0), stock INTEGER NOT NULL CHECK(stock >= 0))`, `orders(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, total_cents INTEGER NOT NULL, created_at TEXT NOT NULL)`, `order_items(id INTEGER PRIMARY KEY AUTOINCREMENT, order_id INTEGER NOT NULL REFERENCES orders(id), product_id INTEGER NOT NULL REFERENCES products(id), qty INTEGER NOT NULL, unit_price_cents INTEGER NOT NULL)`.\n- `createProduct({ sku, priceCents, stock })`: thêm sản phẩm và trả `{ id, sku, priceCents, stock }`.\n- `placeOrder({ userId, items, createdAt })`: (`items` là `{ productId, qty }[]`, `items.length > 0`, mọi `qty > 0`). Chạy trong `BEGIN IMMEDIATE ... COMMIT`: đọc giá từ `products`, trừ tồn kho có điều kiện `WHERE id = ? AND stock >= ?` (nếu `changes === 0` thì `ROLLBACK` và ném `Error('INSUFFICIENT_STOCK')`; sản phẩm không tồn tại ném `Error('PRODUCT_NOT_FOUND')`), tính `totalCents` server-side, chèn `orders` và `order_items`, trả `{ orderId, totalCents, items }`.\n- `listOrdersByUser({ userId, limit = 10, cursor })`: Dùng keyset `(created_at DESC, id DESC)` mã hóa `base64url`, trả `{ data, nextCursor, hasMore }`.",
+      "entryFile": "index.ts",
+      "starterFiles": {
+        "index.ts": "import { DatabaseSync } from 'node:sqlite';\n\nexport function createOrdersModule(db: DatabaseSync) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.ts": "import { DatabaseSync } from 'node:sqlite';\n\nexport function createOrdersModule(db: DatabaseSync) {\n  db.exec(`\n    PRAGMA foreign_keys = ON;\n    CREATE TABLE IF NOT EXISTS products (\n      id INTEGER PRIMARY KEY AUTOINCREMENT,\n      sku TEXT UNIQUE NOT NULL,\n      price_cents INTEGER NOT NULL CHECK(price_cents >= 0),\n      stock INTEGER NOT NULL CHECK(stock >= 0)\n    );\n    CREATE TABLE IF NOT EXISTS orders (\n      id INTEGER PRIMARY KEY AUTOINCREMENT,\n      user_id INTEGER NOT NULL,\n      total_cents INTEGER NOT NULL CHECK(total_cents >= 0),\n      created_at TEXT NOT NULL\n    );\n    CREATE TABLE IF NOT EXISTS order_items (\n      id INTEGER PRIMARY KEY AUTOINCREMENT,\n      order_id INTEGER NOT NULL REFERENCES orders(id),\n      product_id INTEGER NOT NULL REFERENCES products(id),\n      qty INTEGER NOT NULL CHECK(qty > 0),\n      unit_price_cents INTEGER NOT NULL CHECK(unit_price_cents >= 0)\n    );\n    CREATE INDEX IF NOT EXISTS idx_orders_user_cursor ON orders(user_id, created_at DESC, id DESC);\n  `);\n\n  return {\n    createProduct({ sku, priceCents, stock }: { sku: string; priceCents: number; stock: number }) {\n      const info = db.prepare('INSERT INTO products (sku, price_cents, stock) VALUES (?, ?, ?)').run(sku, priceCents, stock);\n      return { id: Number(info.lastInsertRowid), sku, priceCents, stock };\n    },\n    placeOrder({ userId, items, createdAt }: { userId: number; items: Array<{ productId: number; qty: number }>; createdAt?: string }) {\n      if (!Array.isArray(items) || items.length === 0) throw new Error('EMPTY_ORDER');\n      const ts = createdAt ?? new Date().toISOString();\n      db.exec('BEGIN IMMEDIATE');\n      try {\n        let totalCents = 0;\n        const resolvedItems: Array<{ productId: number; qty: number; unitPriceCents: number }> = [];\n        for (const item of items) {\n          if (!Number.isInteger(item.qty) || item.qty <= 0) throw new Error('INVALID_QTY');\n          const prod = db.prepare('SELECT id, price_cents, stock FROM products WHERE id = ?').get(item.productId) as { id: number; price_cents: number; stock: number } | undefined;\n          if (!prod) throw new Error('PRODUCT_NOT_FOUND');\n          const upd = db.prepare('UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?').run(item.qty, item.productId, item.qty);\n          if (upd.changes !== 1) throw new Error('INSUFFICIENT_STOCK');\n          totalCents += prod.price_cents * item.qty;\n          resolvedItems.push({ productId: prod.id, qty: item.qty, unitPriceCents: prod.price_cents });\n        }\n        const orderInfo = db.prepare('INSERT INTO orders (user_id, total_cents, created_at) VALUES (?, ?, ?)').run(userId, totalCents, ts);\n        const orderId = Number(orderInfo.lastInsertRowid);\n        const insItem = db.prepare('INSERT INTO order_items (order_id, product_id, qty, unit_price_cents) VALUES (?, ?, ?, ?)');\n        for (const ri of resolvedItems) insItem.run(orderId, ri.productId, ri.qty, ri.unitPriceCents);\n        db.exec('COMMIT');\n        return { orderId, totalCents, items: resolvedItems };\n      } catch (err) {\n        db.exec('ROLLBACK');\n        throw err;\n      }\n    },\n    listOrdersByUser({ userId, limit = 10, cursor }: { userId: number; limit?: number; cursor?: string }) {\n      let rows: Array<{ id: number; user_id: number; total_cents: number; created_at: string }>;\n      if (cursor) {\n        const parsed = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as { createdAt: string; id: number };\n        rows = db.prepare(`\n          SELECT id, user_id, total_cents, created_at FROM orders\n          WHERE user_id = ? AND (created_at < ? OR (created_at = ? AND id < ?))\n          ORDER BY created_at DESC, id DESC LIMIT ?\n        `).all(userId, parsed.createdAt, parsed.createdAt, parsed.id, limit + 1) as typeof rows;\n      } else {\n        rows = db.prepare(`\n          SELECT id, user_id, total_cents, created_at FROM orders\n          WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT ?\n        `).all(userId, limit + 1) as typeof rows;\n      }\n      const hasMore = rows.length > limit;\n      const data = hasMore ? rows.slice(0, limit) : rows;\n      const last = data[data.length - 1];\n      const nextCursor = hasMore && last ? Buffer.from(JSON.stringify({ createdAt: last.created_at, id: last.id })).toString('base64url') : null;\n      return { data, nextCursor, hasMore };\n    },\n  };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-atomic-order-and-cursor",
+          "name": "Đặt đơn trừ kho nguyên tử và phân trang cursor không trùng/thiếu",
+          "testCode": "const { DatabaseSync } = await import('node:sqlite');\nconst { createOrdersModule } = await importEntry();\nconst db = new DatabaseSync(':memory:');\ntry {\n  const mod = createOrdersModule(db);\n  const p1 = mod.createProduct({ sku: 'BOOK-1', priceCents: 1500, stock: 5 });\n  const o1 = mod.placeOrder({ userId: 10, items: [{ productId: p1.id, qty: 2 }], createdAt: '2026-12-02T01:00:00Z' });\n  const o2 = mod.placeOrder({ userId: 10, items: [{ productId: p1.id, qty: 1 }], createdAt: '2026-12-02T02:00:00Z' });\n  assert.equal(o1.totalCents, 3000);\n  const page1 = mod.listOrdersByUser({ userId: 10, limit: 1 });\n  assert.equal(page1.hasMore, true);\n  assert.equal(page1.data[0].id, o2.orderId);\n  const page2 = mod.listOrdersByUser({ userId: 10, limit: 1, cursor: page1.nextCursor });\n  assert.equal(page2.hasMore, false);\n  assert.equal(page2.data[0].id, o1.orderId);\n} finally { db.close(); }"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-rollback-partial-order-on-stock-shortage",
+          "name": "Rollback toàn bộ tồn kho sản phẩm 1 nếu sản phẩm 2 trong cùng đơn không đủ hàng",
+          "testCode": "const { DatabaseSync } = await import('node:sqlite');\nconst { createOrdersModule } = await importEntry();\nconst db = new DatabaseSync(':memory:');\ntry {\n  const mod = createOrdersModule(db);\n  const pA = mod.createProduct({ sku: 'A', priceCents: 100, stock: 5 });\n  const pB = mod.createProduct({ sku: 'B', priceCents: 200, stock: 1 });\n  assert.throws(() => mod.placeOrder({ userId: 1, items: [{ productId: pA.id, qty: 2 }, { productId: pB.id, qty: 3 }] }), /INSUFFICIENT_STOCK/);\n  const stockA = db.prepare('SELECT stock FROM products WHERE id = ?').get(pA.id).stock;\n  assert.equal(stockA, 5);\n  assert.equal(db.prepare('SELECT COUNT(*) AS c FROM orders').get().c, 0);\n} finally { db.close(); }"
+        }
+      ],
+      "hints": [
+        "Luôn đặt chỉ mục `CREATE INDEX idx_orders_user_cursor ON orders(user_id, created_at DESC, id DESC)` để keyset query chạy tốc độ cao.",
+        "Kiểm tra `upd.changes === 1` sau `UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?`."
+      ],
+      "executionProfile": "sqlite-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Transaction nguyên tử trừ kho nhiều sản phẩm và Keyset Cursor Pagination."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Vì sao câu `UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?` trong transaction tốt hơn `SELECT stock` trước ở JS rồi `UPDATE`?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Kiểm tra và cập nhật diễn ra nguyên tử ở mức database row, loại bỏ race condition giữa hai đơn mua cùng lúc"
+        },
+        {
+          "id": "b",
+          "text": "Để bỏ qua `BEGIN TRANSACTION`"
+        },
+        {
+          "id": "c",
+          "text": "Vì JS không có phép trừ"
+        },
+        {
+          "id": "d",
+          "text": "Để cho phép stock âm"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Kiểu check-then-act ở JS giữa 2 kết nối đồng thời dễ dẫn đến lost update / oversell; điều kiện nguyên tử ngay trong `UPDATE ... WHERE stock >= ?` an toàn hơn hẳn.",
+      "misconceptionNote": "Kết hợp thêm `CHECK(stock >= 0)` trên cột DB làm rào chắn kép.",
+      "difficulty": "beginner",
+      "testedConcept": "Atomic conditional stock update"
+    },
+    {
+      "id": "q2",
+      "question": "Tại sao Keyset Pagination dùng cặp `(created_at, id)` làm cursor thay vì chỉ mỗi `created_at`?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì `created_at` không sort được"
+        },
+        {
+          "id": "b",
+          "text": "Hai đơn hàng có thể trùng chính xác `created_at`; thêm cột khóa chính duy nhất `id` làm tie-breaker giúp thứ tự hoàn toàn xác định và không rớt dòng"
+        },
+        {
+          "id": "c",
+          "text": "Để ép client tự giải mã JWT"
+        },
+        {
+          "id": "d",
+          "text": "Để dùng lại câu `OFFSET`"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Cursor keyset bắt buộc phải dựa trên bộ cột có tính duy nhất toàn cục (`created_at, id`) mới không bỏ sót bản ghi trùng timestamp ở ranh giới trang.",
+      "misconceptionNote": "Thứ tự cột trong `ORDER BY` và trong `CREATE INDEX` phải khớp nhau thì DB mới tận dụng được index range scan.",
+      "difficulty": "intermediate",
+      "testedConcept": "Deterministic keyset tie-breaker"
+    },
+    {
+      "id": "q3",
+      "question": "Khi API `POST /orders` nhận `{ items: [{ productId, qty }], clientTotalCents: 100 }`, server xử lý giá tiền như thế nào?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Lấy trung bình giá từ client và DB"
+        },
+        {
+          "id": "b",
+          "text": "Dùng thẳng `clientTotalCents` cho nhanh"
+        },
+        {
+          "id": "c",
+          "text": "Bỏ qua `clientTotalCents`, truy vấn giá `price_cents` thật từ DB cho từng `productId` và tự cộng lại tổng tiền trên server"
+        },
+        {
+          "id": "d",
+          "text": "Lưu âm để hoàn tiền"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Mọi dữ liệu tài chính (giá, khuyến mãi, thuế) phải do backend tính lại từ nguồn chân lý DB.",
+      "misconceptionNote": "Tampering giá ở request body là lỗ hổng logic kinh doanh phổ biến nhất trên web e-commerce.",
+      "difficulty": "beginner",
+      "testedConcept": "Server-side price calculation"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Trong SQLite WAL mode của Capstone, vì sao transaction đặt hàng (vừa đọc giá/tồn kho vừa trừ tồn kho và tạo đơn) nên mở bằng `BEGIN IMMEDIATE` thay vì `BEGIN DEFERRED` mặc định?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì `BEGIN IMMEDIATE` tự tạo bảng `orders`"
+        },
+        {
+          "id": "b",
+          "text": "Vì `BEGIN DEFERRED` không hỗ trợ câu `COMMIT`"
+        },
+        {
+          "id": "c",
+          "text": "`BEGIN IMMEDIATE` lấy write-lock ngay từ đầu; nếu dùng `BEGIN DEFERRED`, hai transaction cùng đọc xong rồi mới nâng cấp lên ghi sẽ bị SQLite hủy một bên ngay lập tức (`SQLITE_BUSY` không đợi `busy_timeout`)"
+        },
+        {
+          "id": "d",
+          "text": "Vì `BEGIN DEFERRED` tắt `foreign_keys`"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Hiểu nâng cấp read-lock -> write-lock trong SQLite giúp tránh lỗi `SQLITE_BUSY` bất ngờ khi hai request đặt đơn cùng lúc.",
+      "misconceptionNote": "`busy_timeout` chỉ phát huy tác dụng đợi bình thường khi lock được yêu cầu ngay từ `BEGIN IMMEDIATE`.",
+      "difficulty": "intermediate",
+      "testedConcept": "BEGIN IMMEDIATE deadlock avoidance"
+    },
+    {
+      "id": "q-extra-2",
+      "question": "Trong Keyset Cursor Pagination, vì sao backend thường truy vấn `LIMIT (limit + 1)` dòng thay vì `LIMIT limit`?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì `base64url` cần số lẻ phần tử"
+        },
+        {
+          "id": "b",
+          "text": "Vì SQLite luôn bỏ qua dòng đầu tiên"
+        },
+        {
+          "id": "c",
+          "text": "Để bù trừ lỗi lệch offset"
+        },
+        {
+          "id": "d",
+          "text": "Để biết chính xác còn trang tiếp theo (`hasMore = rows.length > limit`) và cắt bỏ phần tử dư thứ `limit + 1` mà không tốn thêm query `SELECT COUNT(*)` đắt đỏ"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Mẹo `limit + 1` giúp loại bỏ hoàn toàn câu `COUNT(*)` nặng nề trên bảng triệu dòng khi dùng Cursor Pagination.",
+      "misconceptionNote": "Khi `hasMore === false`, trả `nextCursor: null` để frontend dừng gọi thêm trang.",
+      "difficulty": "intermediate",
+      "testedConcept": "Limit plus one cursor hasMore trick"
+    }
+  ],
+  "summary": [
+    "Bọc đặt đơn trong `BEGIN IMMEDIATE` + `UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?` + rollback toàn bộ nếu thiếu hàng và luôn tính `total_cents` từ DB server.",
+    "Dùng Keyset Cursor Pagination `(created_at DESC, id DESC)` mã hóa `base64url` kết hợp mẹo `LIMIT (limit + 1)` để phân trang O(log N) ổn định không cần `COUNT(*)`."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS",
+    "TypeScript": "5.9"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

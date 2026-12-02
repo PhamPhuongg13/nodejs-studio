@@ -1,0 +1,264 @@
+{
+  "id": "ts-typed-database-layers",
+  "moduleId": "13-typescript-for-backend",
+  "order": 8,
+  "slug": "ts-typed-database-layers",
+  "title": "Typed Database Layers: node:sqlite Rows, Drizzle & Prisma Types",
+  "description": "Loại bỏ any ở tầng truy vấn cơ sở dữ liệu.",
+  "prerequisites": [
+    "ts-generics-utility-types",
+    "node-sqlite-databasesync"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng type ở repository không thay db schema trong Node.js.",
+    "Giải thích và áp dụng ranh giới transaction trong Node.js.",
+    "Giải thích và áp dụng kiểm owner ở truy vấn trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Loại bỏ any ở tầng truy vấn cơ sở dữ liệu. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Type ở repository không thay DB schema",
+        "content": "Repository API có thể trả `Task | undefined` và nhận `CreateTaskInput`, giúp service không biết SQL chi tiết. Nhưng SQLite row là runtime unknown; map/validate numeric/string fields thay vì cast row as Task. Prepared statements vẫn bắt buộc để chống SQL injection.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Ranh giới transaction",
+        "content": "Các operation liên quan phải dùng cùng DB/transaction handle; nếu repo tự mở connection khác hoặc commit riêng, atomicity bị phá. Service điều phối transaction; repo chỉ thực hiện truy vấn. TypeScript không ngăn race condition, cần SQL constraints và điều kiện UPDATE.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Kiểm owner ở truy vấn",
+        "content": "Repository `getTaskForUser(db,id,userId)` dùng WHERE id=? AND owner_id=? để tránh BOLA; trả DTO không có internal fields. Query list có index phù hợp (owner_id,id). Lab `.ts` chạy SQLite thật trong sandbox, type interface nhỏ cho prepared statement và test cross-user.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "`DatabaseSync.prepare().get()` trả row có values tùy driver; số lớn có thể cần BigInt policy. `Number(row.id)` có thể mất precision ngoài safe range; kiểm schema và domain. Cấu trúc TypeScript giúp caller nhưng DB constraint là runtime source of truth.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const row=db.prepare(\"SELECT id,title FROM tasks WHERE id=? AND owner_id=?\").get(id,userId);",
+        "explanation": "Repository API có thể trả `Task | undefined` và nhận `CreateTaskInput`, giúp service không biết SQL chi tiết. Nhưng SQLite row là runtime unknown; map/validate numeric/string fields thay vì cast row as Task. Prepared statements vẫn bắt buộc để chống SQL injection.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Dùng `as Task` rồi trả toàn bộ SELECT *",
+        "explanation": "Cast không lọc field/kiểm row; map rõ DTO và scope owner."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js SQLite",
+      "url": "https://nodejs.org/api/sqlite.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "DatabaseSync prepared statements."
+    },
+    {
+      "title": "TypeScript Interfaces",
+      "url": "https://www.typescriptlang.org/docs/handbook/2/objects.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Structural contracts."
+    },
+    {
+      "title": "OWASP BOLA",
+      "url": "https://api-security.owasp.org/editions/2023/en/0xa1-broken-object-level-authorization/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Owner scope."
+    }
+  ],
+  "video": {
+    "videoId": "xWa_r4T4BMA",
+    "url": "https://www.youtube.com/watch?v=xWa_r4T4BMA",
+    "title": "Node.js TypeScript API: Database Integration with TypeORM & SQLite",
+    "instructor": "Code With Yengo",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Typed repository getTaskForUser SQLite",
+      "type": "implement",
+      "instructions": "Trong index.ts export type Task={id:number;title:string}. Export getTaskForUser(db,id:number,userId:number):Task|undefined. db nhận DatabaseSync thực nhưng type structural để không phụ thuộc package. Validate id/userId positive safe integer; query SELECT id,title FROM tasks WHERE id=? AND owner_id=?; map plain Task. Tests SQLite thật và cross-user.",
+      "entryFile": "index.ts",
+      "starterFiles": {
+        "index.ts": "export type Task={id:number;title:string};\nexport function getTaskForUser(db:any,id:number,userId:number):Task|undefined{\n  // Prepared statement với owner scope.\n}\n"
+      },
+      "referenceSolution": {
+        "index.ts": "export type Task={id:number;title:string};\ntype Db={prepare(sql:string):{get(...params:number[]):unknown}};\nexport function getTaskForUser(db:Db,id:number,userId:number):Task|undefined{if(!Number.isSafeInteger(id)||id<=0||!Number.isSafeInteger(userId)||userId<=0)throw new TypeError(\"Invalid id\");const row=db.prepare(\"SELECT id,title FROM tasks WHERE id=? AND owner_id=?\").get(id,userId) as {id:unknown;title:unknown}|undefined;if(!row)return undefined;if(typeof row.id!==\"number\"||!Number.isSafeInteger(row.id)||typeof row.title!==\"string\")throw new TypeError(\"Invalid DB row\");return {id:row.id,title:row.title};}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {getTaskForUser}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE tasks(id INTEGER,title TEXT,owner_id INTEGER);INSERT INTO tasks VALUES(1,'A',7)\");assert.deepEqual(getTaskForUser(db,1,7),{id:1,title:\"A\"});db.close();"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {getTaskForUser}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE tasks(id INTEGER,title TEXT,owner_id INTEGER);INSERT INTO tasks VALUES(1,'A',7)\");assert.deepEqual(getTaskForUser(db,1,7),{id:1,title:\"A\"});db.close();"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {getTaskForUser}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE tasks(id INTEGER,title TEXT,owner_id INTEGER);INSERT INTO tasks VALUES(1,'A',7)\");assert.equal(getTaskForUser(db,1,8),undefined);assert.equal(getTaskForUser(db,2,7),undefined);db.close();"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {getTaskForUser}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE tasks(id INTEGER,title TEXT,owner_id INTEGER)\");assert.throws(()=>getTaskForUser(db,0,1),TypeError);assert.throws(()=>getTaskForUser(db,1,-1),TypeError);db.close();"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "sqlite-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Trong index.ts export type Task={id:number;title:string}. Export getTaskForUser(db,id:number,userId:number):Task|undefined. db nhận DatabaseSync thực nhưng type structural để không phụ thuộc package. Validate id/userId positive safe integer; query SELECT id,title FROM tasks WHERE id=? AND owner_id=?; map plain Task. Tests SQLite thật và cross-user."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "TypeScript interface có kiểm DB row runtime không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ SQLite"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Không"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ strict"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Row vẫn cần map/validate.",
+      "difficulty": "intermediate",
+      "testedConcept": "Type ở repository không thay DB schema"
+    },
+    {
+      "id": "q2",
+      "question": "WHERE owner_id=? giúp gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Cookie flag"
+        },
+        {
+          "id": "b",
+          "text": "Hash password"
+        },
+        {
+          "id": "c",
+          "text": "CSP"
+        },
+        {
+          "id": "d",
+          "text": "Object-level authorization"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Query scope ngăn cross-user reads.",
+      "difficulty": "intermediate",
+      "testedConcept": "Ranh giới transaction"
+    },
+    {
+      "id": "q3",
+      "question": "Service transaction dùng nhiều repo cần gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Cùng transaction handle"
+        },
+        {
+          "id": "b",
+          "text": "Mỗi repo connection riêng"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ types"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ cache"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Atomicity phụ thuộc cùng transaction.",
+      "difficulty": "intermediate",
+      "testedConcept": "Kiểm owner ở truy vấn"
+    },
+    {
+      "id": "q4",
+      "question": "Prepared statement có còn cần khi dùng TS không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ SQLi test"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ production"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Types không chống SQL injection runtime.",
+      "difficulty": "intermediate",
+      "testedConcept": "Type ở repository không thay DB schema"
+    }
+  ],
+  "summary": [
+    "Repository API có thể trả `Task | undefined` và nhận `CreateTaskInput`, giúp service không biết SQL chi tiết.",
+    "Các operation liên quan phải dùng cùng DB/transaction handle; nếu repo tự mở connection khác hoặc commit riêng, atomicity bị phá.",
+    "Repository `getTaskForUser(db,id,userId)` dùng WHERE id=? AND owner_id=? để tránh BOLA; trả DTO không có internal fields."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

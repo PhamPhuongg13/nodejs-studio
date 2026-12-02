@@ -1,0 +1,256 @@
+{
+  "id": "prisma-relations-transactions",
+  "moduleId": "08-orms-nosql-mongodb",
+  "order": 3,
+  "slug": "prisma-relations-transactions",
+  "title": "Prisma Relations, Interactive Transactions & Nested Writes",
+  "description": "Xử lý quan hệ 1-N, N-N và interactive transactions trong Prisma.",
+  "prerequisites": [
+    "prisma-schema-migrations-client"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng relations trong model trong Node.js.",
+    "Giải thích và áp dụng nested write và transaction trong Node.js.",
+    "Giải thích và áp dụng kiểm tra invariant trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Xử lý quan hệ 1-N, N-N và interactive transactions trong Prisma. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Relations trong model",
+        "content": "Quan hệ một-nhiều dùng foreign key ở model phía nhiều; nhiều-nhiều có thể implicit hoặc explicit join model khi cần metadata. Prisma relation field mô tả navigation trong Client, còn DB foreign key/constraint giữ toàn vẹn theo relation mode. Khi đọc, chọn include/select có chủ ý để tránh tải quá nhiều dữ liệu.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Nested write và transaction",
+        "content": "Nested create có thể tạo parent/child trong một thao tác atomic. Interactive `$transaction(async tx=>...)` phù hợp logic phụ thuộc nhiều bước, nhưng callback cần ngắn và chỉ dùng tx, không gọi prisma ngoài transaction. Không gọi network chậm bên trong transaction nếu tránh được.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Kiểm tra invariant",
+        "content": "Để trừ stock an toàn, dùng updateMany với WHERE stock >= qty và xem count; nếu count=0 ném lỗi khiến transaction rollback. Sau đó tạo order bằng tx.order.create. Unique order ID/idempotency key tránh tạo trùng khi request retry.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "`$transaction` với callback cung cấp transaction-scoped client. Throw trong callback sẽ rollback theo DB; catch ngoài để map lỗi. Transaction isolation/timeout có option tùy connector và version, cần cấu hình dựa trên DB. Exercise chạy với Prisma-compatible transaction double vì sandbox không cài Prisma; DB rollback cần integration test trong local lab.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "await prisma.$transaction(async tx=>{const r=await tx.product.updateMany({where:{id,stock:{gte:qty}},data:{stock:{decrement:qty}}});if(r.count!==1)throw Error(\"Out of stock\");return tx.order.create({data:{productId:id,qty}})});",
+        "explanation": "Quan hệ một-nhiều dùng foreign key ở model phía nhiều; nhiều-nhiều có thể implicit hoặc explicit join model khi cần metadata. Prisma relation field mô tả navigation trong Client, còn DB foreign key/constraint giữ toàn vẹn theo relation mode. Khi đọc, chọn include/select có chủ ý để tránh tải quá nhiều dữ liệu.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Dùng prisma.product trong callback tx",
+        "explanation": "Truy vấn nằm ngoài transaction; dùng tx.product cho mọi bước liên quan."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Prisma ORM 7 Transactions",
+      "url": "https://www.prisma.io/docs/orm/v7/prisma-client/queries/transactions",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Interactive transactions."
+    },
+    {
+      "title": "Prisma ORM 7 Relations",
+      "url": "https://www.prisma.io/docs/orm/v7/prisma-schema/data-model/relations",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Relation models."
+    }
+  ],
+  "video": {
+    "videoId": "ejXKY_0LUAg",
+    "url": "https://www.youtube.com/watch?v=ejXKY_0LUAg",
+    "title": "How to Do Database Transactions in Prisma ORM",
+    "instructor": "Coding in Flow",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Đặt hàng qua Prisma interactive transaction",
+      "type": "implement",
+      "instructions": "Viết async placeOrder(prisma,orderId,productId,qty). Chỉ qty positive safe integer; gọi prisma.$transaction(async tx=>{ await tx.product.updateMany({where:{id:productId,stock:{gte:qty}},data:{stock:{decrement:qty}}}); nếu count!==1 throw Error(\"Out of stock\"); return tx.order.create({data:{id:orderId,productId,qty}})}). Không dùng prisma.* trong callback. Test dùng transaction double; rollback thật cần DB integration.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export async function placeOrder(prisma,orderId,productId,qty){\n  // $transaction và conditional update.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export async function placeOrder(prisma,orderId,productId,qty){if(!Number.isSafeInteger(qty)||qty<=0)throw new RangeError(\"Invalid quantity\");return prisma.$transaction(async tx=>{const result=await tx.product.updateMany({where:{id:productId,stock:{gte:qty}},data:{stock:{decrement:qty}}});if(result.count!==1)throw new Error(\"Out of stock\");return tx.order.create({data:{id:orderId,productId,qty}});});}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {placeOrder}=await importEntry();let update,create;const tx={product:{async updateMany(x){update=x;return {count:1}}},order:{async create(x){create=x;return x.data}}};const prisma={$transaction:fn=>fn(tx)};assert.deepEqual(await placeOrder(prisma,9,2,3),{id:9,productId:2,qty:3});assert.deepEqual(update.where,{id:2,stock:{gte:3}});assert.deepEqual(create.data,{id:9,productId:2,qty:3});"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {placeOrder}=await importEntry();let update,create;const tx={product:{async updateMany(x){update=x;return {count:1}}},order:{async create(x){create=x;return x.data}}};const prisma={$transaction:fn=>fn(tx)};assert.deepEqual(await placeOrder(prisma,9,2,3),{id:9,productId:2,qty:3});assert.deepEqual(update.where,{id:2,stock:{gte:3}});assert.deepEqual(create.data,{id:9,productId:2,qty:3});"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {placeOrder}=await importEntry();let created=0;const tx={product:{async updateMany(){return {count:0}}},order:{async create(){created++}}};await assert.rejects(placeOrder({$transaction:fn=>fn(tx)},1,2,5),/Out of stock/);assert.equal(created,0);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {placeOrder}=await importEntry();let called=0;await assert.rejects(placeOrder({$transaction(){called++}},1,2,0),RangeError);assert.equal(called,0);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết async placeOrder(prisma,orderId,productId,qty). Chỉ qty positive safe integer; gọi prisma.$transaction(async tx=>{ await tx.product.updateMany({where:{id:productId,stock:{gte:qty}},data:{stock:{decrement:qty}}}); nếu count!==1 throw Error(\"Out of stock\"); return tx.order.create({data:{id:orderId,productId,qty}})}). Không dùng prisma.* trong callback. Test dùng transaction double; rollback thật cần DB integration."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Trong $transaction callback dùng client nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "req"
+        },
+        {
+          "id": "b",
+          "text": "prisma global"
+        },
+        {
+          "id": "c",
+          "text": "pool.query bất kỳ"
+        },
+        {
+          "id": "d",
+          "text": "tx"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Các thao tác cần cùng transaction phải dùng tx.",
+      "difficulty": "intermediate",
+      "testedConcept": "Relations trong model"
+    },
+    {
+      "id": "q2",
+      "question": "updateMany count=0 sau stock gte có thể nghĩa gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Đã tạo order"
+        },
+        {
+          "id": "b",
+          "text": "Luôn thành công"
+        },
+        {
+          "id": "c",
+          "text": "Không đủ stock hoặc product mất"
+        },
+        {
+          "id": "d",
+          "text": "Đã commit"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Không row nào thỏa điều kiện cập nhật.",
+      "difficulty": "intermediate",
+      "testedConcept": "Nested write và transaction"
+    },
+    {
+      "id": "q3",
+      "question": "Throw trong interactive transaction có tác dụng gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tự trả 200"
+        },
+        {
+          "id": "b",
+          "text": "Rollback transaction"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ log"
+        },
+        {
+          "id": "d",
+          "text": "Tự tạo order"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Prisma rollback khi callback reject.",
+      "difficulty": "intermediate",
+      "testedConcept": "Kiểm tra invariant"
+    },
+    {
+      "id": "q4",
+      "question": "Nested write hữu ích cho gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tạo dữ liệu liên quan atomically"
+        },
+        {
+          "id": "b",
+          "text": "Bỏ validation"
+        },
+        {
+          "id": "c",
+          "text": "Tự tạo index"
+        },
+        {
+          "id": "d",
+          "text": "Tăng pool vô hạn"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Nested write gom thay đổi liên quan trong một thao tác atomic.",
+      "difficulty": "intermediate",
+      "testedConcept": "Relations trong model"
+    }
+  ],
+  "summary": [
+    "Quan hệ một-nhiều dùng foreign key ở model phía nhiều; nhiều-nhiều có thể implicit hoặc explicit join model khi cần metadata.",
+    "Nested create có thể tạo parent/child trong một thao tác atomic.",
+    "Để trừ stock an toàn, dùng updateMany với WHERE stock >= qty và xem count; nếu count=0 ném lỗi khiến transaction rollback."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

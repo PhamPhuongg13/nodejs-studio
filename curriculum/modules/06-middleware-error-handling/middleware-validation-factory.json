@@ -1,0 +1,257 @@
+{
+  "id": "middleware-validation-factory",
+  "moduleId": "06-middleware-error-handling",
+  "order": 8,
+  "slug": "middleware-validation-factory",
+  "title": "Middleware Factory Pattern cho Input Validation",
+  "description": "Viết closure middleware tái sử dụng validate body/query/params.",
+  "prerequisites": [
+    "js-closures-factories",
+    "middleware-scopes-app-router-route"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng factory từ schema trong Node.js.",
+    "Giải thích và áp dụng parse thay vì chỉ kiểm tra trong Node.js.",
+    "Giải thích và áp dụng phạm vi và lỗi trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Viết closure middleware tái sử dụng validate body/query/params. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Factory từ schema",
+        "content": "Một hàm validate(schema,part) tạo middleware dùng lại cho body/query/params. Closure giữ schema và nơi đọc; với mỗi request gọi schema.safeParse và chỉ chuyển tiếp khi success. Như vậy validation ở ranh giới HTTP nhất quán và controller nhận input sạch.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Parse thay vì chỉ kiểm tra",
+        "content": "Schema có thể coerce/transform; dùng result.data, không tiếp tục dùng req.body gốc. Với Express 5 req.query là getter read-only, lưu dữ liệu đã parse vào res.locals hoặc req.validated thay vì gán ngược req.query. Trả 400 với thông báo ngắn, không lộ toàn bộ payload.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Phạm vi và lỗi",
+        "content": "Chọn schema riêng cho từng route và part. Không bắt exception bất ngờ từ schema rồi gọi là validation failure. Dữ liệu sau validate vẫn cần kiểm tra quyền và quy tắc nghiệp vụ trong service.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Factory tạo middleware một lần lúc boot, không compile schema lại mỗi request. `safeParse` trả discriminated result {success,data/error}; Zod không tự chuyển dữ liệu nếu không yêu cầu. `res.locals` là nơi chuẩn cho dữ liệu theo request giữa middleware.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const validateBody=schema=>(req,res,next)=>{const result=schema.safeParse(req.body);if(!result.success)return res.status(400).json({error:\"Invalid input\"});res.locals.validated=result.data;next()};",
+        "explanation": "Một hàm validate(schema,part) tạo middleware dùng lại cho body/query/params. Closure giữ schema và nơi đọc; với mỗi request gọi schema.safeParse và chỉ chuyển tiếp khi success. Như vậy validation ở ranh giới HTTP nhất quán và controller nhận input sạch.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Validate xong vẫn dùng req.body gốc",
+        "explanation": "Giá trị đã transform/strip trong result.data bị bỏ qua; controller nên dùng dữ liệu đã parse."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Zod Basics",
+      "url": "https://zod.dev/basics",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "safeParse và result.data."
+    },
+    {
+      "title": "Express Using Middleware",
+      "url": "https://expressjs.com/en/guide/using-middleware/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Factory middleware trong pipeline."
+    }
+  ],
+  "video": {
+    "videoId": "nH9E25nkk3I",
+    "url": "https://www.youtube.com/watch?v=nH9E25nkk3I",
+    "title": "Express JS Full Course — Validation segment",
+    "instructor": "Anson",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Factory validate theo request part",
+      "type": "implement",
+      "instructions": "Viết validate(schema,part) với part chỉ là body, query hoặc params. Trả middleware gọi schema.safeParse(req[part]); nếu success gán res.locals.validated=result.data và next(), nếu fail trả res.status(400).json({error:\"Invalid input\"}) không gọi next. Không ghi đè req.query.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function validate(schema,part){\n  // Tạo middleware từ schema và part.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function validate(schema,part){if(![\"body\",\"query\",\"params\"].includes(part))throw new RangeError(\"Invalid part\");return (req,res,next)=>{const result=schema.safeParse(req[part]);if(!result.success)return res.status(400).json({error:\"Invalid input\"});res.locals.validated=result.data;next();};}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {validate}=await importEntry();const schema={safeParse(x){return {success:true,data:{n:x.n}}}};let n=0;const res={locals:{}};validate(schema,\"body\")({body:{n:2}},res,()=>n++);assert.equal(n,1);assert.deepEqual(res.locals.validated,{n:2});"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {validate}=await importEntry();const schema={safeParse(x){return {success:true,data:{n:x.n}}}};let n=0;const res={locals:{}};validate(schema,\"body\")({body:{n:2}},res,()=>n++);assert.equal(n,1);assert.deepEqual(res.locals.validated,{n:2});"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {validate}=await importEntry();const schema={safeParse(){return {success:false,error:new Error(\"bad\")}}};let status,body,n=0;const res={locals:{},status(x){status=x;return this},json(x){body=x}};validate(schema,\"body\")({body:{n:\"bad\"}},res,()=>n++);assert.equal(status,400);assert.deepEqual(body,{error:\"Invalid input\"});assert.equal(n,0);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {validate}=await importEntry();const schema={safeParse(x){return {success:true,data:{page:Number(x.page)}}}};assert.throws(()=>validate(schema,\"headers\"),RangeError);const res={locals:{}};validate(schema,\"query\")({query:{page:\"3\"}},res,()=>{});assert.equal(res.locals.validated.page,3);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết validate(schema,part) với part chỉ là body, query hoặc params. Trả middleware gọi schema.safeParse(req[part]); nếu success gán res.locals.validated=result.data và next(), nếu fail trả res.status(400).json({error:\"Invalid input\"}) không gọi next. Không ghi đè req.query."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "safeParse thành công cung cấp gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "result.data"
+        },
+        {
+          "id": "b",
+          "text": "req.body đã tự đổi"
+        },
+        {
+          "id": "c",
+          "text": "HTTP status"
+        },
+        {
+          "id": "d",
+          "text": "Response header"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Dùng result.data sau khi schema parse/transform.",
+      "difficulty": "intermediate",
+      "testedConcept": "Factory từ schema"
+    },
+    {
+      "id": "q2",
+      "question": "Express 5 req.query nên gán lại không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có"
+        },
+        {
+          "id": "b",
+          "text": "Không"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ khi array"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ khi GET"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "req.query là getter; lưu dữ liệu đã validate riêng.",
+      "difficulty": "intermediate",
+      "testedConcept": "Parse thay vì chỉ kiểm tra"
+    },
+    {
+      "id": "q3",
+      "question": "Validation thay authorization không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ với Zod"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Không"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ với admin"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Schema kiểm tra hình dạng dữ liệu, không quyết định quyền.",
+      "difficulty": "intermediate",
+      "testedConcept": "Phạm vi và lỗi"
+    },
+    {
+      "id": "q4",
+      "question": "Schema fail nên gọi next() bình thường không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ query"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ POST"
+        },
+        {
+          "id": "d",
+          "text": "Không"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Input sai phải kết thúc với 400 hoặc chuyển lỗi rõ ràng.",
+      "difficulty": "intermediate",
+      "testedConcept": "Factory từ schema"
+    }
+  ],
+  "summary": [
+    "Một hàm validate(schema,part) tạo middleware dùng lại cho body/query/params.",
+    "Schema có thể coerce/transform; dùng result.",
+    "Chọn schema riêng cho từng route và part."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

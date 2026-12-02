@@ -1,0 +1,257 @@
+{
+  "id": "express5-migration-guide",
+  "moduleId": "05-express5-fundamentals-routing",
+  "order": 11,
+  "slug": "express5-migration-guide",
+  "title": "Nâng cấp Express 4 → Express 5: Breaking Changes & Codemods",
+  "description": "Toàn bộ điểm thay đổi quan trọng khi migrate dự án Express 4 lên Express 5.",
+  "prerequisites": [
+    "express5-router-modular-routes",
+    "express5-query-params-parser"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng đọc migration guide trước nâng cấp trong Node.js.",
+    "Giải thích và áp dụng route path thay đổi trong Node.js.",
+    "Giải thích và áp dụng mặc định và async errors trong Node.js."
+  ],
+  "importanceReason": "Express 5 thay đổi cú pháp wildcard path-to-regexp v8, behavior của req.query và loại bỏ nhiều chữ ký response cũ — không nắm sẽ gặp lỗi runtime khi nâng cấp dự án từ Express 4.",
+  "learnContent": {
+    "whyThisMatters": "Toàn bộ điểm thay đổi quan trọng khi migrate dự án Express 4 lên Express 5. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Đọc migration guide trước nâng cấp",
+        "content": "Express 5 bỏ nhiều chữ ký response cũ: res.send(body,status) thành res.status(status).send(body), res.send(status) thành res.sendStatus(status). Cần Node >=18, nâng dependency và chạy integration tests thay vì chỉ sửa lỗi compile.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Route path thay đổi",
+        "content": "Wildcard phải có tên như /*splat; muốn khớp root dùng /{*splat}. Optional syntax ? trong string route thành braces, regexp characters không còn được hiểu theo cách cũ. Audit routes, 404 fallback và route order bằng request thực tế.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Mặc định và async errors",
+        "content": "req.query là getter với default parser simple; express.urlencoded default extended:false; static dotfiles mặc định ignore. Express 5 chuyển Promise rejection từ async handlers vào error middleware, nhưng handler vẫn phải await/return promise để Express thấy lỗi. Kiểm tra middleware ecosystem tương thích v5.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Codemod hỗ trợ chuyển một số API cũ nhưng không xác nhận semantics của ứng dụng. Migration nên pin dependency, chạy test, kiểm tra endpoint và dữ liệu production theo từng bước. Error handler cần bốn tham số (err,req,res,next) và phải tránh gửi response khi headersSent.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "// Express 5\napp.get(\"/{*splat}\",(_req,res)=>res.sendStatus(404));\napp.get(\"/tasks\",async(_req,res)=>res.json(await loadTasks()));",
+        "explanation": "Express 5 bỏ nhiều chữ ký response cũ: res.send(body,status) thành res.status(status).send(body), res.send(status) thành res.sendStatus(status). Cần Node >=18, nâng dependency và chạy integration tests thay vì chỉ sửa lỗi compile.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Chỉ chạy codemod rồi coi như hoàn tất",
+        "explanation": "Route matching, parser defaults và middleware behavior cần test request thực tế."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Express 5 Migration",
+      "url": "https://expressjs.com/en/guide/migrating-5/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Danh sách thay đổi chính thức."
+    },
+    {
+      "title": "Express 5 API",
+      "url": "https://expressjs.com/en/5x/api/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Chữ ký API hiện hành."
+    }
+  ],
+  "video": {
+    "videoId": "kY1EHa0dCss",
+    "url": "https://www.youtube.com/watch?v=kY1EHa0dCss",
+    "title": "Express v5 Is HERE",
+    "instructor": "CJ",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Thay fallback route theo Express 5",
+      "type": "implement",
+      "instructions": "Import express. Viết createApp() đăng ký GET /health trả res.json({ok:true}), sau đó app.all(\"/{*splat}\", handler trả res.sendStatus(404)). Không dùng wildcard cũ \"*\" và không listen. Kiểm tra thứ tự route.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import express from \"express\";\nexport function createApp(){\n  // Route /health rồi fallback Express 5.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import express from \"express\";\nexport function createApp(){const app=express();app.get(\"/health\",(_req,res)=>res.json({ok:true}));app.all(\"/{*splat}\",(_req,res)=>res.sendStatus(404));return app;}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {createApp}=await importEntry();const app=createApp();assert.deepEqual(app.router.stack.map(x=>x.route.path),[\"/health\",\"/{*splat}\"]);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {createApp}=await importEntry();const app=createApp();assert.deepEqual(app.router.stack.map(x=>x.route.path),[\"/health\",\"/{*splat}\"]);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {createApp}=await importEntry();const app=createApp();assert.equal(app.router.stack[1].route.methods.get,true);assert.equal(app.router.stack[1].route.methods.post,true);let code;app.router.stack[1].route.stack[0].handle({}, {sendStatus(n){code=n}});assert.equal(code,404);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {createApp}=await importEntry();const app=createApp();let data;app.router.stack[0].route.stack[0].handle({}, {json(x){data=x}});assert.deepEqual(data,{ok:true});"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Import express. Viết createApp() đăng ký GET /health trả res.json({ok:true}), sau đó app.all(\"/{*splat}\", handler trả res.sendStatus(404)). Không dùng wildcard cũ \"*\" và không listen. Kiểm tra thứ tự route."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Express 5 wildcard hợp lệ?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "*"
+        },
+        {
+          "id": "b",
+          "text": "/*"
+        },
+        {
+          "id": "c",
+          "text": "/{*splat}"
+        },
+        {
+          "id": "d",
+          "text": "/:id?"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Wildcard phải có tên; braces cho phép khớp root.",
+      "difficulty": "intermediate",
+      "testedConcept": "Đọc migration guide trước nâng cấp"
+    },
+    {
+      "id": "q2",
+      "question": "res.send(404) cũ nên thay bằng?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "res.code(404)"
+        },
+        {
+          "id": "b",
+          "text": "res.json(404,body)"
+        },
+        {
+          "id": "c",
+          "text": "res.send(body,404)"
+        },
+        {
+          "id": "d",
+          "text": "res.sendStatus(404)"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "sendStatus gửi status và reason phrase.",
+      "difficulty": "intermediate",
+      "testedConcept": "Route path thay đổi"
+    },
+    {
+      "id": "q3",
+      "question": "req.query default parser v5?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "simple"
+        },
+        {
+          "id": "b",
+          "text": "extended"
+        },
+        {
+          "id": "c",
+          "text": "none"
+        },
+        {
+          "id": "d",
+          "text": "JSON"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Default thay đổi sang simple.",
+      "difficulty": "intermediate",
+      "testedConcept": "Mặc định và async errors"
+    },
+    {
+      "id": "q4",
+      "question": "Async handler reject được xử lý thế nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tắt server luôn"
+        },
+        {
+          "id": "b",
+          "text": "Chuyển vào error middleware nếu Promise được return"
+        },
+        {
+          "id": "c",
+          "text": "Tự trả 200"
+        },
+        {
+          "id": "d",
+          "text": "Bỏ qua mọi lỗi"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Express 5 quan sát promise trả về từ handler và forward rejection.",
+      "difficulty": "intermediate",
+      "testedConcept": "Đọc migration guide trước nâng cấp"
+    }
+  ],
+  "summary": [
+    "Express 5 bỏ nhiều chữ ký response cũ: res.send(body,status) thành res.status(status).send(body), res.send(status) thành res.sendStatus(status).",
+    "Cần Node >=18, nâng dependency và chạy integration tests thay vì chỉ sửa lỗi compile.",
+    "Wildcard phải có tên như /*splat; muốn khớp root dùng /{*splat}."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

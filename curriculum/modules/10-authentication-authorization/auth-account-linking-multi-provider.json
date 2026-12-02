@@ -1,0 +1,263 @@
+{
+  "id": "auth-account-linking-multi-provider",
+  "moduleId": "10-authentication-authorization",
+  "order": 12,
+  "slug": "auth-account-linking-multi-provider",
+  "title": "Account Linking & Quản lý nhiều phương thức đăng nhập",
+  "description": "Liên kết email/password với Google/GitHub an toàn tránh account takeover.",
+  "prerequisites": [
+    "auth-oauth2-oidc-google-github"
+  ],
+  "importance": "P2",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng provider subject là khóa identity trong Node.js.",
+    "Giải thích và áp dụng link chỉ khi user hiện tại xác thực trong Node.js.",
+    "Giải thích và áp dụng unlink và recovery trong Node.js."
+  ],
+  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "learnContent": {
+    "whyThisMatters": "Liên kết email/password với Google/GitHub an toàn tránh account takeover. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Provider subject là khóa identity",
+        "content": "Lưu cặp (provider,provider_sub) unique ánh xạ tới user_id. Không xem email từ provider là khóa chính: email có thể chưa verified, đổi hoặc tái cấp. Callback login tìm cặp này; nếu chưa có, tạo account mới hoặc yêu cầu người dùng đã đăng nhập xác nhận link.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Link chỉ khi user hiện tại xác thực",
+        "content": "Để thêm Google/GitHub vào account có sẵn, user phải đang có session hợp lệ và vừa hoàn tất OAuth flow có state/PKCE. Insert link trong transaction với unique(provider,provider_sub) để tránh một identity gắn hai account. Nếu đã link user khác, báo conflict và không merge tự động.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Unlink và recovery",
+        "content": "Không cho gỡ phương thức đăng nhập cuối cùng nếu account không có password/khôi phục khác. Audit link/unlink, có thể yêu cầu re-auth gần đây. Khi provider trả email mới, không tự sửa email local đã xác minh. Bài lab chạy SQLite thật trên bảng identity_links, giả định OAuth callback đã verify.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "UNIQUE(provider,provider_sub) giữ mỗi external identity chỉ có một owner. Hàm link phải kiểm userId từ session đã xác thực, provider allowlist, sub nonempty. SQLite INSERT OR IGNORE có thể che conflict; SELECT trước và INSERT với constraint vẫn phải bắt race ở DB.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "db.prepare(\"INSERT INTO identity_links(provider,provider_sub,user_id) VALUES(?,?,?)\").run(provider,subject,authenticatedUserId);",
+        "explanation": "Lưu cặp (provider,provider_sub) unique ánh xạ tới user_id. Không xem email từ provider là khóa chính: email có thể chưa verified, đổi hoặc tái cấp. Callback login tìm cặp này; nếu chưa có, tạo account mới hoặc yêu cầu người dùng đã đăng nhập xác nhận link.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Gộp tự động hai tài khoản vì email trùng",
+        "explanation": "Email không chứng minh cùng người sở hữu trong mọi provider/điều kiện; cần flow link có xác nhận."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "OpenID Connect Core",
+      "url": "https://openid.net/specs/openid-connect-core-1_0.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "sub là identifier của end-user theo issuer."
+    },
+    {
+      "title": "GitHub REST Users",
+      "url": "https://docs.github.com/en/rest/users/users",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Provider user id và profile."
+    },
+    {
+      "title": "SQLite UNIQUE constraint",
+      "url": "https://www.sqlite.org/lang_createtable.html#uniqueconst",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Constraint chống double link."
+    }
+  ],
+  "video": {
+    "videoId": "OfEwYw3byJc",
+    "url": "https://www.youtube.com/watch?v=OfEwYw3byJc",
+    "title": "How to Implement OAuth in Your Node.js Backend (GitHub & Google Login)",
+    "instructor": "Code With Joel",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Link provider identity vào account hiện tại",
+      "type": "implement",
+      "instructions": "Export linkIdentity(db,{userId,provider,subject}). userId positive safe integer, provider chỉ google/github, subject nonempty string. Bảng users(id), identity_links(provider,provider_sub,user_id, UNIQUE(provider,provider_sub)). Nếu user không tồn tại ném Error(\"USER_NOT_FOUND\"); nếu identity đã link cùng user trả {linked:false,userId}, nếu link user khác ném Error(\"IDENTITY_TAKEN\"); nếu mới INSERT và trả {linked:true,userId}. SQLite constraint bảo vệ race.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function linkIdentity(db,{userId,provider,subject}){\n  // Chỉ link account đã xác thực ở caller.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function linkIdentity(db,{userId,provider,subject}){if(!Number.isSafeInteger(userId)||userId<=0||![\"google\",\"github\"].includes(provider)||typeof subject!==\"string\"||!subject)throw new TypeError(\"Invalid identity\");if(!db.prepare(\"SELECT id FROM users WHERE id=?\").get(userId))throw new Error(\"USER_NOT_FOUND\");const current=db.prepare(\"SELECT user_id FROM identity_links WHERE provider=? AND provider_sub=?\").get(provider,subject);if(current){if(current.user_id!==userId)throw new Error(\"IDENTITY_TAKEN\");return {linked:false,userId};}db.prepare(\"INSERT INTO identity_links(provider,provider_sub,user_id) VALUES(?,?,?)\").run(provider,subject,userId);return {linked:true,userId};}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {linkIdentity}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE users(id INTEGER PRIMARY KEY);CREATE TABLE identity_links(provider TEXT,provider_sub TEXT,user_id INTEGER,UNIQUE(provider,provider_sub));INSERT INTO users VALUES(1),(2)\");assert.deepEqual(linkIdentity(db,{userId:1,provider:\"google\",subject:\"sub-1\"}),{linked:true,userId:1});assert.deepEqual(linkIdentity(db,{userId:1,provider:\"google\",subject:\"sub-1\"}),{linked:false,userId:1});db.close();"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {linkIdentity}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE users(id INTEGER PRIMARY KEY);CREATE TABLE identity_links(provider TEXT,provider_sub TEXT,user_id INTEGER,UNIQUE(provider,provider_sub));INSERT INTO users VALUES(1),(2)\");assert.deepEqual(linkIdentity(db,{userId:1,provider:\"google\",subject:\"sub-1\"}),{linked:true,userId:1});assert.deepEqual(linkIdentity(db,{userId:1,provider:\"google\",subject:\"sub-1\"}),{linked:false,userId:1});db.close();"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {linkIdentity}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE users(id INTEGER PRIMARY KEY);CREATE TABLE identity_links(provider TEXT,provider_sub TEXT,user_id INTEGER,UNIQUE(provider,provider_sub));INSERT INTO users VALUES(1),(2)\");linkIdentity(db,{userId:1,provider:\"github\",subject:\"42\"});assert.throws(()=>linkIdentity(db,{userId:2,provider:\"github\",subject:\"42\"}),/IDENTITY_TAKEN/);assert.equal(db.prepare(\"SELECT user_id FROM identity_links\").get().user_id,1);db.close();"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {linkIdentity}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE users(id INTEGER PRIMARY KEY);CREATE TABLE identity_links(provider TEXT,provider_sub TEXT,user_id INTEGER,UNIQUE(provider,provider_sub));INSERT INTO users VALUES(1)\");assert.throws(()=>linkIdentity(db,{userId:2,provider:\"google\",subject:\"x\"}),/USER_NOT_FOUND/);assert.throws(()=>linkIdentity(db,{userId:1,provider:\"other\",subject:\"x\"}),TypeError);assert.deepEqual(linkIdentity(db,{userId:1,provider:\"google\",subject:\"42\"}),{linked:true,userId:1});assert.deepEqual(linkIdentity(db,{userId:1,provider:\"github\",subject:\"42\"}),{linked:true,userId:1});db.close();"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "sqlite-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Export linkIdentity(db,{userId,provider,subject}). userId positive safe integer, provider chỉ google/github, subject nonempty string. Bảng users(id), identity_links(provider,provider_sub,user_id, UNIQUE(provider,provider_sub)). Nếu user không tồn tại ném Error(\"USER_NOT_FOUND\"); nếu identity đã link cùng user trả {linked:false,userId}, nếu link user khác ném Error(\"IDENTITY_TAKEN\"); nếu mới INSERT và trả {linked:true,userId}. SQLite constraint bảo vệ race."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "External identity nên khóa theo gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Display name"
+        },
+        {
+          "id": "b",
+          "text": "Email đơn lẻ"
+        },
+        {
+          "id": "c",
+          "text": "provider + subject ID"
+        },
+        {
+          "id": "d",
+          "text": "Avatar URL"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Cặp provider/subject ổn định và unique.",
+      "difficulty": "beginner",
+      "testedConcept": "Provider subject là khóa identity"
+    },
+    {
+      "id": "q2",
+      "question": "Ai được link identity vào account?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không cần state"
+        },
+        {
+          "id": "b",
+          "text": "Bất cứ client có email"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ cron job"
+        },
+        {
+          "id": "d",
+          "text": "User đã xác thực, vừa hoàn tất OAuth flow"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Link cần chứng minh quyền với cả account và provider.",
+      "difficulty": "beginner",
+      "testedConcept": "Link chỉ khi user hiện tại xác thực"
+    },
+    {
+      "id": "q3",
+      "question": "Nếu identity đã link user khác?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Từ chối conflict"
+        },
+        {
+          "id": "b",
+          "text": "Tự merge"
+        },
+        {
+          "id": "c",
+          "text": "Đổi userId"
+        },
+        {
+          "id": "d",
+          "text": "Xóa user cũ"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Unique identity không thể thuộc hai account.",
+      "difficulty": "beginner",
+      "testedConcept": "Unlink và recovery"
+    },
+    {
+      "id": "q4",
+      "question": "Có nên unlink login method cuối cùng vô điều kiện?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có"
+        },
+        {
+          "id": "b",
+          "text": "Không"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ Google"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ GitHub"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Cần đường khôi phục account.",
+      "difficulty": "beginner",
+      "testedConcept": "Provider subject là khóa identity"
+    }
+  ],
+  "summary": [
+    "Lưu cặp (provider,provider_sub) unique ánh xạ tới user_id.",
+    "Để thêm Google/GitHub vào account có sẵn, user phải đang có session hợp lệ và vừa hoàn tất OAuth flow có state/PKCE.",
+    "Không cho gỡ phương thức đăng nhập cuối cùng nếu account không có password/khôi phục khác."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

@@ -1,0 +1,276 @@
+{
+  "id": "test-node-builtin-test-runner",
+  "moduleId": "14-automated-testing",
+  "order": 2,
+  "slug": "test-node-builtin-test-runner",
+  "title": "Built-in Node Test Runner (node:test & node:assert/strict)",
+  "description": "Viết và chạy unit tests không cần thư viện ngoài với node --test.",
+  "objectives": [
+    "Giải thích vai trò của Built-in Node Test Runner (node:test & node:assert/strict) trong chất lượng backend.",
+    "Áp dụng một test là một cam kết vào một trường hợp thực tế.",
+    "Viết và kiểm tra hành vi viết phép kiểm nghiệp vụ có thể test bằng assertion cụ thể.",
+    "Nhận diện lỗi thường gặp và chọn cách kiểm chứng phù hợp."
+  ],
+  "prerequisites": [
+    "test-pyramid-backend-strategy",
+    "node-cjs-vs-esm-interop"
+  ],
+  "importance": "P0",
+  "importanceReason": "P0 vì node:test và node:assert/strict cung cấp lưới kiểm tra tối thiểu mà không phụ thuộc package ngoài. Mỗi backend cần một cách tái hiện lỗi tự động trước khi sửa và chặn hồi quy.",
+  "estimatedStudyMinutes": 25,
+  "learnContent": {
+    "whyThisMatters": "P0 vì node:test và node:assert/strict cung cấp lưới kiểm tra tối thiểu mà không phụ thuộc package ngoài. Mỗi backend cần một cách tái hiện lỗi tự động trước khi sửa và chặn hồi quy.",
+    "sections": [
+      {
+        "id": "concept-1",
+        "title": "Một test là một cam kết",
+        "content": "Dùng test(name, fn) và assert/strict để diễn đạt đầu vào, kết quả, lỗi mong đợi. Tên test mô tả hành vi; mỗi test có nguyên nhân thất bại rõ ràng. node --test tự khám phá file phù hợp.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "concept-2",
+        "title": "Kiểm async và lỗi",
+        "content": "Trả Promise hoặc dùng async/await để runner chờ. assert.rejects dành cho Promise; assert.throws dành cho hàm ném đồng bộ. Bỏ await khiến test có thể báo pass trước khi lỗi xuất hiện.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "concept-3",
+        "title": "Cô lập trạng thái",
+        "content": "Mỗi test dựng dữ liệu riêng, đóng tài nguyên trong finally/afterEach và tránh dựa vào thứ tự chạy. Test không nên sửa biến dùng chung nếu có thể chạy song song.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Trong Built-in Node Test Runner (node:test & node:assert/strict), phép thử chỉ đáng tin khi test tự dựng dữ liệu và quan sát kết quả thật. SandboxRunner chạy Node 24 với quyền giới hạn; bài tập dùng đúng node-core để kiểm logic mà không phụ thuộc dịch vụ ngoài.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ: Viết phép kiểm nghiệp vụ có thể test",
+        "language": "javascript",
+        "code": "export function normalizeEmail(input) {\n  if (typeof input !== \"string\") throw new TypeError(\"Invalid email\");\n  const value=input.trim().toLowerCase();\n  if (value.split(\"@\").length !== 2 || value.startsWith(\"@\") || value.endsWith(\"@\")) throw new TypeError(\"Invalid email\");\n  return value;\n}",
+        "explanation": "Ví dụ thể hiện hành vi cần kiểm: Export normalizeEmail(input) nhận string, trim và lowercase; loại giá trị không phải string hoặc không có đúng một @ bằng TypeError(\"Invalid email\"). Đây là logic lõi để viết node:test.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Nhầm phạm vi kiểm thử",
+        "explanation": "Gọi assert.rejects(promise) mà quên await; test kết thúc trước khi assertion hoàn tất."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js Test Runner API",
+      "url": "https://nodejs.org/api/test.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tài liệu chính thức mô tả test, mock, coverage và vòng đời runner."
+    },
+    {
+      "title": "Discovering Node.js test runner",
+      "url": "https://nodejs.org/learn/test-runner/introduction",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Hướng dẫn nhập môn và cách chạy node --test."
+    }
+  ],
+  "video": {
+    "videoId": "cgHcOaTCpIk",
+    "title": "Node.js Native Test Runner Tutorial for Beginners",
+    "instructor": "ProgrammingKnowledge",
+    "duration": "52:44",
+    "language": "en",
+    "url": "https://www.youtube.com/watch?v=cgHcOaTCpIk",
+    "publishedAt": "Chưa xác minh",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video Node.js Native Test Runner Tutorial for Beginners minh họa công cụ kiểm thử liên quan; phần Built-in Node Test Runner (node:test & node:assert/strict) được đối chiếu với tài liệu chính thức, nhất là điểm khác với Node 24 và Express 5."
+  },
+  "videoSelectionReason": "Video đã có metadata trong playlists-catalog.md; tài liệu chính thức bổ sung chi tiết hiện đại cho Built-in Node Test Runner (node:test & node:assert/strict).",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Viết phép kiểm nghiệp vụ có thể test",
+      "type": "implement",
+      "instructions": "Export normalizeEmail(input) nhận string, trim và lowercase; loại giá trị không phải string hoặc không có đúng một @ bằng TypeError(\"Invalid email\"). Đây là logic lõi để viết node:test.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function normalizeEmail(input) {\n  return undefined;\n}"
+      },
+      "referenceSolution": {
+        "index.js": "export function normalizeEmail(input) {\n  if (typeof input !== \"string\") throw new TypeError(\"Invalid email\");\n  const value=input.trim().toLowerCase();\n  if (value.split(\"@\").length !== 2 || value.startsWith(\"@\") || value.endsWith(\"@\")) throw new TypeError(\"Invalid email\");\n  return value;\n}"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Hành vi chính",
+          "testCode": "const {normalizeEmail}=await importEntry();assert.equal(normalizeEmail(\"  ADA@Example.COM  \"),\"ada@example.com\");"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Ranh giới và lỗi",
+          "testCode": "const {normalizeEmail}=await importEntry();assert.throws(()=>normalizeEmail(\"a@@b\"),TypeError);assert.throws(()=>normalizeEmail(null),TypeError);"
+        }
+      ],
+      "hints": [
+        "Xác định input, output và trạng thái lỗi của viết phép kiểm nghiệp vụ có thể test.",
+        "Kiểm nhánh lỗi và tài nguyên cần đóng trong finally."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 5000,
+      "expectedBehavior": "Export normalizeEmail(input) nhận string, trim và lowercase; loại giá trị không phải string hoặc không có đúng một @ bằng TypeError(\"Invalid email\"). Đây là logic lõi để viết node:test."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "API assertion nghiêm ngặt nằm ở đâu?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "node:http"
+        },
+        {
+          "id": "b",
+          "text": "node:fs"
+        },
+        {
+          "id": "c",
+          "text": "node:assert/strict"
+        },
+        {
+          "id": "d",
+          "text": "node:events"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "node:assert/strict so sánh theo ngữ nghĩa strict; các module kia không cung cấp assertion.",
+      "difficulty": "beginner",
+      "testedConcept": "API assertion nghiêm ngặt nằm ở đâu?"
+    },
+    {
+      "id": "q2",
+      "question": "Promise phải reject nên dùng gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không cần await"
+        },
+        {
+          "id": "b",
+          "text": "assert.throws(promise)"
+        },
+        {
+          "id": "c",
+          "text": "assert.equal(promise, Error)"
+        },
+        {
+          "id": "d",
+          "text": "await assert.rejects(promise)"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "assert.rejects kiểm kết quả bất đồng bộ và cần được await để runner chờ.",
+      "difficulty": "beginner",
+      "testedConcept": "Promise phải reject nên dùng gì?"
+    },
+    {
+      "id": "q3",
+      "question": "Test callback async trả gì cho runner?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Promise được await"
+        },
+        {
+          "id": "b",
+          "text": "Chuỗi tên test"
+        },
+        {
+          "id": "c",
+          "text": "HTTP response"
+        },
+        {
+          "id": "d",
+          "text": "Process ID"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Runner đợi Promise settle; bỏ await thao tác trong test tạo false pass.",
+      "difficulty": "intermediate",
+      "testedConcept": "Test callback async trả gì cho runner?"
+    },
+    {
+      "id": "q4",
+      "question": "Vì sao mỗi test tự tạo dữ liệu?",
+      "type": "debugging",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để tăng số dòng"
+        },
+        {
+          "id": "b",
+          "text": "Tránh phụ thuộc thứ tự và trạng thái chung"
+        },
+        {
+          "id": "c",
+          "text": "Vì node:test không có hooks"
+        },
+        {
+          "id": "d",
+          "text": "Để cấm chạy song song"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Dữ liệu riêng làm kết quả ổn định khi thứ tự hoặc concurrency thay đổi.",
+      "difficulty": "intermediate",
+      "testedConcept": "Vì sao mỗi test tự tạo dữ liệu?"
+    },
+    {
+      "id": "q5",
+      "question": "Lệnh CLI chạy test built-in là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "npm test luôn tự động"
+        },
+        {
+          "id": "b",
+          "text": "node --coverage-only"
+        },
+        {
+          "id": "c",
+          "text": "node --test"
+        },
+        {
+          "id": "d",
+          "text": "node --check"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "node --test kích hoạt runner; npm test chỉ chạy script do dự án định nghĩa.",
+      "difficulty": "intermediate",
+      "testedConcept": "Lệnh CLI chạy test built-in là gì?"
+    }
+  ],
+  "summary": [
+    "Dùng test(name, fn) và assert/strict để diễn đạt đầu vào, kết quả, lỗi mong đợi.",
+    "Trả Promise hoặc dùng async/await để runner chờ.",
+    "Mỗi test dựng dữ liệu riêng, đóng tài nguyên trong finally/afterEach và tránh dựa vào thứ tự chạy."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "express": "5",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

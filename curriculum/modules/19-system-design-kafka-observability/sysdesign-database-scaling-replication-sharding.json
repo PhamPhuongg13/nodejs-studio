@@ -1,0 +1,223 @@
+{
+  "id": "sysdesign-database-scaling-replication-sharding",
+  "moduleId": "19-system-design-kafka-observability",
+  "order": 3,
+  "slug": "sysdesign-database-scaling-replication-sharding",
+  "title": "Database Scaling: Read Replicas, Replication Lag, Partitioning & Sharding",
+  "description": "Mở rộng tầng database khi tối ưu index, query và caching đã đạt ngưỡng.",
+  "objectives": [
+    "Phân biệt thứ tự ưu tiên scale DB: Query/Index tuning -> Caching -> Read Replicas -> Partitioning -> Sharding.",
+    "Xử lý Replication Lag giữa Primary và Read Replicas bằng chiến lược Read-Your-Own-Writes.",
+    "So sánh Range Sharding và Hash/Consistent-Hash Sharding cùng bài toán Hotspot và Cross-shard Join."
+  ],
+  "prerequisites": [
+    "sysdesign-cap-consistency-throughput",
+    "sql-indexes-btrees-explain"
+  ],
+  "importance": "P2",
+  "importanceReason": "Database thường là nút cổ chai đầu tiên khi backend tăng trưởng; biết cách scale theo đúng lộ trình giúp tránh tự làm phức tạp hóa hệ thống quá sớm bằng Sharding.",
+  "estimatedStudyMinutes": 35,
+  "learnContent": {
+    "whyThisMatters": "Phần lớn ứng dụng đọc nhiều gấp 10–100 lần ghi (Read-heavy). Nếu đưa toàn bộ báo cáo và truy vấn đọc vào một node Database duy nhất, CPU/IOPS sẽ bão hòa. Ngược lại, sharding quá sớm khi dữ liệu mới vài chục GB sẽ làm mất tính năng JOIN và transaction đa dòng một cách oan uổng.",
+    "sections": [
+      {
+        "id": "db-scaling-ladder",
+        "title": "1. Nấc thang mở rộng Database đúng thứ tự",
+        "calloutType": "concept",
+        "content": "1. **Tối ưu Query & Index (`EXPLAIN ANALYZE`) + Connection Pooling**: Giải quyết 80% sự cố mà không tốn thêm phần cứng.\n2. **Caching (Redis) & Vertical Scaling**: Hấp thụ các điểm đọc lặp lại như trang chủ, session, config.\n3. **Primary - Read Replicas**: Tách toàn bộ lệnh ghi (`INSERT/UPDATE/DELETE`) vào Primary và phân tán lệnh đọc không đòi hỏi tức thời sang Replicas.\n4. **Table Partitioning**: Chia nhỏ bảng khổng lồ ngay trong 1 instance (ví dụ chia `events` theo tháng) để thu gọn B-Tree index.\n5. **Horizontal Sharding**: Chỉ làm cuối cùng khi tổng lượng ghi hoặc dung lượng vượt sức 1 máy lớn."
+      },
+      {
+        "id": "replication-lag",
+        "title": "2. Bài toán Replication Lag & Giải pháp ở Backend",
+        "calloutType": "note",
+        "content": "Async replication có độ trễ từ vài ms tới vài giây (replication lag). Nếu user vừa sửa bài viết ở Primary rồi chuyển hướng sang đọc ở Replica, có thể bị báo 'không tìm thấy' hoặc thấy bản cũ. Giải pháp: lưu dấu mốc `lastWriteAt` theo user/session (trong Redis/cookie) và ép các query đọc của chính user đó đi vào Primary trong cửa sổ `5–10s`."
+      },
+      {
+        "id": "sharding-strategies",
+        "title": "3. Chiến lược chọn Shard Key & Chi phí Sharding",
+        "calloutType": "concept",
+        "content": "- **Hash / Modular Sharding (`hash(tenant_id) % N`)**: Phân bố dữ liệu đều, tránh hotspot, nhưng mất khả năng range query xuyên shard và phải rebalance phức tạp khi tăng `N` (dùng **Consistent Hashing** để giảm dữ liệu di chuyển).\n- **Range Sharding (`created_at`, `user_id` theo khoảng)**: Dễ query theo khoảng nhưng shard mới nhất thường bị dồn toàn bộ lưu lượng ghi (write hotspot).\n- **Cái giá phải trả**: Không còn `JOIN` chéo shard và không còn ACID transaction đơn giản chéo shard."
+      }
+    ],
+    "underTheHood": "Consistent Hashing đặt cả các shard node và các khóa dữ liệu lên cùng một vòng tròn 32-bit/64-bit (với virtual nodes để rải đều). Khi thêm 1 shard mới vào vòng tròn, chỉ khoảng `1/N` khóa lân cận bị chuyển nhà thay vì gần như toàn bộ bảng băm như công thức modulo truyền thống.",
+    "codeExamples": [
+      {
+        "id": "ex-replica-router",
+        "title": "Định tuyến Primary vs Replica chống Replication Lag",
+        "language": "javascript",
+        "code": "export function chooseDbRole({ isMutation, lastUserWriteAtMs, nowMs, consistencyWindowMs = 5000 }) {\n  if (isMutation) return 'primary';\n  if (lastUserWriteAtMs && nowMs - lastUserWriteAtMs <= consistencyWindowMs) {\n    return 'primary';\n  }\n  return 'replica';\n}\nconsole.log(chooseDbRole({ isMutation: false, lastUserWriteAtMs: 10_000, nowMs: 12_000 }));",
+        "explanation": "Đảm bảo Read-Your-Own-Writes cho người dùng vừa sửa dữ liệu, đồng thời vẫn đẩy phần lớn traffic đọc khác về Replica.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Chọn `created_at` làm Shard Key cho hệ thống log ghi liên tục",
+        "wrongCode": "// Shard theo ngày: toàn bộ ghi hôm nay dồn vào duy nhất Shard_Today",
+        "rightCode": "// Shard theo hash(tenant_id) hoặc hash(device_id), kết hợp Partition theo ngày trong mỗi shard",
+        "explanation": "Kết hợp Hash Sharding theo tenant và Range Partition theo ngày vừa giải đều ghi vừa xóa dữ liệu cũ nhanh bằng DROP PARTITION."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "PostgreSQL Docs — Table Partitioning & Read Replicas",
+      "url": "https://www.postgresql.org/docs/current/ddl-partitioning.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tài liệu chính thống về declarative partitioning trước khi phải tiến tới sharding nhiều máy."
+    },
+    {
+      "title": "PostgreSQL Docs — High Availability, Load Balancing, and Replication",
+      "url": "https://www.postgresql.org/docs/current/high-availability.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Giải thích chi tiết async/sync replication và ảnh hưởng tới read scaling."
+    }
+  ],
+  "video": {
+    "videoId": "BHqjEjzAicA",
+    "url": "https://www.youtube.com/watch?v=BHqjEjzAicA",
+    "title": "CAP Theorem Simplified",
+    "instructor": "ByteByteGo",
+    "publishedAt": "2023-03-01",
+    "duration": "5:33",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Giải thích rõ đánh đổi nhất quán khi nhân bản dữ liệu trên nhiều node database."
+  },
+  "videoSelectionReason": "Video liên kết chặt giữa định lý CAP và bài toán replication lag khi đọc từ các bản sao database.",
+  "codeExercises": [
+    {
+      "id": "ex-shard-and-replica-router",
+      "title": "Triển khai Shard Key Hasher & Read-Your-Writes DB Router",
+      "type": "implement",
+      "instructions": "Hoàn thiện `createDbClusterRouter({ shardCount, consistencyWindowMs = 5000 })` trong `index.js`:\n- `getShardIndex(shardKey)`: Dùng hàm băm FNV-1a hoặc băm ổn định trên chuỗi `String(shardKey)` (`hash >>> 0`) modulo `shardCount` để luôn trả số nguyên `[0, shardCount - 1]`.\n- `routeQuery({ shardKey, isWrite, lastWriteTimestampMs, nowMs })`: Trả về `{ shardIndex, target }`, trong đó `target` là `'primary'` nếu `isWrite === true` hoặc `(typeof lastWriteTimestampMs === 'number' && nowMs - lastWriteTimestampMs <= consistencyWindowMs)`, ngược lại trả `'replica'`.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function createDbClusterRouter({ shardCount, consistencyWindowMs = 5000 }) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function createDbClusterRouter({ shardCount, consistencyWindowMs = 5000 }) {\n  if (!Number.isInteger(shardCount) || shardCount < 1) {\n    throw new Error('Invalid shardCount');\n  }\n\n  function getShardIndex(shardKey) {\n    const str = String(shardKey);\n    let hash = 2166136261;\n    for (let i = 0; i < str.length; i++) {\n      hash ^= str.charCodeAt(i);\n      hash = Math.imul(hash, 16777619);\n    }\n    return (hash >>> 0) % shardCount;\n  }\n\n  function routeQuery({ shardKey, isWrite, lastWriteTimestampMs, nowMs }) {\n    const shardIndex = getShardIndex(shardKey);\n    const withinWindow =\n      typeof lastWriteTimestampMs === 'number' &&\n      typeof nowMs === 'number' &&\n      nowMs - lastWriteTimestampMs <= consistencyWindowMs;\n    const target = isWrite || withinWindow ? 'primary' : 'replica';\n    return { shardIndex, target };\n  }\n\n  return { getShardIndex, routeQuery };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-deterministic-shard-and-ryow",
+          "name": "Băm cùng shardKey ổn định và định tuyến về Primary trong cửa sổ Read-Your-Own-Writes",
+          "testCode": "const { createDbClusterRouter } = await importEntry();\nconst router = createDbClusterRouter({ shardCount: 8, consistencyWindowMs: 5000 });\nconst s1 = router.getShardIndex('tenant-acme');\nconst s2 = router.getShardIndex('tenant-acme');\nassert.equal(s1, s2);\nassert.ok(s1 >= 0 && s1 < 8);\nassert.equal(router.routeQuery({ shardKey: 'tenant-acme', isWrite: false, lastWriteTimestampMs: 1000, nowMs: 4000 }).target, 'primary');\nassert.equal(router.routeQuery({ shardKey: 'tenant-acme', isWrite: false, lastWriteTimestampMs: 1000, nowMs: 9000 }).target, 'replica');"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-write-always-primary-and-distribution",
+          "name": "Lệnh ghi luôn vào primary và nhiều tenant keys phân bố đều sang nhiều shard",
+          "testCode": "const { createDbClusterRouter } = await importEntry();\nconst router = createDbClusterRouter({ shardCount: 4 });\nassert.equal(router.routeQuery({ shardKey: 'u1', isWrite: true }).target, 'primary');\nconst seen = new Set();\nfor (let i = 0; i < 40; i++) seen.add(router.getShardIndex('tenant-' + i));\nassert.equal(seen.size, 4);"
+        }
+      ],
+      "hints": [
+        "Dùng bitwise `>>> 0` để chuyển hash 32-bit thành số nguyên không dấu trước khi `% shardCount`.",
+        "Kiểm tra `nowMs - lastWriteTimestampMs <= consistencyWindowMs` để quyết định ghim Primary."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 3000,
+      "expectedBehavior": "Băm shard key ổn định và chọn Primary/Replica chống replication lag."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Khi dữ liệu bắt đầu chạm ngưỡng chậm trên 1 database đơn lẻ (80GB, nhiều đọc), bước nào thường hiệu quả nhất nên làm TRƯỚC Sharding?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tối ưu SQL/Index bằng EXPLAIN, thêm Redis cache và tách Read Replicas"
+        },
+        {
+          "id": "b",
+          "text": "Tách ngay thành 32 shards độc lập"
+        },
+        {
+          "id": "c",
+          "text": "Bỏ toàn bộ khóa ngoại và chạy full table scan"
+        },
+        {
+          "id": "d",
+          "text": "Chuyển dữ liệu sang CSV"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Index tuning + Caching + Read Replicas giải quyết phần lớn tải đọc với chi phí vận hành rất thấp so với sharding.",
+      "misconceptionNote": "Sharding làm mất JOIN và transaction đơn giản giữa các shard, chỉ áp dụng khi thực sự vượt giới hạn ghi/dung lượng 1 máy.",
+      "difficulty": "beginner",
+      "testedConcept": "DB scaling order"
+    },
+    {
+      "id": "q2",
+      "question": "Consistent Hashing mang lại lợi thế gì so với `hash(key) % N` thông thường khi thêm shard thứ `N+1`?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không cần mạng khi đọc dữ liệu"
+        },
+        {
+          "id": "b",
+          "text": "Chỉ khoảng `1/(N+1)` lượng dữ liệu phải di chuyển sang node mới thay vì gần như toàn bộ bảng"
+        },
+        {
+          "id": "c",
+          "text": "Tự động chuyển bảng SQL sang NoSQL"
+        },
+        {
+          "id": "d",
+          "text": "Loại bỏ hoàn toàn replication lag"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Thay đổi mẫu số `% N` làm hầu hết key đổi vị trí, trong khi vòng tròn Consistent Hashing khoanh vùng dữ liệu di chuyển rất hẹp.",
+      "misconceptionNote": "Nên bổ sung virtual nodes trên vòng tròn để tránh phân bố không đều khi số node ít.",
+      "difficulty": "intermediate",
+      "testedConcept": "Consistent Hashing"
+    },
+    {
+      "id": "q3",
+      "question": "Điều gì xảy ra nếu đọc mọi truy vấn từ Read Replica ngay lập tức sau khi user bấm cập nhật mật khẩu ở Primary?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Replica nhanh hơn nên tự sửa dữ liệu cho Primary"
+        },
+        {
+          "id": "b",
+          "text": "Primary tự động xóa dữ liệu"
+        },
+        {
+          "id": "c",
+          "text": "Do replication lag, user có thể thấy trạng thái cũ hoặc đăng nhập lỗi trong vài giây"
+        },
+        {
+          "id": "d",
+          "text": "Không bao giờ có độ trễ giữa hai máy"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Async replication có độ trễ tự nhiên; các thao tác nhạy cảm (auth, thanh toán vừa thực hiện) cần định tuyến tạm về Primary.",
+      "misconceptionNote": "Synchronous replication cho mọi replica sẽ đánh đổi trực tiếp bằng latency ghi và độ sẵn sàng.",
+      "difficulty": "beginner",
+      "testedConcept": "Replication lag mitigation"
+    }
+  ],
+  "summary": [
+    "Đi theo nấc thang: Tuning & Index -> Cache -> Read Replicas -> Partitioning -> Sharding.",
+    "Dùng cửa sổ Read-Your-Own-Writes ghim đọc về Primary tạm thời sau khi ghi để che replication lag."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

@@ -1,0 +1,264 @@
+{
+  "id": "auth-hybrid-session-jwt-revocation",
+  "moduleId": "10-authentication-authorization",
+  "order": 7,
+  "slug": "auth-hybrid-session-jwt-revocation",
+  "title": "Hybrid Auth (Sessions + JWT), Logout & Token Revocation",
+  "description": "Thu hồi phiên đăng nhập tức thì trên đa thiết bị với session table + JWT.",
+  "prerequisites": [
+    "auth-access-refresh-token-rotation",
+    "auth-stateful-sessions-cookie-flags"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng jwt vẫn có state khi cần thu hồi trong Node.js.",
+    "Giải thích và áp dụng version theo user/session trong Node.js.",
+    "Giải thích và áp dụng chính sách nhất quán trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Thu hồi phiên đăng nhập tức thì trên đa thiết bị với session table + JWT. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "JWT vẫn có state khi cần thu hồi",
+        "content": "JWT access token tự xác minh chữ ký và hạn dùng, nhưng logout tức thì, khóa tài khoản hoặc đổi quyền cần server tra state như tokenVersion, denylist jti hoặc session record. Nếu đã tra DB mỗi request, lợi ích stateless giảm; chọn session cookie đơn giản cho app cá nhân, chỉ thêm JWT khi có nhu cầu client rõ.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Version theo user/session",
+        "content": "Ký token với sub, exp, tokenVersion từ DB. Khi request, sau verify chữ ký/claims, so tokenVersion trong token với DB hiện tại. Logout all hoặc password reset tăng version trong transaction; token cũ bị từ chối. Version toàn user thu hồi mọi thiết bị; session ID riêng cho thu hồi một thiết bị.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Chính sách nhất quán",
+        "content": "Dù dùng hybrid, refresh token rotation phải one-time và lưu hash, access token ngắn hạn. Cache version có độ trễ revocation; ghi rõ TTL. Không dùng payload chưa verify để query hoặc authorize. Khi account disabled, phải kiểm ở server. Lab chạy SQLite thật, giả định JWT đã verify trước khi gọi hàm.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Một UPDATE users SET token_version=token_version+1 WHERE id=? là atomic. So version sau verify chữ ký; nếu không, attacker tự sửa claim. Thu hồi refresh family cùng transaction với thay đổi phiên/đổi mật khẩu nếu yêu cầu nhất quán.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const row=db.prepare(\"SELECT token_version,disabled FROM users WHERE id=?\").get(claims.sub);if(!row||row.disabled||row.token_version!==claims.tokenVersion)deny();",
+        "explanation": "JWT access token tự xác minh chữ ký và hạn dùng, nhưng logout tức thì, khóa tài khoản hoặc đổi quyền cần server tra state như tokenVersion, denylist jti hoặc session record. Nếu đã tra DB mỗi request, lợi ích stateless giảm; chọn session cookie đơn giản cho app cá nhân, chỉ thêm JWT khi có nhu cầu client rõ.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Nghĩ xóa JWT ở browser là logout mọi nơi",
+        "explanation": "Bản sao access token vẫn hợp lệ đến exp nếu server không kiểm revocation."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "OAuth 2.0 Token Revocation RFC 7009",
+      "url": "https://www.rfc-editor.org/rfc/rfc7009",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Revocation endpoint và semantics."
+    },
+    {
+      "title": "OWASP Session Management",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Session lifecycle và invalidation."
+    },
+    {
+      "title": "SQLite UPDATE",
+      "url": "https://www.sqlite.org/lang_update.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Atomic version update."
+    }
+  ],
+  "video": {
+    "videoId": "in58s185UWk",
+    "url": "https://www.youtube.com/watch?v=in58s185UWk",
+    "title": "JWT Logout Isn’t Enough | TokenVersion Explained",
+    "instructor": "Sandaruwan Chandrasena",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Thu hồi mọi access token bằng tokenVersion",
+      "type": "implement",
+      "instructions": "Export isTokenActive(db,{userId,tokenVersion}) trả boolean sau khi caller đã verify JWT signature/exp; false nếu user thiếu, disabled=1 hoặc version khác. Export revokeAll(db,userId) tăng token_version bằng UPDATE, ném Error(\"NOT_FOUND\") nếu thiếu, trả version mới. Bảng users(id INTEGER PRIMARY KEY,token_version INTEGER,disabled INTEGER). SQLite thật.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function isTokenActive(db,claims){\n  // Query user state đã xác minh.\n}\nexport function revokeAll(db,userId){\n  // Atomic increment.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function isTokenActive(db,{userId,tokenVersion}){if(!Number.isSafeInteger(userId)||!Number.isSafeInteger(tokenVersion))return false;const row=db.prepare(\"SELECT token_version,disabled FROM users WHERE id=?\").get(userId);return !!row&&row.disabled===0&&row.token_version===tokenVersion;}\nexport function revokeAll(db,userId){if(!Number.isSafeInteger(userId)||userId<=0)throw new TypeError(\"Invalid user\");const result=db.prepare(\"UPDATE users SET token_version=token_version+1 WHERE id=?\").run(userId);if(result.changes!==1)throw new Error(\"NOT_FOUND\");return db.prepare(\"SELECT token_version FROM users WHERE id=?\").get(userId).token_version;}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {isTokenActive,revokeAll}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE users(id INTEGER PRIMARY KEY,token_version INTEGER,disabled INTEGER);INSERT INTO users VALUES(1,0,0)\");assert.equal(isTokenActive(db,{userId:1,tokenVersion:0}),true);assert.equal(revokeAll(db,1),1);assert.equal(isTokenActive(db,{userId:1,tokenVersion:0}),false);db.close();"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {isTokenActive,revokeAll}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE users(id INTEGER PRIMARY KEY,token_version INTEGER,disabled INTEGER);INSERT INTO users VALUES(1,0,0)\");assert.equal(isTokenActive(db,{userId:1,tokenVersion:0}),true);assert.equal(revokeAll(db,1),1);assert.equal(isTokenActive(db,{userId:1,tokenVersion:0}),false);db.close();"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {isTokenActive}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE users(id INTEGER PRIMARY KEY,token_version INTEGER,disabled INTEGER);INSERT INTO users VALUES(1,2,1)\");assert.equal(isTokenActive(db,{userId:1,tokenVersion:2}),false);assert.equal(isTokenActive(db,{userId:9,tokenVersion:0}),false);db.close();"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {revokeAll}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE users(id INTEGER PRIMARY KEY,token_version INTEGER,disabled INTEGER);INSERT INTO users VALUES(1,2,0)\");assert.equal(revokeAll(db,1),3);assert.equal(revokeAll(db,1),4);assert.throws(()=>revokeAll(db,9),/NOT_FOUND/);db.close();"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "sqlite-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Export isTokenActive(db,{userId,tokenVersion}) trả boolean sau khi caller đã verify JWT signature/exp; false nếu user thiếu, disabled=1 hoặc version khác. Export revokeAll(db,userId) tăng token_version bằng UPDATE, ném Error(\"NOT_FOUND\") nếu thiếu, trả version mới. Bảng users(id INTEGER PRIMARY KEY,token_version INTEGER,disabled INTEGER). SQLite thật."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "JWT access token có tự thu hồi ngay khi xóa trên client không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ HS256"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ RS256"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Bản sao token còn hiệu lực nếu server không kiểm state.",
+      "difficulty": "intermediate",
+      "testedConcept": "JWT vẫn có state khi cần thu hồi"
+    },
+    {
+      "id": "q2",
+      "question": "tokenVersion nên kiểm lúc nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Trước khi verify signature"
+        },
+        {
+          "id": "b",
+          "text": "Sau khi verify signature/claims"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ lúc login"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ khi refresh"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Claims chưa verify không đáng tin.",
+      "difficulty": "intermediate",
+      "testedConcept": "Version theo user/session"
+    },
+    {
+      "id": "q3",
+      "question": "Tăng user tokenVersion thu hồi gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ một cookie"
+        },
+        {
+          "id": "b",
+          "text": "Chỉ một tab"
+        },
+        {
+          "id": "c",
+          "text": "Mọi token mang version cũ của user"
+        },
+        {
+          "id": "d",
+          "text": "Không gì"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Version chung user ảnh hưởng mọi thiết bị.",
+      "difficulty": "intermediate",
+      "testedConcept": "Chính sách nhất quán"
+    },
+    {
+      "id": "q4",
+      "question": "Hybrid luôn cần thiết cho app cá nhân không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ Express"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ SQLite"
+        },
+        {
+          "id": "d",
+          "text": "Không"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Session cookie thường đơn giản hơn khi chưa cần JWT.",
+      "difficulty": "intermediate",
+      "testedConcept": "JWT vẫn có state khi cần thu hồi"
+    }
+  ],
+  "summary": [
+    "JWT access token tự xác minh chữ ký và hạn dùng, nhưng logout tức thì, khóa tài khoản hoặc đổi quyền cần server tra state như tokenVersion, denylist jti hoặc session record.",
+    "Ký token với sub, exp, tokenVersion từ DB.",
+    "Dù dùng hybrid, refresh token rotation phải one-time và lưu hash, access token ngắn hạn."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

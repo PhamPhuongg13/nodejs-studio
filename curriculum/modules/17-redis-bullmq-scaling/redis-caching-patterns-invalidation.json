@@ -1,0 +1,274 @@
+{
+  "id": "redis-caching-patterns-invalidation",
+  "moduleId": "17-redis-bullmq-scaling",
+  "order": 2,
+  "slug": "redis-caching-patterns-invalidation",
+  "title": "Caching Patterns: Cache-Aside, Write-Through & Cache Invalidation",
+  "description": "Áp dụng Cache-Aside, Write-Through và chiến lược vô hiệu hóa cache (Invalidation + Negative Caching + Jittered TTL) tránh stale data.",
+  "objectives": [
+    "Phân biệt Cache-Aside (Lazy Loading), Read-Through, Write-Through và Write-Behind.",
+    "Giải quyết lỗi stale data khi update database bằng chiến lược xóa cache sau khi ghi DB (`DEL` thay vì `SET` lại dễ race).",
+    "Áp dụng Jittered TTL (tránh hết hạn đồng loạt) và Negative Caching (chống Cache Penetration)."
+  ],
+  "prerequisites": [
+    "redis-architecture-data-structures",
+    "perf-caching-lru-etag-stampede"
+  ],
+  "importance": "P0",
+  "importanceReason": "Cache sai chiến lược là nguyên nhân phổ biến gây lỗi dữ liệu cũ (stale data), đọc nhầm dữ liệu nhạy cảm sau đổi quyền hoặc Cache Penetration đánh sập DB.",
+  "estimatedStudyMinutes": 30,
+  "learnContent": {
+    "whyThisMatters": "Phil Karlton từng nói chỉ có hai thứ khó trong khoa học máy tính: Cache Invalidation và đặt tên biến. Dùng Redis làm cache rất dễ, nhưng giữ cho cache không bị lỗi thời khi dữ liệu cập nhật đồng thời và bảo vệ DB khi client hỏi ID không tồn tại đòi hỏi thiết kế chuẩn mực.",
+    "sections": [
+      {
+        "id": "cache-aside-vs-write-through",
+        "title": "1. Cache-Aside vs Write-Through",
+        "calloutType": "concept",
+        "content": "- **Cache-Aside (Phổ biến nhất ở Node.js)**: App đọc Redis trước -> nếu Hit trả về -> nếu Miss đọc DB rồi ghi vào Redis kèm TTL. Khi cập nhật/xóa DB -> app **xóa cache key (`DEL`)** để lần đọc sau tự nạp dữ liệu mới nhất.\n- **Write-Through**: Mọi thao tác ghi đều đi qua tầng cache (cập nhật cache + ghi đồng bộ xuống DB). Ít stale data hơn nhưng tăng độ trễ khi ghi."
+      },
+      {
+        "id": "invalidation-pitfalls",
+        "title": "2. Tại sao nên `DEL` cache sau khi commit DB & Chống Cache Penetration",
+        "calloutType": "tip",
+        "content": "1. **Ưu tiên `DEL` key sau khi DB commit thành công** thay vì `SET` đè giá trị mới từ request ghi (hai request ghi song song dễ làm cache giữ giá trị cũ hơn DB).\n2. **Cache Penetration (Truy vấn ID giả mạo không tồn tại)**: Nếu hacker bắn 10,000 request `GET /products/99999999` không có trong DB, cache luôn miss và DB hứng 100% tải! Giải pháp: **Negative Caching** — cache cả giá trị rỗng đặc biệt (`'__NULL__'` với TTL ngắn 15–30s) hoặc dùng Bloom Filter.\n3. **TTL Jitter**: Cộng thêm random `0..20%` vào TTL để các key nạp lúc boot không hết hạn cùng một giây (chống Cache Avalanche)."
+      }
+    ],
+    "underTheHood": "Ngay cả với Cache-Aside chuẩn, nếu đọc/ghi diễn ra sát nhau vẫn có cửa sổ microsecond race nhỏ; gắn TTL hợp lý (ví dụ 60–300s) đóng vai trò lưới an toàn cuối cùng đảm bảo eventual consistency.",
+    "codeExamples": [
+      {
+        "id": "ex-jitter-ttl",
+        "title": "Tính Jittered TTL chống Cache Avalanche",
+        "language": "javascript",
+        "code": "export function withJitter(baseTtlMs, ratio = 0.2) {\n  return Math.round(baseTtlMs * (1 + Math.random() * ratio));\n}\nconsole.log(withJitter(60000));",
+        "explanation": "Phân tán thời điểm hết hạn giúp tránh hàng nghìn keys hết hạn cùng một tick.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Cache hit bỏ qua bước fallback khi Redis tạm mất kết nối",
+        "wrongCode": "const val = await redis.get(k); // Redis timeout -> crash toàn bộ trang chủ 500!",
+        "rightCode": "// Với cache không thiết yếu, bọc try/catch fallback đọc DB (fail-open) + log cảnh báo.",
+        "explanation": "Cache sinh ra để tăng tốc, không nên trở thành Single Point of Failure cho luồng đọc."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Redis Docs: Client-side & Server Caching Patterns",
+      "url": "https://redis.io/docs/latest/develop/use/client-side-caching/",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tài liệu Redis về chiến lược caching và invalidation."
+    },
+    {
+      "title": "AWS Whitepaper: Caching Best Practices (Cache-Aside & Write-Through)",
+      "url": "https://docs.aws.amazon.com/whitepapers/latest/database-caching-strategies-using-redis/caching-patterns.html",
+      "kind": "additional",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Phân tích sâu trade-off Cache-Aside, Write-Through và TTL invalidation."
+    }
+  ],
+  "video": {
+    "videoId": "Vx2zPMPvmug",
+    "url": "https://www.youtube.com/watch?v=Vx2zPMPvmug",
+    "title": "Redis Crash Course",
+    "instructor": "Piyush Garg",
+    "publishedAt": "2024-02-01",
+    "duration": "1:16:32",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Giải thích kỹ Cache-Aside pattern, hit/miss ratio và tích hợp thực tế vào backend Node.js."
+  },
+  "videoSelectionReason": "Minh họa đầy đủ vòng đời Cache-Aside với Redis trong backend Node.js; bài học bổ sung Negative Caching và TTL Jitter.",
+  "codeExercises": [
+    {
+      "id": "ex-cache-aside-service",
+      "title": "Xây dựng Cache-Aside Service có Negative Caching & Invalidation",
+      "type": "implement",
+      "instructions": "Hoàn thiện `createProductCacheService({ redis, repo, ttlMs = 5000, negativeTtlMs = 500 })` trong `index.js`:\n- `redis` có các method async/sync: `get(k)`, `set(k, v, ttlMs)`, `del(k)`.\n- `repo` có: `findById(id)` (trả object hoặc `null`), `updateById(id, patch)` (trả object đã cập nhật hoặc `null`).\n- `getProduct(id)` (Cache-Aside + Negative Caching):\n  - Kiểm tra `redis.get('product:' + id)`. Nếu là sentinel `'{__null:true}'` trả `null` NGAY (không gọi `repo.findById`!). Nếu có JSON object hợp lệ -> parse và trả về.\n  - Nếu miss: gọi `await repo.findById(id)`. Nếu tìm thấy -> lưu JSON vào `redis.set(..., ttlMs)` và trả về. Nếu `null` -> lưu sentinel `'{__null:true}'` với `negativeTtlMs` (chống Cache Penetration) và trả `null`.\n- `updateProduct(id, patch)`: Cập nhật DB qua `await repo.updateById(id, patch)` TRƯỚC; nếu thành công -> gọi `await redis.del('product:' + id)` (Invalidate cache); trả về kết quả.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function createProductCacheService({ redis, repo, ttlMs = 5000, negativeTtlMs = 500 }) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "const NULL_SENTINEL = JSON.stringify({ __null: true });\n\nexport function createProductCacheService({ redis, repo, ttlMs = 5000, negativeTtlMs = 500 }) {\n  if (!redis || !repo) throw new TypeError('redis and repo required');\n  const keyOf = (id) => `product:${id}`;\n\n  return {\n    async getProduct(id) {\n      const key = keyOf(id);\n      try {\n        const cached = await redis.get(key);\n        if (cached !== null && cached !== undefined) {\n          if (cached === NULL_SENTINEL) return null;\n          return JSON.parse(cached);\n        }\n      } catch {\n        // Fail-open khi cache tạm lỗi\n      }\n\n      const record = await repo.findById(id);\n      try {\n        if (record === null || record === undefined) {\n          await redis.set(key, NULL_SENTINEL, negativeTtlMs);\n          return null;\n        }\n        await redis.set(key, JSON.stringify(record), ttlMs);\n      } catch {\n        // Ignore cache write errors\n      }\n      return record;\n    },\n    async updateProduct(id, patch) {\n      const updated = await repo.updateById(id, patch);\n      if (updated) {\n        try {\n          await redis.del(keyOf(id));\n        } catch {\n          // Ignore cache delete failure; TTL acts as safety net\n        }\n      }\n      return updated;\n    },\n  };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-cache-aside-and-invalidation",
+          "name": "Cache miss nạp DB, hit bỏ qua DB và updateProduct xóa cache tránh stale data",
+          "testCode": "const { createProductCacheService } = await importEntry();\nconst mem = new Map(); let dbReads = 0;\nconst db = new Map([['p1', { id: 'p1', price: 100 }]]);\nconst redis = { get: (k) => mem.get(k) ?? null, set: (k, v) => mem.set(k, v), del: (k) => mem.delete(k) };\nconst repo = { findById: async (id) => { dbReads++; return db.get(id) ?? null; }, updateById: async (id, patch) => { const cur = db.get(id); if (!cur) return null; const next = { ...cur, ...patch }; db.set(id, next); return next; } };\nconst svc = createProductCacheService({ redis, repo });\nassert.equal((await svc.getProduct('p1')).price, 100);\nassert.equal((await svc.getProduct('p1')).price, 100);\nassert.equal(dbReads, 1);\nawait svc.updateProduct('p1', { price: 250 });\nassert.equal((await svc.getProduct('p1')).price, 250);\nassert.equal(dbReads, 2);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-negative-caching-and-fail-open",
+          "name": "Negative caching chặn DB hit cho ID không tồn tại & fail-open khi Redis lỗi",
+          "testCode": "const { createProductCacheService } = await importEntry();\nconst mem = new Map(); let dbReads = 0;\nconst redis = { get: (k) => mem.get(k) ?? null, set: (k, v, ttl) => mem.set(k, { v, ttl }), del: (k) => mem.delete(k) };\nconst redisWrapped = { get: (k) => redis.get(k)?.v ?? null, set: (k, v, ttl) => redis.set(k, v, ttl), del: (k) => redis.del(k) };\nconst repo = { findById: async () => { dbReads++; return null; }, updateById: async () => null };\nconst svc = createProductCacheService({ redis: redisWrapped, repo, negativeTtlMs: 300 });\nassert.equal(await svc.getProduct('missing-99'), null);\nassert.equal(await svc.getProduct('missing-99'), null);\nassert.equal(dbReads, 1);\nassert.equal(mem.get('product:missing-99').ttl, 300);\nconst brokenSvc = createProductCacheService({ redis: { get: async () => { throw new Error('REDIS_DOWN'); }, set: async () => {}, del: async () => {} }, repo: { findById: async () => ({ id: 'x' }), updateById: async () => null } });\nassert.deepEqual(await brokenSvc.getProduct('x'), { id: 'x' });"
+        }
+      ],
+      "hints": [
+        "Lưu sentinel riêng cho `null` với `negativeTtlMs` ngắn hơn `ttlMs` thông thường.",
+        "Bọc tương tác Redis trong `try/catch` để hệ thống fail-open về DB khi Redis gặp sự cố mạng."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Cache-Aside service chuẩn với Negative Caching, Cache Invalidation và Fail-Open resilience."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Trong mẫu Cache-Aside, bước chuẩn xác khi cập nhật một bản ghi trong Database là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Xóa cache trước, không cần TTL"
+        },
+        {
+          "id": "b",
+          "text": "Cập nhật Database trước, sau khi commit thành công thì xóa cache key (`DEL`)"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ ghi vào Redis mà không ghi vào Database"
+        },
+        {
+          "id": "d",
+          "text": "Khởi động lại server Redis"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Ghi DB trước rồi `DEL` cache giúp tránh lưu dữ liệu chưa commit hoặc bị hai request ghi đè nhau trên cache.",
+      "misconceptionNote": "Không nên cố `SET` lại giá trị mới vào cache thay vì `DEL` trừ khi bạn dùng version/lock chặt chẽ.",
+      "difficulty": "intermediate",
+      "testedConcept": "Cache invalidation order"
+    },
+    {
+      "id": "q2",
+      "question": "Negative Caching dùng để chống lại kiểu tấn công / sự cố hiệu năng nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Cache Penetration (truy vấn liên tục các ID không tồn tại làm xuyên thủng cache xuống DB)"
+        },
+        {
+          "id": "b",
+          "text": "SQL Injection"
+        },
+        {
+          "id": "c",
+          "text": "CSRF"
+        },
+        {
+          "id": "d",
+          "text": "XSS"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Khi lưu kết quả `null` tạm thời với TTL ngắn (ví dụ 30s), các request hỏi cùng ID giả mạo sẽ được trả ngay từ cache.",
+      "misconceptionNote": "TTL của negative cache phải ngắn hơn TTL dữ liệu thật để nếu ID đó được tạo mới thì sớm hiển thị lại.",
+      "difficulty": "intermediate",
+      "testedConcept": "Negative Caching / Cache Penetration"
+    },
+    {
+      "id": "q3",
+      "question": "Vì sao nên thêm Jitter ngẫu nhiên vào TTL của các cache key?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì Redis không chấp nhận TTL chẵn"
+        },
+        {
+          "id": "b",
+          "text": "Để nén JSON nhỏ hơn"
+        },
+        {
+          "id": "c",
+          "text": "Để mã hóa giá trị cache"
+        },
+        {
+          "id": "d",
+          "text": "Tránh Cache Avalanche — hàng nghìn key nạp cùng lúc bị hết hạn đúng một giây gây sập DB"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Rải đều thời điểm hết hạn làm mượt tải database theo thời gian.",
+      "misconceptionNote": "Khác với Cache Stampede (1 hot key), Cache Avalanche xảy ra khi rất nhiều key khác nhau hết hạn đồng thời.",
+      "difficulty": "beginner",
+      "testedConcept": "TTL Jitter & Cache Avalanche"
+    },
+    {
+      "id": "q4",
+      "question": "Nếu Redis Cache bị mất kết nối tạm thời khi ứng dụng đang chạy luồng `GET /products/:id`, ứng xử nào phù hợp nhất?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Trả 401 Unauthorized cho mọi người dùng"
+        },
+        {
+          "id": "b",
+          "text": "Crash process với `process.exit(1)`"
+        },
+        {
+          "id": "c",
+          "text": "Fail-open: ghi log cảnh báo và fallback đọc trực tiếp từ Database thay vì làm sập API"
+        },
+        {
+          "id": "d",
+          "text": "Chờ vô hạn không timeout"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Cache là lớp tăng tốc; mất cache chỉ nên làm chậm nhẹ (fallback DB) chứ không gây gián đoạn hoàn toàn nếu DB vẫn khỏe.",
+      "misconceptionNote": "Chú ý riêng Rate Limiter bảo mật hoặc Distributed Lock thì lại có thể chọn fail-closed tùy mức độ rủi ro.",
+      "difficulty": "intermediate",
+      "testedConcept": "Cache fail-open resilience"
+    },
+    {
+      "id": "q5",
+      "question": "Điểm khác biệt chính giữa Write-Through và Write-Behind (Write-Back) là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Write-Behind luôn chậm hơn Write-Through"
+        },
+        {
+          "id": "b",
+          "text": "Write-Through ghi đồng bộ cả Cache và DB trước khi trả lời client; Write-Behind ghi vào Cache ngay và đẩy xuống DB bất đồng bộ (có rủi ro mất dữ liệu nếu cache crash)"
+        },
+        {
+          "id": "c",
+          "text": "Write-Through không cần Database"
+        },
+        {
+          "id": "d",
+          "text": "Cả hai giống hệt nhau"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Write-Behind tăng tốc độ ghi cực cao nhưng đánh đổi độ bền (durability) nếu cache node tắt trước khi flush xuống DB.",
+      "misconceptionNote": "Không dùng Write-Behind cho dữ liệu tài chính/đơn hàng đòi hỏi ACID.",
+      "difficulty": "advanced",
+      "testedConcept": "Write-Through vs Write-Behind"
+    }
+  ],
+  "summary": [
+    "Cache-Aside: Đọc Cache -> Miss thì đọc DB + Set TTL -> Ghi DB thì `DEL` Cache.",
+    "Dùng Negative Caching, TTL Jitter và fail-open fallback để hệ thống vừa nhanh vừa bền."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS",
+    "Redis": "7.x / 8.x"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

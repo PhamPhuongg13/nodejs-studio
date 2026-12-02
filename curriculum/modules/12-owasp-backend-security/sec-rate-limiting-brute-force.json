@@ -1,0 +1,291 @@
+{
+  "id": "sec-rate-limiting-brute-force",
+  "moduleId": "12-owasp-backend-security",
+  "order": 3,
+  "slug": "sec-rate-limiting-brute-force",
+  "title": "Rate Limiting, Sliding Window & Chống Brute-Force (express-rate-limit)",
+  "description": "Giới hạn tần suất request bảo vệ login và public endpoints.",
+  "prerequisites": [
+    "sec-owasp-top10-api-overview"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng rate limit bảo vệ tài nguyên và login trong Node.js.",
+    "Giải thích và áp dụng thuật toán và lưu trữ trong Node.js.",
+    "Giải thích và áp dụng không phá ux và không hứa quá mức trong Node.js."
+  ],
+  "importanceReason": "Không có rate limit ở các endpoint auth và công khai khiến hệ thống dễ dàng bị brute-force mật khẩu hoặc đánh sập tài nguyên.",
+  "learnContent": {
+    "whyThisMatters": "Giới hạn tần suất request bảo vệ login và public endpoints. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Rate limit bảo vệ tài nguyên và login",
+        "content": "Giới hạn số request theo key trong cửa sổ để giảm brute force, credential stuffing và lạm dụng; trả HTTP 429 và Retry-After hợp lý. Key theo IP cho anonymous, account/email normalized cho login cùng IP với lưu ý không cho attacker khóa account tùy ý. Không dùng client-supplied X-Forwarded-For khi trust proxy cấu hình sai.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Thuật toán và lưu trữ",
+        "content": "Fixed window đơn giản nhưng burst ở ranh giới; sliding window/token bucket mượt hơn. In-memory Map chỉ bảo vệ một process và mất state khi restart; nhiều instance dùng store chung/edge. TTL/cleanup bắt buộc để tránh memory leak; phân biệt login, reset, API thường với ngưỡng khác.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Không phá UX và không hứa quá mức",
+        "content": "Rate limit không thay auth/MFA, WAF hoặc bot defense. Cho phép backoff và thông điệp chung; log metrics 429, false positives. Bài lab triển khai fixed window deterministic bằng now truyền vào để test, không tuyên bố chạy middleware express-rate-limit vì package chưa có.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Trong cửa sổ [floor(now/windowMs)*windowMs, ...], counter tăng trước khi quyết định. Nếu số lần vượt limit, allowed=false và retryAfterMs tới biên tiếp. Map không tự xóa keys cũ trong demo; production cần TTL/eviction và shared store.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const bucket=Math.floor(now/windowMs);const key=`${ip}:${bucket}`;const count=(hits.get(key)||0)+1;",
+        "explanation": "Giới hạn số request theo key trong cửa sổ để giảm brute force, credential stuffing và lạm dụng; trả HTTP 429 và Retry-After hợp lý. Key theo IP cho anonymous, account/email normalized cho login cùng IP với lưu ý không cho attacker khóa account tùy ý. Không dùng client-supplied X-Forwarded-For khi trust proxy cấu hình sai.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Tin X-Forwarded-For từ mọi client",
+        "explanation": "Attacker giả IP để né limit; trust proxy chỉ cho proxy đáng tin."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "OWASP Authentication Cheat Sheet",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Login throttling."
+    },
+    {
+      "title": "express-rate-limit docs",
+      "url": "https://github.com/express-rate-limit/express-rate-limit/blob/main/docs/reference/configuration.mdx",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Middleware và stores."
+    },
+    {
+      "title": "MDN 429 Too Many Requests",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/429",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "429/Retry-After."
+    }
+  ],
+  "video": {
+    "videoId": "XPRtgioZmE8",
+    "url": "https://www.youtube.com/watch?v=XPRtgioZmE8",
+    "title": "Stop Brute-Force Attacks with Express Rate Limit",
+    "instructor": "Sem Dori",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Fixed-window limiter có Retry-After",
+      "type": "implement",
+      "instructions": "Export createLimiter({limit,windowMs}) trả check(key,now). limit/windowMs positive safe integers, key nonempty string, now nonnegative safe integer ms. Trong mỗi fixed window, tăng count; trả {allowed,count,retryAfterMs}; allowed khi count<=limit, retryAfterMs=0 nếu allowed, nếu vượt là thời gian đến cửa sổ sau. Dùng Map thực trong memory; lab không dùng cho multi-instance production.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function createLimiter({limit,windowMs}){\n  // Return check(key,now).\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function createLimiter({limit,windowMs}){if(!Number.isSafeInteger(limit)||limit<1||!Number.isSafeInteger(windowMs)||windowMs<1)throw new TypeError(\"Invalid limiter\");const hits=new Map();return function check(key,now){if(typeof key!==\"string\"||!key||!Number.isSafeInteger(now)||now<0)throw new TypeError(\"Invalid request\");const bucket=Math.floor(now/windowMs),id=`${key}:${bucket}`,count=(hits.get(id)||0)+1;hits.set(id,count);const allowed=count<=limit;return {allowed,count,retryAfterMs:allowed?0:(bucket+1)*windowMs-now};};}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {createLimiter}=await importEntry();const check=createLimiter({limit:2,windowMs:1000});assert.deepEqual(check(\"ip\",0),{allowed:true,count:1,retryAfterMs:0});assert.deepEqual(check(\"ip\",999),{allowed:true,count:2,retryAfterMs:0});assert.deepEqual(check(\"ip\",999),{allowed:false,count:3,retryAfterMs:1});"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {createLimiter}=await importEntry();const check=createLimiter({limit:2,windowMs:1000});assert.deepEqual(check(\"ip\",0),{allowed:true,count:1,retryAfterMs:0});assert.deepEqual(check(\"ip\",999),{allowed:true,count:2,retryAfterMs:0});assert.deepEqual(check(\"ip\",999),{allowed:false,count:3,retryAfterMs:1});"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {createLimiter}=await importEntry();const check=createLimiter({limit:1,windowMs:100});check(\"a\",0);assert.deepEqual(check(\"b\",0),{allowed:true,count:1,retryAfterMs:0});assert.deepEqual(check(\"a\",100),{allowed:true,count:1,retryAfterMs:0});"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {createLimiter}=await importEntry();assert.throws(()=>createLimiter({limit:0,windowMs:1}),TypeError);const check=createLimiter({limit:1,windowMs:100});assert.throws(()=>check(\"\",0),TypeError);assert.throws(()=>check(\"a\",-1),TypeError);check(\"a\",1);assert.deepEqual(check(\"a\",50),{allowed:false,count:2,retryAfterMs:50});"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Export createLimiter({limit,windowMs}) trả check(key,now). limit/windowMs positive safe integers, key nonempty string, now nonnegative safe integer ms. Trong mỗi fixed window, tăng count; trả {allowed,count,retryAfterMs}; allowed khi count<=limit, retryAfterMs=0 nếu allowed, nếu vượt là thời gian đến cửa sổ sau. Dùng Map thực trong memory; lab không dùng cho multi-instance production."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Rate limit login thường trả status nào khi vượt?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "429"
+        },
+        {
+          "id": "b",
+          "text": "200"
+        },
+        {
+          "id": "c",
+          "text": "201"
+        },
+        {
+          "id": "d",
+          "text": "304"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "429 Too Many Requests.",
+      "difficulty": "beginner",
+      "testedConcept": "Rate limit bảo vệ tài nguyên và login"
+    },
+    {
+      "id": "q2",
+      "question": "Fixed window có nhược điểm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không đếm được"
+        },
+        {
+          "id": "b",
+          "text": "Burst ở ranh giới cửa sổ"
+        },
+        {
+          "id": "c",
+          "text": "Không dùng HTTP"
+        },
+        {
+          "id": "d",
+          "text": "Không có key"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Hai cửa sổ sát nhau có thể cho burst.",
+      "difficulty": "beginner",
+      "testedConcept": "Thuật toán và lưu trữ"
+    },
+    {
+      "id": "q3",
+      "question": "Map local đủ cho nhiều instances không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ Node 24"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Không"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ localhost"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Mỗi process có state riêng.",
+      "difficulty": "beginner",
+      "testedConcept": "Không phá UX và không hứa quá mức"
+    },
+    {
+      "id": "q4",
+      "question": "X-Forwarded-For nên tin khi nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Khi có cookie"
+        },
+        {
+          "id": "b",
+          "text": "Mọi client"
+        },
+        {
+          "id": "c",
+          "text": "Không cần proxy"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ qua proxy đáng tin và cấu hình đúng"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Header giả được nếu tin tùy tiện.",
+      "difficulty": "beginner",
+      "testedConcept": "Rate limit bảo vệ tài nguyên và login"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Tại sao nếu đặt ứng dụng sau Nginx / Cloudflare mà KHÔNG cấu hình đúng `trust proxy`, `req.ip` của mọi người dùng đều biến thành IP của Proxy?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Express 5 từ chối khởi động"
+        },
+        {
+          "id": "b",
+          "text": "Nginx sẽ tự tắt HTTPS"
+        },
+        {
+          "id": "c",
+          "text": "Mọi request đều có TCP connection từ Nginx; nếu bật rate limit theo `req.ip` lúc đó thì một user spam sẽ khiến TOÀN BỘ người dùng khác bị khóa oan cùng lúc!"
+        },
+        {
+          "id": "d",
+          "text": "Rate limit bị vô hiệu hóa hoàn toàn cho mọi người"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Khi chạy sau trusted reverse proxy, phải cấu hình `app.set(\"trust proxy\", 1)` đúng số hop để đọc `X-Forwarded-For` chuẩn xác.",
+      "misconceptionNote": "Ngược lại, nếu server nhận traffic trực tiếp từ internet không qua proxy mà bật `trust proxy: true`, attacker có thể tự giả mạo header `X-Forwarded-For` để vượt rate limit.",
+      "difficulty": "intermediate",
+      "testedConcept": "trust proxy impact on rate limiting"
+    }
+  ],
+  "summary": [
+    "Giới hạn số request theo key trong cửa sổ để giảm brute force, credential stuffing và lạm dụng; trả HTTP 429 và Retry-After hợp lý.",
+    "Fixed window đơn giản nhưng burst ở ranh giới; sliding window/token bucket mượt hơn.",
+    "Rate limit không thay auth/MFA, WAF hoặc bot defense."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

@@ -1,0 +1,255 @@
+{
+  "id": "node-transform-streams-custom",
+  "moduleId": "02-node-core-events-streams",
+  "order": 8,
+  "slug": "node-transform-streams-custom",
+  "title": "Custom Transform Streams & Async Generator Streams",
+  "description": "Xây dựng pipeline biến đổi dữ liệu log, CSV và NDJSON theo từng chunk.",
+  "prerequisites": [
+    "node-fs-streams-pipeline",
+    "js-async-iterators-abortcontroller"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng transform vừa nhận vừa phát trong Node.js.",
+    "Giải thích và áp dụng ranh giới chunk trong Node.js.",
+    "Giải thích và áp dụng pipeline và lỗi trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Xây dựng pipeline biến đổi dữ liệu log, CSV và NDJSON theo từng chunk. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Transform vừa nhận vừa phát",
+        "content": "Transform là Duplex với đầu vào và đầu ra liên hệ qua _transform(chunk,encoding,callback). Gọi callback(null, output) để phát chunk đã biến đổi; gọi callback(err) để báo lỗi.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Ranh giới chunk",
+        "content": "Không được giả định một chunk là một dòng CSV/NDJSON hoàn chỉnh. Khi parse theo dòng, giữ phần cuối chưa đủ rồi nối với chunk tiếp theo; xử lý phần dư trong _flush.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Pipeline và lỗi",
+        "content": "Dùng pipeline từ node:stream/promises để nối source, transform, sink. Pipeline chuyển lỗi thành Promise rejection và dọn các stream; test cả lỗi input để bảo đảm không treo.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Transform có writable buffer và readable buffer riêng. Nếu output chậm, backpressure đi ngược qua pipeline. _flush được gọi khi input kết thúc; đây là lúc phát phần dữ liệu đang giữ, nhưng không phải nơi xử lý mọi lỗi bất thường.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "import {Transform} from \"node:stream\";const upper=new Transform({transform(chunk,enc,cb){cb(null,chunk.toString().toUpperCase())}});",
+        "explanation": "Transform là Duplex với đầu vào và đầu ra liên hệ qua _transform(chunk,encoding,callback). Gọi callback(null, output) để phát chunk đã biến đổi; gọi callback(err) để báo lỗi.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Parse JSON cho từng chunk NDJSON",
+        "explanation": "Một JSON object có thể bị chia giữa chunks; ghép theo newline và giữ remainder."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js Stream",
+      "url": "https://nodejs.org/api/stream.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Custom Transform và pipeline."
+    }
+  ],
+  "video": {
+    "videoId": "EcznOgzOdxI",
+    "url": "https://www.youtube.com/watch?v=EcznOgzOdxI",
+    "title": "Learn Node.js Streams in 25 minutes | NodeJS Tutorials for Beginners",
+    "instructor": "Dipesh Malvia",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Transform in hoa từng chunk",
+      "type": "implement",
+      "instructions": "Import Transform từ node:stream và StringDecoder từ node:string_decoder. Viết createUppercaseTransform() dùng StringDecoder(\"utf8\") để ghép ký tự UTF-8 bị tách giữa các chunk, in hoa text nhận được và flush phần cuối trong _flush. Test chạy stream thật.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import {Transform} from \"node:stream\";\nimport {StringDecoder} from \"node:string_decoder\";\nexport function createUppercaseTransform() {\n  // Giữ decoder qua các chunk.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import {Transform} from \"node:stream\";\nimport {StringDecoder} from \"node:string_decoder\";\nexport function createUppercaseTransform() {\n  const decoder=new StringDecoder(\"utf8\");\n  return new Transform({\n    transform(chunk,encoding,callback){try{callback(null,decoder.write(chunk).toUpperCase())}catch(err){callback(err)}},\n    flush(callback){try{callback(null,decoder.end().toUpperCase())}catch(err){callback(err)}}\n  });\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {Readable}=await import(\"node:stream\");const {createUppercaseTransform}=await importEntry();let out=\"\";for await(const c of Readable.from([\"ab\"]).pipe(createUppercaseTransform()))out+=c;assert.equal(out,\"AB\");"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {Readable}=await import(\"node:stream\");const {createUppercaseTransform}=await importEntry();let out=\"\";for await(const c of Readable.from([\"ab\"]).pipe(createUppercaseTransform()))out+=c;assert.equal(out,\"AB\");"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {Readable}=await import(\"node:stream\");const {createUppercaseTransform}=await importEntry();let out=\"\";for await(const c of Readable.from([\"a\",\"b\"]).pipe(createUppercaseTransform()))out+=c;assert.equal(out,\"AB\");"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {Readable}=await import(\"node:stream\");const {createUppercaseTransform}=await importEntry();let out=\"\";for await(const c of Readable.from([]).pipe(createUppercaseTransform()))out+=c;assert.equal(out,\"\");"
+        },
+        {
+          "id": "utf8-boundary",
+          "name": "UTF-8 chia giữa chunks",
+          "testCode": "const {Readable}=await import(\"node:stream\");const {createUppercaseTransform}=await importEntry();const bytes=Buffer.from(\"café\");let out=\"\";for await(const c of Readable.from([bytes.subarray(0,4),bytes.subarray(4)]).pipe(createUppercaseTransform()))out+=c;assert.equal(out,\"CAFÉ\");"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Import Transform từ node:stream và StringDecoder từ node:string_decoder. Viết createUppercaseTransform() dùng StringDecoder(\"utf8\") để ghép ký tự UTF-8 bị tách giữa các chunk, in hoa text nhận được và flush phần cuối trong _flush. Test chạy stream thật."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Transform kế thừa kiểu stream nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Duplex"
+        },
+        {
+          "id": "b",
+          "text": "Chỉ Readable"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ Writable"
+        },
+        {
+          "id": "d",
+          "text": "FileHandle"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Transform có đầu vào ghi và đầu ra đọc, nên là một dạng Duplex.",
+      "difficulty": "intermediate",
+      "testedConcept": "Transform vừa nhận vừa phát"
+    },
+    {
+      "id": "q2",
+      "question": "callback(null, output) trong _transform làm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Đóng process"
+        },
+        {
+          "id": "b",
+          "text": "Phát output và hoàn tất chunk"
+        },
+        {
+          "id": "c",
+          "text": "Ghi DB"
+        },
+        {
+          "id": "d",
+          "text": "Tạo Promise"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Callback báo chunk đã xử lý và đẩy output sang readable side.",
+      "difficulty": "intermediate",
+      "testedConcept": "Ranh giới chunk"
+    },
+    {
+      "id": "q3",
+      "question": "Vì sao cần _flush khi parser theo dòng?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tự nén"
+        },
+        {
+          "id": "b",
+          "text": "Tạo port"
+        },
+        {
+          "id": "c",
+          "text": "Xử lý remainder cuối nguồn"
+        },
+        {
+          "id": "d",
+          "text": "Bỏ lỗi"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Dòng cuối có thể không có newline; _flush xử lý phần còn giữ.",
+      "difficulty": "intermediate",
+      "testedConcept": "Pipeline và lỗi"
+    },
+    {
+      "id": "q4",
+      "question": "pipeline gặp stream error sẽ ra sao?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tự thử lại"
+        },
+        {
+          "id": "b",
+          "text": "Luôn resolve"
+        },
+        {
+          "id": "c",
+          "text": "Bỏ qua lỗi"
+        },
+        {
+          "id": "d",
+          "text": "Reject và dọn luồng"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Promise pipeline chuyển lỗi từ mắt xích thành rejection và destroy các stream liên quan.",
+      "difficulty": "intermediate",
+      "testedConcept": "Transform vừa nhận vừa phát"
+    }
+  ],
+  "summary": [
+    "Transform là Duplex với đầu vào và đầu ra liên hệ qua _transform(chunk,encoding,callback).",
+    "Không được giả định một chunk là một dòng CSV/NDJSON hoàn chỉnh.",
+    "Dùng pipeline từ node:stream/promises để nối source, transform, sink."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

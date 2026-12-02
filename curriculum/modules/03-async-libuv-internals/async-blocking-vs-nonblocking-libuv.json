@@ -1,0 +1,284 @@
+{
+  "id": "async-blocking-vs-nonblocking-libuv",
+  "moduleId": "03-async-libuv-internals",
+  "order": 1,
+  "slug": "async-blocking-vs-nonblocking-libuv",
+  "title": "Blocking vs Non-Blocking I/O & libuv Thread Pool",
+  "description": "Phân biệt OS kernel async I/O và tác vụ chạy trên libuv thread pool.",
+  "prerequisites": [
+    "node-what-is-nodejs-v8-libuv",
+    "node-fs-promises-crud"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng blocking là giữ main thread trong Node.js.",
+    "Giải thích và áp dụng nonblocking i/o trong Node.js.",
+    "Giải thích và áp dụng chọn api theo bối cảnh trong Node.js."
+  ],
+  "importanceReason": "Phân biệt được non-blocking I/O và libuv thread pool giúp bạn tránh nghẽn toàn bộ server khi xử lý crypto, fs hoặc tác vụ đồng bộ.",
+  "learnContent": {
+    "whyThisMatters": "Phân biệt OS kernel async I/O và tác vụ chạy trên libuv thread pool. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Blocking là giữ main thread",
+        "content": "readFileSync và vòng lặp CPU đồng bộ giữ event loop không thể phục vụ callback khác cho đến khi xong. Một request chậm có thể tăng latency của mọi request dùng cùng process.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Nonblocking I/O",
+        "content": "fs.readFile hoặc fs/promises trả quyền điều khiển cho event loop trong lúc I/O diễn ra. Nhiều tác vụ file/crypto dùng libuv worker pool; network I/O thường dựa trên cơ chế readiness của hệ điều hành. Async không đồng nghĩa chạy JavaScript trên thread khác.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Chọn API theo bối cảnh",
+        "content": "Trong khởi động hoặc CLI ngắn, sync có thể đơn giản. Trong request handler, dùng async và xử lý lỗi. Đối với CPU nặng, chuyển sang worker threads hoặc chia nhỏ việc; chỉ thêm await vào code CPU không giúp.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Node có main thread chạy JavaScript và libuv quản lý I/O/worker pool. Khi hàm sync chặn main thread, callback đã hoàn tất cũng không thể chạy. Async I/O cho phép event loop nhận công việc khác, nhưng pool có số worker hữu hạn nên tác vụ lâu có thể tạo hàng đợi.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "import {readFile} from \"node:fs/promises\";const pending=readFile(\"data.txt\",\"utf8\");console.log(\"main thread tiếp tục\");await pending;",
+        "explanation": "readFileSync và vòng lặp CPU đồng bộ giữ event loop không thể phục vụ callback khác cho đến khi xong. Một request chậm có thể tăng latency của mọi request dùng cùng process.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Thêm async vào vòng lặp CPU rồi cho rằng không chặn",
+        "explanation": "Async function vẫn chạy đồng bộ đến await đầu tiên và CPU work vẫn chiếm main thread."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js Blocking vs Non-Blocking",
+      "url": "https://nodejs.org/learn/asynchronous-work/overview-of-blocking-vs-non-blocking",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Phân biệt sync, async I/O và event loop."
+    },
+    {
+      "title": "Do not block the Event Loop",
+      "url": "https://nodejs.org/learn/asynchronous-work/dont-block-the-event-loop",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Giải thích tác hại của CPU blocking."
+    }
+  ],
+  "video": {
+    "videoId": "QOfROjXytok",
+    "url": "https://www.youtube.com/watch?v=QOfROjXytok",
+    "title": "How Node.js Works: V8 Engine, Event Loop, and Worker Threads",
+    "instructor": "Thapa Technical",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "hi",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Đọc nhiều file không chặn main thread",
+      "type": "implement",
+      "instructions": "Import readFile từ node:fs/promises. Viết async readTexts(paths): dùng Promise.all để đọc mỗi path với utf8 và trả mảng string đúng thứ tự input; lỗi đọc phải reject, không dùng readFileSync.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import {readFile} from \"node:fs/promises\";\nexport async function readTexts(paths) {\n  // Chạy các I/O độc lập.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import {readFile} from \"node:fs/promises\";\nexport async function readTexts(paths) {\n  return Promise.all(paths.map(path=>readFile(path,\"utf8\")));\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const fs=await import(\"node:fs/promises\");await fs.writeFile(\"a.txt\",\"A\");await fs.writeFile(\"b.txt\",\"B\");const {readTexts}=await importEntry();assert.deepEqual(await readTexts([\"a.txt\",\"b.txt\"]),[\"A\",\"B\"]);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const fs=await import(\"node:fs/promises\");await fs.writeFile(\"a.txt\",\"A\");await fs.writeFile(\"b.txt\",\"B\");const {readTexts}=await importEntry();assert.deepEqual(await readTexts([\"a.txt\",\"b.txt\"]),[\"A\",\"B\"]);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {readTexts}=await importEntry();assert.deepEqual(await readTexts([]),[]);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {readTexts}=await importEntry();await assert.rejects(readTexts([\"missing.txt\"]),{code:\"ENOENT\"});"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Import readFile từ node:fs/promises. Viết async readTexts(paths): dùng Promise.all để đọc mỗi path với utf8 và trả mảng string đúng thứ tự input; lỗi đọc phải reject, không dùng readFileSync."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "readFileSync trong request handler gây gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tự tạo worker JS"
+        },
+        {
+          "id": "b",
+          "text": "Chặn event loop"
+        },
+        {
+          "id": "c",
+          "text": "Không ảnh hưởng"
+        },
+        {
+          "id": "d",
+          "text": "Tự retry"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Sync I/O giữ main thread chờ nên các callback khác phải đợi.",
+      "difficulty": "beginner",
+      "testedConcept": "Blocking là giữ main thread"
+    },
+    {
+      "id": "q2",
+      "question": "fs/promises.readFile trả gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Promise"
+        },
+        {
+          "id": "b",
+          "text": "String ngay"
+        },
+        {
+          "id": "c",
+          "text": "EventEmitter"
+        },
+        {
+          "id": "d",
+          "text": "HTTP response"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Async filesystem API trả Promise để main thread làm việc khác trong lúc chờ.",
+      "difficulty": "beginner",
+      "testedConcept": "Nonblocking I/O"
+    },
+    {
+      "id": "q3",
+      "question": "Network I/O thường dùng gì trong libuv?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ V8 GC"
+        },
+        {
+          "id": "b",
+          "text": "Mỗi kết nối một JS thread"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ worker pool"
+        },
+        {
+          "id": "d",
+          "text": "OS readiness"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Libuv thường dùng thông báo I/O readiness của hệ điều hành cho socket.",
+      "difficulty": "beginner",
+      "testedConcept": "Chọn API theo bối cảnh"
+    },
+    {
+      "id": "q4",
+      "question": "Thêm async trước hàm CPU nặng có giải quyết blocking không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ Node 26"
+        },
+        {
+          "id": "b",
+          "text": "Luôn có"
+        },
+        {
+          "id": "c",
+          "text": "Không"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ macOS"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Code CPU đồng bộ vẫn chạy trên main thread đến khi nhường quyền thật.",
+      "difficulty": "beginner",
+      "testedConcept": "Blocking là giữ main thread"
+    },
+    {
+      "id": "q5",
+      "question": "Promise.all giữ điều gì về kết quả?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Thứ tự hoàn tất"
+        },
+        {
+          "id": "b",
+          "text": "Thứ tự input"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ kết quả đầu"
+        },
+        {
+          "id": "d",
+          "text": "Không có thứ tự"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Promise.all trả mảng kết quả cùng thứ tự các Promise đầu vào dù hoàn tất khác nhau.",
+      "difficulty": "beginner",
+      "testedConcept": "Nonblocking I/O"
+    }
+  ],
+  "summary": [
+    "Nhiều tác vụ file/crypto dùng libuv worker pool; network I/O thường dựa trên cơ chế readiness của hệ điều hành.",
+    "Async không đồng nghĩa chạy JavaScript trên thread khác.",
+    "Trong khởi động hoặc CLI ngắn, sync có thể đơn giản."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

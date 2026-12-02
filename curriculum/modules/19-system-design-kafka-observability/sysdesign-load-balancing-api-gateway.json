@@ -1,0 +1,251 @@
+{
+  "id": "sysdesign-load-balancing-api-gateway",
+  "moduleId": "19-system-design-kafka-observability",
+  "order": 2,
+  "slug": "sysdesign-load-balancing-api-gateway",
+  "title": "Load Balancing (L4 vs L7), Sticky Sessions & API Gateway",
+  "description": "Cân bằng tải traffic vào cụm stateless Node.js servers, chọn thuật toán phân phối và thiết kế API Gateway.",
+  "objectives": [
+    "Phân biệt L4 (TCP/IP) và L7 (HTTP/HTTPS) Load Balancer trong phân phối traffic.",
+    "Hiểu các thuật toán: Round Robin, Least Connections, Consistent Hashing và lý do tránh Sticky Sessions cho REST API.",
+    "Xác định vai trò của API Gateway (SSL termination, Auth, Rate limiting, Routing) và BFF."
+  ],
+  "prerequisites": [
+    "sysdesign-cap-consistency-throughput",
+    "prod-nginx-reverse-proxy-tls"
+  ],
+  "importance": "P1",
+  "importanceReason": "API Gateway và Load Balancer là cửa ngõ bảo vệ cụm Node.js phía sau khỏi quá tải, chia đều traffic và giúp scale ngang không gián đoạn.",
+  "estimatedStudyMinutes": 30,
+  "learnContent": {
+    "whyThisMatters": "Một process Node.js đơn lẻ không thể chịu hết lưu lượng lớn hoặc đảm bảo High Availability khi restart. Load Balancer và API Gateway đứng trước cụm backend để kiểm tra sức khỏe (health check), ngắt node lỗi khỏi vòng quay và giải quyết các tác vụ cắt ngang như TLS và rate limit.",
+    "sections": [
+      {
+        "id": "l4-vs-l7",
+        "title": "1. Load Balancer tầng L4 vs L7",
+        "calloutType": "concept",
+        "content": "- **L4 Load Balancer (Transport Layer)**: Định tuyến dựa trên IP và Port mà không giải mã gói HTTP. Cực nhanh và tốn ít CPU, hợp cho TCP/WebSocket thô hoặc cân tải trước cụm L7.\n- **L7 Load Balancer (Application Layer)**: Đọc được đường dẫn (`/api/orders`), HTTP headers, cookie, JWT để định tuyến thông minh tới đúng microservice hoặc áp dụng rate limit theo từng route."
+      },
+      {
+        "id": "algorithms-and-stateless",
+        "title": "2. Thuật toán cân tải & Tại sao cần tránh Sticky Sessions",
+        "calloutType": "note",
+        "content": "- **Round Robin / Weighted Round Robin**: Lần lượt chia đều; tốt khi mọi request nặng tương đương.\n- **Least Connections**: Đẩy request mới sang server đang ít kết nối mở nhất — phù hợp khi độ trễ request biến động mạnh.\n- **Tránh Sticky Sessions cho HTTP API**: Nếu lưu session trong RAM server rồi ép user dính vào 1 server qua cookie, bạn sẽ mất dữ liệu khi server đó restart hoặc autoscale. Hãy lưu session/cache ở **Redis** dùng chung để mọi instance Node.js đều **stateless**."
+      },
+      {
+        "id": "api-gateway-role",
+        "title": "3. Vai trò của API Gateway",
+        "calloutType": "tip",
+        "content": "API Gateway (Nginx, Envoy, Kong hoặc AWS API Gateway) tập trung các cross-cutting concerns: TLS termination, xác thực JWT sơ bộ, Rate Limiting toàn cục, Request ID injection và Path routing (`api.domain.com/orders` -> `orders-svc`). Tránh biến API Gateway thành nơi chứa nghiệp vụ phức tạp (anti-pattern ESB)."
+      }
+    ],
+    "underTheHood": "Khi L7 Proxy duy trì keep-alive connection pool xuống các upstream Node.js servers, chi phí bắt tay TCP + TLS chỉ trả một lần ở biên Gateway, giúp giảm đáng kể CPU và tail latency ở tầng ứng dụng.",
+    "codeExamples": [
+      {
+        "id": "ex-least-connections",
+        "title": "Mô phỏng chọn Upstream khỏe theo Least Connections",
+        "language": "javascript",
+        "code": "export function pickUpstream(nodes) {\n  const healthy = nodes.filter((n) => n.healthy);\n  if (healthy.length === 0) return null;\n  return healthy.reduce((best, cur) =>\n    cur.activeConnections < best.activeConnections ? cur : best\n  );\n}\nconsole.log(pickUpstream([\n  { id: 'n1', healthy: true, activeConnections: 12 },\n  { id: 'n2', healthy: false, activeConnections: 1 },\n  { id: 'n3', healthy: true, activeConnections: 4 },\n]));",
+        "explanation": "Chỉ chọn các upstream pass health check và ưu tiên node đang rảnh nhất.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Nhét logic nghiệp vụ tổng hợp nặng nề vào API Gateway",
+        "wrongCode": "// Viết Lua/JS script join 5 DB query ngay trong cấu hình Gateway",
+        "rightCode": "// Để Gateway lo routing/auth/rate-limit; logic tổng hợp đưa về BFF service có test tự động",
+        "explanation": "Code trong Gateway rất khó unit test và dễ tạo single point of failure cho toàn bộ hệ thống."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "NGINX Docs — HTTP Load Balancing Algorithms",
+      "url": "https://docs.nginx.com/nginx/admin-guide/load-balancer/http-load-balancer/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tài liệu chính thức giải thích Round Robin, Least Connections và cơ chế passive/active health checks."
+    },
+    {
+      "title": "Microservices.io — Pattern: API Gateway / Backends for Frontends",
+      "url": "https://microservices.io/patterns/apigateway.html",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Chuẩn kiến trúc phân tách trách nhiệm giữa API Gateway và các backend services."
+    }
+  ],
+  "video": {
+    "videoId": "7-6F3b14baA",
+    "url": "https://www.youtube.com/watch?v=7-6F3b14baA",
+    "title": "API Gateways in System Design Interviews",
+    "instructor": "Hello Interview",
+    "publishedAt": "2024-06-01",
+    "duration": "6:25",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Trình bày rõ ràng vai trò thực tế của Load Balancer, Reverse Proxy và API Gateway trong kiến trúc backend."
+  },
+  "videoSelectionReason": "Hello Interview giải thích cô đọng cách Load Balancer và API Gateway phối hợp định tuyến, bảo vệ và cân tải hệ thống.",
+  "codeExercises": [
+    {
+      "id": "ex-l7-router-least-conn",
+      "title": "Xây dựng L7 Gateway Router với Health Check & Least Connections",
+      "type": "implement",
+      "instructions": "Hoàn thiện `createGatewayRouter(routes)` trong `index.js`:\n- `routes` là mảng `{ prefix, upstreams }` (mỗi upstream có `{ id, healthy, activeConnections, weight }`).\n- Phương thức `route(path)`: tìm route khớp prefix dài nhất (longest prefix match) bằng `path.startsWith(prefix)`.\n- Nếu không tìm thấy route trả `{ status: 404, upstream: null }`.\n- Trong route khớp, lọc `healthy === true`; nếu không còn upstream khỏe trả `{ status: 503, upstream: null }`.\n- Chọn upstream có tỉ số `activeConnections / (weight || 1)` nhỏ nhất (nếu hòa, giữ phần tử xuất hiện trước), trả `{ status: 200, upstreamId: chosen.id }`.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function createGatewayRouter(routes) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function createGatewayRouter(routes) {\n  const sortedRoutes = [...routes].sort((a, b) => b.prefix.length - a.prefix.length);\n\n  return {\n    route(path) {\n      const matched = sortedRoutes.find((r) => path === r.prefix || path.startsWith(r.prefix));\n      if (!matched) {\n        return { status: 404, upstreamId: null };\n      }\n      const healthy = matched.upstreams.filter((u) => u.healthy === true);\n      if (healthy.length === 0) {\n        return { status: 503, upstreamId: null };\n      }\n      let chosen = healthy[0];\n      let bestScore = chosen.activeConnections / (chosen.weight || 1);\n      for (let i = 1; i < healthy.length; i++) {\n        const u = healthy[i];\n        const score = u.activeConnections / (u.weight || 1);\n        if (score < bestScore) {\n          bestScore = score;\n          chosen = u;\n        }\n      }\n      return { status: 200, upstreamId: chosen.id };\n    },\n  };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-longest-prefix-and-least-conn",
+          "name": "Khớp longest prefix và bỏ qua upstream không khỏe để chọn least connections",
+          "testCode": "const { createGatewayRouter } = await importEntry();\nconst gw = createGatewayRouter([\n  { prefix: '/api', upstreams: [{ id: 'core-1', healthy: true, activeConnections: 5, weight: 1 }] },\n  { prefix: '/api/orders', upstreams: [\n    { id: 'ord-1', healthy: false, activeConnections: 0, weight: 1 },\n    { id: 'ord-2', healthy: true, activeConnections: 10, weight: 1 },\n    { id: 'ord-3', healthy: true, activeConnections: 6, weight: 2 }\n  ] }\n]);\nassert.deepEqual(gw.route('/api/orders/123'), { status: 200, upstreamId: 'ord-3' });\nassert.deepEqual(gw.route('/api/users'), { status: 200, upstreamId: 'core-1' });"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-404-and-503",
+          "name": "Trả về 404 khi không khớp prefix và 503 khi toàn bộ upstream unhealthy",
+          "testCode": "const { createGatewayRouter } = await importEntry();\nconst gw = createGatewayRouter([\n  { prefix: '/payments', upstreams: [{ id: 'p1', healthy: false, activeConnections: 0, weight: 1 }] }\n]);\nassert.deepEqual(gw.route('/unknown'), { status: 404, upstreamId: null });\nassert.deepEqual(gw.route('/payments/charge'), { status: 503, upstreamId: null });"
+        }
+      ],
+      "hints": [
+        "Sắp xếp bản sao mảng `routes` theo `prefix.length` giảm dần trước khi tìm match.",
+        "Kiểm tra điều kiện không có upstream khỏe để trả `status: 503`."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 3000,
+      "expectedBehavior": "Định tuyến L7 theo longest prefix và chọn upstream weighted least connections."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Tại sao không nên dùng Sticky Sessions làm mặc định cho REST API chạy trên nhiều instance Node.js?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì HTTPS không hỗ trợ cookies"
+        },
+        {
+          "id": "b",
+          "text": "Vì nếu một instance bị restart hoặc scale down, trạng thái lưu cục bộ trên node đó mất sạch và phân phối tải bị lệch"
+        },
+        {
+          "id": "c",
+          "text": "Vì Round Robin nhanh hơn về mã hóa"
+        },
+        {
+          "id": "d",
+          "text": "Vì Express 5 cấm sử dụng session"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Backend API nên giữ trạng thái ở store dùng chung (Redis/DB) để mọi request có thể chạy trên bất kỳ container nào.",
+      "misconceptionNote": "Chỉ dùng consistent hashing hoặc affinity đặc biệt cho các trường hợp stateful dài như WebSocket hoặc in-memory cache cục bộ.",
+      "difficulty": "beginner",
+      "testedConcept": "Stateless backend design"
+    },
+    {
+      "id": "q2",
+      "question": "Sự khác biệt chính giữa L4 và L7 Load Balancer là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "L4 định tuyến theo IP/Port ở tầng TCP, còn L7 đọc được URL, HTTP method, headers và cookies để định tuyến"
+        },
+        {
+          "id": "b",
+          "text": "L4 hỗ trợ HTTP/3 còn L7 chỉ hỗ trợ FTP"
+        },
+        {
+          "id": "c",
+          "text": "L7 nhanh hơn L4 vì bỏ qua TCP"
+        },
+        {
+          "id": "d",
+          "text": "Không có khác biệt nào"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "L7 thực hiện TLS termination và hiểu nội dung HTTP để định tuyến theo path/header, đổi lại tốn thêm tài nguyên parse HTTP.",
+      "misconceptionNote": "Nhiều hệ thống dùng L4 ở rìa ngoài rồi chuyển vào cụm L7 Ingress bên trong.",
+      "difficulty": "beginner",
+      "testedConcept": "L4 vs L7 Load Balancing"
+    },
+    {
+      "id": "q3",
+      "question": "Thuật toán Least Connections vượt trội Round Robin khi nào?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Khi chạy cron job nội bộ"
+        },
+        {
+          "id": "b",
+          "text": "Khi toàn bộ request chỉ trả chuỗi tĩnh 1ms"
+        },
+        {
+          "id": "c",
+          "text": "Khi chỉ có 1 upstream server duy nhất"
+        },
+        {
+          "id": "d",
+          "text": "Khi thời gian xử lý giữa các request chênh lệch lớn (ví dụ API stream/export lâu xen lẫn health check nhanh)"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Round Robin có thể vô tình dồn nhiều request nặng vào cùng một node, trong khi Least Connections tự cân bằng theo số kết nối đang bận.",
+      "misconceptionNote": "Khi cân nhắc theo trọng số CPU khác nhau giữa các máy, nên dùng Weighted Least Connections.",
+      "difficulty": "intermediate",
+      "testedConcept": "Load balancing algorithms"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Khi chạy nhiều instance Backend phía sau API Gateway, việc xác thực JWT và Rate Limit tập trung ở lớp Gateway giải quyết được vấn đề gì?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Giúp bỏ qua việc kiểm tra phân quyền ownership bên trong Service nghiệp vụ"
+        },
+        {
+          "id": "b",
+          "text": "Chặn request trái phép hoặc spam quá ngưỡng ngay ở rìa ngoài trước khi chúng tiêu tốn CPU/DB connection của các dịch vụ nội bộ phía sau"
+        },
+        {
+          "id": "c",
+          "text": "Cho phép tắt HTTPS trên Internet"
+        },
+        {
+          "id": "d",
+          "text": "Thay thế hoàn toàn Database index"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Edge rate limit & token verification giảm tải cho tầng ứng dụng, nhưng kiểm tra quyền theo từng resource (BOLA/ownership) vẫn thuộc về Service.",
+      "misconceptionNote": "Không được biến API Gateway thành nơi chứa nghiệp vụ domain phức tạp.",
+      "difficulty": "intermediate",
+      "testedConcept": "Edge defense at API Gateway"
+    }
+  ],
+  "summary": [
+    "L4 định tuyến ở mức TCP/Port cực nhanh; L7 hiểu HTTP path/header/JWT và làm nền cho API Gateway.",
+    "Giữ Node.js stateless (session ở Redis) và dùng Least Connections khi thời gian xử lý request không đồng đều."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

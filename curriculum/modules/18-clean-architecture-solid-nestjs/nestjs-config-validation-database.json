@@ -1,0 +1,218 @@
+{
+  "id": "nestjs-config-validation-database",
+  "moduleId": "18-clean-architecture-solid-nestjs",
+  "order": 7,
+  "slug": "nestjs-config-validation-database",
+  "title": "NestJS ConfigModule, Zod/ValidationPipe & Database Integration",
+  "description": "Validate cấu hình môi trường lúc boot bằng ConfigModule + Zod v4, dùng ZodValidationPipe thay thế hoặc kết hợp class-validator và tích hợp DB repository sạch sẽ.",
+  "objectives": [
+    "Cấu hình `ConfigModule.forRoot({ isGlobal: true, validate })` kết hợp `zod` v4 để fail-fast lúc khởi động.",
+    "Hiểu cách xây dựng `ZodValidationPipe` trong NestJS cho DTO validation thống nhất một nguồn chân lý.",
+    "Tích hợp tầng DB (`node:sqlite` / Drizzle / Prisma) qua Custom Provider (`useFactory` inject ConfigService)."
+  ],
+  "prerequisites": [
+    "nestjs-pipes-guards-interceptors-filters"
+  ],
+  "importance": "P2",
+  "importanceReason": "Kết hợp Zod v4 với NestJS ConfigModule và ValidationPipe mang lại type-safety xuyên suốt từ env startup, DTO input đến database layer.",
+  "estimatedStudyMinutes": 30,
+  "learnContent": {
+    "whyThisMatters": "Theo mặc định, NestJS dùng `class-validator` + `class-transformer` (tạo nhiều class DTO lặp lại với interface/schema). Dùng Zod v4 trong cả `ConfigModule.forRoot({ validate })` lẫn `ZodValidationPipe` giúp tái sử dụng schema cho frontend/backend và giảm boilerplate rõ rệt.",
+    "sections": [
+      {
+        "id": "config-module-zod",
+        "title": "1. Fail-Fast Configuration với ConfigModule + Zod v4",
+        "calloutType": "concept",
+        "content": "Truyền hàm `validate: (rawEnv) => EnvSchema.parse(rawEnv)` vào `ConfigModule.forRoot({ isGlobal: true, validate })`. Nếu thiếu `DATABASE_URL` hoặc `PORT` sai kiểu, NestJS ném lỗi ngay khi boot trước khi nhận bất kỳ HTTP request nào."
+      },
+      {
+        "id": "zod-validation-pipe",
+        "title": "2. ZodValidationPipe & Dynamic DB Provider (`useFactory`)",
+        "calloutType": "tip",
+        "content": "- **`ZodValidationPipe`**: Implement `PipeTransform`: gọi `schema.safeParse(value)`, nếu `!result.success` ném `BadRequestException({ message: 'Validation failed', issues: result.error.issues })`, nếu đạt trả về `result.data` đã trim/coerce.\n- **Custom DB Provider**: Dùng `{ provide: 'DB_CONN', inject: [ConfigService], useFactory: (cfg) => createDb(cfg.get('DB_URL')) }` để kết nối DB từ cấu hình đã validate."
+      }
+    ],
+    "underTheHood": "Custom Provider dùng `useFactory` kết hợp `inject: [ConfigService]` cho phép NestJS IoC Container tự hoãn khởi tạo kết nối Database cho đến khi `ConfigService` đã đọc và validate xong toàn bộ biến môi trường.",
+    "codeExamples": [
+      {
+        "id": "ex-zod-pipe-concept",
+        "title": "Lõi transform của ZodValidationPipe",
+        "language": "javascript",
+        "code": "import { z } from 'zod';\nconst CreateUser = z.object({ email: z.string().trim().email() });\nexport function runZodPipe(schema, val) {\n  const r = schema.safeParse(val);\n  if (!r.success) return { statusCode: 400, issues: r.error.issues };\n  return { statusCode: 200, data: r.data };\n}\nconsole.log(runZodPipe(CreateUser, { email: '  dev@node.vn  ' }));",
+        "explanation": "`safeParse` vừa kiểm tra vừa trả dữ liệu đã chuẩn hóa (`trim()`).",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Đọc thẳng `process.env.JWT_SECRET` rải rác trong Service thay vì qua `ConfigService` đã validate",
+        "wrongCode": "jwt.verify(token, process.env.JWT_SECRET!); // undefined ở runtime -> lỗ hổng hoặc crash!",
+        "rightCode": "const secret = this.configService.getOrThrow('JWT_SECRET');",
+        "explanation": "Inject `ConfigService` đã qua schema Zod giúp test dễ dàng override cấu hình và đảm bảo biến luôn tồn tại."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "NestJS Official Docs: Configuration & Schema Validation",
+      "url": "https://docs.nestjs.com/techniques/configuration",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Hướng dẫn validate biến môi trường khi khởi chạy ConfigModule."
+    },
+    {
+      "title": "Zod v4 Official Docs: Basics",
+      "url": "https://zod.dev/basics",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Dùng Zod v4 safeParse cho Pipe validation và Env validation."
+    }
+  ],
+  "video": {
+    "videoId": "21_I-12f5JE",
+    "url": "https://www.youtube.com/watch?v=21_I-12f5JE",
+    "title": "NestJS Course for Beginners - Build Server-Side Applications",
+    "instructor": "freeCodeCamp.org",
+    "publishedAt": "2022-05-01",
+    "duration": "1:27:39",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Khóa học đầy đủ của freeCodeCamp về ConfigModule, ValidationPipe và kết nối DB trong NestJS."
+  },
+  "videoSelectionReason": "Minh họa toàn diện ConfigModule, ValidationPipe và DB module trong NestJS; bài học cập nhật tích hợp Zod v4 + `node:sqlite`.",
+  "codeExercises": [
+    {
+      "id": "ex-nestjs-config-zod-pipe",
+      "title": "Xây dựng ConfigValidator & ZodValidationPipe tích hợp SQLite Provider",
+      "type": "implement",
+      "instructions": "Hoàn thiện `validateEnvConfig(rawEnv)` và `createZodPipe(schema)` trong `index.ts` dùng `zod` v4:\n- `validateEnvConfig(rawEnv)`: dùng Zod v4 schema kiểm tra:\n  - `PORT`: `z.coerce.number().int().min(1).max(65535).default(3000)`\n  - `NODE_ENV`: `z.enum(['development', 'test', 'production']).default('development')`\n  - `DB_PATH`: `z.string().trim().min(1)` (bắt buộc!)\n  Nếu lỗi, ném `Error('Invalid configuration: ...')`; thành công trả về config đã parse.\n- `createZodPipe(schema)`: Trả về hàm `transform(input)` chạy `schema.safeParse(input)`. Nếu thành công trả `result.data`; nếu lỗi ném object/Error có `statusCode = 400` và `issues = result.error.issues`.",
+      "entryFile": "index.ts",
+      "starterFiles": {
+        "index.ts": "import { z } from 'zod';\n\nexport { z };\n\nexport function validateEnvConfig(rawEnv: Record<string, unknown>) {\n  throw new Error('Not implemented yet');\n}\n\nexport function createZodPipe<T>(schema: z.ZodType<T>) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.ts": "import { z } from 'zod';\n\nexport { z };\n\nconst EnvSchema = z.object({\n  PORT: z.coerce.number().int().min(1).max(65535).default(3000),\n  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),\n  DB_PATH: z.string().trim().min(1),\n});\n\nexport function validateEnvConfig(rawEnv: Record<string, unknown>) {\n  const res = EnvSchema.safeParse(rawEnv);\n  if (!res.success) {\n    throw new Error(`Invalid configuration: ${res.error.issues.map((i) => i.path.join('.')).join(', ')}`);\n  }\n  return res.data;\n}\n\nexport function createZodPipe<T>(schema: z.ZodType<T>) {\n  return (input: unknown): T => {\n    const res = schema.safeParse(input);\n    if (!res.success) {\n      const err = new Error('Validation failed') as Error & { statusCode: number; issues: unknown[] };\n      err.statusCode = 400;\n      err.issues = res.error.issues;\n      throw err;\n    }\n    return res.data;\n  };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-config-and-pipe",
+          "name": "Parse config env mặc định và chạy ZodValidationPipe đúng",
+          "testCode": "const { validateEnvConfig, createZodPipe } = await importEntry();\nconst cfg = validateEnvConfig({ DB_PATH: ':memory:', PORT: '8080' });\nassert.deepEqual(cfg, { PORT: 8080, NODE_ENV: 'development', DB_PATH: ':memory:' });\nconst trimNameSchema = {\n  safeParse(val) {\n    if (val && typeof val.name === 'string' && val.name.trim().length >= 2) {\n      return { success: true, data: { name: val.name.trim() } };\n    }\n    return { success: false, error: { issues: [{ path: ['name'], message: 'Too short' }] } };\n  }\n};\nconst pipe = createZodPipe(trimNameSchema);\nassert.deepEqual(pipe({ name: '  Nest  ' }), { name: 'Nest' });"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-config-fail-fast-and-pipe-400",
+          "name": "Fail-fast khi thiếu DB_PATH hoặc PORT sai; Pipe ném lỗi statusCode=400 kèm issues",
+          "testCode": "const { validateEnvConfig, createZodPipe } = await importEntry();\nassert.throws(() => validateEnvConfig({ PORT: '70000', DB_PATH: ':memory:' }), /Invalid configuration/);\nassert.throws(() => validateEnvConfig({ PORT: '3000' }), /Invalid configuration/);\nconst positiveSchema = {\n  safeParse(val) {\n    if (val && Number.isInteger(val.count) && val.count > 0) {\n      return { success: true, data: val };\n    }\n    return { success: false, error: { issues: [{ path: ['count'], message: 'Must be positive int' }] } };\n  }\n};\nconst pipe = createZodPipe(positiveSchema);\nassert.throws(() => pipe({ count: -1 }), (e) => e.statusCode === 400 && Array.isArray(e.issues) && e.issues.length > 0);"
+        }
+      ],
+      "hints": [
+        "Dùng `z.coerce.number()` cho `PORT` vì biến môi trường luôn là chuỗi.",
+        "Gắn `err.statusCode = 400` và `err.issues = res.error.issues` khi `safeParse` thất bại."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Config env validation fail-fast và ZodValidationPipe với Zod v4."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Tại sao nên truyền hàm `validate` (dùng Zod) vào `ConfigModule.forRoot()` trong NestJS?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để tự động tạo file `.env` đẩy lên GitHub"
+        },
+        {
+          "id": "b",
+          "text": "Để ứng dụng fail-fast ngay lúc khởi động nếu thiếu/sai biến môi trường, thay vì chạy lên rồi crash khi có request thật"
+        },
+        {
+          "id": "c",
+          "text": "Để bỏ qua ValidationPipe"
+        },
+        {
+          "id": "d",
+          "text": "Để chuyển đổi MySQL sang MongoDB"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Fail-fast lúc boot ngăn việc deploy một container lỗi cấu hình vào traffic production.",
+      "misconceptionNote": "Không nên dựa vào toán tử `!` (`process.env.DB_URL!`) mà không kiểm chứng runtime.",
+      "difficulty": "beginner",
+      "testedConcept": "Fail-fast ConfigModule validation"
+    },
+    {
+      "id": "q2",
+      "question": "Trong `useFactory` của một Custom Database Provider trong NestJS, thuộc tính `inject: [ConfigService]` dùng để làm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Báo cho IoC Container tiêm instance `ConfigService` đã khởi tạo sẵn làm tham số cho hàm `useFactory`"
+        },
+        {
+          "id": "b",
+          "text": "Tự động đóng server khi lỗi"
+        },
+        {
+          "id": "c",
+          "text": "Tạo route HTTP mới"
+        },
+        {
+          "id": "d",
+          "text": "Xóa biến môi trường sau khi đọc"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "`useFactory` + `inject` cho phép tạo provider bất đồng bộ hoặc phụ thuộc cấu hình runtime sạch sẽ.",
+      "misconceptionNote": "Không nên dùng `process.env` trực tiếp bên trong `useFactory` nếu đã có `ConfigService`.",
+      "difficulty": "intermediate",
+      "testedConcept": "NestJS useFactory custom provider"
+    },
+    {
+      "id": "q3",
+      "question": "Ưu điểm của `ZodValidationPipe` so với chỉ kiểm tra kiểu bằng TypeScript interface trong Controller là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không có sự khác biệt nào"
+        },
+        {
+          "id": "b",
+          "text": "Zod chạy ở browser thay vì server"
+        },
+        {
+          "id": "c",
+          "text": "TypeScript interface tự trả mã 400"
+        },
+        {
+          "id": "d",
+          "text": "TypeScript interface biến mất hoàn toàn khi biên dịch ra JS, còn `ZodValidationPipe` kiểm tra và sanitize dữ liệu thật tại runtime"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Static types chỉ bảo vệ lúc compile; mọi input từ HTTP network đều là `unknown` ở runtime và bắt buộc phải qua validation pipe.",
+      "misconceptionNote": "Đừng bao giờ tin `@Body() dto: CreateUserDto` mà không gắn `ValidationPipe`.",
+      "difficulty": "beginner",
+      "testedConcept": "Runtime validation vs static types"
+    }
+  ],
+  "summary": [
+    "Validate biến môi trường lúc khởi động bằng ConfigModule + Zod v4.",
+    "Dùng Pipe + Custom Provider (`useFactory`) giữ ranh giới sạch sẽ giữa config, DTO và database."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS",
+    "NestJS": "11.x",
+    "Zod": "4.x"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

@@ -1,0 +1,217 @@
+{
+  "id": "redis-pubsub-vs-streams",
+  "moduleId": "17-redis-bullmq-scaling",
+  "order": 4,
+  "slug": "redis-pubsub-vs-streams",
+  "title": "Redis Pub/Sub vs Redis Streams: Độ bền thông điệp",
+  "description": "So sánh cơ chế Fire-and-Forget của Redis Pub/Sub với Redis Streams (append-only log, Consumer Groups, XACK) để không mất message.",
+  "objectives": [
+    "Hiểu đặc tính Fire-and-Forget (at-most-once) của Redis Pub/Sub và trường hợp phù hợp.",
+    "Nắm cơ chế Redis Streams (`XADD`, `XREADGROUP`, `XACK`, Pending Entries List) hỗ trợ lưu trữ và Consumer Groups.",
+    "Chọn đúng giữa Pub/Sub (broadcast transient) và Streams/BullMQ (durable work queue)."
+  ],
+  "prerequisites": [
+    "redis-architecture-data-structures"
+  ],
+  "importance": "P2",
+  "importanceReason": "Nhầm lẫn dùng Redis Pub/Sub cho tác vụ quan trọng (như gửi email hoặc tạo hóa đơn) sẽ làm mất dữ liệu âm thầm mỗi khi worker restart; hiểu Streams giúp thiết kế message pipeline bền bỉ.",
+  "estimatedStudyMinutes": 25,
+  "learnContent": {
+    "whyThisMatters": "Redis Pub/Sub cực nhanh nhưng nếu subscriber đang mất kết nối đúng 2 giây lúc restart deploy, mọi message `PUBLISH` trong 2 giây đó sẽ **bốc hơi vĩnh viễn**. Khi cần độ bền (durability) và chia việc giữa nhiều workers, Redis Streams ra đời để giải quyết điểm yếu này.",
+    "sections": [
+      {
+        "id": "pubsub-fire-and-forget",
+        "title": "1. Redis Pub/Sub: Fire-and-Forget & Fan-out",
+        "calloutType": "concept",
+        "content": "- **Mọi subscriber đang online** cùng nhận bản sao message (broadcast / fan-out).\n- **Không lưu lịch sử**: Không có hàng đợi trên đĩa/RAM cho message chưa đọc; subscriber offline là mất.\n- **Phù hợp cho**: Đồng bộ WebSocket/Socket.IO room events tức thời, invalidation signal có fallback TTL."
+      },
+      {
+        "id": "redis-streams-consumer-groups",
+        "title": "2. Redis Streams: Persistent Log & Consumer Groups",
+        "calloutType": "tip",
+        "content": "- **`XADD stream * field value`**: Ghi sự kiện vào append-only log có ID theo thời gian (`1733120000000-0`).\n- **Consumer Groups (`XGROUP CREATE`, `XREADGROUP`)**: Chia đều messages cho nhiều workers (khác Pub/Sub gửi trùng cho tất cả), theo dõi danh sách đang xử lý (**PEL - Pending Entries List**) và chỉ xóa khỏi PEL khi worker gọi **`XACK`**!"
+      }
+    ],
+    "underTheHood": "Nếu một worker đọc message từ `XREADGROUP` rồi crash trước khi gọi `XACK`, message vẫn nằm an toàn trong PEL để worker khác lấy lại qua `XAUTOCLAIM` — đảm bảo ngữ nghĩa *at-least-once delivery*.",
+    "codeExamples": [
+      {
+        "id": "ex-pubsub-vs-stream-select",
+        "title": "So sánh nhanh Pub/Sub vs Streams",
+        "language": "javascript",
+        "code": "const chooseBroker = ({ requiresPersistence, fanoutAllOnline }) =>\n  requiresPersistence ? 'redis-streams' : (fanoutAllOnline ? 'redis-pubsub' : 'redis-streams');\nconsole.log(chooseBroker({ requiresPersistence: true, fanoutAllOnline: false }));",
+        "explanation": "Bất cứ khi nào mất message gây hỏng nghiệp vụ, tuyệt đối không dùng Redis Pub/Sub.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Dùng Redis Pub/Sub để xử lý đơn hàng hoặc gửi email xác nhận",
+        "wrongCode": "await redis.publish('orders:paid', JSON.stringify(order));",
+        "rightCode": "// Dùng BullMQ / Redis Streams (`XADD`) có ACK và Retry khi worker restart.",
+        "explanation": "Khi worker deploy hoặc mất mạng 1 giây, Pub/Sub đánh mất sự kiện thanh toán không thể phục hồi."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Redis Docs: Redis Streams Tutorial",
+      "url": "https://redis.io/docs/latest/develop/data-types/streams/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Đặc tả chính thức XADD, XREADGROUP, XACK và Consumer Groups."
+    },
+    {
+      "title": "Redis Docs: Redis Pub/Sub",
+      "url": "https://redis.io/docs/latest/develop/interact/pubsub/",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Giải thích mô hình at-most-once fan-out và giới hạn của Pub/Sub."
+    }
+  ],
+  "video": {
+    "videoId": "Vx2zPMPvmug",
+    "url": "https://www.youtube.com/watch?v=Vx2zPMPvmug",
+    "title": "Redis Crash Course",
+    "instructor": "Piyush Garg",
+    "publishedAt": "2024-02-01",
+    "duration": "1:16:32",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Giới thiệu Redis Pub/Sub và Redis Streams thực chiến với Node.js."
+  },
+  "videoSelectionReason": "Minh họa trực tiếp Redis Pub/Sub và Streams; bài học tập trung cài đặt mô hình Consumer Group + PEL + XACK.",
+  "codeExercises": [
+    {
+      "id": "ex-stream-consumer-group",
+      "title": "Xây dựng Mini Redis Stream với Consumer Group & XACK/Reclaim",
+      "type": "implement",
+      "instructions": "Hoàn thiện `createStreamBroker()` trong `index.js` mô phỏng Redis Streams Consumer Group:\n- `xadd(payload)`: Thêm entry `{ id: 'seq-' + (++seq), payload }` vào log.\n- `readGroup(consumerName, count = 1)`: Đọc các entry chưa từng giao cho group; chuyển chúng vào Pending Entries List (PEL) gắn `owner = consumerName` và trả về mảng entries.\n- `ack(id)`: Xóa entry khỏi PEL; trả `true` nếu có trong PEL, `false` nếu không.\n- `reclaimPending(fromConsumer, toConsumer)`: Chuyển toàn bộ entry chưa ACK của `fromConsumer` sang `toConsumer` và trả về mảng entries vừa chuyển.\n- `pendingCount()`: Trả số lượng entry đang chờ ACK trong PEL.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function createStreamBroker() {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function createStreamBroker() {\n  let seq = 0;\n  const entries = [];\n  let readCursor = 0;\n  const pel = new Map();\n\n  return {\n    xadd(payload) {\n      const entry = { id: `seq-${++seq}`, payload };\n      entries.push(entry);\n      return entry.id;\n    },\n    readGroup(consumerName, count = 1) {\n      if (!consumerName) throw new TypeError('consumerName required');\n      const batch = [];\n      while (batch.length < count && readCursor < entries.length) {\n        const entry = entries[readCursor++];\n        pel.set(entry.id, { entry, owner: consumerName });\n        batch.push(entry);\n      }\n      return batch;\n    },\n    ack(id) {\n      return pel.delete(id);\n    },\n    reclaimPending(fromConsumer, toConsumer) {\n      const reclaimed = [];\n      for (const item of pel.values()) {\n        if (item.owner === fromConsumer) {\n          item.owner = toConsumer;\n          reclaimed.push(item.entry);\n        }\n      }\n      return reclaimed;\n    },\n    pendingCount() {\n      return pel.size;\n    },\n  };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-stream-group-load-balancing",
+          "name": "Hai consumer chia việc không trùng nhau và XACK xóa khỏi PEL",
+          "testCode": "const { createStreamBroker } = await importEntry();\nconst s = createStreamBroker();\nconst id1 = s.xadd({ order: 1 }); const id2 = s.xadd({ order: 2 });\nconst b1 = s.readGroup('w1', 1); const b2 = s.readGroup('w2', 1);\nassert.equal(b1[0].id, id1); assert.equal(b2[0].id, id2);\nassert.equal(s.pendingCount(), 2);\nassert.equal(s.ack(id1), true); assert.equal(s.pendingCount(), 1);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-reclaim-crashed-consumer",
+          "name": "Reclaim message chưa ACK khi consumer đầu tiên crash",
+          "testCode": "const { createStreamBroker } = await importEntry();\nconst s = createStreamBroker();\ns.xadd({ task: 'email' });\ns.readGroup('dead-worker', 1);\nconst reclaimed = s.reclaimPending('dead-worker', 'healthy-worker');\nassert.equal(reclaimed.length, 1);\nassert.equal(reclaimed[0].payload.task, 'email');\nassert.equal(s.ack(reclaimed[0].id), true);\nassert.equal(s.pendingCount(), 0);"
+        }
+      ],
+      "hints": [
+        "Duy trì `readCursor` cho group để mỗi entry mới chỉ giao cho tối đa 1 consumer trong lượt đọc đầu.",
+        "Lưu PEL bằng `Map<id, { entry, owner }>` để hỗ trợ `ack` O(1) và `reclaimPending`."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Mô phỏng chính xác Redis Stream Consumer Group với readCursor, PEL, XACK và reclaim."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Điều gì xảy ra với các message `PUBLISH` trên Redis Pub/Sub khi tất cả subscribers đang mất kết nối để deploy code mới?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Bị mất vĩnh viễn vì Redis Pub/Sub không lưu trữ lịch sử thông điệp"
+        },
+        {
+          "id": "b",
+          "text": "Được lưu vào ổ đĩa để gửi bù sau 1 giờ"
+        },
+        {
+          "id": "c",
+          "text": "Tự động chuyển sang SQLite"
+        },
+        {
+          "id": "d",
+          "text": "Được gửi lại khi subscriber reconnect"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Redis Pub/Sub là Fire-and-Forget (at-most-once); không có subscriber đang lắng nghe thì message bị bỏ qua ngay lập tức.",
+      "misconceptionNote": "Muốn giữ message khi subscriber offline phải dùng Redis Streams hoặc BullMQ.",
+      "difficulty": "beginner",
+      "testedConcept": "Pub/Sub durability limitation"
+    },
+    {
+      "id": "q2",
+      "question": "Trong Redis Streams, cơ chế nào cho phép 3 workers cùng đọc một stream mà mỗi message chỉ được xử lý bởi 1 worker?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Pub/Sub Pattern `PSUBSCRIBE`"
+        },
+        {
+          "id": "b",
+          "text": "Consumer Groups (`XGROUP` + `XREADGROUP`)"
+        },
+        {
+          "id": "c",
+          "text": "HGETALL"
+        },
+        {
+          "id": "d",
+          "text": "FLUSHALL"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Consumer Group phân phối các entry mới đến từng consumer khác nhau và theo dõi trạng thái xử lý qua PEL.",
+      "misconceptionNote": "Ngược lại, hai Consumer Group KHÁC nhau đọc cùng stream sẽ nhận bản sao độc lập (vừa fan-out vừa load-balance!).",
+      "difficulty": "intermediate",
+      "testedConcept": "Redis Streams Consumer Groups"
+    },
+    {
+      "id": "q3",
+      "question": "Khi nào một entry trong Pending Entries List (PEL) của Redis Stream được coi là đã hoàn tất?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Sau 1 millisecond tự động"
+        },
+        {
+          "id": "b",
+          "text": "Ngay khi `XREADGROUP` vừa đọc xong"
+        },
+        {
+          "id": "c",
+          "text": "Khi worker gọi lệnh `XACK` cho entry ID đó"
+        },
+        {
+          "id": "d",
+          "text": "Khi có `XADD` mới"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "`XACK` xác nhận worker đã xử lý xong; nếu worker chết trước khi gọi `XACK`, entry vẫn nằm trong PEL để reclaim.",
+      "misconceptionNote": "Quên gọi `XACK` sẽ làm PEL phình to dần theo thời gian.",
+      "difficulty": "beginner",
+      "testedConcept": "XACK & PEL"
+    }
+  ],
+  "summary": [
+    "Redis Pub/Sub: Fan-out tức thời, không lưu trữ -> dùng cho tín hiệu realtime transient.",
+    "Redis Streams: Append-only log + Consumer Groups + PEL + XACK -> dùng cho xử lý thông điệp bền bỉ."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS",
+    "Redis": "7.x / 8.x Streams"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

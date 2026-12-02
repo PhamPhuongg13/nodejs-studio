@@ -1,0 +1,276 @@
+{
+  "id": "node-fs-promises-crud",
+  "moduleId": "02-node-core-events-streams",
+  "order": 4,
+  "slug": "node-fs-promises-crud",
+  "title": "node:fs/promises: Đọc/Ghi File & FileHandle hiện đại",
+  "description": "Thao tác file sạch sẽ bằng async/await với node:fs/promises.",
+  "prerequisites": [
+    "node-fs-sync-vs-callback"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng fs/promises với await trong Node.js.",
+    "Giải thích và áp dụng đường dẫn và encoding trong Node.js.",
+    "Giải thích và áp dụng filehandle và vòng đời trong Node.js."
+  ],
+  "importanceReason": "Mọi backend thực tế đều cần đọc cấu hình, xử lý file và quản lý tài nguyên đĩa bất đồng bộ an toàn mà không làm block Event Loop.",
+  "learnContent": {
+    "whyThisMatters": "Thao tác file sạch sẽ bằng async/await với node:fs/promises. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "fs/promises với await",
+        "content": "readFile, writeFile, appendFile và unlink trả Promise. await cho code tuần tự dễ đọc nhưng vẫn là I/O async; bọc hoạt động cần lỗi bằng try/catch ở ranh giới hợp lý.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Đường dẫn và encoding",
+        "content": "Truyền \"utf8\" khi đọc text, nếu không kết quả là Buffer. Không ghép input người dùng trực tiếp thành đường dẫn ghi; kiểm tra root cho phép và quyền truy cập trước khi thao tác.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "FileHandle và vòng đời",
+        "content": "open trả FileHandle, cần close trong finally để không rò file descriptor. writeFile mặc định thay nội dung cũ; dùng flag phù hợp nếu cần tránh ghi đè. Hai writeFile đồng thời lên cùng tệp không phải transaction.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "fs/promises chạy qua cơ chế I/O của Node/libuv và trả Promise giải quyết khi callback nội bộ hoàn tất. Một Promise không đảm bảo atomicity; nếu cần cập nhật an toàn trước crash, dùng temp file, flush phù hợp và rename trong cùng filesystem, hoặc database.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "import {readFile,writeFile} from \"node:fs/promises\";await writeFile(\"note.txt\",\"hello\",\"utf8\");console.log(await readFile(\"note.txt\",\"utf8\"));",
+        "explanation": "readFile, writeFile, appendFile và unlink trả Promise. await cho code tuần tự dễ đọc nhưng vẫn là I/O async; bọc hoạt động cần lỗi bằng try/catch ở ranh giới hợp lý.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Quên await writeFile",
+        "explanation": "Code tiếp tục trước khi ghi hoàn tất và lỗi Promise có thể không được xử lý."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js fs/promises",
+      "url": "https://nodejs.org/api/fs.html#promises-api",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "API readFile, writeFile, open và FileHandle."
+    }
+  ],
+  "video": {
+    "videoId": "A1vr8vtTHyk",
+    "url": "https://www.youtube.com/watch?v=A1vr8vtTHyk",
+    "title": "FS Module with Promises",
+    "instructor": "Thapa Technical",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "hi",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Lưu và đọc JSON bất đồng bộ",
+      "type": "implement",
+      "instructions": "Import readFile/writeFile từ node:fs/promises. Viết async saveAndLoad(path, value): JSON.stringify value, await writeFile với utf8, sau đó await readFile và JSON.parse để trả lại.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import {readFile,writeFile} from \"node:fs/promises\";\nexport async function saveAndLoad(path,value) {\n  // Ghi rồi đọc JSON.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import {readFile,writeFile} from \"node:fs/promises\";\nexport async function saveAndLoad(path,value) {\n  await writeFile(path,JSON.stringify(value),\"utf8\");\n  return JSON.parse(await readFile(path,\"utf8\"));\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {saveAndLoad}=await importEntry();assert.deepEqual(await saveAndLoad(\"data.json\",{id:1}),{id:1});"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {saveAndLoad}=await importEntry();assert.deepEqual(await saveAndLoad(\"data.json\",{id:1}),{id:1});"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {saveAndLoad}=await importEntry();assert.deepEqual(await saveAndLoad(\"empty.json\",[]),[]);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const fs=await import(\"node:fs/promises\");const {saveAndLoad}=await importEntry();await saveAndLoad(\"check.json\",{name:\"Chào\"});assert.deepEqual(JSON.parse(await fs.readFile(\"check.json\",\"utf8\")),{name:\"Chào\"});"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Import readFile/writeFile từ node:fs/promises. Viết async saveAndLoad(path, value): JSON.stringify value, await writeFile với utf8, sau đó await readFile và JSON.parse để trả lại."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "fs/promises.readFile trả gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "String ngay"
+        },
+        {
+          "id": "b",
+          "text": "Promise"
+        },
+        {
+          "id": "c",
+          "text": "Callback"
+        },
+        {
+          "id": "d",
+          "text": "EventEmitter"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Promises API trả Promise, cần await hoặc then/catch.",
+      "difficulty": "beginner",
+      "testedConcept": "fs/promises với await"
+    },
+    {
+      "id": "q2",
+      "question": "readFile không encoding trả gì khi resolve?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Buffer"
+        },
+        {
+          "id": "b",
+          "text": "Luôn string"
+        },
+        {
+          "id": "c",
+          "text": "Boolean"
+        },
+        {
+          "id": "d",
+          "text": "Stream"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Không yêu cầu decode, Node trả raw bytes dưới dạng Buffer.",
+      "difficulty": "beginner",
+      "testedConcept": "Đường dẫn và encoding"
+    },
+    {
+      "id": "q3",
+      "question": "FileHandle cần thao tác nào sau khi dùng?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "toString"
+        },
+        {
+          "id": "b",
+          "text": "emit ready"
+        },
+        {
+          "id": "c",
+          "text": "process.exit"
+        },
+        {
+          "id": "d",
+          "text": "close trong finally"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "close giải phóng file descriptor kể cả khi thao tác lỗi.",
+      "difficulty": "beginner",
+      "testedConcept": "FileHandle và vòng đời"
+    },
+    {
+      "id": "q4",
+      "question": "writeFile mặc định với tệp tồn tại làm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Báo lỗi"
+        },
+        {
+          "id": "b",
+          "text": "Luôn append"
+        },
+        {
+          "id": "c",
+          "text": "Thay nội dung"
+        },
+        {
+          "id": "d",
+          "text": "Tạo bản sao"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "writeFile mặc định mở để ghi và truncate; dùng flag nếu cần hành vi khác.",
+      "difficulty": "beginner",
+      "testedConcept": "fs/promises với await"
+    },
+    {
+      "id": "q5",
+      "question": "Hai writeFile đồng thời cùng tệp có atomic không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Luôn có"
+        },
+        {
+          "id": "b",
+          "text": "Không được bảo đảm"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ với JSON"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ Node 26"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Promise không biến các ghi độc lập thành transaction hoặc cập nhật atomic.",
+      "difficulty": "beginner",
+      "testedConcept": "Đường dẫn và encoding"
+    }
+  ],
+  "summary": [
+    "Truyền \"utf8\" khi đọc text, nếu không kết quả là Buffer.",
+    "Không ghép input người dùng trực tiếp thành đường dẫn ghi; kiểm tra root cho phép và quyền truy cập trước khi thao tác.",
+    "Hai writeFile đồng thời lên cùng tệp không phải transaction."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

@@ -1,0 +1,285 @@
+{
+  "id": "auth-stateful-sessions-cookie-flags",
+  "moduleId": "10-authentication-authorization",
+  "order": 3,
+  "slug": "auth-stateful-sessions-cookie-flags",
+  "title": "Stateful Sessions & Cookie Security (HttpOnly, Secure, SameSite)",
+  "description": "Bảo vệ session cookie với HttpOnly, Secure và SameSite chống XSS/CSRF.",
+  "prerequisites": [
+    "auth-password-hashing-argon2-bcrypt",
+    "http-cookies-caching-etag"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng session server-side hoạt động ra sao trong Node.js.",
+    "Giải thích và áp dụng cookie flags bảo vệ đường đi trong Node.js.",
+    "Giải thích và áp dụng chống session fixation và vận hành proxy trong Node.js."
+  ],
+  "importanceReason": "Các cờ HttpOnly, Secure và SameSite là lớp bảo vệ cốt lõi để session cookie không bị đánh cắp qua XSS hoặc lợi dụng qua CSRF.",
+  "learnContent": {
+    "whyThisMatters": "Bảo vệ session cookie với HttpOnly, Secure và SameSite chống XSS/CSRF. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Session server-side hoạt động ra sao",
+        "content": "Sau login, server sinh session ID ngẫu nhiên đủ entropy, lưu trạng thái (userId, expiry) trong store và gửi ID qua cookie. Mỗi request gửi cookie; server tra store để xác thực. Logout xóa session server-side và cookie. MemoryStore của express-session không phù hợp production đa tiến trình; dùng store bền/chia sẻ và TTL.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Cookie flags bảo vệ đường đi",
+        "content": "HttpOnly cản JavaScript đọc cookie nhưng không chống mọi XSS hành động; Secure chỉ gửi qua HTTPS; SameSite=Lax/Strict hạn chế CSRF cross-site nhưng không thay CSRF token trong mọi luồng. Path=/, Max-Age hợp lý; __Host- prefix yêu cầu Secure, Path=/, không Domain. SameSite=None bắt buộc Secure.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Chống session fixation và vận hành proxy",
+        "content": "Regenerate session ID sau login/đổi quyền để không dùng ID do attacker biết. Secret ký cookie cần dài/ngẫu nhiên, xoay khóa khi cần; cookie signature không mã hóa session. Nếu TLS kết thúc ở reverse proxy, cấu hình trust proxy đúng trước secure cookie. Gia hạn expiry có chính sách rõ, vô hiệu hóa session khi password reset/rủi ro.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Session cookie chỉ chứa ID, dữ liệu nhạy cảm ở server store. Nếu session ID bị đánh cắp, HttpOnly/Secure giảm một số đường tấn công nhưng không thay xác thực lại và session revocation. express-session cookie mặc định không Secure nếu không cấu hình; production phải set rõ.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const cookie={httpOnly:true,secure:true,sameSite:\"lax\",path:\"/\",maxAge:30*60*1000};",
+        "explanation": "Sau login, server sinh session ID ngẫu nhiên đủ entropy, lưu trạng thái (userId, expiry) trong store và gửi ID qua cookie. Mỗi request gửi cookie; server tra store để xác thực. Logout xóa session server-side và cookie. MemoryStore của express-session không phù hợp production đa tiến trình; dùng store bền/chia sẻ và TTL.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Dùng MemoryStore làm session store production",
+        "explanation": "Mất phiên khi restart và không chia sẻ giữa processes; dùng store phù hợp với TTL."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Express session middleware",
+      "url": "https://expressjs.com/en/resources/middleware/session/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Session store, cookie và trust proxy."
+    },
+    {
+      "title": "MDN Set-Cookie",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "HttpOnly, Secure, SameSite và __Host-."
+    }
+  ],
+  "video": {
+    "videoId": "1v-kGlgp1fw",
+    "url": "https://www.youtube.com/watch?v=1v-kGlgp1fw",
+    "title": "Express Session Basics Done Right - Secure Login, Logout & Common Mistakes",
+    "instructor": "Ben Swordfire",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Cấu hình cookie phiên theo môi trường",
+      "type": "implement",
+      "instructions": "Export sessionCookieOptions({production,maxAgeMs}). Validate production boolean, maxAgeMs safe integer 60000..86400000. Trả {name:\"__Host-session\" nếu production, ngược lại \"session\",cookie:{httpOnly:true,secure:production,sameSite:\"lax\",path:\"/\",maxAge:maxAgeMs}}. Không đặt Domain. Trong production, server phải HTTPS/trust proxy phù hợp.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function sessionCookieOptions({production,maxAgeMs}){\n  // Validate và trả options rõ ràng.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function sessionCookieOptions({production,maxAgeMs}){if(typeof production!==\"boolean\"||!Number.isSafeInteger(maxAgeMs)||maxAgeMs<60000||maxAgeMs>86400000)throw new TypeError(\"Invalid session options\");return {name:production?\"__Host-session\":\"session\",cookie:{httpOnly:true,secure:production,sameSite:\"lax\",path:\"/\",maxAge:maxAgeMs}};}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {sessionCookieOptions}=await importEntry();assert.deepEqual(sessionCookieOptions({production:true,maxAgeMs:60000}),{name:\"__Host-session\",cookie:{httpOnly:true,secure:true,sameSite:\"lax\",path:\"/\",maxAge:60000}});"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {sessionCookieOptions}=await importEntry();assert.deepEqual(sessionCookieOptions({production:true,maxAgeMs:60000}),{name:\"__Host-session\",cookie:{httpOnly:true,secure:true,sameSite:\"lax\",path:\"/\",maxAge:60000}});"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {sessionCookieOptions}=await importEntry();const x=sessionCookieOptions({production:false,maxAgeMs:3600000});assert.equal(x.name,\"session\");assert.equal(x.cookie.secure,false);assert.equal(x.cookie.httpOnly,true);assert.equal(Object.hasOwn(x.cookie,\"domain\"),false);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {sessionCookieOptions}=await importEntry();assert.throws(()=>sessionCookieOptions({production:true,maxAgeMs:0}),TypeError);assert.throws(()=>sessionCookieOptions({production:\"yes\",maxAgeMs:60000}),TypeError);assert.throws(()=>sessionCookieOptions({production:true,maxAgeMs:86400001}),TypeError);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Export sessionCookieOptions({production,maxAgeMs}). Validate production boolean, maxAgeMs safe integer 60000..86400000. Trả {name:\"__Host-session\" nếu production, ngược lại \"session\",cookie:{httpOnly:true,secure:production,sameSite:\"lax\",path:\"/\",maxAge:maxAgeMs}}. Không đặt Domain. Trong production, server phải HTTPS/trust proxy phù hợp."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Session state thường nằm đâu?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Trong HTML"
+        },
+        {
+          "id": "b",
+          "text": "Ở server store"
+        },
+        {
+          "id": "c",
+          "text": "Trong URL fragment"
+        },
+        {
+          "id": "d",
+          "text": "Trong CSS"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Cookie chỉ giữ ID để server tra session.",
+      "difficulty": "beginner",
+      "testedConcept": "Session server-side hoạt động ra sao"
+    },
+    {
+      "id": "q2",
+      "question": "HttpOnly bảo vệ điều gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "JS không đọc trực tiếp cookie"
+        },
+        {
+          "id": "b",
+          "text": "Ngăn mọi XSS"
+        },
+        {
+          "id": "c",
+          "text": "Mã hóa cookie"
+        },
+        {
+          "id": "d",
+          "text": "Tắt CSRF hoàn toàn"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "HttpOnly hạn chế truy cập qua document.cookie.",
+      "difficulty": "beginner",
+      "testedConcept": "Cookie flags bảo vệ đường đi"
+    },
+    {
+      "id": "q3",
+      "question": "SameSite=None cần gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "HttpOnly=false"
+        },
+        {
+          "id": "b",
+          "text": "Path rỗng"
+        },
+        {
+          "id": "c",
+          "text": "Domain=*"
+        },
+        {
+          "id": "d",
+          "text": "Secure"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Browser yêu cầu Secure cho SameSite=None.",
+      "difficulty": "beginner",
+      "testedConcept": "Chống session fixation và vận hành proxy"
+    },
+    {
+      "id": "q4",
+      "question": "Sau login nên làm gì với session ID?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Gửi qua URL"
+        },
+        {
+          "id": "b",
+          "text": "Giữ ID cũ mãi"
+        },
+        {
+          "id": "c",
+          "text": "Regenerate"
+        },
+        {
+          "id": "d",
+          "text": "Log ID"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Regeneration giảm session fixation.",
+      "difficulty": "beginner",
+      "testedConcept": "Session server-side hoạt động ra sao"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Hành động bắt buộc khi user đăng nhập thành công bằng Stateful Session (chuyển từ phiên chưa đăng nhập sang đã đăng nhập) để chống Session Fixation là gì?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Xóa flag `HttpOnly` trên cookie"
+        },
+        {
+          "id": "b",
+          "text": "Tạo lại một `sessionId` hoàn toàn mới (`req.session.regenerate()`) thay vì giữ nguyên cookie session cũ trước khi login"
+        },
+        {
+          "id": "c",
+          "text": "Lưu `password` vào `req.session`"
+        },
+        {
+          "id": "d",
+          "text": "Tắt `SameSite=Lax`"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Nếu giữ nguyên `sessionId` từ lúc chưa đăng nhập, kẻ tấn công đã đặt sẵn `sessionId` đó vào trình duyệt nạn nhân sẽ tự động cướp được phiên sau khi nạn nhân login.",
+      "misconceptionNote": "Tương tự khi nâng quyền (ví dụ kích hoạt 2FA/admin), cũng nên xoay `sessionId` mới.",
+      "difficulty": "intermediate",
+      "testedConcept": "Session fixation regeneration"
+    }
+  ],
+  "summary": [
+    "Sau login, server sinh session ID ngẫu nhiên đủ entropy, lưu trạng thái (userId, expiry) trong store và gửi ID qua cookie.",
+    "HttpOnly cản JavaScript đọc cookie nhưng không chống mọi XSS hành động; Secure chỉ gửi qua HTTPS; SameSite=Lax/Strict hạn chế CSRF cross-site nhưng không thay CSRF token trong mọi luồng.",
+    "Regenerate session ID sau login/đổi quyền để không dùng ID do attacker biết."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

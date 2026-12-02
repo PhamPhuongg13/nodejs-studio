@@ -1,0 +1,240 @@
+{
+  "id": "test-node-mocking-timers",
+  "moduleId": "14-automated-testing",
+  "order": 3,
+  "slug": "test-node-mocking-timers",
+  "title": "Mocking Functions, Timers & Modules với mock trong node:test",
+  "description": "Giả lập thời gian và dependencies giúp test deterministic và nhanh.",
+  "objectives": [
+    "Giải thích vai trò của Mocking Functions, Timers & Modules với mock trong node:test trong chất lượng backend.",
+    "Áp dụng mock function đúng mục đích vào một trường hợp thực tế.",
+    "Viết và kiểm tra hành vi inject đồng hồ vào kiểm hạn dùng bằng assertion cụ thể.",
+    "Nhận diện lỗi thường gặp và chọn cách kiểm chứng phù hợp."
+  ],
+  "prerequisites": [
+    "test-node-builtin-test-runner"
+  ],
+  "importance": "P1",
+  "importanceReason": "P1 vì test phụ thuộc thời gian và service ngoài thường chậm hoặc thất thường. Mock đúng ranh giới giúp kiểm retry, timeout và số lần gọi mà vẫn giữ hành vi có thể dự đoán.",
+  "estimatedStudyMinutes": 25,
+  "learnContent": {
+    "whyThisMatters": "P1 vì test phụ thuộc thời gian và service ngoài thường chậm hoặc thất thường. Mock đúng ranh giới giúp kiểm retry, timeout và số lần gọi mà vẫn giữ hành vi có thể dự đoán.",
+    "sections": [
+      {
+        "id": "concept-1",
+        "title": "Mock function đúng mục đích",
+        "content": "mock.fn() ghi lại số lần gọi và arguments; inject dependency để quan sát một seam rõ ràng. Không mock toàn bộ thế giới vì như vậy test chỉ chứng minh mock hoạt động.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "concept-2",
+        "title": "Thời gian điều khiển được",
+        "content": "Fake timers cho phép tua timeout, interval, Date khi logic có deadline. Luôn reset trong cleanup; timer giả rò sang test khác là nguồn flaky khó tìm.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "concept-3",
+        "title": "Module mock và cô lập",
+        "content": "Module mock phù hợp với ranh giới khó inject, nhưng import/cache order ảnh hưởng kết quả. Dependency injection thường đơn giản hơn và ít phụ thuộc runner.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Trong Mocking Functions, Timers & Modules với mock trong node:test, phép thử chỉ đáng tin khi test tự dựng dữ liệu và quan sát kết quả thật. SandboxRunner chạy Node 24 với quyền giới hạn; bài tập dùng đúng node-core để kiểm logic mà không phụ thuộc dịch vụ ngoài.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ: Inject đồng hồ vào kiểm hạn dùng",
+        "language": "javascript",
+        "code": "export function isExpired(expiresAt, now = Date.now) {\n  if (typeof expiresAt !== \"number\" || !Number.isFinite(expiresAt)) throw new TypeError(\"Invalid expiry\");\n  return expiresAt <= now();\n}",
+        "explanation": "Ví dụ thể hiện hành vi cần kiểm: Export isExpired(expiresAt, now=Date.now) trả true khi expiresAt <= now(). Kiểm tra expiresAt là finite number; throw TypeError(\"Invalid expiry\") khi sai. Đồng hồ injected giúp test deterministic.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Nhầm phạm vi kiểm thử",
+        "explanation": "Mock chính hàm đang kiểm thay vì dependency của nó; test sẽ xanh dù production logic sai."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js Test Runner API",
+      "url": "https://nodejs.org/api/test.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tài liệu chính thức mô tả test, mock, coverage và vòng đời runner."
+    }
+  ],
+  "video": {
+    "videoId": "cgHcOaTCpIk",
+    "title": "Node.js Native Test Runner Tutorial for Beginners",
+    "instructor": "ProgrammingKnowledge",
+    "duration": "52:44",
+    "language": "en",
+    "url": "https://www.youtube.com/watch?v=cgHcOaTCpIk",
+    "publishedAt": "Chưa xác minh",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video Node.js Native Test Runner Tutorial for Beginners minh họa công cụ kiểm thử liên quan; phần Mocking Functions, Timers & Modules với mock trong node:test được đối chiếu với tài liệu chính thức, nhất là điểm khác với Node 24 và Express 5."
+  },
+  "videoSelectionReason": "Video đã có metadata trong playlists-catalog.md; tài liệu chính thức bổ sung chi tiết hiện đại cho Mocking Functions, Timers & Modules với mock trong node:test.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Inject đồng hồ vào kiểm hạn dùng",
+      "type": "implement",
+      "instructions": "Export isExpired(expiresAt, now=Date.now) trả true khi expiresAt <= now(). Kiểm tra expiresAt là finite number; throw TypeError(\"Invalid expiry\") khi sai. Đồng hồ injected giúp test deterministic.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function isExpired(expiresAt, now = Date.now) {\n  return undefined;\n}"
+      },
+      "referenceSolution": {
+        "index.js": "export function isExpired(expiresAt, now = Date.now) {\n  if (typeof expiresAt !== \"number\" || !Number.isFinite(expiresAt)) throw new TypeError(\"Invalid expiry\");\n  return expiresAt <= now();\n}"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Hành vi chính",
+          "testCode": "const {isExpired}=await importEntry();assert.equal(isExpired(100,()=>100),true);assert.equal(isExpired(101,()=>100),false);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Ranh giới và lỗi",
+          "testCode": "const {isExpired}=await importEntry();assert.throws(()=>isExpired(NaN,()=>100),TypeError);assert.equal(isExpired(0,()=>100),true);"
+        }
+      ],
+      "hints": [
+        "Xác định input, output và trạng thái lỗi của inject đồng hồ vào kiểm hạn dùng.",
+        "Kiểm nhánh lỗi và tài nguyên cần đóng trong finally."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 5000,
+      "expectedBehavior": "Export isExpired(expiresAt, now=Date.now) trả true khi expiresAt <= now(). Kiểm tra expiresAt là finite number; throw TypeError(\"Invalid expiry\") khi sai. Đồng hồ injected giúp test deterministic."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "mock.fn() quan sát điều gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Số lần gọi và arguments"
+        },
+        {
+          "id": "b",
+          "text": "Tự mở server"
+        },
+        {
+          "id": "c",
+          "text": "Tự tạo DB"
+        },
+        {
+          "id": "d",
+          "text": "Compile TypeScript"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Mock function ghi lời gọi để xác minh tương tác với dependency.",
+      "difficulty": "beginner",
+      "testedConcept": "mock.fn() quan sát điều gì?"
+    },
+    {
+      "id": "q2",
+      "question": "Inject now() giúp điều gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tăng tốc CPU"
+        },
+        {
+          "id": "b",
+          "text": "Kiểm deadline bằng thời gian cố định"
+        },
+        {
+          "id": "c",
+          "text": "Bỏ validation"
+        },
+        {
+          "id": "d",
+          "text": "Thay assert"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Đồng hồ injected loại bỏ phụ thuộc giờ thật, giúp kiểm ranh giới hết hạn chính xác.",
+      "difficulty": "beginner",
+      "testedConcept": "Inject now() giúp điều gì?"
+    },
+    {
+      "id": "q3",
+      "question": "Khi dùng fake timers cần làm gì sau test?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Sleep một giây"
+        },
+        {
+          "id": "b",
+          "text": "Giữ cho test kế tiếp"
+        },
+        {
+          "id": "c",
+          "text": "Reset/restore trong cleanup"
+        },
+        {
+          "id": "d",
+          "text": "Khởi động server mới"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Timer giả rò trạng thái sang test khác khiến kết quả phụ thuộc thứ tự.",
+      "difficulty": "intermediate",
+      "testedConcept": "Khi dùng fake timers cần làm gì sau test?"
+    },
+    {
+      "id": "q4",
+      "question": "Nên mock thành phần nào?",
+      "type": "debugging",
+      "options": [
+        {
+          "id": "a",
+          "text": "Hằng số đầu vào"
+        },
+        {
+          "id": "b",
+          "text": "Chính hàm đang test"
+        },
+        {
+          "id": "c",
+          "text": "Mọi hàm trong ứng dụng"
+        },
+        {
+          "id": "d",
+          "text": "Dependency ngoài ranh giới hàm đang test"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Mock dependency cho phép logic thật chạy và quan sát tương tác.",
+      "difficulty": "intermediate",
+      "testedConcept": "Nên mock thành phần nào?"
+    }
+  ],
+  "summary": [
+    "Fake timers cho phép tua timeout, interval, Date khi logic có deadline.",
+    "Module mock phù hợp với ranh giới khó inject, nhưng import/cache order ảnh hưởng kết quả."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "express": "5",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

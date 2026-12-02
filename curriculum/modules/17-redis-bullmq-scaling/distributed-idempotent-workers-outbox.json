@@ -1,0 +1,246 @@
+{
+  "id": "distributed-idempotent-workers-outbox",
+  "moduleId": "17-redis-bullmq-scaling",
+  "order": 8,
+  "slug": "distributed-idempotent-workers-outbox",
+  "title": "Idempotent Consumers & Transactional Outbox Pattern",
+  "description": "Khắc phục lỗi Dual-Write giữa Database và Redis/BullMQ bằng Transactional Outbox Pattern trong node:sqlite và Idempotent Workers.",
+  "objectives": [
+    "Nhận diện bài toán Dual-Write (lưu DB thành công nhưng đẩy message Redis thất bại hoặc ngược lại).",
+    "Cài đặt Transactional Outbox: ghi dữ liệu nghiệp vụ VÀ bản ghi `outbox_events` trong CÙNG MỘT ACID SQLite transaction.",
+    "Xây dựng Idempotent Worker (bảng `processed_events` / khóa duy nhất) đảm bảo xử lý trùng message vẫn an toàn tuyệt đối."
+  ],
+  "prerequisites": [
+    "bullmq-retries-dlq-cron",
+    "sql-transactions-acid-isolation"
+  ],
+  "importance": "P1",
+  "importanceReason": "Dual-Write là nguyên nhân gây lệch dữ liệu nghiêm trọng giữa Database và Queue/Kafka trong production; Transactional Outbox + Idempotency là giải pháp chuẩn công nghiệp.",
+  "estimatedStudyMinutes": 35,
+  "learnContent": {
+    "whyThisMatters": "Xem đoạn code rất phổ biến này: `await db.insertOrder(order); await queue.add('send-receipt', order);`. Nếu giữa 2 dòng này server mất điện hoặc Redis chập chờn, đơn hàng đã lưu vào DB nhưng job gửi hóa đơn biến mất mãi mãi! Còn nếu đẩy queue trước khi commit DB mà DB rollback, worker sẽ gửi hóa đơn cho một đơn hàng không tồn tại!",
+    "sections": [
+      {
+        "id": "transactional-outbox",
+        "title": "1. Giải pháp Transactional Outbox Pattern",
+        "calloutType": "concept",
+        "content": "Thay vì gọi trực tiếp Redis bên trong API handler, ta tận dụng **ACID Transaction của cùng một Database**:\n1. `BEGIN TRANSACTION`.\n2. `INSERT INTO orders ...` (dữ liệu nghiệp vụ).\n3. `INSERT INTO outbox_events (id, event_type, payload, status) VALUES (?, 'ORDER_CREATED', ?, 'pending')`.\n4. `COMMIT`! (Cả hai cùng thành công hoặc cùng rollback!).\n5. Một **Outbox Relay Worker** chạy nền đọc các dòng `status = 'pending'`, đẩy vào BullMQ/Kafka, rồi đánh dấu `'published'`."
+      },
+      {
+        "id": "idempotent-consumers",
+        "title": "2. Idempotent Consumers (At-Least-Once + Deduplication)",
+        "calloutType": "tip",
+        "content": "Vì Outbox Relay có thể gửi trùng message nếu relay crash ngay sau khi đẩy lên Redis nhưng trước khi đánh dấu `'published'`, mọi Worker tiêu thụ (Consumer) **bắt buộc phải Idempotent**:\n- Lưu `eventId` vào bảng `processed_events (event_id TEXT PRIMARY KEY)` trong cùng transaction với tác vụ xử lý.\n- Nếu `INSERT` đụng `UNIQUE` constraint -> biết ngay event này đã xử lý rồi -> bỏ qua an toàn!"
+      }
+    ],
+    "underTheHood": "Không tồn tại 'Exactly-Once Delivery' miễn phí trên mạng phân tán. Chuẩn thực tế luôn là **At-Least-Once Delivery (Outbox Relay) + Idempotent Consumer = Effectively-Once Processing**.",
+    "codeExamples": [
+      {
+        "id": "ex-outbox-schema",
+        "title": "Lược đồ bảng Outbox tối giản trong SQLite",
+        "language": "sql",
+        "code": "CREATE TABLE outbox_events (\n  id TEXT PRIMARY KEY,\n  event_type TEXT NOT NULL,\n  payload TEXT NOT NULL,\n  status TEXT NOT NULL DEFAULT 'pending',\n  published_at TEXT\n);",
+        "explanation": "Bảng `outbox_events` nằm chung DB với bảng nghiệp vụ để dùng chung một transaction ACID.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Đẩy job vào Redis trước khi `COMMIT` transaction SQL",
+        "wrongCode": "db.exec('BEGIN'); insertOrder(); await queue.add('notify'); db.exec('COMMIT');",
+        "rightCode": "// Ghi vào outbox_events trong transaction -> COMMIT -> Relay worker mới đẩy sang queue.",
+        "explanation": "Nếu `COMMIT` fail hoặc chậm, Worker đã chạy trước khi dữ liệu tồn tại trong Database."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Microservices.io: Transactional Outbox Pattern",
+      "url": "https://microservices.io/patterns/data/transactional-outbox.html",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Đặc tả chuẩn mực giải quyết Dual-Write bằng Outbox table và Relay."
+    },
+    {
+      "title": "Node.js API Reference: SQLite Transactions (node:sqlite)",
+      "url": "https://nodejs.org/api/sqlite.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Dùng DatabaseSync transaction cho atomic business write + outbox insert."
+    }
+  ],
+  "video": {
+    "videoId": "90WGktxfNUw",
+    "url": "https://www.youtube.com/watch?v=90WGktxfNUw",
+    "title": "BullMQ Tutorial in Node.js: Step-by-Step with Redis & Docker | Real Project & Microservice Usage",
+    "instructor": "Code Architecture",
+    "publishedAt": "2024-06-01",
+    "duration": "44:42",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Trình bày BullMQ trong kiến trúc microservice; bài học mở rộng giải quyết Dual-Write bằng Transactional Outbox trên node:sqlite."
+  },
+  "videoSelectionReason": "Gắn kết BullMQ workers với bài toán Dual-Write thực tế qua Transactional Outbox và Idempotent Consumer trên SQLite.",
+  "codeExercises": [
+    {
+      "id": "ex-sqlite-transactional-outbox",
+      "title": "Cài đặt Transactional Outbox & Idempotent Consumer với node:sqlite",
+      "type": "database-lab",
+      "instructions": "Hoàn thiện `createOutboxSystem(dbPath = ':memory:')` trong `index.js` sử dụng `DatabaseSync` từ `node:sqlite`:\n- Tạo 3 bảng: `orders (id TEXT PRIMARY KEY, amount INTEGER NOT NULL CHECK(amount > 0))`, `outbox_events (id TEXT PRIMARY KEY, event_type TEXT NOT NULL, payload TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending')`, `processed_events (event_id TEXT PRIMARY KEY)`.\n- `createOrderWithOutbox(orderId, amount)`: Chạy trong SQLite transaction (`BEGIN` ... `COMMIT` / `ROLLBACK` nếu lỗi!): chèn `orders` VÀ chèn `outbox_events` (`id: 'evt-' + orderId`, `event_type: 'ORDER_CREATED'`, `payload: JSON.stringify({ orderId, amount })`). Nếu chèn lỗi (ví dụ `amount <= 0` hoặc trùng `orderId`), rollback sạch sẽ cả `orders` lẫn `outbox_events`!\n- `relayPendingEvents(publishFn)`: Lấy các outbox `status = 'pending'`, gọi `await publishFn(evt)`; nếu thành công cập nhật `status = 'published'`; nếu `publishFn` ném lỗi thì giữ nguyên `'pending'` để relay lần sau.\n- `consumeIdempotent(eventId, applyFn)`: Kiểm tra hoặc `INSERT INTO processed_events(event_id)` trong transaction; nếu đã tồn tại (`ERR_SQLITE_ERROR` constraint hoặc check trước trong transaction), bỏ qua trả `{ processed: false, duplicate: true }`; nếu mới, chạy `applyFn()` rồi lưu `processed_events` và trả `{ processed: true, duplicate: false }`.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import { DatabaseSync } from 'node:sqlite';\n\nexport function createOutboxSystem(dbPath = ':memory:') {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import { DatabaseSync } from 'node:sqlite';\n\nexport function createOutboxSystem(dbPath = ':memory:') {\n  const db = new DatabaseSync(dbPath);\n  db.exec(`\n    CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, amount INTEGER NOT NULL CHECK(amount > 0));\n    CREATE TABLE IF NOT EXISTS outbox_events (id TEXT PRIMARY KEY, event_type TEXT NOT NULL, payload TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending');\n    CREATE TABLE IF NOT EXISTS processed_events (event_id TEXT PRIMARY KEY);\n  `);\n\n  const insertOrder = db.prepare('INSERT INTO orders (id, amount) VALUES (?, ?)');\n  const insertOutbox = db.prepare(\"INSERT INTO outbox_events (id, event_type, payload, status) VALUES (?, 'ORDER_CREATED', ?, 'pending')\");\n  const selectPending = db.prepare(\"SELECT id, event_type, payload FROM outbox_events WHERE status = 'pending'\");\n  const markPublished = db.prepare(\"UPDATE outbox_events SET status = 'published' WHERE id = ?\");\n  const checkProcessed = db.prepare('SELECT 1 FROM processed_events WHERE event_id = ?');\n  const insertProcessed = db.prepare('INSERT INTO processed_events (event_id) VALUES (?)');\n\n  return {\n    createOrderWithOutbox(orderId, amount) {\n      db.exec('BEGIN IMMEDIATE');\n      try {\n        insertOrder.run(orderId, amount);\n        insertOutbox.run(`evt-${orderId}`, JSON.stringify({ orderId, amount }));\n        db.exec('COMMIT');\n      } catch (err) {\n        db.exec('ROLLBACK');\n        throw err;\n      }\n    },\n    async relayPendingEvents(publishFn) {\n      const rows = selectPending.all();\n      let publishedCount = 0;\n      for (const row of rows) {\n        try {\n          await publishFn({ id: row.id, eventType: row.event_type, payload: JSON.parse(row.payload) });\n          markPublished.run(row.id);\n          publishedCount += 1;\n        } catch {\n          // Giữ pending để relay lại ở lượt sau\n        }\n      }\n      return publishedCount;\n    },\n    consumeIdempotent(eventId, applyFn) {\n      db.exec('BEGIN IMMEDIATE');\n      try {\n        if (checkProcessed.get(eventId)) {\n          db.exec('ROLLBACK');\n          return { processed: false, duplicate: true };\n        }\n        applyFn();\n        insertProcessed.run(eventId);\n        db.exec('COMMIT');\n        return { processed: true, duplicate: false };\n      } catch (err) {\n        db.exec('ROLLBACK');\n        throw err;\n      }\n    },\n    counts() {\n      const orders = db.prepare('SELECT COUNT(*) AS c FROM orders').get().c;\n      const pending = db.prepare(\"SELECT COUNT(*) AS c FROM outbox_events WHERE status = 'pending'\").get().c;\n      const published = db.prepare(\"SELECT COUNT(*) AS c FROM outbox_events WHERE status = 'published'\").get().c;\n      return { orders, pending, published };\n    },\n    close: () => db.close(),\n  };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-outbox-atomic-and-relay",
+          "name": "Transaction rollback sạch khi lỗi và relay cập nhật trạng thái published",
+          "testCode": "const { createOutboxSystem } = await importEntry();\nconst sys = createOutboxSystem(':memory:');\ntry {\n  assert.throws(() => sys.createOrderWithOutbox('o-bad', -5));\n  assert.deepEqual(sys.counts(), { orders: 0, pending: 0, published: 0 });\n  sys.createOrderWithOutbox('o-1', 500);\n  assert.deepEqual(sys.counts(), { orders: 1, pending: 1, published: 0 });\n  const sent = [];\n  const count = await sys.relayPendingEvents(async (e) => sent.push(e));\n  assert.equal(count, 1); assert.equal(sent[0].payload.orderId, 'o-1');\n  assert.deepEqual(sys.counts(), { orders: 1, pending: 0, published: 1 });\n} finally { sys.close(); }"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-relay-retry-and-idempotent-consumer",
+          "name": "Relay giữ pending khi broker lỗi và consumeIdempotent chỉ chạy applyFn đúng 1 lần",
+          "testCode": "const { createOutboxSystem } = await importEntry();\nconst sys = createOutboxSystem(':memory:');\ntry {\n  sys.createOrderWithOutbox('o-2', 900);\n  assert.equal(await sys.relayPendingEvents(async () => { throw new Error('REDIS_DOWN'); }), 0);\n  assert.equal(sys.counts().pending, 1);\n  assert.equal(await sys.relayPendingEvents(async () => {}), 1);\n  let sideEffect = 0;\n  assert.deepEqual(sys.consumeIdempotent('evt-o-2', () => { sideEffect++; }), { processed: true, duplicate: false });\n  assert.deepEqual(sys.consumeIdempotent('evt-o-2', () => { sideEffect++; }), { processed: false, duplicate: true });\n  assert.equal(sideEffect, 1);\n} finally { sys.close(); }"
+        }
+      ],
+      "hints": [
+        "Bọc cả `insertOrder` và `insertOutbox` trong `BEGIN IMMEDIATE ... COMMIT` với `ROLLBACK` trong `catch`.",
+        "Kiểm tra `processed_events` bên trong transaction trước khi gọi `applyFn()`."
+      ],
+      "executionProfile": "sqlite-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Transactional Outbox trong node:sqlite và Idempotent Consumer chống xử lý trùng."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Lỗi 'Dual-Write Problem' xảy ra khi nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Khi dùng WAL mode trong SQLite"
+        },
+        {
+          "id": "b",
+          "text": "Khi viết 2 file JS cùng lúc"
+        },
+        {
+          "id": "c",
+          "text": "Khi code ghi vào hai hệ thống độc lập không chung transaction (ví dụ SQL DB và Redis/Kafka) khiến một bên thành công còn bên kia thất bại"
+        },
+        {
+          "id": "d",
+          "text": "Khi chạy 2 test case trong Vitest"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Không có 2-Phase Commit nhẹ giữa SQL DB và Redis; nếu ghi DB xong mà đẩy Redis lỗi, dữ liệu bị lệch vĩnh viễn.",
+      "misconceptionNote": "Bọc `try/catch` quanh lệnh đẩy Redis không giải quyết được nếu process sập giữa 2 dòng.",
+      "difficulty": "beginner",
+      "testedConcept": "Dual-Write Problem"
+    },
+    {
+      "id": "q2",
+      "question": "Tại sao Transactional Outbox kết hợp với Idempotent Consumer vẫn được gọi là 'At-Least-Once + Deduplication'?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì HTTP POST là idempotent"
+        },
+        {
+          "id": "b",
+          "text": "Vì DB tự động gửi sự kiện 2 lần"
+        },
+        {
+          "id": "c",
+          "text": "Vì Redis không hỗ trợ chuỗi"
+        },
+        {
+          "id": "d",
+          "text": "Vì Relay Worker có thể crash sau khi đẩy lên Queue nhưng trước khi cập nhật bảng outbox, dẫn tới gửi lại lần 2 — Consumer cần check `eventId` để bỏ qua bản trùng"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Đây là mẫu chuẩn để đạt hiệu ứng xử lý đúng 1 lần (effectively-once) trong hệ phân tán.",
+      "misconceptionNote": "Không bao giờ giả định worker chỉ nhận mỗi eventId tối đa 1 lần.",
+      "difficulty": "intermediate",
+      "testedConcept": "Outbox relay & idempotency"
+    },
+    {
+      "id": "q3",
+      "question": "Trong `Transactional Outbox`, bảng `outbox_events` phải nằm ở đâu?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Trong CÙNG database với bảng dữ liệu nghiệp vụ để dùng chung ACID transaction"
+        },
+        {
+          "id": "b",
+          "text": "Trong một file JSON ngoài ổ đĩa"
+        },
+        {
+          "id": "c",
+          "text": "Trong localStorage của trình duyệt"
+        },
+        {
+          "id": "d",
+          "text": "Trong Redis Hash"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Nằm chung DB mới đảm bảo `orders` và `outbox_events` cùng Commit hoặc cùng Rollback nguyên tử.",
+      "misconceptionNote": "Đặt bảng outbox ở DB khác lại quay về bài toán Dual-Write.",
+      "difficulty": "beginner",
+      "testedConcept": "Single-DB atomic outbox"
+    },
+    {
+      "id": "q4",
+      "question": "Cách đơn giản và an toàn nhất để làm một Worker Idempotent khi cập nhật số dư/trạng thái trong SQL là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Lưu `event_id` vào `Set` RAM tạm thời của worker"
+        },
+        {
+          "id": "b",
+          "text": "Lưu `event_id` vào bảng có `PRIMARY KEY`/`UNIQUE` trong cùng SQL transaction cập nhật nghiệp vụ"
+        },
+        {
+          "id": "c",
+          "text": "Tắt retry của BullMQ"
+        },
+        {
+          "id": "d",
+          "text": "Dùng `Math.random()`"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "`Set` trong RAM mất khi worker restart và không chia sẻ giữa nhiều workers; DB `UNIQUE` constraint đảm bảo an toàn bền vững.",
+      "misconceptionNote": "Đặt `processed_events` chung transaction với cập nhật nghiệp vụ để tránh xử lý xong nhưng chưa ghi log trùng.",
+      "difficulty": "intermediate",
+      "testedConcept": "DB-backed idempotency"
+    }
+  ],
+  "summary": [
+    "Tránh Dual-Write: ghi dữ liệu + `outbox_events` trong cùng 1 ACID transaction.",
+    "Luôn thiết kế Consumer Idempotent với bảng `processed_events` (key duy nhất) để chịu được retry và duplicate delivery."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS",
+    "node:sqlite": "Built-in"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

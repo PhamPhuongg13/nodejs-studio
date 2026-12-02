@@ -1,0 +1,296 @@
+{
+  "id": "node-npm-package-json-semver",
+  "moduleId": "01-web-node-runtime",
+  "order": 6,
+  "slug": "node-npm-package-json-semver",
+  "title": "package.json, NPM Commands, Lockfile & SemVer",
+  "description": "Quản lý dependencies, scripts, package-lock.json và semantic versioning.",
+  "prerequisites": [
+    "node-install-repl-watch-mode"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích manifest và dependency và áp dụng vào tình huống backend.",
+    "Giải thích semver và áp dụng vào tình huống backend.",
+    "Giải thích scripts và an toàn và áp dụng vào tình huống backend."
+  ],
+  "importanceReason": "Nền tảng bắt buộc để hiểu và xây dựng backend Node.js an toàn.",
+  "learnContent": {
+    "whyThisMatters": "Quản lý dependencies, scripts, package-lock.json và semantic versioning. Đây là nền tảng cần nắm vững trước các module sau.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Manifest và dependency",
+        "content": "package.json khai báo tên, scripts, dependencies và cấu hình package. npm install ghi lockfile để tái tạo cây dependency; npm ci dùng lockfile trong CI và yêu cầu manifest khớp.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "SemVer",
+        "content": "Phiên bản MAJOR.MINOR.PATCH biểu thị thay đổi breaking, tính năng tương thích và bản sửa lỗi theo cam kết của package. ^ cho phép nâng trong major tương thích; ~ giới hạn trong minor hiện tại theo quy tắc semver.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Scripts và an toàn",
+        "content": "npm run test gọi script trong package.json. Chỉ cài dependency cần thiết và kiểm tra package nguồn; lifecycle scripts của package có thể chạy khi cài.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "package.json mô tả các dải phiên bản mong muốn; package-lock.json ghi cây phiên bản đã được npm giải quyết. npm ci cài theo lockfile và từ chối sai lệch với manifest để build có thể tái tạo. SemVer là cam kết của tác giả package, không phải bảo đảm tuyệt đối: bản cập nhật vẫn cần test trước khi triển khai.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Manifest và dependency",
+        "language": "javascript",
+        "code": "const pkg = {scripts:{test:'node --test'}, dependencies:{}}; console.log(pkg.scripts.test);",
+        "explanation": "package.json khai báo tên, scripts, dependencies và cấu hình package. npm install ghi lockfile để tái tạo cây dependency; npm ci dùng lockfile trong CI và yêu cầu manifest khớp.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Nhầm ^ với phiên bản cố định",
+        "explanation": "^1.2.3 cho phép nhiều bản 1.x mới hơn; lockfile ghi bản được resolve cụ thể."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Tài liệu tham khảo chính",
+      "url": "https://docs.npmjs.com/cli/v11/configuring-npm/package-json/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tài liệu trực tiếp cho API và khái niệm của bài học."
+    },
+    {
+      "title": "Node.js npm introduction",
+      "url": "https://nodejs.org/learn/getting-started/an-introduction-to-the-npm-package-manager",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Bổ sung phần npm và package.json ngoài SemVer."
+    }
+  ],
+  "video": {
+    "videoId": "mvtxWAe1-WA",
+    "url": "https://www.youtube.com/watch?v=mvtxWAe1-WA",
+    "title": "Node.js Versioning Explained (SemVer)",
+    "instructor": "Thapa Technical",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "hi",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video giải thích SemVer; package.json và npm ci được bổ sung bằng tài liệu npm/Node."
+  },
+  "videoSelectionReason": "Video giải thích SemVer; package.json và npm ci được bổ sung bằng tài liệu npm/Node.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Viết classifyBump(from, to)",
+      "type": "implement",
+      "instructions": "Viết classifyBump(from, to): với hai semver x.y.z hợp lệ, trả major/minor/patch/none theo thành phần đầu tiên thay đổi.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function classifyBump(from, to) {\n  // So sánh từ trái sang phải.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function classifyBump(from, to) {\n  const a=from.split(\".\").map(Number), b=to.split(\".\").map(Number);\n  if (a[0]!==b[0]) return \"major\";\n  if (a[1]!==b[1]) return \"minor\";\n  if (a[2]!==b[2]) return \"patch\";\n  return \"none\";\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "test-1",
+          "name": "Tình huống 1",
+          "testCode": "const {classifyBump}=await importEntry(); assert.deepEqual(classifyBump(\"1.2.3\",\"2.0.0\"),\"major\");"
+        },
+        {
+          "id": "test-2",
+          "name": "Tình huống 2",
+          "testCode": "const {classifyBump}=await importEntry(); assert.deepEqual(classifyBump(\"1.2.3\",\"1.3.0\"),\"minor\");"
+        },
+        {
+          "id": "test-3",
+          "name": "Tình huống 3",
+          "testCode": "const {classifyBump}=await importEntry(); assert.deepEqual(classifyBump(\"1.2.3\",\"1.2.4\"),\"patch\");"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {classifyBump}=await importEntry(); assert.deepEqual(classifyBump(\"1.2.3\",\"2.0.0\"),\"major\");"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 2",
+          "testCode": "const {classifyBump}=await importEntry(); assert.deepEqual(classifyBump(\"1.2.3\",\"1.3.0\"),\"minor\");"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 3",
+          "testCode": "const {classifyBump}=await importEntry(); assert.deepEqual(classifyBump(\"1.2.3\",\"1.2.4\"),\"patch\");"
+        },
+        {
+          "id": "test-boundary",
+          "name": "Trường hợp biên",
+          "testCode": "const {classifyBump}=await importEntry(); assert.equal(classifyBump(\"1.2.3\",\"1.2.3\"),\"none\");"
+        }
+      ],
+      "hints": [
+        "Đọc kỹ kiểu đầu vào và đầu ra.",
+        "Thử ví dụ đầu tiên trước rồi xét trường hợp biên."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết classifyBump(from, to): với hai semver x.y.z hợp lệ, trả major/minor/patch/none theo thành phần đầu tiên thay đổi."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Lockfile lưu gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Dependency tree đã resolve"
+        },
+        {
+          "id": "b",
+          "text": "Mật khẩu npm"
+        },
+        {
+          "id": "c",
+          "text": "Source code Node"
+        },
+        {
+          "id": "d",
+          "text": "HTTP cache"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Lockfile ghi các phiên bản dependency thực tế đã resolve để cài đặt lặp lại.",
+      "difficulty": "intermediate",
+      "testedConcept": "Manifest và dependency"
+    },
+    {
+      "id": "q2",
+      "question": "npm ci phù hợp ở đâu?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "REPL"
+        },
+        {
+          "id": "b",
+          "text": "CI với lockfile khớp"
+        },
+        {
+          "id": "c",
+          "text": "DNS"
+        },
+        {
+          "id": "d",
+          "text": "Browser console"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "npm ci cài theo lockfile và báo lỗi nếu manifest không khớp, phù hợp CI.",
+      "difficulty": "intermediate",
+      "testedConcept": "SemVer"
+    },
+    {
+      "id": "q3",
+      "question": "MAJOR tăng thường báo gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không thay đổi"
+        },
+        {
+          "id": "b",
+          "text": "Chỉ sửa lỗi"
+        },
+        {
+          "id": "c",
+          "text": "Thay đổi breaking"
+        },
+        {
+          "id": "d",
+          "text": "Thêm comment"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Theo SemVer, tăng MAJOR báo thay đổi không tương thích API trước đó.",
+      "difficulty": "intermediate",
+      "testedConcept": "Scripts và an toàn"
+    },
+    {
+      "id": "q4",
+      "question": "^1.2.3 thường cho phép gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Bản 0.x"
+        },
+        {
+          "id": "b",
+          "text": "Chỉ 1.2.3"
+        },
+        {
+          "id": "c",
+          "text": "Mọi 2.x"
+        },
+        {
+          "id": "d",
+          "text": "Bản tương thích 1.x mới hơn"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Dấu ^ ở 1.2.3 cho phép các phiên bản tương thích trong major 1, khác pin cố định.",
+      "difficulty": "intermediate",
+      "testedConcept": "Manifest và dependency"
+    },
+    {
+      "id": "q5",
+      "question": "npm run test lấy lệnh từ đâu?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "package.json scripts"
+        },
+        {
+          "id": "b",
+          "text": "README"
+        },
+        {
+          "id": "c",
+          "text": "node_modules/.bin mặc định"
+        },
+        {
+          "id": "d",
+          "text": "DNS"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "npm run test lấy câu lệnh từ trường scripts.test trong package.json.",
+      "difficulty": "intermediate",
+      "testedConcept": "SemVer"
+    }
+  ],
+  "summary": [
+    "Phiên bản MAJOR.npm run test gọi script trong package."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

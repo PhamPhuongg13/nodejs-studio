@@ -1,0 +1,263 @@
+{
+  "id": "rest-put-vs-patch-idempotency",
+  "moduleId": "09-rest-api-validation",
+  "order": 2,
+  "slug": "rest-put-vs-patch-idempotency",
+  "title": "PUT vs PATCH, Partial Updates & Idempotency Keys",
+  "description": "Phân biệt PUT/PATCH và chống trùng lặp giao dịch bằng Idempotency-Key.",
+  "prerequisites": [
+    "rest-resource-modeling-naming"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng put thay representation trong Node.js.",
+    "Giải thích và áp dụng patch sửa một phần trong Node.js.",
+    "Giải thích và áp dụng idempotency-key cho post trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Phân biệt PUT/PATCH và chống trùng lặp giao dịch bằng Idempotency-Key. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "PUT thay representation",
+        "content": "PUT gửi trạng thái đầy đủ mong muốn cho resource tại URI. Cùng PUT lặp lại có tác động cuối giống lần đầu theo semantics, dù response có thể khác. Không lặng lẽ coi thiếu field là “giữ nguyên” nếu hợp đồng PUT nói thay thế.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "PATCH sửa một phần",
+        "content": "PATCH gửi chỉ thay đổi; dạng patch có thể idempotent (đặt title=\"A\") hoặc không (increment counter). Chỉ nói PATCH luôn idempotent là sai. Validate các field được phép, phân biệt field vắng mặt với null, và bảo vệ lost update bằng ETag/If-Match hoặc version khi cần.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Idempotency-Key cho POST",
+        "content": "Khi client retry POST do timeout, gửi key ổn định cho cùng thao tác. Server lưu key cùng fingerprint request và kết quả trong transaction; cùng key/cùng payload trả kết quả cũ, cùng key/khác payload từ chối. TTL và scope theo user/endpoint tránh xung đột.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Idempotent nói về tác động lên server, không yêu cầu byte response giống hệt. PATCH dùng JSON Merge Patch hoặc JSON Patch có semantics riêng; bài tập dùng partial object đơn giản. Cơ chế Idempotency-Key phải atomic ở storage, không dùng Map trong nhiều process production.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "// PUT: {title:\"A\",done:false} thay toàn bộ task; PATCH: {done:true} giữ title.",
+        "explanation": "PUT gửi trạng thái đầy đủ mong muốn cho resource tại URI. Cùng PUT lặp lại có tác động cuối giống lần đầu theo semantics, dù response có thể khác. Không lặng lẽ coi thiếu field là “giữ nguyên” nếu hợp đồng PUT nói thay thế.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Áp PATCH bằng Object.assign không allowlist",
+        "explanation": "Client có thể đổi ownerId/role; chỉ cho sửa fields được phép."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "MDN PUT",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods/PUT",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "PUT và idempotency."
+    },
+    {
+      "title": "MDN PATCH",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods/PATCH",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "PATCH semantics."
+    },
+    {
+      "title": "MDN If-Match",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/If-Match",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Chống lost update."
+    }
+  ],
+  "video": {
+    "videoId": "Vzw2k-nmBDM",
+    "url": "https://www.youtube.com/watch?v=Vzw2k-nmBDM",
+    "title": "HTTP Methods Explained: GET, POST, PUT, PATCH, DELETE & Idempotency",
+    "instructor": "Topictrick",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Áp PUT và PATCH lên task có allowlist",
+      "type": "implement",
+      "instructions": "Viết putTask(current,input) yêu cầu input có title string không rỗng và done boolean, trả object mới {id:current.id,title:trim,done}; viết patchTask(current,patch) chỉ cho title/done, thiếu field giữ nguyên, null không hợp lệ, field khác ném TypeError. Không mutate current.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function putTask(current,input){\n  // Thay representation.\n}\nexport function patchTask(current,patch){\n  // Chỉ sửa fields hợp lệ.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "function titleOf(x){if(typeof x!==\"string\"||!x.trim())throw new TypeError(\"Invalid title\");return x.trim()}\nexport function putTask(current,input){if(typeof input?.done!==\"boolean\")throw new TypeError(\"Invalid done\");return {id:current.id,title:titleOf(input.title),done:input.done};}\nexport function patchTask(current,patch){if(!patch||typeof patch!==\"object\"||Array.isArray(patch)||Object.keys(patch).some(k=>![\"title\",\"done\"].includes(k)))throw new TypeError(\"Invalid patch\");const title=Object.hasOwn(patch,\"title\")?titleOf(patch.title):current.title;const done=Object.hasOwn(patch,\"done\")?patch.done:current.done;if(typeof done!==\"boolean\")throw new TypeError(\"Invalid done\");return {id:current.id,title,done};}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {putTask,patchTask}=await importEntry();const current={id:1,title:\"old\",done:false};assert.deepEqual(putTask(current,{title:\" New \",done:true}),{id:1,title:\"New\",done:true});assert.deepEqual(patchTask(current,{done:true}),{id:1,title:\"old\",done:true});assert.equal(current.done,false);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {putTask,patchTask}=await importEntry();const current={id:1,title:\"old\",done:false};assert.deepEqual(putTask(current,{title:\" New \",done:true}),{id:1,title:\"New\",done:true});assert.deepEqual(patchTask(current,{done:true}),{id:1,title:\"old\",done:true});assert.equal(current.done,false);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {putTask,patchTask}=await importEntry();const current={id:1,title:\"A\",done:false};assert.deepEqual(putTask(putTask(current,{title:\"B\",done:true}),{title:\"B\",done:true}),{id:1,title:\"B\",done:true});assert.throws(()=>putTask(current,{title:\"B\"}),TypeError);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {patchTask}=await importEntry();const current={id:1,title:\"A\",done:false};assert.throws(()=>patchTask(current,{ownerId:\"evil\"}),TypeError);assert.throws(()=>patchTask(current,{title:null}),TypeError);assert.deepEqual(patchTask(current,{}),current);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết putTask(current,input) yêu cầu input có title string không rỗng và done boolean, trả object mới {id:current.id,title:trim,done}; viết patchTask(current,patch) chỉ cho title/done, thiếu field giữ nguyên, null không hợp lệ, field khác ném TypeError. Không mutate current."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "PUT thường biểu đạt gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tạo session"
+        },
+        {
+          "id": "b",
+          "text": "Chỉ một field"
+        },
+        {
+          "id": "c",
+          "text": "Thay representation resource"
+        },
+        {
+          "id": "d",
+          "text": "Preflight"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "PUT đặt trạng thái resource mong muốn tại URI.",
+      "difficulty": "intermediate",
+      "testedConcept": "PUT thay representation"
+    },
+    {
+      "id": "q2",
+      "question": "PATCH luôn idempotent không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ HTTPS"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ JSON"
+        },
+        {
+          "id": "d",
+          "text": "Không"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Increment patch lặp lại có thể đổi trạng thái nhiều lần.",
+      "difficulty": "intermediate",
+      "testedConcept": "PATCH sửa một phần"
+    },
+    {
+      "id": "q3",
+      "question": "Thiếu field trong PATCH thường nghĩa gì theo bài?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Giữ nguyên"
+        },
+        {
+          "id": "b",
+          "text": "Xóa field"
+        },
+        {
+          "id": "c",
+          "text": "Bắt buộc 400"
+        },
+        {
+          "id": "d",
+          "text": "Tạo null"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Bài tập partial update giữ field không được gửi.",
+      "difficulty": "intermediate",
+      "testedConcept": "Idempotency-Key cho POST"
+    },
+    {
+      "id": "q4",
+      "question": "Cùng Idempotency-Key khác payload nên làm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chạy lại"
+        },
+        {
+          "id": "b",
+          "text": "Từ chối conflict"
+        },
+        {
+          "id": "c",
+          "text": "Bỏ key"
+        },
+        {
+          "id": "d",
+          "text": "Trả 200 bất kỳ"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Key chỉ đại diện cho một thao tác/payload.",
+      "difficulty": "intermediate",
+      "testedConcept": "PUT thay representation"
+    }
+  ],
+  "summary": [
+    "PUT gửi trạng thái đầy đủ mong muốn cho resource tại URI.",
+    "PATCH gửi chỉ thay đổi; dạng patch có thể idempotent (đặt title=\"A\") hoặc không (increment counter).",
+    "Khi client retry POST do timeout, gửi key ổn định cho cùng thao tác."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

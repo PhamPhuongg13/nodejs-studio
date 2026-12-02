@@ -1,0 +1,214 @@
+{
+  "id": "test-coverage-flaky-prevention",
+  "moduleId": "14-automated-testing",
+  "order": 9,
+  "slug": "test-coverage-flaky-prevention",
+  "title": "Code Coverage (--experimental-test-coverage / v8) & Chống Flaky Tests",
+  "description": "Đo coverage và loại bỏ timer leaks, port conflicts gây flaky CI.",
+  "objectives": [
+    "Giải thích vai trò của Code Coverage (--experimental-test-coverage / v8) & Chống Flaky Tests trong chất lượng backend.",
+    "Áp dụng đọc coverage đúng cách vào một trường hợp thực tế.",
+    "Viết và kiểm tra hành vi phát hiện nguồn flaky trong cấu hình test bằng assertion cụ thể.",
+    "Nhận diện lỗi thường gặp và chọn cách kiểm chứng phù hợp."
+  ],
+  "prerequisites": [
+    "test-contract-zod-error-paths"
+  ],
+  "importance": "P2",
+  "importanceReason": "P2 vì coverage là công cụ phát hiện vùng chưa được kiểm, còn flaky test làm đội ngũ mất niềm tin vào CI. Sau khi có suite cơ bản, đo và ổn định suite giúp duy trì chất lượng lâu dài.",
+  "estimatedStudyMinutes": 25,
+  "learnContent": {
+    "whyThisMatters": "P2 vì coverage là công cụ phát hiện vùng chưa được kiểm, còn flaky test làm đội ngũ mất niềm tin vào CI. Sau khi có suite cơ bản, đo và ổn định suite giúp duy trì chất lượng lâu dài.",
+    "sections": [
+      {
+        "id": "concept-1",
+        "title": "Đọc coverage đúng cách",
+        "content": "Node --experimental-test-coverage với node --test tạo báo cáo V8; coverage dòng/nhánh chỉ cho biết code có chạy, không chứng minh assertion đúng. Đặt ngưỡng theo rủi ro, ưu tiên nhánh lỗi.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "concept-2",
+        "title": "Flaky không phải lỗi vô hại",
+        "content": "Port cố định, thời gian thực, network ngoài, dữ liệu chung và timer chưa đóng là nguồn phổ biến. Dùng port 0, fake clock, test DB riêng và cleanup trong finally.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "concept-3",
+        "title": "Cập nhật hiện đại (Node 24+ / Express 5)",
+        "content": "Tùy phiên bản Node, flag coverage có thể thay đổi ổn định; kiểm node --help và tài liệu node:test của phiên bản đang dùng. Lab kiểm logic phân loại nguồn flaky, vì runner sandbox không cho chạy CLI con.",
+        "calloutType": "modern-update"
+      }
+    ],
+    "underTheHood": "Trong Code Coverage (--experimental-test-coverage / v8) & Chống Flaky Tests, phép thử chỉ đáng tin khi test tự dựng dữ liệu và quan sát kết quả thật. SandboxRunner chạy Node 24 với quyền giới hạn; bài tập dùng đúng local-lab để kiểm logic mà không phụ thuộc dịch vụ ngoài.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ: Phát hiện nguồn flaky trong cấu hình test",
+        "language": "javascript",
+        "code": "export function auditTestConfig(config) {\n  const issues=[];\n  if(Number.isInteger(config.port) && config.port>0) issues.push(\"fixed-port\");\n  if(config.clock===\"real\") issues.push(\"real-clock\");\n  if(config.database===\"shared\") issues.push(\"shared-db\");\n  return issues;\n}",
+        "explanation": "Ví dụ thể hiện hành vi cần kiểm: Export auditTestConfig(config) trả danh sách cảnh báo theo thứ tự: \"fixed-port\" nếu config.port là số dương cố định, \"real-clock\" nếu config.clock===\"real\", \"shared-db\" nếu config.database===\"shared\". Không thêm cảnh báo cho port 0, fake clock, isolated DB.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Nhầm phạm vi kiểm thử",
+        "explanation": "Tăng coverage bằng test chỉ gọi hàm mà không assert kết quả; tỷ lệ cao nhưng hành vi sai vẫn lọt."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js Test Runner API",
+      "url": "https://nodejs.org/api/test.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tài liệu chính thức mô tả test, mock, coverage và vòng đời runner."
+    }
+  ],
+  "video": {
+    "videoId": "eXv_fxoc8UM",
+    "title": "Node.js has a built-in test runner!",
+    "instructor": "Daniel Bergholz",
+    "duration": "11:37",
+    "language": "en",
+    "url": "https://www.youtube.com/watch?v=eXv_fxoc8UM",
+    "publishedAt": "Chưa xác minh",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video Node.js has a built-in test runner! minh họa công cụ kiểm thử liên quan; phần Code Coverage (--experimental-test-coverage / v8) & Chống Flaky Tests được đối chiếu với tài liệu chính thức, nhất là điểm khác với Node 24 và Express 5."
+  },
+  "videoSelectionReason": "Video đã có metadata trong playlists-catalog.md; tài liệu chính thức bổ sung chi tiết hiện đại cho Code Coverage (--experimental-test-coverage / v8) & Chống Flaky Tests.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Phát hiện nguồn flaky trong cấu hình test",
+      "type": "implement",
+      "instructions": "Export auditTestConfig(config) trả danh sách cảnh báo theo thứ tự: \"fixed-port\" nếu config.port là số dương cố định, \"real-clock\" nếu config.clock===\"real\", \"shared-db\" nếu config.database===\"shared\". Không thêm cảnh báo cho port 0, fake clock, isolated DB.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function auditTestConfig(config) {\n  return [];\n}"
+      },
+      "referenceSolution": {
+        "index.js": "export function auditTestConfig(config) {\n  const issues=[];\n  if(Number.isInteger(config.port) && config.port>0) issues.push(\"fixed-port\");\n  if(config.clock===\"real\") issues.push(\"real-clock\");\n  if(config.database===\"shared\") issues.push(\"shared-db\");\n  return issues;\n}"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Hành vi chính",
+          "testCode": "const {auditTestConfig}=await importEntry();assert.deepEqual(auditTestConfig({port:3000,clock:\"real\",database:\"shared\"}),[\"fixed-port\",\"real-clock\",\"shared-db\"]);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Ranh giới và lỗi",
+          "testCode": "const {auditTestConfig}=await importEntry();assert.deepEqual(auditTestConfig({port:0,clock:\"fake\",database:\"isolated\"}),[]);"
+        }
+      ],
+      "hints": [
+        "Xác định input, output và trạng thái lỗi của phát hiện nguồn flaky trong cấu hình test.",
+        "Kiểm nhánh lỗi và tài nguyên cần đóng trong finally."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 5000,
+      "expectedBehavior": "Export auditTestConfig(config) trả danh sách cảnh báo theo thứ tự: \"fixed-port\" nếu config.port là số dương cố định, \"real-clock\" nếu config.clock===\"real\", \"shared-db\" nếu config.database===\"shared\". Không thêm cảnh báo cho port 0, fake clock, isolated DB."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Coverage 100% chứng minh gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không cần review"
+        },
+        {
+          "id": "b",
+          "text": "Không có bug"
+        },
+        {
+          "id": "c",
+          "text": "Mọi edge case đúng"
+        },
+        {
+          "id": "d",
+          "text": "Code đã được chạy, chưa chứng minh assertion đúng"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Coverage đo phần code được thực thi; chất lượng assertion là chuyện khác.",
+      "difficulty": "beginner",
+      "testedConcept": "Coverage 100% chứng minh gì?"
+    },
+    {
+      "id": "q2",
+      "question": "Port 0 giúp gì trong test?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Bỏ cleanup"
+        },
+        {
+          "id": "b",
+          "text": "Tắt HTTP"
+        },
+        {
+          "id": "c",
+          "text": "OS chọn port rảnh, tránh tranh port"
+        },
+        {
+          "id": "d",
+          "text": "Tăng coverage"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Port động giảm xung đột khi test song song.",
+      "difficulty": "beginner",
+      "testedConcept": "Port 0 giúp gì trong test?"
+    },
+    {
+      "id": "q3",
+      "question": "Timer sau test cần xử lý gì?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để chạy tiếp"
+        },
+        {
+          "id": "b",
+          "text": "Đóng hoặc reset trong cleanup"
+        },
+        {
+          "id": "c",
+          "text": "Chờ tùy ý"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ console.log"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Timer rò giữ process và làm test sau phụ thuộc thời gian.",
+      "difficulty": "intermediate",
+      "testedConcept": "Timer sau test cần xử lý gì?"
+    }
+  ],
+  "summary": [
+    "Node --experimental-test-coverage với node --test tạo báo cáo V8; coverage dòng/nhánh chỉ cho biết code có chạy, không chứng minh assertion đúng.",
+    "Port cố định, thời gian thực, network ngoài, dữ liệu chung và timer chưa đóng là nguồn phổ biến.",
+    "Tùy phiên bản Node, flag coverage có thể thay đổi ổn định; kiểm node --help và tài liệu node:test của phiên bản đang dùng."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "express": "5",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

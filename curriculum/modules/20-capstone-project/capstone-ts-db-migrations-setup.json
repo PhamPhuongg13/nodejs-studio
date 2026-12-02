@@ -1,0 +1,276 @@
+{
+  "id": "capstone-ts-db-migrations-setup",
+  "moduleId": "20-capstone-project",
+  "order": 2,
+  "slug": "capstone-ts-db-migrations-setup",
+  "title": "Capstone 2: Strict TypeScript Monorepo, Env Validation & DB Migrations",
+  "description": "Khởi tạo nền tảng dự án TypeScript strict với Zod v4 env validation và bộ chạy SQL migrations tuần tự bất biến.",
+  "objectives": [
+    "Parse và kiểm chứng biến môi trường (`PORT`, `NODE_ENV`, `DB_PATH`, `JWT_SECRET`) lúc khởi động theo chuẩn 12-Factor.",
+    "Thiết kế SQLite Migration Runner với bảng `schema_migrations`, Transaction và thực thi idempotent.",
+    "Áp dụng cấu hình `node:sqlite` an toàn: bật `WAL` mode, `foreign_keys = ON` và `busy_timeout`."
+  ],
+  "prerequisites": [
+    "capstone-architecture-spec",
+    "ts-build-tsx-monorepo-scripts",
+    "prod-12factor-zod-env-validation"
+  ],
+  "importance": "P0",
+  "importanceReason": "Khởi tạo env validation fail-fast và migration runner đúng ngay bước 2 giúp toàn bộ API và test phía sau chạy ổn định trên mọi môi trường.",
+  "estimatedStudyMinutes": 45,
+  "learnContent": {
+    "whyThisMatters": "Nếu thiếu migration versioned, mỗi lần thêm cột hoặc chuyển môi trường từ local sang CI/production sẽ rối loạn schema. Và nếu thiếu Zod env validation lúc boot, một bí mật `JWT_SECRET` rỗng sẽ chỉ phát nổ (hoặc tệ hơn là mở lỗ hổng bảo mật!) khi có user đăng nhập.",
+    "sections": [
+      {
+        "id": "fail-fast-env",
+        "title": "1. Fail-Fast Environment Parsing bằng Zod v4",
+        "calloutType": "concept",
+        "content": "Đóng gói toàn bộ cấu hình ứng dụng trong hàm `loadConfig(rawEnv)`:\n- `PORT`: ép số nguyên `[1, 65535]`, mặc định `3000`.\n- `NODE_ENV`: `'development' | 'test' | 'production'`.\n- `DB_PATH`: bắt buộc không rỗng (`:memory:` hoặc đường dẫn file).\n- `JWT_SECRET`: tối thiểu 32 ký tự khi `NODE_ENV === 'production'` (dùng `.superRefine()`)."
+      },
+      {
+        "id": "migration-runner",
+        "title": "2. Idempotent SQLite Migration Runner",
+        "calloutType": "tip",
+        "content": "Tạo bảng `_migrations(id TEXT PRIMARY KEY, applied_at TEXT NOT NULL)`.\n1. Sắp xếp các migration theo `id` tăng dần (`001_users`, `002_orders`).\n2. Bỏ qua những `id` đã có trong `_migrations`.\n3. Mỗi migration mới được chạy gói gọn trong `BEGIN ... COMMIT` (và `ROLLBACK` nếu câu SQL lỗi) để không bao giờ để lại schema nửa vời."
+      }
+    ],
+    "underTheHood": "Trên `node:sqlite` (`DatabaseSync`), bật `PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;` ngay khi mở kết nối đảm bảo các truy vấn đọc không bị chặn bởi writer và mọi lỗi vi phạm khóa ngoại bị SQLite bắt chặt ngay.",
+    "codeExamples": [
+      {
+        "id": "ex-sqlite-pragmas",
+        "title": "Cấu hình PRAGMA chuẩn cho SQLite trong Node 24",
+        "language": "javascript",
+        "code": "import { DatabaseSync } from 'node:sqlite';\nconst db = new DatabaseSync(':memory:');\ndb.exec('PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');\nconsole.log(db.prepare('PRAGMA foreign_keys').get());\ndb.close();",
+        "explanation": "SQLite mặc định tắt kiểm tra khóa ngoại (`foreign_keys = 0`), nên bắt buộc phải bật rõ ràng trên mỗi kết nối.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Sửa lại file migration đã từng chạy trên production/staging thay vì tạo file migration mới",
+        "wrongCode": "// Sửa trực tiếp 001_init.sql để thêm cột `role` sau khi DB đã chạy",
+        "rightCode": "// Giữ nguyên 001_init.sql và tạo 002_add_user_role.sql",
+        "explanation": "Migration đã ghi nhận vào `_migrations` sẽ bị bỏ qua ở lần boot sau, khiến môi trường mới và cũ lệch nhau."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js Official Docs — node:sqlite DatabaseSync",
+      "url": "https://nodejs.org/api/sqlite.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "API chuẩn của built-in `node:sqlite` trong Node 24 LTS."
+    },
+    {
+      "title": "Zod v4 Official Docs — Defining Schemas & SuperRefine",
+      "url": "https://zod.dev/api",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Dùng Zod v4 kiểm chứng biến môi trường 12-Factor."
+    }
+  ],
+  "video": {
+    "videoId": "FkfNT_nCwHQ",
+    "url": "https://www.youtube.com/watch?v=FkfNT_nCwHQ",
+    "title": "Validate Environment Variables in Express.js Using Zod",
+    "instructor": "Thapa Technical",
+    "publishedAt": "2025-02-01",
+    "duration": "19:00",
+    "language": "hi",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Thực hành validate biến môi trường với Zod để fail-fast lúc khởi động backend."
+  },
+  "videoSelectionReason": "Minh họa rõ mẫu fail-fast environment config với Zod v4.",
+  "codeExercises": [
+    {
+      "id": "ex-capstone-config-and-migrations",
+      "title": "Xây dựng Config Loader (Zod v4 TypeScript) & Idempotent Migration Runner (node:sqlite)",
+      "type": "implement",
+      "instructions": "Hoàn thiện `loadCapstoneConfig(rawEnv)` và `runMigrations(db, migrations)` trong `index.ts`:\n1. `loadCapstoneConfig(rawEnv)`: dùng Zod v4 kiểm chứng:\n   - `PORT`: `z.coerce.number().int().min(1).max(65535).default(3000)`\n   - `NODE_ENV`: `z.enum(['development', 'test', 'production']).default('development')`\n   - `DB_PATH`: `z.string().trim().min(1)`\n   - `JWT_SECRET`: `z.string().min(16)` (nếu lỗi ném `Error('Invalid env config: ...')`).\n2. `runMigrations(db, migrations)`:\n   - Bật `PRAGMA foreign_keys = ON;`.\n   - Tạo bảng `_migrations(id TEXT PRIMARY KEY, applied_at TEXT NOT NULL)`.\n   - Sắp xếp bản sao `migrations` (`Array<{ id: string; sql: string }>`) theo `id` tăng dần (`a.id.localeCompare(b.id)`).\n   - Chạy từng migration chưa có trong `_migrations` bên trong `BEGIN ... COMMIT` (nếu SQL lỗi: `ROLLBACK` và ném tiếp error).\n   - Trả về danh sách `appliedIds: string[]` vừa thực sự được chạy trong lần gọi này.",
+      "entryFile": "index.ts",
+      "starterFiles": {
+        "index.ts": "import { DatabaseSync } from 'node:sqlite';\nimport { z } from 'zod';\n\nexport interface MigrationItem {\n  id: string;\n  sql: string;\n}\n\nexport function loadCapstoneConfig(rawEnv: Record<string, unknown>) {\n  throw new Error('Not implemented yet');\n}\n\nexport function runMigrations(db: DatabaseSync, migrations: MigrationItem[]): string[] {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.ts": "import { DatabaseSync } from 'node:sqlite';\nimport { z } from 'zod';\n\nexport interface MigrationItem {\n  id: string;\n  sql: string;\n}\n\nconst ConfigSchema = z.object({\n  PORT: z.coerce.number().int().min(1).max(65535).default(3000),\n  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),\n  DB_PATH: z.string().trim().min(1),\n  JWT_SECRET: z.string().min(16),\n});\n\nexport function loadCapstoneConfig(rawEnv: Record<string, unknown>) {\n  const parsed = ConfigSchema.safeParse(rawEnv);\n  if (!parsed.success) {\n    throw new Error(`Invalid env config: ${parsed.error.issues.map((i) => i.path.join('.')).join(', ')}`);\n  }\n  return parsed.data;\n}\n\nexport function runMigrations(db: DatabaseSync, migrations: MigrationItem[]): string[] {\n  db.exec('PRAGMA foreign_keys = ON;');\n  db.exec('CREATE TABLE IF NOT EXISTS _migrations (id TEXT PRIMARY KEY, applied_at TEXT NOT NULL)');\n  const checkStmt = db.prepare('SELECT 1 FROM _migrations WHERE id = ?');\n  const insertStmt = db.prepare('INSERT INTO _migrations (id, applied_at) VALUES (?, ?)');\n  const sorted = [...migrations].sort((a, b) => a.id.localeCompare(b.id));\n  const appliedIds: string[] = [];\n\n  for (const mig of sorted) {\n    if (checkStmt.get(mig.id)) continue;\n    db.exec('BEGIN IMMEDIATE');\n    try {\n      db.exec(mig.sql);\n      insertStmt.run(mig.id, new Date().toISOString());\n      db.exec('COMMIT');\n      appliedIds.push(mig.id); \n    } catch (err) {\n      db.exec('ROLLBACK');\n      throw err;\n    }\n  }\n  return appliedIds;\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-config-and-idempotent-migrations",
+          "name": "Parse env hợp lệ và chạy migrations đúng thứ tự, bỏ qua ở lần chạy thứ 2",
+          "testCode": "const { DatabaseSync } = await import('node:sqlite');\nconst { loadCapstoneConfig, runMigrations } = await importEntry();\nconst cfg = loadCapstoneConfig({ DB_PATH: ':memory:', JWT_SECRET: 'super-secret-token-32-bytes-long!' });\nassert.equal(cfg.PORT, 3000);\nconst db = new DatabaseSync(':memory:');\ntry {\n  const migs = [\n    { id: '002_orders', sql: 'CREATE TABLE orders (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id))' },\n    { id: '001_users', sql: 'CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL)' }\n  ];\n  assert.deepEqual(runMigrations(db, migs), ['001_users', '002_orders']);\n  assert.deepEqual(runMigrations(db, migs), []);\n} finally { db.close(); }"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-config-fail-fast-and-migration-rollback",
+          "name": "Báo lỗi env thiếu secret và rollback nguyên vẹn khi SQL migration hỏng",
+          "testCode": "const { DatabaseSync } = await import('node:sqlite');\nconst { loadCapstoneConfig, runMigrations } = await importEntry();\nassert.throws(() => loadCapstoneConfig({ DB_PATH: ':memory:', JWT_SECRET: 'short' }), /Invalid env config/);\nconst db = new DatabaseSync(':memory:');\ntry {\n  assert.throws(() => runMigrations(db, [\n    { id: '001_ok', sql: 'CREATE TABLE items (id INTEGER PRIMARY KEY); INSERT INTO items VALUES (1);' },\n    { id: '002_broken', sql: 'CREATE TABLE bad_tbl (id INT); SYNTAX ERROR HERE;' }\n  ]));\n  assert.deepEqual(runMigrations(db, [{ id: '001_ok', sql: 'SELECT 1' }]), []);\n  const bad = db.prepare(\"SELECT name FROM sqlite_master WHERE type='table' AND name='bad_tbl'\").get();\n  assert.equal(bad, undefined);\n} finally { db.close(); }"
+        }
+      ],
+      "hints": [
+        "Luôn sắp xếp `migrations` theo `id` trước khi lặp để dù truyền vào sai thứ tự thì `001` vẫn chạy trước `002`.",
+        "Dùng `BEGIN IMMEDIATE ... COMMIT` và `ROLLBACK` trong `catch` cho mỗi migration."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Fail-fast Zod env parsing và transactional migration runner cho SQLite."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Vì sao phải bật `PRAGMA foreign_keys = ON;` mỗi lần mở kết nối `node:sqlite`?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để bật HTTPS trên Express"
+        },
+        {
+          "id": "b",
+          "text": "Vì SQLite mặc định TẮT kiểm tra khóa ngoại trên kết nối mới để tương thích ngược, nếu không bật thì `REFERENCES` bị bỏ qua"
+        },
+        {
+          "id": "c",
+          "text": "Để tự động sinh migration"
+        },
+        {
+          "id": "d",
+          "text": "Để cho phép lưu FLOAT vào cột INTEGER"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Mỗi instance kết nối `DatabaseSync` mới cần bật `PRAGMA foreign_keys = ON` để SQLite thực thi ràng buộc tham chiếu.",
+      "misconceptionNote": "Nhiều lập trình viên tưởng khai báo `REFERENCES users(id)` trong `CREATE TABLE` là tự có hiệu lực trong SQLite.",
+      "difficulty": "beginner",
+      "testedConcept": "SQLite foreign keys pragma"
+    },
+    {
+      "id": "q2",
+      "question": "Tại sao mỗi bước SQL migration nên được bọc trong Transaction?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Nếu câu lệnh thứ 2 trong file migration lỗi, toàn bộ file được rollback sạch sẽ, tránh DB rơi vào trạng thái nửa vời khó sửa"
+        },
+        {
+          "id": "b",
+          "text": "Để bỏ qua lỗi cú pháp SQL"
+        },
+        {
+          "id": "c",
+          "text": "Để lưu mật khẩu dạng plain text"
+        },
+        {
+          "id": "d",
+          "text": "Vì TypeScript bắt buộc"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Tính nguyên tử giúp DB luôn ở phiên bản schema nguyên vẹn trước hoặc sau migration.",
+      "misconceptionNote": "Ở PostgreSQL hay SQLite, phần lớn câu lệnh DDL (`CREATE TABLE`, `ALTER TABLE`) đều hỗ trợ transactional rollback.",
+      "difficulty": "beginner",
+      "testedConcept": "Transactional migrations"
+    },
+    {
+      "id": "q3",
+      "question": "Điều gì xảy ra nếu đặt giá trị mặc định `'dev-secret'` cho `JWT_SECRET` trong cả môi trường `production`?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không có rủi ro nào"
+        },
+        {
+          "id": "b",
+          "text": "Token nhanh hơn 2 lần"
+        },
+        {
+          "id": "c",
+          "text": "Trình duyệt tự đổi secret"
+        },
+        {
+          "id": "d",
+          "text": "Nếu deploy quên cấu hình biến môi trường, bất kỳ ai đọc code đều tự ký được Admin JWT giả mạo"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Secret mặc định (fallback secret) trong production là lỗ hổng nghiêm trọng; ứng dụng phải fail-fast khi thiếu secret mạnh.",
+      "misconceptionNote": "Không bao giờ viết `process.env.JWT_SECRET ?? 'secret123'` trong code production.",
+      "difficulty": "beginner",
+      "testedConcept": "No hardcoded production secret fallback"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Vì sao hàm `loadCapstoneConfig(rawEnv)` nên tách cấu hình nhận vào từ tham số `rawEnv = process.env` thay vì đọc cứng `process.env` rải rác khắp các module?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì Node 24 cấm đọc `process.env` trong `.ts`"
+        },
+        {
+          "id": "b",
+          "text": "Giúp fail-fast một lần duy nhất lúc khởi động và cho phép unit test truyền object môi trường giả lập mà không làm bẩn `process.env` toàn cục"
+        },
+        {
+          "id": "c",
+          "text": "Để tự động lưu `JWT_SECRET` vào `_migrations`"
+        },
+        {
+          "id": "d",
+          "text": "Để bỏ qua validation của `DB_PATH`"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Inject config đã parse bằng Zod ở Composition Root là mẫu 12-Factor sạch sẽ và dễ kiểm thử nhất.",
+      "misconceptionNote": "Đừng import config singleton trực tiếp với side-effect parse `process.env` ngay lúc load module nếu điều đó làm unit test khó khởi tạo.",
+      "difficulty": "intermediate",
+      "testedConcept": "Testable 12-factor config loader"
+    },
+    {
+      "id": "q-extra-2",
+      "question": "Trong `runMigrations(db, migrations)`, điều gì xảy ra nếu migration `002_orders` cần tham chiếu khóa ngoại tới bảng `users` ở `001_users`, nhưng lúc gọi người dùng truyền mảng `[mig002, mig001]` ngược thứ tự?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Nhờ bước sắp xếp bản sao `migrations` theo `id` (`localeCompare`), `001_users` luôn chạy trước `002_orders` và không lỗi thiếu bảng"
+        },
+        {
+          "id": "b",
+          "text": "SQLite tự động tạo bảng `users` trống"
+        },
+        {
+          "id": "c",
+          "text": "`PRAGMA foreign_keys = ON` tự đảo thứ tự câu SQL"
+        },
+        {
+          "id": "d",
+          "text": "Migration Runner phải ném lỗi và thoát ngay"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Đặt tên migration theo tiền tố số cố định (`001_`, `002_`) và sắp xếp deterministic trước khi thực thi đảm bảo tính lặp lại trên mọi OS/filesystem.",
+      "misconceptionNote": "`fs.readdirSync()` không đảm bảo thứ tự giống nhau trên mọi hệ điều hành — luôn `.sort()` tường minh.",
+      "difficulty": "intermediate",
+      "testedConcept": "Deterministic migration ordering"
+    }
+  ],
+  "summary": [
+    "Validate cấu hình bắt buộc (`DB_PATH`, `JWT_SECRET`, `PORT`) lúc khởi động bằng Zod v4 thay vì chấp nhận fallback nguy hiểm.",
+    "Migration Runner dùng bảng `_migrations` + Transaction để chạy tuần tự và an toàn."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS",
+    "TypeScript": "5.9",
+    "Zod": "4.3"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

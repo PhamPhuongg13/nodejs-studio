@@ -1,0 +1,264 @@
+{
+  "id": "integrations-resilient-clients-circuit-breaker",
+  "moduleId": "11-realtime-integrations",
+  "order": 7,
+  "slug": "integrations-resilient-clients-circuit-breaker",
+  "title": "Resilient HTTP Clients: Timeouts, Retries & Circuit Breaker",
+  "description": "Ngăn cascading failure bằng Circuit Breaker pattern khi dịch vụ ngoài lỗi.",
+  "prerequisites": [
+    "http-native-fetch-client",
+    "async-retries-backoff-jitter"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng timeout, retry, circuit breaker có vai trò khác trong Node.js.",
+    "Giải thích và áp dụng state machine closed/open/half-open trong Node.js.",
+    "Giải thích và áp dụng quan sát và giới hạn trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Ngăn cascading failure bằng Circuit Breaker pattern khi dịch vụ ngoài lỗi. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Timeout, retry, circuit breaker có vai trò khác",
+        "content": "Timeout giới hạn thời gian một attempt; retry thử lại lỗi tạm thời với backoff+jitter; circuit breaker dừng gọi khi dependency liên tục lỗi để tránh dồn tải. Chỉ retry thao tác idempotent hoặc có idempotency key. Tổng deadline của request phải bao gồm mọi attempt.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "State machine closed/open/half-open",
+        "content": "Closed cho request đi, ghi failure; qua threshold mở circuit. Open từ chối nhanh đến reset timeout. Half-open cho số probe giới hạn; thành công đóng và reset, thất bại mở lại. Đếm theo rolling window trong production để lỗi cũ không tồn tại mãi; fallback không được che lỗi dữ liệu quan trọng.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Quan sát và giới hạn",
+        "content": "Log/metric state transition và latency nhưng không log secret. Timeout bằng AbortSignal, hủy request đang chạy; breaker không thay pool/concurrency limit. Bài lab triển khai state machine deterministic với now truyền vào để test không sleep; không giả mạng.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Circuit breaker ngăn cascading failure khi downstream bệnh; nó không sửa được dependency. Nếu nhiều process, breaker local từng process có thể đủ cho bảo vệ cục bộ; shared breaker có trade-off coordination. Retry storm khi mọi client cùng retry cần exponential backoff+jitter.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const state={mode:\"open\",openedAt:now};if(now-openedAt>=cooldown)state.mode=\"half-open\";",
+        "explanation": "Timeout giới hạn thời gian một attempt; retry thử lại lỗi tạm thời với backoff+jitter; circuit breaker dừng gọi khi dependency liên tục lỗi để tránh dồn tải. Chỉ retry thao tác idempotent hoặc có idempotency key. Tổng deadline của request phải bao gồm mọi attempt.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Retry mọi POST không có idempotency key",
+        "explanation": "Có thể tạo đơn/gửi tiền hai lần; phân loại lỗi và tính idempotency trước retry."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "AWS Builders Library Timeouts Retries Backoff",
+      "url": "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Jitter và retry storms."
+    },
+    {
+      "title": "Node.js AbortSignal.timeout",
+      "url": "https://nodejs.org/api/globals.html#static-method-abortsignaltimeoutdelay",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Timeout request."
+    },
+    {
+      "title": "Martin Fowler Circuit Breaker",
+      "url": "https://martinfowler.com/bliki/CircuitBreaker.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "State machine."
+    }
+  ],
+  "video": {
+    "videoId": "rvKKj7JU92g",
+    "url": "https://www.youtube.com/watch?v=rvKKj7JU92g",
+    "title": "Circuit Breaker Pattern Explained: Timeouts, Retries and Fallbacks",
+    "instructor": "System Design Lab",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Circuit breaker deterministic",
+      "type": "implement",
+      "instructions": "Export createBreaker({threshold=2,cooldownMs=1000}={}) trả object {allow(now),recordSuccess(),recordFailure(now),state()}. Validate positive integers. Closed cho phép; sau threshold failures => open, allow false; khi now-openedAt>=cooldown => half-open và allow true cho đúng một probe, các call tiếp false đến result; success đóng/reset, failure ở half-open mở lại. Không gọi network trong lab.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function createBreaker(options={}){\n  // State machine closed/open/half-open.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function createBreaker({threshold=2,cooldownMs=1000}={}){if(!Number.isSafeInteger(threshold)||threshold<1||!Number.isSafeInteger(cooldownMs)||cooldownMs<1)throw new TypeError(\"Invalid breaker\");let mode=\"closed\",failures=0,openedAt=0,probeUsed=false;return {allow(now){if(!Number.isSafeInteger(now))throw new TypeError(\"Invalid time\");if(mode===\"open\"&&now-openedAt>=cooldownMs){mode=\"half-open\";probeUsed=false;}if(mode===\"open\")return false;if(mode===\"half-open\"){if(probeUsed)return false;probeUsed=true;}return true;},recordSuccess(){mode=\"closed\";failures=0;probeUsed=false;},recordFailure(now){if(!Number.isSafeInteger(now))throw new TypeError(\"Invalid time\");if(mode===\"half-open\"||++failures>=threshold){mode=\"open\";openedAt=now;probeUsed=false;}},state(){return mode;}};}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {createBreaker}=await importEntry();const b=createBreaker({threshold:2,cooldownMs:100});assert.equal(b.allow(0),true);b.recordFailure(1);b.recordFailure(2);assert.equal(b.state(),\"open\");assert.equal(b.allow(50),false);assert.equal(b.allow(102),true);assert.equal(b.state(),\"half-open\");"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {createBreaker}=await importEntry();const b=createBreaker({threshold:2,cooldownMs:100});assert.equal(b.allow(0),true);b.recordFailure(1);b.recordFailure(2);assert.equal(b.state(),\"open\");assert.equal(b.allow(50),false);assert.equal(b.allow(102),true);assert.equal(b.state(),\"half-open\");"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {createBreaker}=await importEntry();const b=createBreaker({threshold:1,cooldownMs:10});b.recordFailure(0);assert.equal(b.allow(10),true);assert.equal(b.allow(10),false);b.recordSuccess();assert.equal(b.state(),\"closed\");assert.equal(b.allow(11),true);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {createBreaker}=await importEntry();const b=createBreaker({threshold:1,cooldownMs:10});b.recordFailure(0);b.allow(10);b.recordFailure(11);assert.equal(b.state(),\"open\");assert.equal(b.allow(20),false);assert.equal(b.allow(21),true);assert.throws(()=>createBreaker({threshold:0}),TypeError);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Export createBreaker({threshold=2,cooldownMs=1000}={}) trả object {allow(now),recordSuccess(),recordFailure(now),state()}. Validate positive integers. Closed cho phép; sau threshold failures => open, allow false; khi now-openedAt>=cooldown => half-open và allow true cho đúng một probe, các call tiếp false đến result; success đóng/reset, failure ở half-open mở lại. Không gọi network trong lab."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Retry POST tạo đơn cần gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ cache"
+        },
+        {
+          "id": "b",
+          "text": "Chỉ timeout"
+        },
+        {
+          "id": "c",
+          "text": "Idempotency key hoặc bảo đảm idempotent"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ GET"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Retry có thể lặp side effect.",
+      "difficulty": "intermediate",
+      "testedConcept": "Timeout, retry, circuit breaker có vai trò khác"
+    },
+    {
+      "id": "q2",
+      "question": "Open circuit làm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Đổi token"
+        },
+        {
+          "id": "b",
+          "text": "Gọi liên tục"
+        },
+        {
+          "id": "c",
+          "text": "Xóa DB"
+        },
+        {
+          "id": "d",
+          "text": "Từ chối nhanh đến cooldown"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Open tránh dồn tải downstream.",
+      "difficulty": "intermediate",
+      "testedConcept": "State machine closed/open/half-open"
+    },
+    {
+      "id": "q3",
+      "question": "Half-open làm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Cho probe giới hạn"
+        },
+        {
+          "id": "b",
+          "text": "Cho mọi request"
+        },
+        {
+          "id": "c",
+          "text": "Không bao giờ gọi"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ gửi email"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Probe kiểm dependency hồi phục.",
+      "difficulty": "intermediate",
+      "testedConcept": "Quan sát và giới hạn"
+    },
+    {
+      "id": "q4",
+      "question": "Jitter giúp gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Mã hóa request"
+        },
+        {
+          "id": "b",
+          "text": "Tránh các client retry cùng lúc"
+        },
+        {
+          "id": "c",
+          "text": "Tăng TTL"
+        },
+        {
+          "id": "d",
+          "text": "Kiểm CORS"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Jitter giảm retry storm.",
+      "difficulty": "intermediate",
+      "testedConcept": "Timeout, retry, circuit breaker có vai trò khác"
+    }
+  ],
+  "summary": [
+    "Timeout giới hạn thời gian một attempt; retry thử lại lỗi tạm thời với backoff+jitter; circuit breaker dừng gọi khi dependency liên tục lỗi để tránh dồn tải.",
+    "Closed cho request đi, ghi failure; qua threshold mở circuit.",
+    "Log/metric state transition và latency nhưng không log secret."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

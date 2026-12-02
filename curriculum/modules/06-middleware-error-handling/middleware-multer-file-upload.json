@@ -1,0 +1,255 @@
+{
+  "id": "middleware-multer-file-upload",
+  "moduleId": "06-middleware-error-handling",
+  "order": 9,
+  "slug": "middleware-multer-file-upload",
+  "title": "Multipart File Upload với Multer & Kiểm soát MIME/Size",
+  "description": "Upload file an toàn có kiểm tra MIME type và giới hạn dung lượng.",
+  "prerequisites": [
+    "express5-async-error-middleware",
+    "node-fs-directories-atomic-writes"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng multipart cần parser riêng trong Node.js.",
+    "Giải thích và áp dụng giới hạn tài nguyên trong Node.js.",
+    "Giải thích và áp dụng kiểm tra nội dung và truy cập trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Upload file an toàn có kiểm tra MIME type và giới hạn dung lượng. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Multipart cần parser riêng",
+        "content": "express.json không đọc multipart/form-data. Multer là middleware chuyên xử lý upload multipart, cung cấp req.file/req.files và body fields. Gắn Multer chỉ cho endpoint nhận upload, không dùng app.use toàn cục.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Giới hạn tài nguyên",
+        "content": "Cấu hình limits.fileSize, files, fields và parts theo hợp đồng; memoryStorage phù hợp file nhỏ nhưng nhiều upload cùng lúc có thể cạn RAM. Disk storage cần thư mục riêng, tên tệp random, quyền file phù hợp và cleanup khi request lỗi.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Kiểm tra nội dung và truy cập",
+        "content": "file.mimetype là thông tin client khai, fileFilter chỉ lọc sớm, không xác nhận bytes thật. Sau khi nhận, kiểm tra magic bytes/decoder phù hợp, scan nếu quy trình yêu cầu, và lưu ngoài public root. Không dùng originalname làm đường dẫn; khi phục vụ file, kiểm tra quyền và đặt Content-Type an toàn.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Multer báo LIMIT_FILE_SIZE và các lỗi giới hạn qua MulterError; error handler phải đổi sang response phù hợp. Việc kiểm MIME chỉ là lớp đầu, không chống tệp giả mạo. Trong Code Runner hiện tại không có Multer trong allowlist; bài thực hành chạy policy configuration thuần, app thật truyền object này vào multer(policy) trong local lab.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "import multer from \"multer\";const upload=multer({limits:{fileSize:2*1024*1024,files:1},fileFilter:(_req,file,cb)=>cb(null,[\"image/png\",\"image/jpeg\"].includes(file.mimetype))});app.post(\"/avatar\",upload.single(\"avatar\"),handler);",
+        "explanation": "express.json không đọc multipart/form-data. Multer là middleware chuyên xử lý upload multipart, cung cấp req.file/req.files và body fields. Gắn Multer chỉ cho endpoint nhận upload, không dùng app.use toàn cục.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Tin mimetype hoặc originalname của client",
+        "explanation": "Hai giá trị có thể bị giả; kiểm tra bytes và tự đặt tên lưu trữ."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Multer official repository",
+      "url": "https://github.com/expressjs/multer",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "limits, fileFilter và upload errors."
+    },
+    {
+      "title": "Express Middleware",
+      "url": "https://expressjs.com/en/guide/using-middleware/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Mount middleware theo route."
+    }
+  ],
+  "video": {
+    "videoId": "c9fvwC3OBjI",
+    "url": "https://www.youtube.com/watch?v=c9fvwC3OBjI",
+    "title": "Build a File Upload API with Node.js, Express, and Multer",
+    "instructor": "Tutor Joe's Stanley",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Tạo Multer upload policy có giới hạn",
+      "type": "implement",
+      "instructions": "Viết avatarUploadPolicy() trả object cho multer(options): limits.fileSize=2*1024*1024, files=1, fields=0; fileFilter(_req,file,cb) chỉ chấp nhận image/png hoặc image/jpeg bằng cb(null,true), còn lại cb(new TypeError(\"Unsupported MIME\")) để error handler biết lý do. Đây là policy chạy thật; app tích hợp dùng multer(avatarUploadPolicy()).single(\"avatar\") và kiểm bytes sau upload.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function avatarUploadPolicy(){\n  // limits và fileFilter.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function avatarUploadPolicy(){const allowed=new Set([\"image/png\",\"image/jpeg\"]);return {limits:{fileSize:2*1024*1024,files:1,fields:0},fileFilter(_req,file,cb){if(allowed.has(file.mimetype))return cb(null,true);return cb(new TypeError(\"Unsupported MIME\"));}};}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {avatarUploadPolicy}=await importEntry();const p=avatarUploadPolicy();assert.equal(p.limits.fileSize,2097152);let result;p.fileFilter({}, {mimetype:\"image/png\"},(...x)=>result=x);assert.deepEqual(result,[null,true]);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {avatarUploadPolicy}=await importEntry();const p=avatarUploadPolicy();assert.equal(p.limits.fileSize,2097152);let result;p.fileFilter({}, {mimetype:\"image/png\"},(...x)=>result=x);assert.deepEqual(result,[null,true]);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {avatarUploadPolicy}=await importEntry();const p=avatarUploadPolicy();assert.deepEqual(p.limits,{fileSize:2097152,files:1,fields:0});let result;p.fileFilter({}, {mimetype:\"image/jpeg\"},(...x)=>result=x);assert.deepEqual(result,[null,true]);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {avatarUploadPolicy}=await importEntry();const p=avatarUploadPolicy();let error;p.fileFilter({}, {mimetype:\"text/html\"},e=>error=e);assert.ok(error instanceof TypeError);assert.match(error.message,/Unsupported MIME/);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết avatarUploadPolicy() trả object cho multer(options): limits.fileSize=2*1024*1024, files=1, fields=0; fileFilter(_req,file,cb) chỉ chấp nhận image/png hoặc image/jpeg bằng cb(null,true), còn lại cb(new TypeError(\"Unsupported MIME\")) để error handler biết lý do. Đây là policy chạy thật; app tích hợp dùng multer(avatarUploadPolicy()).single(\"avatar\") và kiểm bytes sau upload."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "express.json xử lý multipart không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ file nhỏ"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ JPEG"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Multipart cần parser riêng như Multer.",
+      "difficulty": "intermediate",
+      "testedConcept": "Multipart cần parser riêng"
+    },
+    {
+      "id": "q2",
+      "question": "file.mimetype có chứng minh bytes thật không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có"
+        },
+        {
+          "id": "b",
+          "text": "Không"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ PNG"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ HTTPS"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "MIME do client gửi và có thể giả.",
+      "difficulty": "intermediate",
+      "testedConcept": "Giới hạn tài nguyên"
+    },
+    {
+      "id": "q3",
+      "question": "Dùng originalname làm path lưu trữ trực tiếp có an toàn không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ trên macOS"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Không"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ nếu ngắn"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Tên do client kiểm soát có thể gây traversal hoặc ghi đè.",
+      "difficulty": "intermediate",
+      "testedConcept": "Kiểm tra nội dung và truy cập"
+    },
+    {
+      "id": "q4",
+      "question": "Vì sao cần files và fileSize limits?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tự tạo thumbnail"
+        },
+        {
+          "id": "b",
+          "text": "Tự xác thực user"
+        },
+        {
+          "id": "c",
+          "text": "Tự mã hóa file"
+        },
+        {
+          "id": "d",
+          "text": "Chặn tiêu thụ tài nguyên quá mức"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Upload không giới hạn có thể cạn RAM/disk.",
+      "difficulty": "intermediate",
+      "testedConcept": "Multipart cần parser riêng"
+    }
+  ],
+  "summary": [
+    "Cấu hình limits.file."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

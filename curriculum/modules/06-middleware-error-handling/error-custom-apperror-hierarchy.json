@@ -1,0 +1,284 @@
+{
+  "id": "error-custom-apperror-hierarchy",
+  "moduleId": "06-middleware-error-handling",
+  "order": 5,
+  "slug": "error-custom-apperror-hierarchy",
+  "title": "Thiết kế Custom AppError Hierarchy & Domain Error Codes",
+  "description": "Chuẩn hóa NotFoundError, ValidationError, UnauthorizedError và ConflictError.",
+  "prerequisites": [
+    "express5-async-error-middleware"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng error là dữ liệu điều khiển luồng trong Node.js.",
+    "Giải thích và áp dụng hierarchy nhỏ, rõ trong Node.js.",
+    "Giải thích và áp dụng ánh xạ vào response trong Node.js."
+  ],
+  "importanceReason": "Hệ thống lớp AppError phân cấp rõ 4xx nghiệp vụ và 5xx nội bộ giúp chuẩn hóa error response trên toàn bộ API.",
+  "learnContent": {
+    "whyThisMatters": "Chuẩn hóa NotFoundError, ValidationError, UnauthorizedError và ConflictError. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Error là dữ liệu điều khiển luồng",
+        "content": "Error subclass giữ message, statusCode và code ổn định để service/HTTP layer phối hợp. Không để client phải parse message tiếng Anh để biết loại lỗi. Phân biệt lỗi dự kiến (validation, not found, conflict) với lỗi không biết nguồn.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Hierarchy nhỏ, rõ",
+        "content": "AppError extends Error có code/statusCode; NotFoundError 404, ValidationError 400, UnauthorizedError 401, ConflictError 409. Dùng super(message) và đặt name/code rõ; không lưu body/secret trong message. Chỉ tạo subclass khi có khác biệt hữu ích, tránh cây class quá sâu.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Ánh xạ vào response",
+        "content": "Error handler chỉ trả status công khai cho AppError đáng tin; lỗi khác dùng 500 chung và log nội bộ. 401 là chưa được xác thực, 403 là đã biết danh tính nhưng không được phép; đừng nhầm hai mã.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Error.cause giữ lỗi gốc cho log nội bộ nhưng không nên serialize ra JSON response. Prototype chain của class extends Error cho phép instanceof; code string hữu ích qua boundary JSON/log. Domain service có thể ném AppError mà không import Express.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "class AppError extends Error{constructor(message,code,statusCode){super(message);this.code=code;this.statusCode=statusCode}}",
+        "explanation": "Error subclass giữ message, statusCode và code ổn định để service/HTTP layer phối hợp. Không để client phải parse message tiếng Anh để biết loại lỗi. Phân biệt lỗi dự kiến (validation, not found, conflict) với lỗi không biết nguồn.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Đưa thông điệp DB vào response",
+        "explanation": "Lỗi storage có thể lộ cấu trúc SQL/secret; map sang 500 chung và log riêng."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "MDN Error",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Error",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Error subclass và cause."
+    },
+    {
+      "title": "Express Error Handling",
+      "url": "https://expressjs.com/en/guide/error-handling/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Chuyển lỗi tới middleware."
+    }
+  ],
+  "video": {
+    "videoId": "nO58SPp8pmM",
+    "url": "https://www.youtube.com/watch?v=nO58SPp8pmM",
+    "title": "Creating a Custom Error Class in Express.js for Global Error Handling",
+    "instructor": "procademy",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Tạo AppError và các loại lỗi",
+      "type": "implement",
+      "instructions": "Export AppError extends Error nhận (message,code,statusCode) và ba subclass NotFoundError(message=\"Not found\"), ValidationError(message=\"Invalid input\"), ConflictError(message=\"Conflict\"). Gán name, code NOT_FOUND/VALIDATION_ERROR/CONFLICT và statusCode 404/400/409. Message phải là string không rỗng.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export class AppError extends Error{\n  constructor(message,code,statusCode){\n    // super và metadata.\n  }\n}\nexport class NotFoundError extends AppError{}\nexport class ValidationError extends AppError{}\nexport class ConflictError extends AppError{}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export class AppError extends Error{constructor(message,code,statusCode){if(typeof message!==\"string\"||!message.trim())throw new TypeError(\"Invalid message\");super(message);this.name=new.target.name;this.code=code;this.statusCode=statusCode;}}\nexport class NotFoundError extends AppError{constructor(message=\"Not found\"){super(message,\"NOT_FOUND\",404)}}\nexport class ValidationError extends AppError{constructor(message=\"Invalid input\"){super(message,\"VALIDATION_ERROR\",400)}}\nexport class ConflictError extends AppError{constructor(message=\"Conflict\"){super(message,\"CONFLICT\",409)}}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {AppError,NotFoundError}=await importEntry();const e=new NotFoundError();assert.ok(e instanceof Error);assert.ok(e instanceof AppError);assert.equal(e.statusCode,404);assert.equal(e.code,\"NOT_FOUND\");"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {AppError,NotFoundError}=await importEntry();const e=new NotFoundError();assert.ok(e instanceof Error);assert.ok(e instanceof AppError);assert.equal(e.statusCode,404);assert.equal(e.code,\"NOT_FOUND\");"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {ValidationError,ConflictError}=await importEntry();assert.equal(new ValidationError().statusCode,400);assert.equal(new ConflictError(\"duplicate\").message,\"duplicate\");assert.equal(new ConflictError().code,\"CONFLICT\");"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {AppError,NotFoundError}=await importEntry();assert.equal(new NotFoundError().name,\"NotFoundError\");assert.throws(()=>new AppError(\"\",\"X\",400),TypeError);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Export AppError extends Error nhận (message,code,statusCode) và ba subclass NotFoundError(message=\"Not found\"), ValidationError(message=\"Invalid input\"), ConflictError(message=\"Conflict\"). Gán name, code NOT_FOUND/VALIDATION_ERROR/CONFLICT và statusCode 404/400/409. Message phải là string không rỗng."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "AppError.code hữu ích vì sao?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Mã hóa message"
+        },
+        {
+          "id": "b",
+          "text": "Mã ổn định cho client/log"
+        },
+        {
+          "id": "c",
+          "text": "Tạo stack trace"
+        },
+        {
+          "id": "d",
+          "text": "Đổi HTTP method"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Code không phụ thuộc câu chữ message.",
+      "difficulty": "beginner",
+      "testedConcept": "Error là dữ liệu điều khiển luồng"
+    },
+    {
+      "id": "q2",
+      "question": "Không tìm thấy resource là status nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "404"
+        },
+        {
+          "id": "b",
+          "text": "401"
+        },
+        {
+          "id": "c",
+          "text": "409"
+        },
+        {
+          "id": "d",
+          "text": "500"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "404 diễn tả resource không có.",
+      "difficulty": "beginner",
+      "testedConcept": "Hierarchy nhỏ, rõ"
+    },
+    {
+      "id": "q3",
+      "question": "Conflict thường dùng status nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "304"
+        },
+        {
+          "id": "b",
+          "text": "400"
+        },
+        {
+          "id": "c",
+          "text": "201"
+        },
+        {
+          "id": "d",
+          "text": "409"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "409 báo trạng thái hiện tại xung đột với thao tác.",
+      "difficulty": "beginner",
+      "testedConcept": "Ánh xạ vào response"
+    },
+    {
+      "id": "q4",
+      "question": "Error.cause nên trả thẳng cho client không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ GET"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Không"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ local"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Cause có thể chứa chi tiết hạ tầng nhạy cảm.",
+      "difficulty": "beginner",
+      "testedConcept": "Error là dữ liệu điều khiển luồng"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Nhờ thuộc tính nào trên lớp `AppError` (gồm `statusCode`, `code`, `isOperational`) mà Global Error Handler biết lỗi đó an toàn để trả message cho client?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Kiểm tra `err.stack.includes(\"sql\")`"
+        },
+        {
+          "id": "b",
+          "text": "Kiểm tra `err instanceof AppError && err.isOperational`: lỗi nghiệp vụ có chủ đích trả đúng `statusCode`/`message`, còn lỗi lạ rơi về 500 chung"
+        },
+        {
+          "id": "c",
+          "text": "Dùng `typeof err === \"string\"`"
+        },
+        {
+          "id": "d",
+          "text": "Trả nguyên `err.message` cho mọi ngoại lệ"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Phân loại qua `instanceof AppError` giúp phân tách sạch lỗi người dùng (4xx) với lỗi hạ tầng/lập trình bất ngờ (500).",
+      "misconceptionNote": "Đừng quên gọi `super(message)` và đặt `this.name = this.constructor.name` khi kế thừa `Error` trong JS/TS.",
+      "difficulty": "intermediate",
+      "testedConcept": "AppError operational classification"
+    }
+  ],
+  "summary": [
+    "Error subclass giữ message, statusCode và code ổn định để service/HTTP layer phối hợp.",
+    "AppError extends Error có code/statusCode; NotFoundError 404, ValidationError 400, UnauthorizedError 401, ConflictError 409.",
+    "Error handler chỉ trả status công khai cho AppError đáng tin; lỗi khác dùng 500 chung và log nội bộ."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

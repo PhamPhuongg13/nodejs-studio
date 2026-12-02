@@ -1,0 +1,276 @@
+{
+  "id": "test-supertest-express5-integration",
+  "moduleId": "14-automated-testing",
+  "order": 5,
+  "slug": "test-supertest-express5-integration",
+  "title": "Integration Testing Express 5 APIs với Supertest",
+  "description": "Kiểm thử toàn bộ route, middleware, status code và headers qua app thật.",
+  "objectives": [
+    "Giải thích vai trò của Integration Testing Express 5 APIs với Supertest trong chất lượng backend.",
+    "Áp dụng app factory không listen vào một trường hợp thực tế.",
+    "Viết và kiểm tra hành vi tạo express app kiểm hợp đồng http bằng assertion cụ thể.",
+    "Nhận diện lỗi thường gặp và chọn cách kiểm chứng phù hợp."
+  ],
+  "prerequisites": [
+    "test-vitest-typescript-setup",
+    "rest-zod-validation-sqlite"
+  ],
+  "importance": "P0",
+  "importanceReason": "P0 vì nhiều lỗi backend nằm ở đường đi qua middleware, validation, handler và error mapper. Integration test trên Express app thật bắt status, header và body mà unit test service không thấy.",
+  "estimatedStudyMinutes": 35,
+  "learnContent": {
+    "whyThisMatters": "P0 vì nhiều lỗi backend nằm ở đường đi qua middleware, validation, handler và error mapper. Integration test trên Express app thật bắt status, header và body mà unit test service không thấy.",
+    "sections": [
+      {
+        "id": "concept-1",
+        "title": "App factory không listen",
+        "content": "Export app hoặc createApp(dependencies), chỉ gọi listen ở entrypoint. Supertest nhận app trực tiếp, tạo request trong process; không cần port cố định.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "concept-2",
+        "title": "Kiểm hợp đồng HTTP",
+        "content": "Kiểm status, Content-Type, header quan trọng và shape JSON ở cả happy/error path. Một case 400 phải chứng minh input xấu bị chặn trước khi ghi dữ liệu.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "concept-3",
+        "title": "Cập nhật hiện đại (Node 24+ / Express 5)",
+        "content": "Express 5 tự chuyển rejection của async route sang error middleware. Video dùng Jest/Supertest; ý tưởng integration vẫn đúng. SandboxRunner không allowlist Supertest, nên lab dùng Express thật và gọi fetch qua loopback với server đóng trong finally.",
+        "calloutType": "modern-update"
+      }
+    ],
+    "underTheHood": "Trong Integration Testing Express 5 APIs với Supertest, phép thử chỉ đáng tin khi test tự dựng dữ liệu và quan sát kết quả thật. SandboxRunner chạy Node 24 với quyền giới hạn; bài tập dùng đúng express-sandbox để kiểm logic mà không phụ thuộc dịch vụ ngoài.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ: Tạo Express app kiểm hợp đồng HTTP",
+        "language": "javascript",
+        "code": "import express from \"express\";\nexport function validateItem(body) { const name=body?.name; if(typeof name!==\"string\" || !name.trim()) throw new TypeError(\"Invalid name\"); return {name:name.trim()}; }\nexport function createApp() { const app=express(); app.use(express.json()); app.get(\"/health\",(_req,res)=>res.status(200).json({status:\"ok\"})); app.post(\"/items\",(req,res)=>{try{return res.status(201).json(validateItem(req.body));}catch{return res.status(400).json({error:\"Invalid name\"});}}); return app; }",
+        "explanation": "Ví dụ thể hiện hành vi cần kiểm: Export validateItem(body) trả {name} đã trim hoặc ném TypeError(\"Invalid name\"). Export createApp() dùng Express 5 thật với GET /health trả 200 {status:\"ok\"} và POST /items dùng validateItem trả 201 hoặc 400; bộ test gọi HTTP thật qua requestApp().",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Nhầm phạm vi kiểm thử",
+        "explanation": "Chỉ assert body mà bỏ status code; API có thể trả 200 cho lỗi và client vẫn xử lý sai."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Express 5 Error Handling",
+      "url": "https://expressjs.com/en/guide/error-handling.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Cơ chế xử lý lỗi bất đồng bộ ở Express 5."
+    },
+    {
+      "title": "Node.js Test Runner API",
+      "url": "https://nodejs.org/api/test.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tài liệu chính thức mô tả test, mock, coverage và vòng đời runner."
+    }
+  ],
+  "video": {
+    "videoId": "r5L1XRZaCR0",
+    "title": "Testing Express REST API With Jest & Supertest",
+    "instructor": "TomDoesTech",
+    "duration": "55:43",
+    "language": "en",
+    "url": "https://www.youtube.com/watch?v=r5L1XRZaCR0",
+    "publishedAt": "Chưa xác minh",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video Testing Express REST API With Jest & Supertest minh họa công cụ kiểm thử liên quan; phần Integration Testing Express 5 APIs với Supertest được đối chiếu với tài liệu chính thức, nhất là điểm khác với Node 24 và Express 5."
+  },
+  "videoSelectionReason": "Video đã có metadata trong playlists-catalog.md; tài liệu chính thức bổ sung chi tiết hiện đại cho Integration Testing Express 5 APIs với Supertest.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Tạo Express app kiểm hợp đồng HTTP",
+      "type": "implement",
+      "instructions": "Export validateItem(body) trả {name} đã trim hoặc ném TypeError(\"Invalid name\"). Export createApp() dùng Express 5 thật với express.json(), GET /health trả 200 {status:\"ok\"}, và POST /items dùng validateItem để trả 201 {name} hoặc 400 {error:\"Invalid name\"}. Bài test dùng requestApp() gửi HTTP request thật trên loopback vào app.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import express from \"express\";\nexport function validateItem(body) { return undefined; }\nexport function createApp() { const app=express(); app.use(express.json()); return app; }"
+      },
+      "referenceSolution": {
+        "index.js": "import express from \"express\";\nexport function validateItem(body) { const name=body?.name; if(typeof name!==\"string\" || !name.trim()) throw new TypeError(\"Invalid name\"); return {name:name.trim()}; }\nexport function createApp() { const app=express(); app.use(express.json()); app.get(\"/health\",(_req,res)=>res.status(200).json({status:\"ok\"})); app.post(\"/items\",(req,res)=>{try{return res.status(201).json(validateItem(req.body));}catch{return res.status(400).json({error:\"Invalid name\"});}}); return app; }"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-http-health-and-create",
+          "name": "Gửi HTTP GET /health và POST /items hợp lệ vào Express app",
+          "testCode": "const { validateItem, createApp } = await importEntry();\nassert.deepEqual(validateItem({ name: '  Ada ' }), { name: 'Ada' });\nconst app = createApp();\nconst h = await requestApp(app, { method: 'GET', path: '/health' });\nassert.equal(h.status, 200);\nassert.deepEqual(h.json(), { status: 'ok' });\nconst c = await requestApp(app, { method: 'POST', path: '/items', body: { name: '  Ada ' } });\nassert.equal(c.status, 201);\nassert.deepEqual(c.json(), { name: 'Ada' });"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-http-400-and-validator-bounds",
+          "name": "Kiểm thử HTTP POST /items lỗi trả 400 và validator throw với input trống",
+          "testCode": "const { validateItem, createApp } = await importEntry();\nassert.throws(() => validateItem({ name: ' ' }), TypeError);\nassert.throws(() => validateItem({}), TypeError);\nconst app = createApp();\nconst bad = await requestApp(app, { method: 'POST', path: '/items', body: { name: '   ' } });\nassert.equal(bad.status, 400);\nassert.equal(bad.json().error, 'Invalid name');"
+        }
+      ],
+      "hints": [
+        "Đăng ký route GET /health và POST /items trong createApp() trước khi trả app về.",
+        "Bắt lỗi validateItem(req.body) trong POST /items để trả về mã HTTP 400 thay vì 500."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 5000,
+      "expectedBehavior": "Integration test gửi HTTP thật qua requestApp() vào GET /health (200) và POST /items (201/400)."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Vì sao export app mà chưa listen?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để bỏ middleware"
+        },
+        {
+          "id": "b",
+          "text": "Express cấm listen"
+        },
+        {
+          "id": "c",
+          "text": "Test điều khiển lifecycle và không tranh port"
+        },
+        {
+          "id": "d",
+          "text": "Để Supertest không gửi request"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "App factory giúp test đóng tài nguyên và tránh port cố định.",
+      "difficulty": "beginner",
+      "testedConcept": "Vì sao export app mà chưa listen?"
+    },
+    {
+      "id": "q2",
+      "question": "Integration test route nên assert gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ số dòng code"
+        },
+        {
+          "id": "b",
+          "text": "Chỉ tên function"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ thời gian CPU"
+        },
+        {
+          "id": "d",
+          "text": "Status, headers và JSON body"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Hợp đồng HTTP gồm status và nội dung; thiếu một phần vẫn có thể gây lỗi client.",
+      "difficulty": "beginner",
+      "testedConcept": "Integration test route nên assert gì?"
+    },
+    {
+      "id": "q3",
+      "question": "Express 5 xử lý async handler reject ra sao?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chuyển lỗi tới error middleware"
+        },
+        {
+          "id": "b",
+          "text": "Bỏ qua lỗi"
+        },
+        {
+          "id": "c",
+          "text": "Luôn trả 200"
+        },
+        {
+          "id": "d",
+          "text": "Tắt server ngay"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Express 5 tự forward Promise rejection; error middleware vẫn cần map response phù hợp.",
+      "difficulty": "intermediate",
+      "testedConcept": "Express 5 xử lý async handler reject ra sao?"
+    },
+    {
+      "id": "q4",
+      "question": "Input sai trong POST /items nên trả gì?",
+      "type": "debugging",
+      "options": [
+        {
+          "id": "a",
+          "text": "201 với item rỗng"
+        },
+        {
+          "id": "b",
+          "text": "400 và không tạo item"
+        },
+        {
+          "id": "c",
+          "text": "200 với stack trace"
+        },
+        {
+          "id": "d",
+          "text": "500 mọi trường hợp"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Lỗi phía client là 400; việc từ chối cần xảy ra trước side effect.",
+      "difficulty": "intermediate",
+      "testedConcept": "Input sai trong POST /items nên trả gì?"
+    },
+    {
+      "id": "q5",
+      "question": "Lab sandbox dùng phương tiện HTTP nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Request giả bằng object"
+        },
+        {
+          "id": "b",
+          "text": "Supertest chưa được allowlist"
+        },
+        {
+          "id": "c",
+          "text": "Express thật và fetch loopback"
+        },
+        {
+          "id": "d",
+          "text": "Hardcode output"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Runner cho Express và loopback; fetch kiểm hành vi HTTP thật.",
+      "difficulty": "intermediate",
+      "testedConcept": "Lab sandbox dùng phương tiện HTTP nào?"
+    }
+  ],
+  "summary": [
+    "Export app hoặc createApp(dependencies), chỉ gọi listen ở entrypoint.",
+    "Supertest nhận app trực tiếp, tạo request trong process; không cần port cố định.",
+    "Một case 400 phải chứng minh input xấu bị chặn trước khi ghi dữ liệu."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "express": "5",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

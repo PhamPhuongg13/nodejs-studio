@@ -1,0 +1,257 @@
+{
+  "id": "middleware-scopes-app-router-route",
+  "moduleId": "06-middleware-error-handling",
+  "order": 2,
+  "slug": "middleware-scopes-app-router-route",
+  "title": "App-level, Router-level & Route-level Middleware",
+  "description": "Áp dụng middleware đúng phạm vi cho từng nhóm route.",
+  "prerequisites": [
+    "middleware-pipeline-next-flow",
+    "express5-router-modular-routes"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 20,
+  "objectives": [
+    "Giải thích và áp dụng app-level trong Node.js.",
+    "Giải thích và áp dụng router-level trong Node.js.",
+    "Giải thích và áp dụng route-level trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Áp dụng middleware đúng phạm vi cho từng nhóm route. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "App-level",
+        "content": "app.use(middleware) áp dụng rộng; app.use(\"/api\",middleware) giới hạn theo prefix. Dùng cho request ID, parser hoặc security headers chung. Cẩn thận thứ tự: middleware thêm sau route đã kết thúc sẽ không chạy cho route đó.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Router-level",
+        "content": "router.use(auth) chỉ bảo vệ nhóm route khi router được mount. Phù hợp các tài nguyên cùng quyền truy cập; không cần lặp auth ở từng endpoint. Parent middleware vẫn chạy trước router theo thứ tự app.use.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Route-level",
+        "content": "app.get(\"/admin\",requireAdmin,handler) chỉ chạy requireAdmin trên route đó. Nếu chỉ một route đặc biệt, đặt ở route-level để tránh ảnh hưởng endpoint khác. Error handler bốn tham số có flow riêng, không thay thế auth.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Một middleware có thể mount nhiều nơi; khi mount router, req.baseUrl phản ánh prefix hiện tại và req.originalUrl giữ URL ban đầu. app.use path là prefix, route method/path là match cụ thể; test scope theo request thật khi môi trường cho phép.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const router=express.Router();router.use(requireUser);router.get(\"/profile\",profile);app.use(\"/account\",router);",
+        "explanation": "app.use(middleware) áp dụng rộng; app.use(\"/api\",middleware) giới hạn theo prefix. Dùng cho request ID, parser hoặc security headers chung. Cẩn thận thứ tự: middleware thêm sau route đã kết thúc sẽ không chạy cho route đó.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Đặt auth app-level khi chỉ một router cần",
+        "explanation": "Endpoint công khai như /health cũng bị chặn; mount auth vào router hoặc route đúng phạm vi."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Express Using Middleware",
+      "url": "https://expressjs.com/en/guide/using-middleware/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "App-level và router-level middleware."
+    },
+    {
+      "title": "Express Routing",
+      "url": "https://expressjs.com/en/guide/routing/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Route callbacks."
+    }
+  ],
+  "video": {
+    "videoId": "VbwWM4kFwk4",
+    "url": "https://www.youtube.com/watch?v=VbwWM4kFwk4",
+    "title": "Express Router Separating routes in separate modules",
+    "instructor": "Thapa Technical",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Đặt auth đúng scope cho router",
+      "type": "implement",
+      "instructions": "Import express. Viết createApp(requireUser) tạo app với GET /health công khai trả {ok:true}; tạo Router, router.use(requireUser) rồi GET /profile trả {user:req.user}; mount router tại /account. Không bảo vệ /health và không listen.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import express from \"express\";\nexport function createApp(requireUser){\n  // /health công khai, /account cần auth.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import express from \"express\";\nexport function createApp(requireUser){const app=express();app.get(\"/health\",(_req,res)=>res.json({ok:true}));const router=express.Router();router.use(requireUser);router.get(\"/profile\",(req,res)=>res.json({user:req.user}));app.use(\"/account\",router);return app;}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {createApp}=await importEntry();const app=createApp((_req,_res,next)=>next());assert.equal(app.router.stack[0].route.path,\"/health\");assert.equal(app.router.stack.length,2);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {createApp}=await importEntry();const app=createApp((_req,_res,next)=>next());assert.equal(app.router.stack[0].route.path,\"/health\");assert.equal(app.router.stack.length,2);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {createApp}=await importEntry();let auth=0;const app=createApp((_req,_res,next)=>{auth++;next()});let body;app.router.stack[0].route.stack[0].handle({}, {json(x){body=x}});assert.deepEqual(body,{ok:true});assert.equal(auth,0);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {createApp}=await importEntry();const app=createApp((_req,_res,next)=>next());const router=app.router.stack[1].handle;assert.equal(router.stack.length,2);assert.equal(router.stack[1].route.path,\"/profile\");"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Import express. Viết createApp(requireUser) tạo app với GET /health công khai trả {ok:true}; tạo Router, router.use(requireUser) rồi GET /profile trả {user:req.user}; mount router tại /account. Không bảo vệ /health và không listen."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "app.use không có path áp dụng ở đâu?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ một route"
+        },
+        {
+          "id": "b",
+          "text": "Toàn app theo thứ tự"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ GET"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ lỗi"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "App-level middleware không có prefix có thể chạy cho mọi request phía sau.",
+      "difficulty": "intermediate",
+      "testedConcept": "App-level"
+    },
+    {
+      "id": "q2",
+      "question": "router.use(auth) ảnh hưởng gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Routes trong router"
+        },
+        {
+          "id": "b",
+          "text": "Mọi app khác"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ /health"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ static"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Auth được giới hạn trong router đó.",
+      "difficulty": "intermediate",
+      "testedConcept": "Router-level"
+    },
+    {
+      "id": "q3",
+      "question": "Route-level middleware dùng khi nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Thay body parser"
+        },
+        {
+          "id": "b",
+          "text": "Mọi route cần auth"
+        },
+        {
+          "id": "c",
+          "text": "Thay error handler"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ một route cần xử lý"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Đặt middleware sát route giúp scope đúng.",
+      "difficulty": "intermediate",
+      "testedConcept": "Route-level"
+    },
+    {
+      "id": "q4",
+      "question": "req.originalUrl giữ gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ path sau mount"
+        },
+        {
+          "id": "b",
+          "text": "Chỉ query"
+        },
+        {
+          "id": "c",
+          "text": "URL ban đầu"
+        },
+        {
+          "id": "d",
+          "text": "Port server"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "originalUrl không mất prefix khi qua mounted router.",
+      "difficulty": "intermediate",
+      "testedConcept": "App-level"
+    }
+  ],
+  "summary": [
+    "Dùng cho request ID, parser hoặc security headers chung.",
+    "Cẩn thận thứ tự: middleware thêm sau route đã kết thúc sẽ không chạy cho route đó.",
+    "Phù hợp các tài nguyên cùng quyền truy cập; không cần lặp auth ở từng endpoint."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

@@ -1,0 +1,256 @@
+{
+  "id": "mongodb-indexing-atlas-deploy",
+  "moduleId": "08-orms-nosql-mongodb",
+  "order": 10,
+  "slug": "mongodb-indexing-atlas-deploy",
+  "title": "MongoDB Indexing & Triển khai MongoDB Atlas",
+  "description": "Tạo compound index và kết nối MongoDB Atlas qua TLS an toàn.",
+  "prerequisites": [
+    "mongodb-embedding-referencing-soft-delete"
+  ],
+  "importance": "P2",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng compound index theo workload trong Node.js.",
+    "Giải thích và áp dụng atlas kết nối an toàn trong Node.js.",
+    "Giải thích và áp dụng vòng đời và giới hạn trong Node.js."
+  ],
+  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "learnContent": {
+    "whyThisMatters": "Tạo compound index và kết nối MongoDB Atlas qua TLS an toàn. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Compound index theo workload",
+        "content": "Index `{ownerId:1,createdAt:-1}` hỗ trợ lọc owner rồi sort theo createdAt giảm dần. Thứ tự field quan trọng: prefix ownerId dùng được; chỉ sort createdAt không nhất thiết dùng index hiệu quả. Dùng explain để kiểm keys/documents examined và latency trên data thật.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Atlas kết nối an toàn",
+        "content": "Atlas là dịch vụ MongoDB được quản lý, nhưng bài học không yêu cầu tạo tài khoản/chi phí. Khi triển khai thật, dùng connection string trong secret store/env, TLS mặc định theo driver/URI phù hợp, user DB quyền tối thiểu, network access list giới hạn và không log URI chứa password.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Vòng đời và giới hạn",
+        "content": "Tạo một MongoClient dùng lại theo app, đóng khi shutdown; không kết nối mới mỗi request. Tạo index cần quyền và có thể tốn tài nguyên, nên quản lý trong migration/deploy. Theo dõi index usage và chi phí ghi/dung lượng trước khi thêm nhiều index.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Mongo compound index là ordered B-tree; equality-sort-range là heuristic hữu ích, nhưng plan phụ thuộc query và dữ liệu. `createIndex` trả tên index và thao tác idempotent khi cùng spec; thay option/spec có thể cần migration. Test bài tập chỉ kiểm lời gọi driver contract, không kết nối Atlas hoặc tạo chi phí.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "await collection.createIndex({ownerId:1,createdAt:-1},{name:\"owner_created_desc\"});",
+        "explanation": "Index `{ownerId:1,createdAt:-1}` hỗ trợ lọc owner rồi sort theo createdAt giảm dần. Thứ tự field quan trọng: prefix ownerId dùng được; chỉ sort createdAt không nhất thiết dùng index hiệu quả. Dùng explain để kiểm keys/documents examined và latency trên data thật.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Đưa Atlas URI vào source hoặc log",
+        "explanation": "URI có credential; lưu secret và redact khỏi log/error."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "MongoDB Compound Indexes",
+      "url": "https://www.mongodb.com/docs/manual/core/indexes/index-types/index-compound/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Field order và prefix."
+    },
+    {
+      "title": "MongoDB Atlas Connect",
+      "url": "https://www.mongodb.com/docs/atlas/connect-to-database-deployment/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Connection security và driver."
+    }
+  ],
+  "video": {
+    "videoId": "yCOEWrEFLTA",
+    "url": "https://www.youtube.com/watch?v=yCOEWrEFLTA",
+    "title": "MongoDB Compound Indexes Tutorial: Key Workload Analysis and Index Field Order",
+    "instructor": "MongoDB",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Tạo compound index cho owner và thời gian",
+      "type": "implement",
+      "instructions": "Viết async ensureTaskIndex(collection) gọi collection.createIndex({ownerId:1,createdAt:-1},{name:\"owner_created_desc\"}) và trả tên index. Không tạo kết nối Atlas; test chạy function với collection-compatible double.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export async function ensureTaskIndex(collection){\n  // createIndex theo query owner + sort time.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export async function ensureTaskIndex(collection){return collection.createIndex({ownerId:1,createdAt:-1},{name:\"owner_created_desc\"});}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {ensureTaskIndex}=await importEntry();let args;const c={async createIndex(...x){args=x;return \"owner_created_desc\"}};assert.equal(await ensureTaskIndex(c),\"owner_created_desc\");assert.deepEqual(args,[{ownerId:1,createdAt:-1},{name:\"owner_created_desc\"}]);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {ensureTaskIndex}=await importEntry();let args;const c={async createIndex(...x){args=x;return \"owner_created_desc\"}};assert.equal(await ensureTaskIndex(c),\"owner_created_desc\");assert.deepEqual(args,[{ownerId:1,createdAt:-1},{name:\"owner_created_desc\"}]);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {ensureTaskIndex}=await importEntry();let calls=0;const c={async createIndex(keys,options){calls++;assert.equal(keys.ownerId,1);assert.equal(keys.createdAt,-1);assert.equal(options.name,\"owner_created_desc\");return options.name}};await ensureTaskIndex(c);assert.equal(calls,1);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {ensureTaskIndex}=await importEntry();const error=new Error(\"index error\");await assert.rejects(ensureTaskIndex({async createIndex(){throw error}}),e=>e===error);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết async ensureTaskIndex(collection) gọi collection.createIndex({ownerId:1,createdAt:-1},{name:\"owner_created_desc\"}) và trả tên index. Không tạo kết nối Atlas; test chạy function với collection-compatible double."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Compound index (ownerId,createdAt) có thứ tự field quan trọng không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ Atlas"
+        },
+        {
+          "id": "b",
+          "text": "Không"
+        },
+        {
+          "id": "c",
+          "text": "Có"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ text index"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Prefix/field order quyết định query nào hưởng lợi.",
+      "difficulty": "beginner",
+      "testedConcept": "Compound index theo workload"
+    },
+    {
+      "id": "q2",
+      "question": "Atlas URI chứa credential nên làm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Đặt trong URL route"
+        },
+        {
+          "id": "b",
+          "text": "Commit lên Git"
+        },
+        {
+          "id": "c",
+          "text": "Trả cho client"
+        },
+        {
+          "id": "d",
+          "text": "Giữ trong env/secret và không log"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Connection string thường có password.",
+      "difficulty": "beginner",
+      "testedConcept": "Atlas kết nối an toàn"
+    },
+    {
+      "id": "q3",
+      "question": "MongoClient nên tạo mỗi request không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ GET"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ dev"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Tái sử dụng client/pool tránh handshake và cạn connection.",
+      "difficulty": "beginner",
+      "testedConcept": "Vòng đời và giới hạn"
+    },
+    {
+      "id": "q4",
+      "question": "Index có chi phí ghi không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ compound 3 field"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ Atlas"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "DB phải cập nhật index khi document thay đổi.",
+      "difficulty": "beginner",
+      "testedConcept": "Compound index theo workload"
+    }
+  ],
+  "summary": [
+    "Index `{ownerId:1,createdAt:-1}` hỗ trợ lọc owner rồi sort theo createdAt giảm dần.",
+    "Atlas là dịch vụ MongoDB được quản lý, nhưng bài học không yêu cầu tạo tài khoản/chi phí.",
+    "Tạo một MongoClient dùng lại theo app, đóng khi shutdown; không kết nối mới mỗi request."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

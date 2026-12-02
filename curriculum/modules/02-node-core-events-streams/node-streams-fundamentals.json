@@ -1,0 +1,276 @@
+{
+  "id": "node-streams-fundamentals",
+  "moduleId": "02-node-core-events-streams",
+  "order": 6,
+  "slug": "node-streams-fundamentals",
+  "title": "Streams Fundamentals: Readable, Writable & Duplex",
+  "description": "Xử lý file lớn theo chunk để giữ mức RAM ổn định.",
+  "prerequisites": [
+    "node-event-emitter-pattern",
+    "node-buffers-binary-encoding"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng dữ liệu theo chunk trong Node.js.",
+    "Giải thích và áp dụng cách tiêu thụ readable trong Node.js.",
+    "Giải thích và áp dụng backpressure trong Node.js."
+  ],
+  "importanceReason": "Streams quyết định khả năng xử lý dữ liệu lớn (upload/export/log) trong giới hạn RAM thấp của tiến trình Node.js.",
+  "learnContent": {
+    "whyThisMatters": "Xử lý file lớn theo chunk để giữ mức RAM ổn định. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Dữ liệu theo chunk",
+        "content": "Readable cung cấp chunk dần thay vì nạp toàn bộ tệp vào RAM; Writable nhận chunk và có thể ghi chậm hơn nguồn. Duplex vừa đọc vừa ghi, ví dụ socket. Chunk mặc định là Buffer hoặc string; object mode cho phép object.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Cách tiêu thụ Readable",
+        "content": "Có thể dùng for await...of để đọc tuần tự, hoặc sự kiện data/end. Chọn một kiểu đọc cho một stream; tránh trộn hai chế độ vì dữ liệu có thể bị tiêu thụ ngoài ý muốn.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Backpressure",
+        "content": "Writable.write trả false khi buffer nội bộ đầy; người sản xuất phải đợi drain trước khi ghi tiếp. pipe và pipeline nối luồng với backpressure tự động. highWaterMark là ngưỡng buffer, không phải giới hạn cứng cho toàn bộ dung lượng.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Readable giữ hàng đợi chunk và chỉ kéo thêm khi consumer sẵn sàng. Writable báo backpressure để nguồn tạm dừng, giữ RAM hữu hạn khi dữ liệu lớn. Chunk boundaries không tương ứng với dòng hoặc ký tự; parser phải giữ phần dư giữa chunks.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "import {Readable} from \"node:stream\";for await(const chunk of Readable.from([\"a\",\"b\"])) console.log(chunk);",
+        "explanation": "Readable cung cấp chunk dần thay vì nạp toàn bộ tệp vào RAM; Writable nhận chunk và có thể ghi chậm hơn nguồn. Duplex vừa đọc vừa ghi, ví dụ socket. Chunk mặc định là Buffer hoặc string; object mode cho phép object.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Cho rằng một chunk là một dòng",
+        "explanation": "Chunk size phụ thuộc bộ đệm và I/O; một dòng có thể bị tách hoặc nhiều dòng cùng chunk."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js Stream",
+      "url": "https://nodejs.org/api/stream.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Readable, Writable, Duplex và backpressure."
+    }
+  ],
+  "video": {
+    "videoId": "EcznOgzOdxI",
+    "url": "https://www.youtube.com/watch?v=EcznOgzOdxI",
+    "title": "Learn Node.js Streams in 25 minutes | NodeJS Tutorials for Beginners",
+    "instructor": "Dipesh Malvia",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Nối Readable với Writable",
+      "type": "implement",
+      "instructions": "Import Readable và Writable từ node:stream, pipeline từ node:stream/promises. Viết async copyChunks(chunks) tạo Readable.from(chunks), Writable gom các chunk bằng Buffer.from(chunk). Sau await pipeline, trả Buffer.concat(...).toString(\"utf8\").",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import {Readable,Writable} from \"node:stream\";\nimport {pipeline} from \"node:stream/promises\";\nexport async function copyChunks(chunks) {\n  // Nối source và sink.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import {Readable,Writable} from \"node:stream\";\nimport {pipeline} from \"node:stream/promises\";\nexport async function copyChunks(chunks) {\n  const parts=[];\n  const sink=new Writable({write(chunk,encoding,callback){parts.push(Buffer.from(chunk));callback();}});\n  await pipeline(Readable.from(chunks),sink);\n  return Buffer.concat(parts).toString(\"utf8\");\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {copyChunks}=await importEntry();assert.equal(await copyChunks([\"a\",\"b\"]),\"ab\");"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {copyChunks}=await importEntry();assert.equal(await copyChunks([\"a\",\"b\"]),\"ab\");"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {copyChunks}=await importEntry();assert.equal(await copyChunks([]),\"\");"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {copyChunks}=await importEntry();assert.equal(await copyChunks([\"Ch\",\"ào\"]),\"Chào\");"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Import Readable và Writable từ node:stream, pipeline từ node:stream/promises. Viết async copyChunks(chunks) tạo Readable.from(chunks), Writable gom các chunk bằng Buffer.from(chunk). Sau await pipeline, trả Buffer.concat(...).toString(\"utf8\")."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Readable làm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Cung cấp chunk để đọc"
+        },
+        {
+          "id": "b",
+          "text": "Luôn ghi file"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ nén"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ parse JSON"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Readable phát dữ liệu dần để consumer xử lý mà không cần giữ toàn bộ nguồn.",
+      "difficulty": "beginner",
+      "testedConcept": "Dữ liệu theo chunk"
+    },
+    {
+      "id": "q2",
+      "question": "Writable.write trả false nghĩa gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Ghi thất bại vĩnh viễn"
+        },
+        {
+          "id": "b",
+          "text": "Buffer đang đầy, cần đợi drain"
+        },
+        {
+          "id": "c",
+          "text": "Stream đã kết thúc"
+        },
+        {
+          "id": "d",
+          "text": "Chunk là invalid"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "false là tín hiệu backpressure; producer nên tạm ngừng đến drain.",
+      "difficulty": "beginner",
+      "testedConcept": "Cách tiêu thụ Readable"
+    },
+    {
+      "id": "q3",
+      "question": "highWaterMark là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Số dòng"
+        },
+        {
+          "id": "b",
+          "text": "Kích thước file tối đa"
+        },
+        {
+          "id": "c",
+          "text": "Ngưỡng đệm, không phải hard cap"
+        },
+        {
+          "id": "d",
+          "text": "Mã lỗi"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "highWaterMark hướng dẫn khi stream báo backpressure, không giới hạn tổng dữ liệu.",
+      "difficulty": "beginner",
+      "testedConcept": "Backpressure"
+    },
+    {
+      "id": "q4",
+      "question": "Có thể coi một chunk là một dòng không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ file nhỏ"
+        },
+        {
+          "id": "b",
+          "text": "Luôn có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ UTF-8"
+        },
+        {
+          "id": "d",
+          "text": "Không"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "I/O chia chunk tùy bộ đệm; parser phải ghép phần dư giữa chunks.",
+      "difficulty": "beginner",
+      "testedConcept": "Dữ liệu theo chunk"
+    },
+    {
+      "id": "q5",
+      "question": "Duplex có đặc điểm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vừa đọc vừa ghi"
+        },
+        {
+          "id": "b",
+          "text": "Chỉ đọc"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ ghi"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ object mode"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Duplex kết hợp mặt Readable và Writable, như socket.",
+      "difficulty": "beginner",
+      "testedConcept": "Cách tiêu thụ Readable"
+    }
+  ],
+  "summary": [
+    "Readable cung cấp chunk dần thay vì nạp toàn bộ tệp vào RAM; Writable nhận chunk và có thể ghi chậm hơn nguồn.",
+    "Có thể dùng for await."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

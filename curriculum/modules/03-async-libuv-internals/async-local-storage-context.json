@@ -1,0 +1,221 @@
+{
+  "id": "async-local-storage-context",
+  "moduleId": "03-async-libuv-internals",
+  "order": 7,
+  "slug": "async-local-storage-context",
+  "title": "AsyncLocalStorage (node:async_hooks) cho Request Context",
+  "description": "Truyền requestId xuyên suốt async call chain bằng AsyncLocalStorage.",
+  "prerequisites": [
+    "async-event-loop-6-phases"
+  ],
+  "importance": "P2",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng context theo async chain trong Node.js.",
+    "Giải thích và áp dụng thiết lập ở ranh giới trong Node.js.",
+    "Giải thích và áp dụng giới hạn và bảo mật trong Node.js."
+  ],
+  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "learnContent": {
+    "whyThisMatters": "Truyền requestId xuyên suốt async call chain bằng AsyncLocalStorage. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Context theo async chain",
+        "content": "AsyncLocalStorage giữ một store riêng cho chuỗi async được tạo bên trong run(store, fn). Khi hai request chồng nhau, getStore() trả đúng store của mỗi request mà không phải truyền requestId qua từng hàm.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Thiết lập ở ranh giới",
+        "content": "Tạo một AsyncLocalStorage cho ứng dụng và gọi run ở middleware hoặc entry point. Store nên nhỏ, chứa metadata như requestId; không dùng global biến thường vì request đồng thời sẽ ghi đè nhau.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Giới hạn và bảo mật",
+        "content": "getStore() ngoài context trả undefined. Context không phải cơ chế xác thực và không tự làm sạch tài nguyên; tránh lưu object lớn hoặc secret không cần thiết. Một số callback API lạ có thể mất context và cần AsyncResource.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Node gắn thông tin context với async resource được tạo trong run. Khi callback của resource chạy, store tương ứng được khôi phục. Mô hình giống thread-local ở mục đích nhưng không dựa vào một thread riêng cho mỗi request.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "import {AsyncLocalStorage} from \"node:async_hooks\";const ctx=new AsyncLocalStorage();await ctx.run({id:\"r1\"},async()=>{await Promise.resolve();console.log(ctx.getStore().id)});",
+        "explanation": "AsyncLocalStorage giữ một store riêng cho chuỗi async được tạo bên trong run(store, fn). Khi hai request chồng nhau, getStore() trả đúng store của mỗi request mà không phải truyền requestId qua từng hàm.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Dùng biến global currentRequestId",
+        "explanation": "Request chồng nhau sẽ ghi đè ID; dùng AsyncLocalStorage.run để tách context."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js Async context",
+      "url": "https://nodejs.org/api/async_context.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "AsyncLocalStorage.run và getStore."
+    }
+  ],
+  "video": {
+    "videoId": "9vICIEuVpjA",
+    "url": "https://www.youtube.com/watch?v=9vICIEuVpjA",
+    "title": "Hold my context! - Miroslav Bajtoš | NodeConf EU 2022",
+    "instructor": "Nearform",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Giữ requestId qua await",
+      "type": "implement",
+      "instructions": "Import AsyncLocalStorage từ node:async_hooks. Tạo một instance ở module scope. Export async withRequestId(id, task): chạy task trong context {id}, và export currentRequestId() trả id từ getStore hoặc null ngoài context.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import {AsyncLocalStorage} from \"node:async_hooks\";\nconst context=new AsyncLocalStorage();\nexport async function withRequestId(id,task) {\n  // Dùng context.run.\n}\nexport function currentRequestId() {\n  // Đọc store.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import {AsyncLocalStorage} from \"node:async_hooks\";\nconst context=new AsyncLocalStorage();\nexport async function withRequestId(id,task) {return context.run({id},task);}\nexport function currentRequestId() {return context.getStore()?.id??null;}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {withRequestId,currentRequestId}=await importEntry();assert.equal(await withRequestId(\"a\",async()=>{await Promise.resolve();return currentRequestId()}),\"a\");"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {withRequestId,currentRequestId}=await importEntry();assert.equal(await withRequestId(\"a\",async()=>{await Promise.resolve();return currentRequestId()}),\"a\");"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {withRequestId,currentRequestId}=await importEntry();assert.equal(currentRequestId(),null);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {withRequestId,currentRequestId}=await importEntry();const ids=await Promise.all([withRequestId(\"a\",async()=>{await new Promise(r=>setTimeout(r,2));return currentRequestId()}),withRequestId(\"b\",async()=>currentRequestId())]);assert.deepEqual(ids,[\"a\",\"b\"]);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Import AsyncLocalStorage từ node:async_hooks. Tạo một instance ở module scope. Export async withRequestId(id, task): chạy task trong context {id}, và export currentRequestId() trả id từ getStore hoặc null ngoài context."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "getStore ngoài run trả gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Global store"
+        },
+        {
+          "id": "b",
+          "text": "undefined"
+        },
+        {
+          "id": "c",
+          "text": "Promise"
+        },
+        {
+          "id": "d",
+          "text": "Lỗi luôn"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Không có context hiện hành thì AsyncLocalStorage không có store để trả.",
+      "difficulty": "beginner",
+      "testedConcept": "Context theo async chain"
+    },
+    {
+      "id": "q2",
+      "question": "Vì sao biến global requestId sai?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Request đồng thời ghi đè nhau"
+        },
+        {
+          "id": "b",
+          "text": "Chỉ đọc được trong ESM"
+        },
+        {
+          "id": "c",
+          "text": "Tốn nhiều RAM"
+        },
+        {
+          "id": "d",
+          "text": "Không dùng được string"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Một biến global dùng chung cho mọi request, không theo async chain.",
+      "difficulty": "beginner",
+      "testedConcept": "Thiết lập ở ranh giới"
+    },
+    {
+      "id": "q3",
+      "question": "AsyncLocalStorage thay thế auth không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ với JWT"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ với HTTPS"
+        },
+        {
+          "id": "d",
+          "text": "Không"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Context chỉ truyền metadata; quyền truy cập vẫn phải kiểm tra riêng.",
+      "difficulty": "beginner",
+      "testedConcept": "Giới hạn và bảo mật"
+    }
+  ],
+  "summary": [
+    "AsyncLocalStorage giữ một store riêng cho chuỗi async được tạo bên trong run(store, fn).",
+    "Tạo một AsyncLocalStorage cho ứng dụng và gọi run ở middleware hoặc entry point.getStore() ngoài context trả undefined."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

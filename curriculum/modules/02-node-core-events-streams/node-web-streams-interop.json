@@ -1,0 +1,229 @@
+{
+  "id": "node-web-streams-interop",
+  "moduleId": "02-node-core-events-streams",
+  "order": 9,
+  "slug": "node-web-streams-interop",
+  "title": "WHATWG Web Streams & Chuyển đổi với Node Streams",
+  "description": "Chuyển đổi qua lại giữa Web ReadableStream của fetch() và Node Streams.",
+  "prerequisites": [
+    "node-fs-streams-pipeline"
+  ],
+  "importance": "P2",
+  "estimatedStudyMinutes": 20,
+  "objectives": [
+    "Giải thích và áp dụng hai hệ stream trong Node.js.",
+    "Giải thích và áp dụng chuyển đổi đúng kiểu chunk trong Node.js.",
+    "Giải thích và áp dụng khóa reader và hủy trong Node.js."
+  ],
+  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "learnContent": {
+    "whyThisMatters": "Chuyển đổi qua lại giữa Web ReadableStream của fetch() và Node Streams. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Hai hệ stream",
+        "content": "Node stream và WHATWG ReadableStream có API tiêu thụ khác nhau. fetch().body là Web ReadableStream; createReadStream tạo Node Readable. Node cung cấp Readable.fromWeb và Readable.toWeb để nối hai hệ.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Chuyển đổi đúng kiểu chunk",
+        "content": "Web byte stream phát Uint8Array, Node Readable thường phát Buffer. Khi chuyển đổi, giữ encoding và không giả định một chunk là một ký tự hoặc dòng hoàn chỉnh.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Khóa reader và hủy",
+        "content": "getReader() khóa Web stream đến khi releaseLock; nếu dùng async iteration hoặc pipeTo, không lấy reader thứ hai. Cancel/abort cần được truyền qua pipeline và dọn nguồn khi không dùng tiếp.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Readable.toWeb bọc cơ chế pull của Node thành Web Stream; fromWeb đi chiều ngược lại. Chuyển đổi không copy toàn bộ nội dung một lần, nhưng buffering và backpressure của hai phía có thể khác nhau; kiểm tra tài liệu về options khi cần điều chỉnh.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "import {Readable} from \"node:stream\";const web=Readable.toWeb(Readable.from([Buffer.from(\"hi\")]));for await(const chunk of web) console.log(chunk);",
+        "explanation": "Node stream và WHATWG ReadableStream có API tiêu thụ khác nhau. fetch().body là Web ReadableStream; createReadStream tạo Node Readable. Node cung cấp Readable.fromWeb và Readable.toWeb để nối hai hệ.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Dùng getReader hai lần cùng lúc",
+        "explanation": "Web stream bị khóa bởi reader đầu; releaseLock hoặc dùng một consumer duy nhất."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js Web Streams",
+      "url": "https://nodejs.org/api/webstreams.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "API interop từ Node tới Web Streams."
+    },
+    {
+      "title": "Node.js Stream",
+      "url": "https://nodejs.org/api/stream.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Readable.fromWeb và toWeb."
+    }
+  ],
+  "video": {
+    "videoId": "EexM7EL9Blk",
+    "url": "https://www.youtube.com/watch?v=EexM7EL9Blk",
+    "title": "Read 30GB+ Data in the Browser Without Blocking the Screen || Webstreams 101",
+    "instructor": "Erick Wendel",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Bắt đầu tại đoạn chuyển Node stream sang Web stream (13:08).",
+    "startSeconds": 788
+  },
+  "videoSelectionReason": "Bắt đầu tại đoạn chuyển Node stream sang Web stream (13:08).",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Chuyển Node Readable sang Web và trở lại",
+      "type": "implement",
+      "instructions": "Import Readable từ node:stream. Viết async roundTrip(chunks): tạo Node Readable từ các Buffer UTF-8, chuyển sang Web bằng Readable.toWeb rồi về Node bằng Readable.fromWeb; thu các byte và trả text UTF-8.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import {Readable} from \"node:stream\";\nexport async function roundTrip(chunks) {\n  // Chuyển Node → Web → Node.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import {Readable} from \"node:stream\";\nexport async function roundTrip(chunks) {\n  const source=Readable.from(chunks.map(x=>Buffer.from(x,\"utf8\")));\n  const back=Readable.fromWeb(Readable.toWeb(source));\n  const parts=[];for await(const chunk of back)parts.push(Buffer.from(chunk));\n  return Buffer.concat(parts).toString(\"utf8\");\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {roundTrip}=await importEntry();assert.equal(await roundTrip([\"a\",\"b\"]),\"ab\");"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {roundTrip}=await importEntry();assert.equal(await roundTrip([\"a\",\"b\"]),\"ab\");"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {roundTrip}=await importEntry();assert.equal(await roundTrip([]),\"\");"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {roundTrip}=await importEntry();assert.equal(await roundTrip([\"Ch\",\"ào\"]),\"Chào\");"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Import Readable từ node:stream. Viết async roundTrip(chunks): tạo Node Readable từ các Buffer UTF-8, chuyển sang Web bằng Readable.toWeb rồi về Node bằng Readable.fromWeb; thu các byte và trả text UTF-8."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "fetch().body thường là loại stream nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "EventEmitter thuần"
+        },
+        {
+          "id": "b",
+          "text": "Node Writable"
+        },
+        {
+          "id": "c",
+          "text": "Web ReadableStream"
+        },
+        {
+          "id": "d",
+          "text": "Buffer"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Fetch chuẩn trả body dưới dạng WHATWG ReadableStream.",
+      "difficulty": "beginner",
+      "testedConcept": "Hai hệ stream"
+    },
+    {
+      "id": "q2",
+      "question": "API đổi Web stream thành Node Readable?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "fs.createReadStream"
+        },
+        {
+          "id": "b",
+          "text": "Readable.toWeb"
+        },
+        {
+          "id": "c",
+          "text": "Buffer.from"
+        },
+        {
+          "id": "d",
+          "text": "Readable.fromWeb"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "fromWeb nhận Web ReadableStream và trả Node Readable.",
+      "difficulty": "beginner",
+      "testedConcept": "Chuyển đổi đúng kiểu chunk"
+    },
+    {
+      "id": "q3",
+      "question": "getReader ảnh hưởng stream thế nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Khóa stream cho reader đó"
+        },
+        {
+          "id": "b",
+          "text": "Tự copy toàn bộ"
+        },
+        {
+          "id": "c",
+          "text": "Đóng ngay"
+        },
+        {
+          "id": "d",
+          "text": "Không tác động"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Web stream chỉ có một reader đang giữ lock ở một thời điểm.",
+      "difficulty": "beginner",
+      "testedConcept": "Khóa reader và hủy"
+    }
+  ],
+  "summary": [
+    "Node stream và WHATWG ReadableStream có API tiêu thụ khác nhau.",
+    "Web byte stream phát Uint8Array, Node Readable thường phát Buffer.getReader() khóa Web stream đến khi releaseLock; nếu dùng async iteration hoặc pipeTo, không lấy reader thứ hai."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

@@ -1,0 +1,246 @@
+{
+  "id": "redis-distributed-rate-limit-locks",
+  "moduleId": "17-redis-bullmq-scaling",
+  "order": 3,
+  "slug": "redis-distributed-rate-limit-locks",
+  "title": "Distributed Rate Limiting & Distributed Locks (SET NX PX) với Redis",
+  "description": "Xây dựng Rate Limiter phân tán (Sliding Window / Token Bucket) và Distributed Lock an toàn bằng token sở hữu + Lua compare-and-delete.",
+  "objectives": [
+    "Hiểu lý do rate limit in-memory thất bại khi chạy nhiều backend instances.",
+    "Cài đặt Sliding Window Rate Limiter bằng Redis ZSET hoặc Lua script nguyên tử.",
+    "Thiết kế Distributed Lock đúng chuẩn: `SET key token PX ttl NX` và chỉ mở khóa nếu `token` khớp (compare-and-delete tránh xóa nhầm lock của worker khác)."
+  ],
+  "prerequisites": [
+    "redis-architecture-data-structures",
+    "sec-rate-limiting-brute-force"
+  ],
+  "importance": "P1",
+  "importanceReason": "Chống brute-force đăng nhập trên cụm nhiều server và ngăn hai worker chạy trùng một tác vụ nhạy cảm (như trừ tiền, gia hạn hóa đơn) dựa vào Distributed Lock.",
+  "estimatedStudyMinutes": 30,
+  "learnContent": {
+    "whyThisMatters": "Nếu bạn có 4 pod Node.js sau Load Balancer và dùng rate limit in-memory `10 req/phút`, kẻ tấn công sẽ gửi được `40 req/phút`! Tương tự, nếu cron job chạy trên cả 4 pod lúc 00:00, hóa đơn có thể bị xuất 4 lần nếu thiếu Distributed Lock.",
+    "sections": [
+      {
+        "id": "distributed-rate-limit",
+        "title": "1. Distributed Sliding Window Rate Limiter với Redis ZSET",
+        "calloutType": "concept",
+        "content": "Thay vì Fixed Window (bị lỗi đột biến gấp đôi tải ở ranh giới phút `00:59` và `01:00`), **Sliding Window Log** dùng Redis Sorted Set (`ZSET`):\n1. `ZREMRANGEBYSCORE key 0 (now - windowMs)` — xóa các request cũ hơn cửa sổ trượt.\n2. `ZCARD key` — đếm số request còn lại trong cửa sổ.\n3. Nếu `count < limit` -> `ZADD key now uniqueMember` + `PEXPIRE key windowMs` -> cho phép!\n4. Trong Redis thật, gộp 3 bước này vào một **Lua Script** để thực thi nguyên tử tuyệt đối."
+      },
+      {
+        "id": "safe-distributed-lock",
+        "title": "2. Distributed Lock an toàn: Token sở hữu & Compare-and-Delete",
+        "calloutType": "tip",
+        "content": "Hai lỗi kinh điển khi tự viết Redis Lock:\n1. **Quên TTL**: Worker giữ lock bị crash giữa chừng -> lock kẹt vĩnh viễn (Deadlock)!\n2. **Gọi `DEL key` mù quáng khi unlock**: Worker A lấy lock TTL 5s, nhưng bị GC pause 7s -> Lock tự hết hạn ở giây 5 -> Worker B lấy được lock -> giây 7 Worker A tỉnh lại gọi `DEL key` **xóa mất lock của Worker B**!\n\n**Giải pháp bắt buộc**: Sinh `ownerToken = randomUUID()` khi `SET key ownerToken PX ttl NX`. Khi nhả lock, chạy Lua script kiểm tra `if redis.call('GET', key) == ownerToken then return redis.call('DEL', key) end`."
+      }
+    ],
+    "underTheHood": "Redis thực thi mỗi Lua script như một giao dịch nguyên tử duy nhất (không có lệnh nào khác xen vào giữa các bước kiểm tra `GET` và `DEL`). Đối với bài toán đòi hỏi an toàn tài chính tuyệt đối (chống split-brain khi Redis failover), dùng Fencing Token (số thứ tự tăng dần lưu ở DB) hoặc `UPDATE ... WHERE version = ?` trong SQL transaction.",
+    "codeExamples": [
+      {
+        "id": "ex-lua-unlock",
+        "title": "Lua Script Unlock an toàn (Compare-and-Delete)",
+        "language": "javascript",
+        "code": "const UNLOCK_LUA = `\nif redis.call('get', KEYS[1]) == ARGV[1] then\n  return redis.call('del', KEYS[1])\nelse\n  return 0\nend`;\nconsole.log(UNLOCK_LUA.trim());",
+        "explanation": "Đoạn Lua kiểm tra giá trị token trước khi `del`, đảm bảo một worker chậm không bao giờ giải phóng nhầm lock của worker khác.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Unlock bằng `redis.del(lockKey)` không kiểm tra ownerToken",
+        "wrongCode": "await redis.del('lock:billing'); // Có thể xóa nhầm lock của tiến trình khác sau timeout!",
+        "rightCode": "await redis.eval(UNLOCK_LUA, { keys: ['lock:billing'], arguments: [myToken] });",
+        "explanation": "Luôn so sánh `ownerToken` một cách nguyên tử trước khi xóa lock."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Redis Docs: Distributed Locks with Redis",
+      "url": "https://redis.io/docs/latest/develop/use/patterns/distributed-locks/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Đặc tả chính thức SET NX PX, random unique value và Lua unlock an toàn."
+    },
+    {
+      "title": "Redis Docs: Rate Limiting Pattern",
+      "url": "https://redis.io/glossary/rate-limiting/",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "So sánh Fixed Window, Sliding Window và Token Bucket trên Redis."
+    }
+  ],
+  "video": {
+    "videoId": "Vx2zPMPvmug",
+    "url": "https://www.youtube.com/watch?v=Vx2zPMPvmug",
+    "title": "Redis Crash Course",
+    "instructor": "Piyush Garg",
+    "publishedAt": "2024-02-01",
+    "duration": "1:16:32",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Giải thích kỹ cách dùng Redis xây dựng Rate Limiter phân tán và đồng bộ trạng thái giữa nhiều server."
+  },
+  "videoSelectionReason": "Hướng dẫn áp dụng Redis cho rate limiting trong Node.js; bài học bổ sung Distributed Lock compare-and-delete chuẩn production.",
+  "codeExercises": [
+    {
+      "id": "ex-distributed-lock-and-limiter",
+      "title": "Xây dựng Safe Distributed Lock (Owner Token) & Sliding Window Limiter",
+      "type": "implement",
+      "instructions": "Hoàn thiện 2 hàm trong `index.js`:\n1. `createDistributedLock(store)`: `store` cung cấp `{ setNxPx(key, token, ttlMs), compareAndDelete(key, token) }` (hoặc bạn có thể dùng `randomUUID()` từ `node:crypto`).\n   - `acquire(key, ttlMs)`: tạo `token = randomUUID()`, gọi `store.setNxPx(key, token, ttlMs)`. Nếu thắng trả `{ acquired: true, token, release: () => store.compareAndDelete(key, token) }`; nếu thua trả `{ acquired: false, token: null, release: async () => false }`.\n2. `createSlidingWindowLimiter({ limit, windowMs })`:\n   - `allow(clientId, nowMs = Date.now())`: lưu các timestamps trong cửa sổ `[nowMs - windowMs + 1, nowMs]` (tức loại bỏ mọi timestamp `<= nowMs - windowMs`). Nếu `timestamps.length < limit` -> thêm `nowMs` vào và trả `{ allowed: true, remaining: limit - timestamps.length, retryAfterMs: 0 }`; ngược lại trả `{ allowed: false, remaining: 0, retryAfterMs: timestamps[0] + windowMs - nowMs }`.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import { randomUUID } from 'node:crypto';\n\nexport function createDistributedLock(store) {\n  throw new Error('Not implemented yet');\n}\n\nexport function createSlidingWindowLimiter({ limit, windowMs }) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import { randomUUID } from 'node:crypto';\n\nexport function createDistributedLock(store) {\n  if (!store || typeof store.setNxPx !== 'function' || typeof store.compareAndDelete !== 'function') {\n    throw new TypeError('Invalid lock store');\n  }\n  return {\n    async acquire(key, ttlMs = 5000) {\n      if (!key || typeof key !== 'string') throw new TypeError('Invalid lock key');\n      const token = randomUUID();\n      const ok = await store.setNxPx(key, token, ttlMs);\n      if (!ok) {\n        return {\n          acquired: false,\n          token: null,\n          release: async () => false,\n        };\n      }\n      return {\n        acquired: true,\n        token,\n        release: () => store.compareAndDelete(key, token),\n      };\n    },\n  };\n}\n\nexport function createSlidingWindowLimiter({ limit, windowMs }) {\n  if (!Number.isInteger(limit) || limit < 1) throw new RangeError('Invalid limit');\n  if (!Number.isFinite(windowMs) || windowMs <= 0) throw new RangeError('Invalid windowMs');\n  const logs = new Map();\n\n  return {\n    allow(clientId, nowMs = Date.now()) {\n      const arr = logs.get(clientId) ?? [];\n      const cutoff = nowMs - windowMs;\n      while (arr.length > 0 && arr[0] <= cutoff) {\n        arr.shift();\n      }\n      if (arr.length < limit) {\n        arr.push(nowMs);\n        logs.set(clientId, arr);\n        return { allowed: true, remaining: limit - arr.length, retryAfterMs: 0 };\n      }\n      logs.set(clientId, arr);\n      return { allowed: false, remaining: 0, retryAfterMs: Math.max(1, arr[0] + windowMs - nowMs) };\n    },\n  };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-lock-and-limiter",
+          "name": "Lock ngăn chiếm trùng và nhả đúng owner token; Sliding window đếm đúng",
+          "testCode": "const { createDistributedLock, createSlidingWindowLimiter } = await importEntry();\nconst locks = new Map();\nconst store = {\n  setNxPx: async (k, tok) => { if (locks.has(k)) return false; locks.set(k, tok); return true; },\n  compareAndDelete: async (k, tok) => { if (locks.get(k) === tok) { locks.delete(k); return true; } return false; },\n};\nconst dl = createDistributedLock(store);\nconst l1 = await dl.acquire('job:1', 1000);\nconst l2 = await dl.acquire('job:1', 1000);\nassert.equal(l1.acquired, true); assert.equal(l2.acquired, false);\nassert.equal(await l1.release(), true);\nconst l3 = await dl.acquire('job:1', 1000);\nassert.equal(l3.acquired, true);\nconst lim = createSlidingWindowLimiter({ limit: 2, windowMs: 100 });\nassert.equal(lim.allow('u1', 1000).allowed, true);\nassert.equal(lim.allow('u1', 1050).allowed, true);\nassert.equal(lim.allow('u1', 1090).allowed, false);\nassert.equal(lim.allow('u1', 1100).allowed, true);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-stale-owner-cannot-unlock-new-owner",
+          "name": "Owner cũ hết hạn không thể xóa nhầm lock của owner mới",
+          "testCode": "const { createDistributedLock } = await importEntry();\nconst locks = new Map();\nconst store = {\n  setNxPx: async (k, tok) => { if (locks.has(k)) return false; locks.set(k, tok); return true; },\n  compareAndDelete: async (k, tok) => { if (locks.get(k) === tok) { locks.delete(k); return true; } return false; },\n};\nconst dl = createDistributedLock(store);\nconst oldLock = await dl.acquire('res', 10);\nlocks.delete('res'); // simulate TTL expiration\nconst newLock = await dl.acquire('res', 5000);\nassert.equal(await oldLock.release(), false);\nassert.equal(locks.get('res'), newLock.token);"
+        }
+      ],
+      "hints": [
+        "Dùng `randomUUID()` tạo token ngẫu nhiên duy nhất cho mỗi lần acquire lock.",
+        "Trong Sliding Window, xóa phần tử đầu mảng trong khi `arr[0] <= nowMs - windowMs`."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Distributed Lock bảo vệ chống xóa nhầm lock và Sliding Window Rate Limiter chính xác."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Tại sao khi mở khóa Redis Distributed Lock bắt buộc phải dùng Lua compare-and-delete (`GET` khớp token rồi mới `DEL`)?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để mã hóa giá trị key trước khi xóa"
+        },
+        {
+          "id": "b",
+          "text": "Vì lệnh `DEL` không hoạt động trên Redis 7"
+        },
+        {
+          "id": "c",
+          "text": "Tránh trường hợp Worker A bị treo quá TTL, Worker B vừa lấy được lock mới thì Worker A tỉnh dậy gọi `DEL` xóa nhầm lock của Worker B"
+        },
+        {
+          "id": "d",
+          "text": "Để giữ key tồn tại mãi mãi"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Không có bước kiểm tra owner token nguyên tử, một tiến trình chậm có thể phá vỡ khóa loại trừ lẫn nhau của tiến trình khác.",
+      "misconceptionNote": "Không thể viết `if (await redis.get(k) === tok) await redis.del(k)` trong JS vì vẫn có gap giữa GET và DEL; phải dùng Lua script.",
+      "difficulty": "intermediate",
+      "testedConcept": "Compare-and-delete lock safety"
+    },
+    {
+      "id": "q2",
+      "question": "Nhược điểm chính của Fixed Window Rate Limiting (ví dụ đếm theo từng phút tròn) so với Sliding Window là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Sliding Window không cần timestamp"
+        },
+        {
+          "id": "b",
+          "text": "Fixed Window không đếm được IPv4"
+        },
+        {
+          "id": "c",
+          "text": "Fixed Window chỉ dùng được cho GraphQL"
+        },
+        {
+          "id": "d",
+          "text": "Kẻ tấn công có thể gửi tối đa `limit` request vào giây `00:59` và thêm `limit` request nữa vào `01:00`, đạt 2x giới hạn trong 2 giây"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Hiệu ứng đột biến biên cửa sổ (boundary burst) cho phép vượt gấp đôi ngưỡng ở ranh giới chuyển phút/giờ.",
+      "misconceptionNote": "Sliding Window kiểm tra theo `now - windowMs` nên loại bỏ hoàn toàn spike tại ranh giới.",
+      "difficulty": "intermediate",
+      "testedConcept": "Fixed vs Sliding Window"
+    },
+    {
+      "id": "q3",
+      "question": "Nếu một bài toán thanh toán yêu cầu tuyệt đối không bao giờ hai worker ghi DB đè nhau kể cả khi Redis bị delay/failover, cần bổ sung cơ chế gì cùng Distributed Lock?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Fencing Token tăng dần / Optimistic Lock (`WHERE version = ?`) trong Database transaction"
+        },
+        {
+          "id": "b",
+          "text": "Bỏ TTL trên Redis Lock"
+        },
+        {
+          "id": "c",
+          "text": "Giảm timeout HTTP client xuống 1ms"
+        },
+        {
+          "id": "d",
+          "text": "Chuyển hết sang `console.log`"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Database kiểm tra Fencing Token / Version đảm bảo worker giữ lock quá hạn sẽ bị từ chối khi ghi xuống DB.",
+      "misconceptionNote": "Redis Lock thông thường là khóa tối ưu hiệu năng (efficiency), không thay thế hoàn toàn transaction DB cho tính đúng đắn tuyệt đối.",
+      "difficulty": "advanced",
+      "testedConcept": "Fencing tokens"
+    },
+    {
+      "id": "q4",
+      "question": "Tại sao không thể dùng Rate Limiter in-memory (biến Map trong Express) cho hệ thống chạy 5 pods phía sau Load Balancer?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Load Balancer tự động vô hiệu hóa Map"
+        },
+        {
+          "id": "b",
+          "text": "Mỗi pod giữ bộ đếm riêng nên client có thể gửi gấp 5 lần hạn mức trước khi bị chặn"
+        },
+        {
+          "id": "c",
+          "text": "Express 5 không hỗ trợ `Map`"
+        },
+        {
+          "id": "d",
+          "text": "Node.js chỉ cho tạo 1 Map mỗi process"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Trạng thái đếm request phải tập trung tại Redis dùng chung cho toàn cụm.",
+      "misconceptionNote": "Sticky session cũng không bảo vệ được trước attacker đổi IP/header hoặc mở nhiều kết nối.",
+      "difficulty": "beginner",
+      "testedConcept": "Stateless cluster rate limiting"
+    }
+  ],
+  "summary": [
+    "Rate Limiter cụm đa server phải lưu trạng thái tập trung trên Redis (ưu tiên Sliding Window hoặc Token Bucket via Lua).",
+    "Distributed Lock luôn cần TTL + `ownerToken` + Lua compare-and-delete."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS",
+    "Redis": "7.x / 8.x"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

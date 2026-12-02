@@ -1,0 +1,342 @@
+@import "tailwindcss";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ==========================================================================
+   NODE.JS STUDIO — DESIGN TOKENS ("Crisp Slate Studio" — Option A)
+   ========================================================================== */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* --- Surfaces --- */
+  --bg-topbar: #0f172a;
+  --bg-topbar-control: #1e293b;
+  --bg-topbar-hover: #334155;
+  --bg-app: #f1f5f9;
+  --bg-sidebar: #f8fafc;
+  --bg-canvas: #ffffff;
+  --bg-surface-subtle: #f8fafc;
+  --bg-surface-muted: #f1f5f9;
+  --bg-hover: #f1f5f9;
+  --bg-active-row: #eff6ff;
+
+  /* --- Code Editor Surface (Always Dark IDE Pane for Syntax Contrast) --- */
+  --bg-editor: #0b1120;
+  --bg-editor-chrome: #111827;
+  --bg-editor-tab-active: #0b1120;
+  --bg-editor-gutter: #0b1120;
+  --border-editor: #1e293b;
+  --text-editor-muted: #94a3b8;
+
+  /* --- Borders & Dividers --- */
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --border-topbar: #1e293b;
+  --divider-handle: #e2e8f0;
+  --divider-handle-active: #2563eb;
+
+  /* --- Text Hierarchy --- */
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --text-topbar-primary: #f8fafc;
+  --text-topbar-muted: #94a3b8;
+  --text-inverse: #ffffff;
+
+  /* --- Brand & Navigation Accents --- */
+  --accent-nav: #2563eb;
+  --accent-nav-hover: #1d4ed8;
+  --accent-nav-subtle: #eff6ff;
+  --accent-nav-border: #bfdbfe;
+
+  /* --- Node.js Execution & Mastery Accents --- */
+  --accent-run-brand: #10b981;
+  --accent-run-bg: #047857;
+  --accent-run-hover: #065f46;
+  --accent-run-text: #ffffff;
+
+  /* --- Semantic Status --- */
+  --status-success-text: #15803d;
+  --status-success-bg: #f0fdf4;
+  --status-success-border: #bbf7d0;
+  --status-warning-text: #b45309;
+  --status-warning-bg: #fffbeb;
+  --status-warning-border: #fde68a;
+  --status-error-text: #b91c1c;
+  --status-error-bg: #fef2f2;
+  --status-error-border: #fecaca;
+
+  /* --- Importance Tags (P0–P3) --- */
+  --tag-p0-bg: #fef2f2;
+  --tag-p0-text: #b91c1c;
+  --tag-p0-border: #fecaca;
+
+  --tag-p1-bg: #fff7ed;
+  --tag-p1-text: #c2410c;
+  --tag-p1-border: #fed7aa;
+
+  --tag-p2-bg: #eff6ff;
+  --tag-p2-text: #1d4ed8;
+  --tag-p2-border: #bfdbfe;
+
+  --tag-p3-bg: #f1f5f9;
+  --tag-p3-text: #475569;
+  --tag-p3-border: #cbd5e1;
+
+  /* --- Syntax Highlighting (CodeBlock on dark surface) --- */
+  --syn-keyword: #93c5fd;
+  --syn-string: #86efac;
+  --syn-comment: #64748b;
+  --syn-number: #fdba74;
+  --syn-fn: #7dd3fc;
+
+  /* --- Elevation & Focus --- */
+  --shadow-popover: 0 10px 25px -5px rgba(15, 23, 42, 0.12), 0 4px 10px -4px rgba(15, 23, 42, 0.06);
+  --focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px #2563eb;
+
+  /* --- Typography --- */
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* --- Surfaces --- */
+  --bg-topbar: #090e1a;
+  --bg-topbar-control: #131c2e;
+  --bg-topbar-hover: #1e293b;
+  --bg-app: #0b1120;
+  --bg-sidebar: #0d1424;
+  --bg-canvas: #111827;
+  --bg-surface-subtle: #161f33;
+  --bg-surface-muted: #1e293b;
+  --bg-hover: #1a2438;
+  --bg-active-row: #172554;
+
+  /* --- Code Editor Surface --- */
+  --bg-editor: #090e1a;
+  --bg-editor-chrome: #0d1424;
+  --bg-editor-tab-active: #090e1a;
+  --bg-editor-gutter: #090e1a;
+  --border-editor: #1e293b;
+  --text-editor-muted: #8b9bb4;
+
+  /* --- Borders & Dividers --- */
+  --border-subtle: #1e293b;
+  --border-strong: #334155;
+  --border-topbar: #1e293b;
+  --divider-handle: #1e293b;
+  --divider-handle-active: #3b82f6;
+
+  /* --- Text Hierarchy --- */
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #8b9bb4;
+  --text-topbar-primary: #f8fafc;
+  --text-topbar-muted: #94a3b8;
+  --text-inverse: #0b1120;
+
+  /* --- Brand & Navigation Accents --- */
+  --accent-nav: #60a5fa;
+  --accent-nav-hover: #93c5fd;
+  --accent-nav-subtle: #132238;
+  --accent-nav-border: #1e3a5f;
+
+  /* --- Node.js Execution & Mastery Accents --- */
+  --accent-run-brand: #34d399;
+  --accent-run-bg: #10b981;
+  --accent-run-hover: #34d399;
+  --accent-run-text: #022c22;
+
+  /* --- Semantic Status --- */
+  --status-success-text: #4ade80;
+  --status-success-bg: #0f291e;
+  --status-success-border: #166534;
+  --status-warning-text: #fbbf24;
+  --status-warning-bg: #291e0b;
+  --status-warning-border: #78350f;
+  --status-error-text: #f87171;
+  --status-error-bg: #2c1215;
+  --status-error-border: #7f1d1d;
+
+  /* --- Importance Tags (P0–P3) --- */
+  --tag-p0-bg: #2a1215;
+  --tag-p0-text: #fca5a5;
+  --tag-p0-border: #7f1d1d;
+
+  --tag-p1-bg: #2a180d;
+  --tag-p1-text: #fdba74;
+  --tag-p1-border: #7c2d12;
+
+  --tag-p2-bg: #132238;
+  --tag-p2-text: #93c5fd;
+  --tag-p2-border: #1e3a5f;
+
+  --tag-p3-bg: #1e293b;
+  --tag-p3-text: #cbd5e1;
+  --tag-p3-border: #334155;
+
+  /* --- Syntax Highlighting --- */
+  --syn-keyword: #93c5fd;
+  --syn-string: #86efac;
+  --syn-comment: #8b9bb4;
+  --syn-number: #fdba74;
+  --syn-fn: #7dd3fc;
+
+  /* --- Elevation & Focus --- */
+  --shadow-popover: 0 16px 32px -8px rgba(0, 0, 0, 0.55), 0 0 0 1px #1e293b;
+  --focus-ring: 0 0 0 2px #111827, 0 0 0 4px #60a5fa;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans);
+    background-color: var(--bg-app);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  code,
+  pre,
+  kbd,
+  .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Prose reading measure for Vietnamese technical copy */
+.prose-learn {
+  width: 100%;
+  min-width: 0;
+  max-width: 68ch;
+  box-sizing: border-box;
+  font-size: 1rem;
+  line-height: 1.65;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Custom thin scrollbars */
+.studio-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.studio-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.studio-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.studio-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--border-strong);
+  border-radius: 9999px;
+}
+
+.studio-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: var(--text-muted);
+}
+
+/* Resizable panel divider handles (react-resizable-panels v4) */
+.studio-resize-handle {
+  position: relative;
+  width: 1px;
+  background-color: var(--divider-handle);
+  flex-shrink: 0;
+  cursor: col-resize;
+  transition: background-color 120ms ease;
+  outline: none;
+}
+
+.studio-resize-handle::after {
+  content: '';
+  position: absolute;
+  inset: 0 -3px;
+  z-index: 10;
+}
+
+.studio-resize-handle:hover,
+.studio-resize-handle[data-separator="hover"],
+.studio-resize-handle[data-separator="active"],
+.studio-resize-handle:focus-visible {
+  background-color: var(--divider-handle-active);
+  width: 2px;
+}
+
+.studio-resize-handle-vertical {
+  position: relative;
+  height: 1px;
+  background-color: var(--divider-handle);
+  flex-shrink: 0;
+  cursor: row-resize;
+  transition: background-color 120ms ease;
+  outline: none;
+}
+
+.studio-resize-handle-vertical::after {
+  content: '';
+  position: absolute;
+  inset: -3px 0;
+  z-index: 10;
+}
+
+.studio-resize-handle-vertical:hover,
+.studio-resize-handle-vertical[data-separator="hover"],
+.studio-resize-handle-vertical[data-separator="active"] {
+  background-color: var(--divider-handle-active);
+  height: 2px;
+}
+
+@keyframes subtle-shimmer {
+  0% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0.55;
+  }
+}
+
+.skeleton-bar {
+  background-color: var(--bg-surface-muted);
+  border-radius: 6px;
+  animation: subtle-shimmer 1.6s linear infinite;
+}

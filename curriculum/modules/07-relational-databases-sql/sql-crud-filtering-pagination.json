@@ -1,0 +1,291 @@
+{
+  "id": "sql-crud-filtering-pagination",
+  "moduleId": "07-relational-databases-sql",
+  "order": 3,
+  "slug": "sql-crud-filtering-pagination",
+  "title": "SQL CRUD: SELECT, INSERT, UPDATE, DELETE, ORDER BY & LIMIT/OFFSET",
+  "description": "Các câu lệnh thao tác và truy vấn dữ liệu cốt lõi.",
+  "prerequisites": [
+    "sql-ddl-constraints-types"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng crud và where trong Node.js.",
+    "Giải thích và áp dụng sắp xếp và phân trang trong Node.js.",
+    "Giải thích và áp dụng kết quả và ràng buộc trong Node.js."
+  ],
+  "importanceReason": "Thành thạo SQL CRUD, lọc dữ liệu và sắp xếp là kỹ năng thao tác dữ liệu hằng ngày không thể thiếu của mọi backend engineer.",
+  "learnContent": {
+    "whyThisMatters": "Các câu lệnh thao tác và truy vấn dữ liệu cốt lõi. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "CRUD và WHERE",
+        "content": "INSERT thêm row, SELECT đọc, UPDATE thay đổi, DELETE xóa. UPDATE/DELETE thiếu WHERE có thể ảnh hưởng toàn bảng; xem điều kiện bằng SELECT trước khi chạy thao tác nguy hiểm. Dùng prepared statement và bind params cho giá trị do user gửi.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Sắp xếp và phân trang",
+        "content": "ORDER BY quyết định thứ tự; LIMIT/OFFSET lấy một trang nhưng offset lớn vẫn tốn công scan và dữ liệu thay đổi giữa trang. Có thể chuyển sang keyset pagination (WHERE id > cursor ORDER BY id LIMIT ?) khi cần ổn định/hiệu năng.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Kết quả và ràng buộc",
+        "content": "db.prepare(...).run(...) cho số thay đổi/lastInsertRowid; get trả một row, all trả nhiều row. Kiểm tra changes để phân biệt update không tìm thấy. Không ghép tên cột hoặc ORDER BY từ input tự do; identifier phải qua allowlist vì placeholder chỉ thay values.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "SQL engine parse và lập plan cho prepared statement rồi bind giá trị, nên dữ liệu không đổi cấu trúc câu lệnh. LIMIT/OFFSET trong SQLite có thể bind số nguyên. ORDER BY không có nghĩa row nào là mới nhất nếu không chọn cột sort rõ và tie-breaker ổn định.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const rows=db.prepare(\"SELECT id,title FROM tasks WHERE user_id=? ORDER BY id LIMIT ? OFFSET ?\").all(userId,20,0);",
+        "explanation": "INSERT thêm row, SELECT đọc, UPDATE thay đổi, DELETE xóa. UPDATE/DELETE thiếu WHERE có thể ảnh hưởng toàn bảng; xem điều kiện bằng SELECT trước khi chạy thao tác nguy hiểm. Dùng prepared statement và bind params cho giá trị do user gửi.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Ghép title vào SQL string",
+        "explanation": "Có thể tạo SQL injection; bind với placeholder trong prepared statement."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "SQLite SELECT",
+      "url": "https://www.sqlite.org/lang_select.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "WHERE, ORDER BY và LIMIT."
+    },
+    {
+      "title": "SQLite UPDATE",
+      "url": "https://www.sqlite.org/lang_update.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "UPDATE có WHERE."
+    },
+    {
+      "title": "SQLite DELETE",
+      "url": "https://www.sqlite.org/lang_delete.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "DELETE có WHERE."
+    }
+  ],
+  "video": {
+    "videoId": "yPxGIIWrLgw",
+    "url": "https://www.youtube.com/watch?v=yPxGIIWrLgw",
+    "title": "SQL DML Tutorial - CRUD, SELECT, INSERT, UPDATE, DELETE with Examples",
+    "instructor": "IT Bulls",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "CRUD tasks bằng prepared statements",
+      "type": "implement",
+      "instructions": "Viết createTask(db,id,title) chèn row vào tasks(id INTEGER PRIMARY KEY,title TEXT NOT NULL); listTasks(db,limit,offset) trả rows [{id,title}] ORDER BY id ASC LIMIT ? OFFSET ?; renameTask(db,id,title) UPDATE theo id và trả changes. Không ghép input vào SQL. Test dùng SQLite thật trong memory.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function createTask(db,id,title){\n  // INSERT với bind.\n}\nexport function listTasks(db,limit,offset){\n  // SELECT có thứ tự.\n}\nexport function renameTask(db,id,title){\n  // UPDATE theo id.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function createTask(db,id,title){db.prepare(\"INSERT INTO tasks(id,title) VALUES(?,?)\").run(id,title);}\nexport function listTasks(db,limit,offset){return db.prepare(\"SELECT id,title FROM tasks ORDER BY id ASC LIMIT ? OFFSET ?\").all(limit,offset).map(({id,title})=>({id,title}));}\nexport function renameTask(db,id,title){return db.prepare(\"UPDATE tasks SET title=? WHERE id=?\").run(title,id).changes;}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {createTask,listTasks}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE tasks(id INTEGER PRIMARY KEY,title TEXT NOT NULL)\");createTask(db,2,\"B\");createTask(db,1,\"A\");assert.deepEqual(listTasks(db,1,0),[{id:1,title:\"A\"}]);db.close();"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {createTask,listTasks}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE tasks(id INTEGER PRIMARY KEY,title TEXT NOT NULL)\");createTask(db,2,\"B\");createTask(db,1,\"A\");assert.deepEqual(listTasks(db,1,0),[{id:1,title:\"A\"}]);db.close();"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {createTask,renameTask}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE tasks(id INTEGER PRIMARY KEY,title TEXT NOT NULL)\");createTask(db,1,\"old\");assert.equal(renameTask(db,1,\"new\"),1);assert.equal(renameTask(db,99,\"x\"),0);assert.equal(db.prepare(\"SELECT title FROM tasks WHERE id=1\").get().title,\"new\");db.close();"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {createTask,listTasks}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE tasks(id INTEGER PRIMARY KEY,title TEXT NOT NULL)\");createTask(db,1,\"x'); DROP TABLE tasks; --\");assert.equal(listTasks(db,10,0)[0].title,\"x'); DROP TABLE tasks; --\");db.close();"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "sqlite-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết createTask(db,id,title) chèn row vào tasks(id INTEGER PRIMARY KEY,title TEXT NOT NULL); listTasks(db,limit,offset) trả rows [{id,title}] ORDER BY id ASC LIMIT ? OFFSET ?; renameTask(db,id,title) UPDATE theo id và trả changes. Không ghép input vào SQL. Test dùng SQLite thật trong memory."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "UPDATE thiếu WHERE nguy cơ gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Sửa toàn bảng"
+        },
+        {
+          "id": "b",
+          "text": "Tự rollback"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ lỗi syntax"
+        },
+        {
+          "id": "d",
+          "text": "Tự giới hạn một row"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Không có WHERE, mọi row có thể bị cập nhật.",
+      "difficulty": "beginner",
+      "testedConcept": "CRUD và WHERE"
+    },
+    {
+      "id": "q2",
+      "question": "Vì sao bind params?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tự tạo index"
+        },
+        {
+          "id": "b",
+          "text": "Tách dữ liệu khỏi SQL syntax"
+        },
+        {
+          "id": "c",
+          "text": "Mã hóa DB"
+        },
+        {
+          "id": "d",
+          "text": "Tự sort"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Placeholder ngăn input đổi cấu trúc query.",
+      "difficulty": "beginner",
+      "testedConcept": "Sắp xếp và phân trang"
+    },
+    {
+      "id": "q3",
+      "question": "SELECT không ORDER BY có thứ tự ổn định không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có theo insert time"
+        },
+        {
+          "id": "b",
+          "text": "Có theo id"
+        },
+        {
+          "id": "c",
+          "text": "Không bảo đảm"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ SQLite"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "SQL không bảo đảm thứ tự nếu không ORDER BY.",
+      "difficulty": "beginner",
+      "testedConcept": "Kết quả và ràng buộc"
+    },
+    {
+      "id": "q4",
+      "question": "OFFSET rất lớn có hạn chế gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không được bind"
+        },
+        {
+          "id": "b",
+          "text": "Tự nhanh hơn keyset"
+        },
+        {
+          "id": "c",
+          "text": "Tự transaction"
+        },
+        {
+          "id": "d",
+          "text": "Có thể tốn scan và bất ổn khi dữ liệu đổi"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "DB vẫn phải đi qua nhiều row trước khi trả trang.",
+      "difficulty": "beginner",
+      "testedConcept": "CRUD và WHERE"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Khi xử lý `INSERT`, `UPDATE`, `DELETE` trong `node:sqlite` (`stmt.run(...)`), làm sao kiểm tra dòng mục tiêu có thực sự tồn tại để sửa/xóa hay không?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chạy `SELECT *` toàn bảng rồi đếm độ dài mảng JS"
+        },
+        {
+          "id": "b",
+          "text": "Kiểm tra `info.changes === null`"
+        },
+        {
+          "id": "c",
+          "text": "Kiểm tra `info.changes` (bằng `1` nếu có dòng bị tác động, `0` nếu không khớp `WHERE` -> trả 404)"
+        },
+        {
+          "id": "d",
+          "text": "Mặc định coi như luôn thành công"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "`stmt.run()` trả về `{ changes, lastInsertRowid }` giúp phát hiện không tìm thấy bản ghi chỉ trong một lượt truy vấn.",
+      "misconceptionNote": "Chạy `SELECT` rồi mới `DELETE` tốn 2 round-trip và vẫn có race condition ở giữa; kiểm tra `.changes` nguyên tử hơn.",
+      "difficulty": "intermediate",
+      "testedConcept": "Prepared statement changes verification"
+    }
+  ],
+  "summary": [
+    "INSERT thêm row, SELECT đọc, UPDATE thay đổi, DELETE xóa.",
+    "UPDATE/DELETE thiếu WHERE có thể ảnh hưởng toàn bảng; xem điều kiện bằng SELECT trước khi chạy thao tác nguy hiểm.",
+    "Dùng prepared statement và bind params cho giá trị do user gửi."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

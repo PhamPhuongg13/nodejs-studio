@@ -1,0 +1,222 @@
+{
+  "id": "kafka-architecture-topics-partitions",
+  "moduleId": "19-system-design-kafka-observability",
+  "order": 6,
+  "slug": "kafka-architecture-topics-partitions",
+  "title": "Apache Kafka Architecture: Brokers, Topics, Partitions, Consumer Groups & Offsets",
+  "description": "Hiểu bản chất Distributed Commit Log, cách chia Partition theo Key và cơ chế chia tải trong Consumer Group.",
+  "objectives": [
+    "Hiểu Kafka là Distributed Append-Only Log (không xóa message ngay khi đọc như queue truyền thống).",
+    "Nắm vai trò của Partition Key đối với đảm bảo thứ tự (ordering guarantee) và tính song song.",
+    "Hiểu cách gán Partition cho Consumers trong một Consumer Group và theo dõi Consumer Offset."
+  ],
+  "prerequisites": [
+    "sysdesign-sync-vs-async-communication"
+  ],
+  "importance": "P2",
+  "importanceReason": "Kafka là xương sống của event streaming quy mô lớn; hiểu sai về Partition và Consumer Group dẫn đến mất thứ tự sự kiện hoặc tắc nghẽn xử lý.",
+  "estimatedStudyMinutes": 35,
+  "learnContent": {
+    "whyThisMatters": "Khác với hàng đợi truyền thống (đọc xong là xóa), Apache Kafka lưu sự kiện thành một chuỗi log nối đuôi theo thời gian (commit log). Điều này cho phép nhiều hệ thống con độc lập (Billing, Warehouse, Analytics) cùng đọc lại lịch sử sự kiện theo tốc độ riêng của mình mà không giẫm chân lên nhau.",
+    "sections": [
+      {
+        "id": "topic-partition-log",
+        "title": "1. Topic, Partition & Append-Only Commit Log",
+        "calloutType": "concept",
+        "content": "- **Topic**: Tên luồng sự kiện logic (VD: `orders.events`).\n- **Partition**: Mỗi Topic được chia thành nhiều Partition vật lý trải trên các Broker. Mỗi message trong một Partition có số thứ tự tăng dần duy nhất gọi là **Offset** (`0, 1, 2, ...`).\n- **Đảm bảo thứ tự (Ordering)**: Kafka **chỉ đảm bảo thứ tự bên trong 1 Partition**, KHÔNG đảm bảo thứ tự xuyên suốt các Partition khác nhau."
+      },
+      {
+        "id": "partition-key",
+        "title": "2. Chọn Partition Key để giữ đúng thứ tự nghiệp vụ",
+        "calloutType": "tip",
+        "content": "Nếu sự kiện `OrderCreated`, `OrderPaid`, `OrderCancelled` của cùng `orderId = ORD-99` rơi vào 3 Partition khác nhau, consumer có thể xử lý `OrderCancelled` trước `OrderCreated`! Bằng cách đặt `key = orderId`, Producer dùng hàm băm cố định (`hash(key) % numPartitions`) để ép mọi sự kiện cùng đơn hàng vào đúng một Partition."
+      },
+      {
+        "id": "consumer-groups",
+        "title": "3. Consumer Groups: Scale ngang vs Broadcast (Fan-out)",
+        "calloutType": "concept",
+        "content": "- **Cùng 1 Consumer Group**: Mỗi Partition chỉ được giao cho **tối đa 1 consumer instance** trong group tại một thời điểm -> chia đều việc xử lý. Nếu Topic có 4 Partitions mà bạn chạy 6 Consumers trong 1 Group, sẽ có **2 Consumers ngồi chơi (idle)**!\n- **Khác Consumer Group** (VD: `email-group` và `analytics-group`): Mỗi Group nhận toàn bộ luồng sự kiện độc lập và lưu vị trí Offset riêng của mình."
+      }
+    ],
+    "underTheHood": "Khi lưu trữ tuần tự (sequential disk I/O) kết hợp `sendfile()` zero-copy từ OS page cache ra network socket, Kafka có thể phục vụ hàng trăm nghìn message/giây trên phần cứng phổ thông mà không tốn garbage collection nặng cho từng message.",
+    "codeExamples": [
+      {
+        "id": "ex-kafka-partitioner",
+        "title": "Mô phỏng Keyed Partitioner & Consumer Group Assignment",
+        "language": "javascript",
+        "code": "export function choosePartition(key, numPartitions) {\n  let h = 0;\n  for (const ch of String(key)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;\n  return h % numPartitions;\n}\nconsole.log('ORD-42 -> P' + choosePartition('ORD-42', 6));",
+        "explanation": "Cùng một key luôn ánh xạ vào đúng một Partition để giữ thứ tự sự kiện theo thực thể.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Tăng số lượng Consumer Pod nhiều hơn số Partition của Topic rồi thắc mắc tại sao pod thừa không chạy",
+        "wrongCode": "// Topic có 3 partitions nhưng k8s scale Consumer lên 10 pods trong cùng 1 group",
+        "rightCode": "// Số consumer hiệu dụng tối đa trong 1 group = số Partition của Topic (hoặc chia nhiều Partition từ đầu)",
+        "explanation": "Một Partition không thể bị hai consumer cùng 1 group đọc song song vì sẽ mất đảm bảo thứ tự và làm rối offset commit."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Apache Kafka Official Documentation — Introduction & Core Concepts",
+      "url": "https://kafka.apache.org/documentation/#intro_concepts_and_terms",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tài liệu chuẩn gốc về Topic, Partition, Offset, Broker và Consumer Groups."
+    },
+    {
+      "title": "Confluent Developer — Kafka Partitions and Consumer Groups",
+      "url": "https://developer.confluent.io/courses/apache-kafka/partitions/",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Giải thích sâu cách cân bằng giữa parallelism và ordering khi thiết kế Partition count."
+    }
+  ],
+  "video": {
+    "videoId": "gTwXG8lC2GM",
+    "url": "https://www.youtube.com/watch?v=gTwXG8lC2GM",
+    "title": "The Ultimate Guide of Using Kafka with Node.js",
+    "instructor": "Florian Ludewig",
+    "publishedAt": "2024-04-01",
+    "duration": "9:10",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Giải thích trực quan Topic, Partition, Consumer Group và chạy thực hành với Node.js."
+  },
+  "videoSelectionReason": "Minh họa rõ ràng kiến trúc Partition, Consumer Group và Offset trong hệ sinh thái Node.js.",
+  "codeExercises": [
+    {
+      "id": "ex-kafka-log-and-group-coordinator",
+      "title": "Mô phỏng Kafka Topic Partitions, Partition Key & Consumer Group",
+      "type": "implement",
+      "instructions": "Hoàn thiện `createTopicBroker(numPartitions)` trong `index.js`:\n- `produce({ key, value })`: Nếu có `key != null`, băm ổn định `String(key)` modulo `numPartitions` để chọn `partition`; nếu `key == null`, phân phối lần lượt round-robin `0, 1, ..., numPartitions - 1`. Nối message `{ offset, key, value, partition }` vào partition log tương ứng (`offset` bắt đầu từ `0` trên mỗi partition) và trả `{ partition, offset }`.\n- `assignConsumers(consumerIds)`: Chia đều các partition `[0..numPartitions-1]` theo kiểu round-robin cho mảng `consumerIds`. Trả về object `{ [consumerId]: number[] }` (nếu nhiều consumer hơn partition thì consumer thừa có mảng `[]`).\n- `readFromOffset(partition, offset)`: Trả mảng message trong partition có `msg.offset >= offset`.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function createTopicBroker(numPartitions = 3) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function createTopicBroker(numPartitions = 3) {\n  if (!Number.isInteger(numPartitions) || numPartitions < 1) {\n    throw new Error('Invalid numPartitions');\n  }\n  const partitions = Array.from({ length: numPartitions }, () => []);\n  let rr = 0;\n\n  function hashKey(key) {\n    const str = String(key);\n    let h = 2166136261;\n    for (let i = 0; i < str.length; i++) {\n      h ^= str.charCodeAt(i);\n      h = Math.imul(h, 16777619);\n    }\n    return (h >>> 0) % numPartitions;\n  }\n\n  return {\n    produce({ key = null, value }) {\n      const partition = key != null ? hashKey(key) : rr++ % numPartitions;\n      const log = partitions[partition];\n      const offset = log.length;\n      log.push({ offset, key, value, partition });\n      return { partition, offset };\n    },\n    assignConsumers(consumerIds) {\n      const map = {};\n      for (const id of consumerIds) map[id] = [];\n      if (consumerIds.length === 0) return map;\n      for (let p = 0; p < numPartitions; p++) {\n        const cid = consumerIds[p % consumerIds.length];\n        map[cid].push(p);\n      }\n      return map;\n    },\n    readFromOffset(partition, offset = 0) {\n      const log = partitions[partition] ?? [];\n      return log.filter((m) => m.offset >= offset);\n    },\n  };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-key-ordering-and-offsets",
+          "name": "Cùng key luôn vào đúng 1 partition theo thứ tự offset tăng dần",
+          "testCode": "const { createTopicBroker } = await importEntry();\nconst broker = createTopicBroker(4);\nconst a = broker.produce({ key: 'order-7', value: 'created' });\nconst b = broker.produce({ key: 'order-7', value: 'paid' });\nassert.equal(a.partition, b.partition);\nassert.equal(a.offset, 0);\nassert.equal(b.offset, 1);\nconst msgs = broker.readFromOffset(a.partition, 1);\nassert.equal(msgs.length, 1);\nassert.equal(msgs[0].value, 'paid');"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-consumer-group-and-round-robin",
+          "name": "Chia partition cho consumer group (consumer thừa nhận mảng rỗng) và round-robin khi key=null",
+          "testCode": "const { createTopicBroker } = await importEntry();\nconst broker = createTopicBroker(3);\nconst g = broker.assignConsumers(['c1', 'c2', 'c3', 'c4']);\nassert.equal(g.c4.length, 0);\nassert.equal(g.c1.length + g.c2.length + g.c3.length, 3);\nconst p0 = broker.produce({ key: null, value: 1 }).partition;\nconst p1 = broker.produce({ key: null, value: 2 }).partition;\nconst p2 = broker.produce({ key: null, value: 3 }).partition;\nassert.deepEqual([p0, p1, p2], [0, 1, 2]);"
+        }
+      ],
+      "hints": [
+        "Mỗi Partition giữ mảng log riêng; `offset` của record mới chính là `log.length` trước khi `push`.",
+        "Trong `assignConsumers`, mỗi partition `p` giao cho `consumerIds[p % consumerIds.length]`."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 3000,
+      "expectedBehavior": "Mô phỏng partition key hashing, offset log và phân công consumer group."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Một Topic Kafka có 4 Partitions. Bạn chạy 6 Consumer instances thuộc CÙNG một Consumer Group. Điều gì xảy ra?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Kafka tự động tạo thêm 2 Partition mới"
+        },
+        {
+          "id": "b",
+          "text": "6 Consumer chia đôi mỗi Partition để đọc cùng lúc"
+        },
+        {
+          "id": "c",
+          "text": "4 Consumer mỗi cái đọc 1 Partition, còn 2 Consumer còn lại ở trạng thái nhàn rỗi (idle)"
+        },
+        {
+          "id": "d",
+          "text": "Cả 6 Consumer bị crash"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Trong một Consumer Group, mỗi Partition chỉ gán cho đúng 1 Consumer tại một thời điểm nhằm bảo toàn thứ tự xử lý.",
+      "misconceptionNote": "Muốn chạy tối đa `K` consumer song song trong một group, Topic phải có ít nhất `K` Partitions.",
+      "difficulty": "beginner",
+      "testedConcept": "Consumer group partition limit"
+    },
+    {
+      "id": "q2",
+      "question": "Để đảm bảo mọi sự kiện của cùng một user (hoặc đơn hàng) được xử lý đúng thứ tự thời gian trong Kafka, bạn phải làm gì khi Producer gửi tin?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tạo 100 Consumer Groups giống nhau"
+        },
+        {
+          "id": "b",
+          "text": "Để Partition Key là `null`"
+        },
+        {
+          "id": "c",
+          "text": "Giảm retention về 1 giây"
+        },
+        {
+          "id": "d",
+          "text": "Đặt Partition Key bằng `userId` (hoặc `orderId`) để mọi sự kiện của thực thể đó rơi vào cùng 1 Partition"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Thứ tự message trong Kafka chỉ được bảo đảm trong phạm vi từng Partition riêng lẻ.",
+      "misconceptionNote": "Không nên chọn key có quá nhiều dữ liệu dồn vào một giá trị (như `country='VN'`) vì sẽ gây lệch tải Partition (skew).",
+      "difficulty": "beginner",
+      "testedConcept": "Kafka ordering by partition key"
+    },
+    {
+      "id": "q3",
+      "question": "Sự khác nhau giữa đọc dữ liệu trong Kafka và các hàng đợi xóa-khi-đọc truyền thống là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Kafka giữ log theo chính sách retention, cho phép nhiều Consumer Group đọc lại từ bất kỳ Offset cũ nào một cách độc lập"
+        },
+        {
+          "id": "b",
+          "text": "Kafka chỉ lưu được dữ liệu dạng ảnh"
+        },
+        {
+          "id": "c",
+          "text": "Kafka không lưu trên đĩa"
+        },
+        {
+          "id": "d",
+          "text": "Kafka tự xóa message ngay sau khi Consumer nhận được"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Mỗi Consumer Group tự theo dõi Offset của mình nên cùng 1 sự kiện có thể phục vụ nhiều dịch vụ hạ nguồn và replay lại khi sửa bug.",
+      "misconceptionNote": "Consumer cần commit offset đúng thời điểm (sau khi xử lý xong) để không mất dữ liệu khi restart.",
+      "difficulty": "intermediate",
+      "testedConcept": "Commit log & replayability"
+    }
+  ],
+  "summary": [
+    "Kafka lưu message dạng append-only commit log chia theo Partition; thứ tự chỉ đảm bảo trong 1 Partition.",
+    "Chọn Partition Key hợp lý (`orderId`/`userId`) và nhớ giới hạn scale của 1 Consumer Group bằng số Partition."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

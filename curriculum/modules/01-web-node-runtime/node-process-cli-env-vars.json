@@ -1,0 +1,281 @@
+{
+  "id": "node-process-cli-env-vars",
+  "moduleId": "01-web-node-runtime",
+  "order": 7,
+  "slug": "node-process-cli-env-vars",
+  "title": "process Object, CLI Args & Native --env-file",
+  "description": "Tách cấu hình và secrets khỏi source code bằng process.env và --env-file.",
+  "prerequisites": [
+    "node-cjs-vs-esm-interop"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích process.argv và áp dụng vào tình huống backend.",
+    "Giải thích process.env và áp dụng vào tình huống backend.",
+    "Giải thích exit và lỗi và áp dụng vào tình huống backend."
+  ],
+  "importanceReason": "Nền tảng bắt buộc để hiểu và xây dựng backend Node.js an toàn.",
+  "learnContent": {
+    "whyThisMatters": "Tách cấu hình và secrets khỏi source code bằng process.env và --env-file. Đây là nền tảng cần nắm vững trước các module sau.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "process.argv",
+        "content": "process.argv chứa đường dẫn Node, đường dẫn script và các đối số. Đọc từ slice(2) khi viết CLI; nếu cần option phức tạp, dùng parser có kiểm tra giá trị.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "process.env",
+        "content": "Biến môi trường là chuỗi hoặc undefined. Kiểm tra và chuyển kiểu tại ranh giới; đừng in secret vào log hoặc đưa env nguyên vẹn sang runner không tin cậy.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Exit và lỗi",
+        "content": "Đặt process.exitCode để báo thất bại sau khi công việc hiện tại kết thúc. process.exit() có thể cắt ngang output chưa flush; chỉ dùng khi thật cần.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Node nhận argv từ tiến trình khởi chạy và env từ hệ điều hành; cả hai là dữ liệu đầu vào không tin cậy. Parse một lần ở ranh giới rồi truyền cấu hình đã kiểm tra cho phần còn lại của app. process.exitCode cho phép Node hoàn tất I/O đang chờ trước khi thoát; process.exit() buộc thoát sớm nên có thể mất log.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "process.argv",
+        "language": "javascript",
+        "code": "const port = Number(process.env.PORT ?? '3000'); if (!Number.isInteger(port)) throw new Error('PORT invalid');",
+        "explanation": "process.argv chứa đường dẫn Node, đường dẫn script và các đối số. Đọc từ slice(2) khi viết CLI; nếu cần option phức tạp, dùng parser có kiểm tra giá trị.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Xem env là số",
+        "explanation": "process.env.PORT là string; phải parse và validate trước khi dùng."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Tài liệu tham khảo chính",
+      "url": "https://nodejs.org/api/process.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tài liệu trực tiếp cho API và khái niệm của bài học."
+    }
+  ],
+  "video": {
+    "videoId": "ciEftYTz3cY",
+    "url": "https://www.youtube.com/watch?v=ciEftYTz3cY",
+    "title": "Environment Variables in Node.js & Express.js",
+    "instructor": "Thapa Technical",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "hi",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video theo đúng chủ đề; dùng tài liệu đọc để cập nhật hành vi Node.js hiện đại."
+  },
+  "videoSelectionReason": "Video theo đúng chủ đề; tài liệu đọc là nguồn cho chi tiết kỹ thuật hiện đại.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Viết readPort(env)",
+      "type": "implement",
+      "instructions": "Viết readPort(env): trả port nguyên 1..65535 từ env.PORT, mặc định 3000 khi thiếu; ném Error nếu không hợp lệ.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function readPort(env) {\n  // Validate chuỗi PORT.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function readPort(env) {\n  const raw = env.PORT;\n  if (raw === undefined) return 3000;\n  if (!/^[1-9]\\d*$/.test(raw)) throw new Error(\"Invalid PORT\");\n  const port=Number(raw);\n  if (!Number.isInteger(port) || port>65535) throw new Error(\"Invalid PORT\");\n  return port;\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "test-1",
+          "name": "Tình huống 1",
+          "testCode": "const {readPort}=await importEntry(); assert.deepEqual(readPort({\"PORT\": \"8080\"}),8080);"
+        },
+        {
+          "id": "test-2",
+          "name": "Tình huống 2",
+          "testCode": "const {readPort}=await importEntry(); assert.deepEqual(readPort({}),3000);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {readPort}=await importEntry(); assert.deepEqual(readPort({\"PORT\": \"8080\"}),8080);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 2",
+          "testCode": "const {readPort}=await importEntry(); assert.deepEqual(readPort({}),3000);"
+        },
+        {
+          "id": "test-boundary",
+          "name": "Trường hợp biên",
+          "testCode": "const {readPort}=await importEntry(); assert.throws(()=>readPort({PORT:\"0\"})); assert.throws(()=>readPort({PORT:\"65536\"})); assert.throws(()=>readPort({PORT:\"80x\"}));"
+        }
+      ],
+      "hints": [
+        "Đọc kỹ kiểu đầu vào và đầu ra.",
+        "Thử ví dụ đầu tiên trước rồi xét trường hợp biên."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết readPort(env): trả port nguyên 1..65535 từ env.PORT, mặc định 3000 khi thiếu; ném Error nếu không hợp lệ."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Đối số người dùng thường bắt đầu ở argv index nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "3"
+        },
+        {
+          "id": "b",
+          "text": "0"
+        },
+        {
+          "id": "c",
+          "text": "1"
+        },
+        {
+          "id": "d",
+          "text": "2"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Hai phần tử đầu của argv là đường dẫn node và script; đối số CLI bắt đầu từ index 2.",
+      "difficulty": "intermediate",
+      "testedConcept": "process.argv"
+    },
+    {
+      "id": "q2",
+      "question": "Giá trị process.env.PORT có kiểu gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Boolean"
+        },
+        {
+          "id": "b",
+          "text": "Luôn number"
+        },
+        {
+          "id": "c",
+          "text": "String hoặc undefined"
+        },
+        {
+          "id": "d",
+          "text": "URL"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Giá trị env được cung cấp dạng string hoặc undefined, dù trông giống số.",
+      "difficulty": "intermediate",
+      "testedConcept": "process.env"
+    },
+    {
+      "id": "q3",
+      "question": "Vì sao validate env?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để tăng tốc V8"
+        },
+        {
+          "id": "b",
+          "text": "Có thể thiếu hoặc sai kiểu/giá trị"
+        },
+        {
+          "id": "c",
+          "text": "Để bật DNS"
+        },
+        {
+          "id": "d",
+          "text": "Để nén code"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "PORT thiếu, sai dạng hoặc ngoài khoảng cần bị từ chối trước khi mở server.",
+      "difficulty": "intermediate",
+      "testedConcept": "Exit và lỗi"
+    },
+    {
+      "id": "q4",
+      "question": "process.exitCode khác process.exit() ở đâu?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Cho phép công việc đang chờ hoàn tất"
+        },
+        {
+          "id": "b",
+          "text": "Luôn giết ngay"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ browser dùng"
+        },
+        {
+          "id": "d",
+          "text": "Tự retry"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Gán exitCode báo mã lỗi mà không cắt ngay stdout/stderr đang chờ flush.",
+      "difficulty": "intermediate",
+      "testedConcept": "process.argv"
+    },
+    {
+      "id": "q5",
+      "question": "Có nên log secret từ env?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Nếu base64"
+        },
+        {
+          "id": "b",
+          "text": "Luôn có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ production"
+        },
+        {
+          "id": "d",
+          "text": "Không"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Secret trong env không nên ghi log vì log có thể được lưu hoặc chia sẻ.",
+      "difficulty": "intermediate",
+      "testedConcept": "process.env"
+    }
+  ],
+  "summary": [
+    "Đọc từ slice(2) khi viết CLI; nếu cần option phức tạp, dùng parser có kiểm tra giá trị.",
+    "Biến môi trường là chuỗi hoặc undefined.",
+    "Kiểm tra và chuyển kiểu tại ranh giới; đừng in secret vào log hoặc đưa env nguyên vẹn sang runner không tin cậy."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

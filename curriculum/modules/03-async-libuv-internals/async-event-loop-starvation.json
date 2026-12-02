@@ -1,0 +1,274 @@
+{
+  "id": "async-event-loop-starvation",
+  "moduleId": "03-async-libuv-internals",
+  "order": 3,
+  "slug": "async-event-loop-starvation",
+  "title": "Event Loop Starvation, ReDoS & Chiến lược Offload CPU",
+  "description": "Ngăn vòng lặp nặng, JSON.parse lớn và regex ReDoS làm treo server.",
+  "prerequisites": [
+    "async-event-loop-6-phases"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng starvation là mất cơ hội chạy trong Node.js.",
+    "Giải thích và áp dụng chia nhỏ công việc trong Node.js.",
+    "Giải thích và áp dụng giới hạn đầu vào trong Node.js."
+  ],
+  "importanceReason": "Chỉ một vòng lặp CPU nặng hoặc regex ReDoS cũng đủ làm đơ hàng ngàn kết nối đang mở trên Event Loop đơn luồng.",
+  "learnContent": {
+    "whyThisMatters": "Ngăn vòng lặp nặng, JSON.parse lớn và regex ReDoS làm treo server. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Starvation là mất cơ hội chạy",
+        "content": "Một callback CPU dài hoặc chuỗi process.nextTick tự xếp tiếp có thể ngăn event loop quay lại poll/timers. Kết quả là latency tăng dù máy chưa hết RAM.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Chia nhỏ công việc",
+        "content": "Xử lý dữ liệu thành batch hữu hạn và await setImmediate giữa các batch để I/O có cơ hội tiến. Batch quá nhỏ gây overhead; batch quá lớn vẫn lag. Đo latency p95 và event-loop delay để chọn kích thước.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Giới hạn đầu vào",
+        "content": "JSON.parse cực lớn, regex backtracking hoặc vòng lặp theo input người dùng đều có thể gây DoS. Đặt giới hạn kích thước, chọn thuật toán tuyến tính và dùng worker threads cho CPU nặng; Promise không tự giải quyết.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "process.nextTick queue được drain trước khi event loop tiếp tục, nên tự đệ quy nextTick có thể giữ tiến trình mãi trong queue đó. setImmediate xếp callback ở check phase của lượt sau, tạo cơ hội cho poll/timers chạy. Chia batch không thay đổi tổng CPU, chỉ cải thiện độ công bằng.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "for(let i=0;i<items.length;i+=1000){processBatch(items.slice(i,i+1000));await new Promise(resolve=>setImmediate(resolve));}",
+        "explanation": "Một callback CPU dài hoặc chuỗi process.nextTick tự xếp tiếp có thể ngăn event loop quay lại poll/timers. Kết quả là latency tăng dù máy chưa hết RAM.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Dùng Promise.resolve liên tục để yield I/O",
+        "explanation": "Microtask liên tục vẫn có thể giữ quyền điều khiển; dùng setImmediate để nhường vòng lặp."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Do not block the Event Loop",
+      "url": "https://nodejs.org/learn/asynchronous-work/dont-block-the-event-loop",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Nguyên nhân và cách tránh event-loop starvation."
+    }
+  ],
+  "video": {
+    "videoId": "T1NQWLVCA5c",
+    "url": "https://www.youtube.com/watch?v=T1NQWLVCA5c",
+    "title": "Node.js Event Loop Masterclass: Timers, Poll Phase & nextTick Explained",
+    "instructor": "NerdVerse",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Tổng theo batch có nhường event loop",
+      "type": "implement",
+      "instructions": "Viết async sumBatched(numbers,batchSize): validate batchSize là số nguyên dương; cộng tối đa batchSize phần tử mỗi lượt, await setImmediate giữa các batch khi còn dữ liệu, trả tổng. Không dùng Promise.resolve để yield.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export async function sumBatched(numbers,batchSize) {\n  // Cộng theo batch và nhường event loop.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export async function sumBatched(numbers,batchSize) {\n  if(!Number.isInteger(batchSize)||batchSize<1) throw new RangeError(\"Invalid batch size\");\n  let sum=0;for(let i=0;i<numbers.length;i+=batchSize){for(let j=i;j<Math.min(i+batchSize,numbers.length);j++)sum+=numbers[j];if(i+batchSize<numbers.length)await new Promise(resolve=>setImmediate(resolve));}\n  return sum;\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {sumBatched}=await importEntry();assert.equal(await sumBatched([1,2,3],2),6);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {sumBatched}=await importEntry();assert.equal(await sumBatched([1,2,3],2),6);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {sumBatched}=await importEntry();assert.equal(await sumBatched([],2),0);await assert.rejects(sumBatched([1],0),RangeError);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {sumBatched}=await importEntry();let fired=false;setImmediate(()=>{fired=true});assert.equal(await sumBatched([1,2,3,4],1),10);assert.equal(fired,true);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết async sumBatched(numbers,batchSize): validate batchSize là số nguyên dương; cộng tối đa batchSize phần tử mỗi lượt, await setImmediate giữa các batch khi còn dữ liệu, trả tổng. Không dùng Promise.resolve để yield."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "nextTick đệ quy vô hạn gây gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tăng cache"
+        },
+        {
+          "id": "b",
+          "text": "Tự tạo worker"
+        },
+        {
+          "id": "c",
+          "text": "Backpressure đĩa"
+        },
+        {
+          "id": "d",
+          "text": "Starvation"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Queue nextTick được drain trước khi quay lại I/O nên có thể chiếm event loop.",
+      "difficulty": "beginner",
+      "testedConcept": "Starvation là mất cơ hội chạy"
+    },
+    {
+      "id": "q2",
+      "question": "Promise.resolve liên tục có luôn nhường I/O không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ với fetch"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Không"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ Node 26"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Microtasks có thể chạy liên tiếp trước khi event loop xử lý I/O.",
+      "difficulty": "beginner",
+      "testedConcept": "Chia nhỏ công việc"
+    },
+    {
+      "id": "q3",
+      "question": "setImmediate giữa batch giúp gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Giảm tổng phép cộng"
+        },
+        {
+          "id": "b",
+          "text": "Cho event loop xử lý việc khác"
+        },
+        {
+          "id": "c",
+          "text": "Tăng RAM"
+        },
+        {
+          "id": "d",
+          "text": "Tự nén"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Yield sang check phase tạo cơ hội cho callback khác chạy.",
+      "difficulty": "beginner",
+      "testedConcept": "Giới hạn đầu vào"
+    },
+    {
+      "id": "q4",
+      "question": "Chia batch làm tổng CPU ít hơn không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ trên M1"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ khi async"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Chia nhỏ cải thiện độ công bằng và latency, không giảm số phép toán.",
+      "difficulty": "beginner",
+      "testedConcept": "Starvation là mất cơ hội chạy"
+    },
+    {
+      "id": "q5",
+      "question": "JSON.parse input quá lớn có rủi ro gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tự hủy"
+        },
+        {
+          "id": "b",
+          "text": "Tự stream"
+        },
+        {
+          "id": "c",
+          "text": "Không tốn CPU"
+        },
+        {
+          "id": "d",
+          "text": "Chặn main thread"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "JSON.parse là thao tác đồng bộ theo kích thước input, cần giới hạn trước khi parse.",
+      "difficulty": "beginner",
+      "testedConcept": "Chia nhỏ công việc"
+    }
+  ],
+  "summary": [
+    "Một callback CPU dài hoặc chuỗi process.Xử lý dữ liệu thành batch hữu hạn và await setImmediate giữa các batch để I/O có cơ hội tiến."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

@@ -1,0 +1,217 @@
+{
+  "id": "nestjs-pipes-guards-interceptors-filters",
+  "moduleId": "18-clean-architecture-solid-nestjs",
+  "order": 6,
+  "slug": "nestjs-pipes-guards-interceptors-filters",
+  "title": "NestJS Request Lifecycle: Pipes, Guards, Interceptors & Exception Filters",
+  "description": "Nắm chính xác thứ tự thực thi của NestJS Request Lifecycle: Middleware -> Guards -> Interceptors (pre) -> Pipes -> Handler -> Interceptors (post) -> Exception Filters.",
+  "objectives": [
+    "Thuộc lòng thứ tự chạy của 5 thành phần trong NestJS Request Lifecycle.",
+    "Phân biệt vai trò: **Guards** (Auth/RBAC, 401/403), **Pipes** (Validation & Transform DTO), **Interceptors** (Timing, Logging, Wrap Response), **Exception Filters** (Chuẩn hóa JSON lỗi).",
+    "Hiểu nơi nào chạy trước và nơi nào bắt được lỗi từ các bước sau."
+  ],
+  "prerequisites": [
+    "nestjs-core-modules-controllers-providers"
+  ],
+  "importance": "P2",
+  "importanceReason": "Đặt nhầm logic authentication vào Pipe hoặc logic validation vào Interceptor gây sai thứ tự phản hồi 401 vs 400; nắm Request Lifecycle giúp viết code NestJS chuẩn xác ngay lập tức.",
+  "estimatedStudyMinutes": 30,
+  "learnContent": {
+    "whyThisMatters": "Trong Express, mọi thứ đều là middleware chạy tuần tự theo thứ tự `app.use()`. NestJS chia tách middleware thành các khái niệm chuyên biệt với thứ tự thực thi cố định — biết rõ thứ tự này giúp bạn không bao giờ đặt nhầm chỗ xử lý Auth, Validation hay Logging.",
+    "sections": [
+      {
+        "id": "lifecycle-order",
+        "title": "1. Thứ tự chuẩn xác của NestJS Request Lifecycle",
+        "calloutType": "concept",
+        "content": "1. **Middleware** (Express/Fastify middleware: Helmet, CORS, Request-ID).\n2. **Guards (`canActivate`)**: Kiểm tra xác thực & phân quyền (trả `false` hoặc ném `ForbiddenException`/`UnauthorizedException` -> **401/403** TRƯỚC khi tốn công validate body).\n3. **Interceptors (Pre-handler)**: Chạy trước controller (ghi timestamp bắt đầu, cache hit shortcut).\n4. **Pipes (`transform`)**: Validate & biến đổi `req.body`/`params`/`query` (ném `BadRequestException` -> **400**).\n5. **Controller Route Handler** (và Service).\n6. **Interceptors (Post-handler)**: Chạy sau handler (đo latency, chuẩn hóa `{ data }` envelope).\n7. **Exception Filters (`catch`)**: Bắt mọi exception phát sinh từ Guards, Pipes, Interceptors hoặc Handler để format JSON lỗi đồng nhất."
+      }
+    ],
+    "diagram": {
+      "title": "NestJS Request Lifecycle Pipeline",
+      "kind": "flow",
+      "content": "Request -> [Middleware] -> [Guards (AuthZ)] -> [Interceptors (Pre)] -> [Pipes (Validate)] -> [Controller] -> [Interceptors (Post)] -> Response\n                                  \\_________________ bất kỳ lỗi nào __________________/ -> [Exception Filters] -> Error JSON",
+      "caption": "Guards luôn chạy trước Pipes để từ chối request trái phép trước khi parse/validate dữ liệu."
+    },
+    "underTheHood": "NestJS dùng `ExecutionContext` (bọc lấy HTTP `req`/`res`, WebSocket client hoặc RPC context) để cùng một Guard hoặc Interceptor có thể tái sử dụng xuyên suốt nhiều giao thức khác nhau.",
+    "codeExamples": [
+      {
+        "id": "ex-lifecycle-stages",
+        "title": "Kiểm chứng thứ tự thực thi Lifecycle",
+        "language": "javascript",
+        "code": "const lifecycle = ['Middleware', 'Guard', 'Interceptor:Pre', 'Pipe', 'Handler', 'Interceptor:Post'];\nconsole.log(lifecycle.join(' -> '));",
+        "explanation": "Guard đứng trước Interceptor:Pre và Pipe; Exception Filter bao bọc bắt lỗi của các tầng sau Middleware.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Dùng Middleware cho Auth Guard phụ thuộc vào Decorator `@Roles('admin')`",
+        "wrongCode": "// Middleware chạy trước khi NestJS biết route nào đang khớp nên KHÔNG đọc được Reflector metadata `@Roles`!",
+        "rightCode": "// Dùng Guard (`implements CanActivate`) vì Guard có `context.getHandler()` để đọc `@Roles` metadata.",
+        "explanation": "Middleware không có `ExecutionContext` gắn với route handler metadata; chỉ Guards và Interceptors mới đọc được decorator metadata."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "NestJS Official Docs: Request Lifecycle FAQ",
+      "url": "https://docs.nestjs.com/faq/request-lifecycle",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tài liệu chính thức liệt kê chính xác thứ tự Middleware, Guards, Interceptors, Pipes và Filters."
+    },
+    {
+      "title": "NestJS Official Docs: Guards & Pipes",
+      "url": "https://docs.nestjs.com/guards",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Cách thiết kế ExecutionContext và Authorization Guards."
+    }
+  ],
+  "video": {
+    "videoId": "Q6NpiIp-6WM",
+    "url": "https://www.youtube.com/watch?v=Q6NpiIp-6WM",
+    "title": "NestJS Full Course for Beginners in 2026 | Build a Production-Ready API",
+    "instructor": "JavaScript Mastery",
+    "publishedAt": "2026-01-01",
+    "duration": "1:46:35",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Khóa NestJS 2026 đầy đủ hướng dẫn thực hành Guards, Pipes, Interceptors và Exception Filters."
+  },
+  "videoSelectionReason": "Hướng dẫn thực chiến 2026 về kiến trúc pipeline Pipes, Guards, Interceptors và Filters trong NestJS.",
+  "codeExercises": [
+    {
+      "id": "ex-nestjs-lifecycle-pipeline",
+      "title": "Xây dựng NestJS Request Lifecycle Simulator (Guard -> Interceptor -> Pipe -> Handler -> Filter)",
+      "type": "implement",
+      "instructions": "Hoàn thiện `runNestPipeline({ middlewares, guards, interceptors, pipes, handler, filters }, ctx)` trong `index.ts` theo đúng thứ tự NestJS:\n1. Chạy `middlewares` tuần tự (nếu lỗi, xử lý qua `filters`).\n2. Chạy `guards`: mỗi guard trả boolean; nếu `false` ném `{ statusCode: 403, message: 'Forbidden' }` (hoặc guard tự ném lỗi).\n3. Chạy `interceptors` theo mô hình bọc (onion/pre-post): phần `pre` chạy trước `pipes` & `handler`, phần `post` nhận `result` trả về từ `handler` và có thể biến đổi result.\n4. Chạy `pipes` biến đổi tuần tự `ctx.body = await pipe(ctx.body)`.\n5. Chạy `handler(ctx)`.\n6. Nếu có bất kỳ lỗi nào ở bước 2–5 (hoặc 1), chuyển vào `filters` (filter đầu tiên xử lý lỗi và trả `{ statusCode, body }`), nếu không có filter trả `{ statusCode: 500, body: { error: err.message } }`.",
+      "entryFile": "index.ts",
+      "starterFiles": {
+        "index.ts": "export async function runNestPipeline(pipeline: any, ctx: any) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.ts": "export async function runNestPipeline(pipeline: any, ctx: any) {\n  const { middlewares = [], guards = [], interceptors = [], pipes = [], handler, filters = [] } = pipeline;\n  try {\n    for (const mw of middlewares) {\n      await mw(ctx);\n    }\n    for (const guard of guards) {\n      const ok = await guard(ctx);\n      if (!ok) {\n        const err: any = new Error('Forbidden');\n        err.statusCode = 403;\n        throw err;\n      }\n    }\n    const runCore = async () => {\n      for (const pipe of pipes) {\n        ctx.body = await pipe(ctx.body);\n      }\n      return handler(ctx);\n    };\n    const wrapped = interceptors.reduceRight(\n      (next: () => Promise<unknown>, interceptor: (c: any, n: () => Promise<unknown>) => Promise<unknown>) =>\n        () => interceptor(ctx, next),\n      runCore,\n    );\n    const data = await wrapped();\n    return { statusCode: 200, body: data };\n  } catch (err: any) {\n    if (filters.length > 0) {\n      return filters[0](err, ctx);\n    }\n    return { statusCode: err?.statusCode ?? 500, body: { error: err?.message ?? 'Internal Error' } };\n  }\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-lifecycle-exact-order",
+          "name": "Chạy đúng thứ tự Middleware -> Guard -> Interceptor:Pre -> Pipe -> Handler -> Interceptor:Post",
+          "testCode": "const { runNestPipeline } = await importEntry();\nconst trace = [];\nconst res = await runNestPipeline({\n  middlewares: [() => trace.push('mw')],\n  guards: [() => { trace.push('guard'); return true; }],\n  interceptors: [async (_c, next) => { trace.push('int:pre'); const r = await next(); trace.push('int:post'); return { wrapped: r }; }],\n  pipes: [(b) => { trace.push('pipe'); return { ...b, trimmed: b.name.trim() }; }],\n  handler: (c) => { trace.push('handler'); return c.body.trimmed; },\n}, { body: { name: '  An  ' } });\nassert.deepEqual(trace, ['mw', 'guard', 'int:pre', 'pipe', 'handler', 'int:post']);\nassert.deepEqual(res, { statusCode: 200, body: { wrapped: 'An' } });"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-guard-shortcircuits-before-pipe-and-filter",
+          "name": "Guard từ chối 403 trước khi chạy Pipe/Handler và Filter bắt đúng lỗi",
+          "testCode": "const { runNestPipeline } = await importEntry();\nlet pipeRan = false;\nconst res = await runNestPipeline({\n  guards: [() => false],\n  pipes: [() => { pipeRan = true; }],\n  handler: () => 'never',\n  filters: [(err) => ({ statusCode: err.statusCode, body: { filtered: err.message } })]\n}, {});\nassert.equal(pipeRan, false);\nassert.deepEqual(res, { statusCode: 403, body: { filtered: 'Forbidden' } });"
+        }
+      ],
+      "hints": [
+        "Dùng `interceptors.reduceRight(...)` để bọc `runCore` (gồm `pipes` + `handler`) theo mô hình hành tây.",
+        "Chạy `guards` trước `interceptors` và `pipes` để chặn 401/403 sớm."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Chạy đúng thứ tự NestJS Request Lifecycle với Exception Filter bắt lỗi tập trung."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Thứ tự thực thi ĐÚNG của một request hợp lệ trong NestJS là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Exception Filter -> Handler -> Guard"
+        },
+        {
+          "id": "b",
+          "text": "Pipe -> Guard -> Middleware -> Handler"
+        },
+        {
+          "id": "c",
+          "text": "Middleware -> Guard -> Interceptor (pre) -> Pipe -> Controller Handler -> Interceptor (post)"
+        },
+        {
+          "id": "d",
+          "text": "Handler -> Pipe -> Guard"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Guards chạy sau Middleware và trước Interceptor/Pipe để bảo vệ quyền truy cập trước khi biến đổi hay xử lý dữ liệu.",
+      "misconceptionNote": "Không nên nhầm Pipe chạy trước Guard: Guard phải chặn user chưa đăng nhập trước khi Pipe parse/validate input.",
+      "difficulty": "beginner",
+      "testedConcept": "NestJS Request Lifecycle order"
+    },
+    {
+      "id": "q2",
+      "question": "Vì sao không thể đọc metadata của decorator `@Roles('admin')` (gắn trên Controller method) bên trong Express Middleware truyền thống của NestJS?",
+      "type": "debugging",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì TypeScript cấm dùng decorator trên method"
+        },
+        {
+          "id": "b",
+          "text": "Vì Express xóa toàn bộ decorator"
+        },
+        {
+          "id": "c",
+          "text": "Vì `@Roles` chỉ chạy trong Exception Filter"
+        },
+        {
+          "id": "d",
+          "text": "Vì Middleware chạy trước khi router khớp ExecutionContext với controller/handler metadata; phải dùng `Guard` (`ExecutionContext`)"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "`Guard` nhận `ExecutionContext` có `getHandler()` và `getClass()` để dùng `Reflector` đọc metadata.",
+      "misconceptionNote": "Auth JWT có thể giải mã ở Middleware/Guard, nhưng kiểm tra `@Roles` phân quyền phải nằm trong Guard.",
+      "difficulty": "intermediate",
+      "testedConcept": "Guards & ExecutionContext"
+    },
+    {
+      "id": "q3",
+      "question": "Thành phần nào phù hợp nhất để đo tổng thời gian xử lý một route và gói JSON kết quả thành `{ success: true, data }`?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Interceptor (sử dụng RxJS / pre-post wrapping)"
+        },
+        {
+          "id": "b",
+          "text": "Pipe"
+        },
+        {
+          "id": "c",
+          "text": "Guard"
+        },
+        {
+          "id": "d",
+          "text": "tsconfig.json"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Interceptor bao cả trước (lấy `Date.now()`) và sau (map response) của route handler.",
+      "misconceptionNote": "Pipes chỉ biến đổi/validate dữ liệu đầu vào trước khi vào handler.",
+      "difficulty": "beginner",
+      "testedConcept": "Interceptors vs Pipes"
+    }
+  ],
+  "summary": [
+    "Middleware -> Guards (AuthZ) -> Interceptors (Pre) -> Pipes (Validation) -> Handler -> Interceptors (Post).",
+    "Exception Filters chuẩn hóa mọi lỗi ném ra từ các tầng trên."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS",
+    "NestJS": "11.x"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

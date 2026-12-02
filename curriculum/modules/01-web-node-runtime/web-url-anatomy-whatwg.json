@@ -1,0 +1,263 @@
+{
+  "id": "web-url-anatomy-whatwg",
+  "moduleId": "01-web-node-runtime",
+  "order": 2,
+  "slug": "web-url-anatomy-whatwg",
+  "title": "Cấu trúc URL & WHATWG URL API trong Node.js",
+  "description": "Phân tích pathname và searchParams an toàn bằng new URL().",
+  "prerequisites": [
+    "web-client-server-dns-http"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 20,
+  "objectives": [
+    "Giải thích các phần của url và áp dụng vào tình huống backend.",
+    "Giải thích whatwg url và áp dụng vào tình huống backend.",
+    "Giải thích an toàn khi dùng url và áp dụng vào tình huống backend."
+  ],
+  "importanceReason": "Kiến thức quan trọng giúp viết và bảo trì ứng dụng Node.js đúng cách.",
+  "learnContent": {
+    "whyThisMatters": "Phân tích pathname và searchParams an toàn bằng new URL(). Bài này giúp tránh sai sót khi triển khai thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Các phần của URL",
+        "content": "URL gồm scheme, hostname, port tùy chọn, pathname, search và hash. Origin là scheme + host + port; hash không gửi lên server trong HTTP request thông thường.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "WHATWG URL",
+        "content": "new URL(input, base) parse hoặc resolve URL tương đối. Dùng URLSearchParams để đọc query; đừng tự split theo ? và & vì encoding, giá trị lặp và ký tự đặc biệt.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "An toàn khi dùng URL",
+        "content": "Kiểm tra protocol và hostname nếu URL do người dùng cung cấp. Một URL hợp lệ cú pháp vẫn có thể trỏ tới tài nguyên không được phép; không dùng parse thành công làm kiểm tra truy cập.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "new URL(input, base) parse hoặc resolve URL tương đối. Dùng URLSearchParams để đọc query; đừng tự split theo ? và & vì encoding, giá trị lặp và ký tự đặc biệt.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Các phần của URL",
+        "language": "javascript",
+        "code": "const u = new URL('/users?page=2', 'https://api.example'); console.log(u.searchParams.get('page'));",
+        "explanation": "URL gồm scheme, hostname, port tùy chọn, pathname, search và hash. Origin là scheme + host + port; hash không gửi lên server trong HTTP request thông thường.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Tự tách chuỗi query",
+        "explanation": "URLSearchParams xử lý percent encoding và giá trị lặp đúng chuẩn hơn split thủ công."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Tài liệu tham khảo chính",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/URL",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tài liệu trực tiếp cho API và khái niệm của bài học."
+    }
+  ],
+  "video": {
+    "videoId": "yyLI4q5ir9Y",
+    "url": "https://www.youtube.com/watch?v=yyLI4q5ir9Y",
+    "title": "Các Thành Phần của URL",
+    "instructor": "Hỏi Dân IT",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "vi",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video theo đúng chủ đề; dùng tài liệu đọc để cập nhật hành vi Node.js hiện đại."
+  },
+  "videoSelectionReason": "Video theo đúng chủ đề; tài liệu đọc là nguồn cho chi tiết kỹ thuật hiện đại.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Viết getPage(input)",
+      "type": "implement",
+      "instructions": "Viết getPage(input): đọc page từ URL tuyệt đối; trả số nguyên dương, mặc định 1 nếu thiếu hoặc không hợp lệ.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function getPage(input) {\n  // Đọc URLSearchParams.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function getPage(input) {\n  const raw = new URL(input).searchParams.get(\"page\");\n  if (raw === null || !/^[1-9]\\d*$/.test(raw)) return 1;\n  const page = Number(raw);\n  return Number.isSafeInteger(page) ? page : 1;\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "test-1",
+          "name": "Tình huống 1",
+          "testCode": "const {getPage}=await importEntry(); assert.deepEqual(getPage(\"https://a.test/?page=3\"),3);"
+        },
+        {
+          "id": "test-2",
+          "name": "Tình huống 2",
+          "testCode": "const {getPage}=await importEntry(); assert.deepEqual(getPage(\"https://a.test/?page=-1\"),1);"
+        },
+        {
+          "id": "test-3",
+          "name": "Tình huống 3",
+          "testCode": "const {getPage}=await importEntry(); assert.deepEqual(getPage(\"https://a.test/\"),1);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {getPage}=await importEntry(); assert.deepEqual(getPage(\"https://a.test/?page=3\"),3);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 2",
+          "testCode": "const {getPage}=await importEntry(); assert.deepEqual(getPage(\"https://a.test/?page=-1\"),1);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 3",
+          "testCode": "const {getPage}=await importEntry(); assert.deepEqual(getPage(\"https://a.test/\"),1);"
+        },
+        {
+          "id": "test-boundary",
+          "name": "Trường hợp biên",
+          "testCode": "const {getPage}=await importEntry(); assert.equal(getPage(\"https://a.test/?page=999999999999999999999\"),1); assert.equal(getPage(\"https://a.test/?page=03\"),1);"
+        }
+      ],
+      "hints": [
+        "Đọc kỹ kiểu đầu vào và đầu ra.",
+        "Thử ví dụ đầu tiên trước rồi xét trường hợp biên."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết getPage(input): đọc page từ URL tuyệt đối; trả số nguyên dương, mặc định 1 nếu thiếu hoặc không hợp lệ."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Hash của URL thông thường có gửi trong HTTP request không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không"
+        },
+        {
+          "id": "b",
+          "text": "Luôn có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ POST"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ HTTPS"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Fragment sau # được xử lý phía client và thông thường không nằm trong request target gửi server.",
+      "difficulty": "beginner",
+      "testedConcept": "Các phần của URL"
+    },
+    {
+      "id": "q2",
+      "question": "Đọc query nên dùng gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "split(\"&\")"
+        },
+        {
+          "id": "b",
+          "text": "URLSearchParams"
+        },
+        {
+          "id": "c",
+          "text": "JSON.parse"
+        },
+        {
+          "id": "d",
+          "text": "path.join"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "URLSearchParams xử lý percent encoding và khóa lặp; split thủ công dễ sai.",
+      "difficulty": "beginner",
+      "testedConcept": "WHATWG URL"
+    },
+    {
+      "id": "q3",
+      "question": "Origin gồm những phần nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Query và hash"
+        },
+        {
+          "id": "b",
+          "text": "Path và hash"
+        },
+        {
+          "id": "c",
+          "text": "Scheme, host và port"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ hostname"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Origin là scheme, host và port; path/query không thuộc origin.",
+      "difficulty": "beginner",
+      "testedConcept": "An toàn khi dùng URL"
+    },
+    {
+      "id": "q4",
+      "question": "new URL(relative, base) làm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Mã hóa body"
+        },
+        {
+          "id": "b",
+          "text": "Tạo DNS record"
+        },
+        {
+          "id": "c",
+          "text": "Gửi request"
+        },
+        {
+          "id": "d",
+          "text": "Resolve relative theo base"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Base URL cho phép new URL giải quyết đường dẫn tương đối thành URL tuyệt đối.",
+      "difficulty": "beginner",
+      "testedConcept": "Các phần của URL"
+    }
+  ],
+  "summary": [
+    "URL gồm scheme, hostname, port tùy chọn, pathname, search và hash.new URL(input, base) parse hoặc resolve URL tương đối.",
+    "Kiểm tra protocol và hostname nếu URL do người dùng cung cấp."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

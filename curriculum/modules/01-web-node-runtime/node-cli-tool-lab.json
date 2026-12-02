@@ -1,0 +1,237 @@
+{
+  "id": "node-cli-tool-lab",
+  "moduleId": "01-web-node-runtime",
+  "order": 11,
+  "slug": "node-cli-tool-lab",
+  "title": "Mini-Lab: System & Env Diagnostic CLI Tool",
+  "description": "Xây dựng công cụ CLI kết hợp node:os, node:path, process.argv và node:crypto.",
+  "prerequisites": [
+    "node-process-cli-env-vars",
+    "node-path-os-modules",
+    "node-crypto-hashing-uuid"
+  ],
+  "importance": "P2",
+  "estimatedStudyMinutes": 35,
+  "objectives": [
+    "Giải thích và áp dụng thiết kế lệnh cli trong Node.js.",
+    "Giải thích và áp dụng đường dẫn và tệp trong Node.js.",
+    "Giải thích và áp dụng id và kết quả trong Node.js."
+  ],
+  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "learnContent": {
+    "whyThisMatters": "Xây dựng công cụ CLI kết hợp node:os, node:path, process.argv và node:crypto. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Thiết kế lệnh CLI",
+        "content": "Một CLI nhận argv, kiểm tra số lượng và kiểu đối số, trả mã lỗi rõ. Tách parse khỏi I/O để kiểm tra bằng test; in hướng dẫn ngắn khi người dùng nhập sai.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Đường dẫn và tệp",
+        "content": "Dùng path.resolve để xác định tệp dựa trên thư mục làm việc và kiểm tra ranh giới nếu đường dẫn từ người dùng. Không đưa chuỗi từ argv thẳng vào shell; spawn shell:false khi cần gọi tiến trình con.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "ID và kết quả",
+        "content": "randomUUID tạo ID cho bản ghi mới; tách phần tạo ID thành dependency được truyền vào để test xác định. Lệnh có thể in JSON để dễ dùng trong script, nhưng không được tiết lộ env hoặc secret.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "process.argv[0] là đường dẫn Node và argv[1] là script; phần do người dùng truyền bắt đầu ở index 2. Mã thoát khác 0 báo lỗi cho shell và pipeline. Việc kiểm tra input trước khi ghi file giúp tránh tạo dữ liệu sai hoặc vượt thư mục cho phép.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const args=process.argv.slice(2);\nif(args[0]!==\"add\") process.exitCode=1;",
+        "explanation": "Một CLI nhận argv, kiểm tra số lượng và kiểu đối số, trả mã lỗi rõ. Tách parse khỏi I/O để kiểm tra bằng test; in hướng dẫn ngắn khi người dùng nhập sai.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Ghép argv vào shell command",
+        "explanation": "Một chuỗi argv có thể bị diễn giải thành lệnh shell; parse từng đối số và tránh shell:true."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js command-line API",
+      "url": "https://nodejs.org/api/cli.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Cách chạy script và xử lý CLI."
+    },
+    {
+      "title": "Node.js Process",
+      "url": "https://nodejs.org/api/process.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "process.argv và exitCode."
+    },
+    {
+      "title": "Node.js Path",
+      "url": "https://nodejs.org/api/path.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Xử lý đường dẫn an toàn."
+    }
+  ],
+  "video": {
+    "videoId": "bsDxlkx2aoU",
+    "url": "https://www.youtube.com/watch?v=bsDxlkx2aoU",
+    "title": "Project #1: CLI Todo App in Node.js",
+    "instructor": "Thapa Technical",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "hi",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Parse lệnh add và tạo task",
+      "type": "implement",
+      "instructions": "Viết createTask(argv, makeId): argv là các đối số sau tên script. Chỉ nhận lệnh [\"add\", title], trim title không rỗng, gọi makeId() đúng một lần và trả {id,title}. Ném Error khi lệnh hoặc title sai. Dùng makeId để test xác định; trong app thật truyền randomUUID từ node:crypto.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function createTask(argv, makeId) {\n  // Kiểm tra lệnh và tạo task.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function createTask(argv, makeId) {\n  if(!Array.isArray(argv) || argv.length!==2 || argv[0]!==\"add\" || typeof argv[1]!==\"string\") throw new Error(\"Usage: add <title>\");\n  const title=argv[1].trim();\n  if(!title) throw new Error(\"Title required\");\n  return {id:makeId(),title};\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {createTask}=await importEntry();assert.deepEqual(createTask([\"add\",\"  Learn Node  \"],()=>\"id-1\"),{id:\"id-1\",title:\"Learn Node\"});"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {createTask}=await importEntry();assert.deepEqual(createTask([\"add\",\"  Learn Node  \"],()=>\"id-1\"),{id:\"id-1\",title:\"Learn Node\"});"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {createTask}=await importEntry();assert.throws(()=>createTask([\"remove\",\"x\"],()=>\"id\"));assert.throws(()=>createTask([\"add\",\"  \"],()=>\"id\"));"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {createTask}=await importEntry();let n=0;createTask([\"add\",\"a\"],()=>{n++;return \"x\"});assert.equal(n,1);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết createTask(argv, makeId): argv là các đối số sau tên script. Chỉ nhận lệnh [\"add\", title], trim title không rỗng, gọi makeId() đúng một lần và trả {id,title}. Ném Error khi lệnh hoặc title sai. Dùng makeId để test xác định; trong app thật truyền randomUUID từ node:crypto."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Đối số người dùng trong process.argv bắt đầu từ đâu?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Index 3"
+        },
+        {
+          "id": "b",
+          "text": "Index 0"
+        },
+        {
+          "id": "c",
+          "text": "Index 1"
+        },
+        {
+          "id": "d",
+          "text": "Index 2"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Hai phần đầu là đường dẫn Node và script; các đối số CLI bắt đầu ở index 2.",
+      "difficulty": "beginner",
+      "testedConcept": "Thiết kế lệnh CLI"
+    },
+    {
+      "id": "q2",
+      "question": "Vì sao truyền makeId vào hàm?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tự parse argv"
+        },
+        {
+          "id": "b",
+          "text": "Tắt crypto"
+        },
+        {
+          "id": "c",
+          "text": "Test được kết quả xác định"
+        },
+        {
+          "id": "d",
+          "text": "Tự ghi file"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Dependency injection cho phép giả lập ID ổn định trong test mà app thật vẫn dùng randomUUID.",
+      "difficulty": "beginner",
+      "testedConcept": "Đường dẫn và tệp"
+    },
+    {
+      "id": "q3",
+      "question": "Vì sao tránh shell:true với argv chưa tin cậy?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "UUID sẽ trùng"
+        },
+        {
+          "id": "b",
+          "text": "Có thể bị diễn giải thành lệnh shell"
+        },
+        {
+          "id": "c",
+          "text": "Node không hỗ trợ"
+        },
+        {
+          "id": "d",
+          "text": "Path luôn tuyệt đối"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Shell có cú pháp riêng; input chưa tin cậy có thể thay đổi lệnh được chạy.",
+      "difficulty": "beginner",
+      "testedConcept": "ID và kết quả"
+    }
+  ],
+  "summary": [
+    "Một CLI nhận argv, kiểm tra số lượng và kiểu đối số, trả mã lỗi rõ.",
+    "Dùng path.randomUUID tạo ID cho bản ghi mới; tách phần tạo ID thành dependency được truyền vào để test xác định."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

@@ -1,0 +1,378 @@
+{
+  "id": "js-backend-fundamentals-lab",
+  "moduleId": "00-js-backend-foundations",
+  "order": 13,
+  "slug": "js-backend-fundamentals-lab",
+  "title": "Mini-Lab: Async Task Scheduler & Retry Utility",
+  "description": "Tổng hợp closures, Promises, AbortController và custom Errors vào một module thực tế.",
+  "prerequisites": [
+    "js-promise-combinators",
+    "js-async-iterators-abortcontroller",
+    "js-esm-modules-basics"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 45,
+  "objectives": [
+    "Giải thích ghép kiến thức thành pipeline và áp dụng vào tình huống backend.",
+    "Giải thích lỗi có chủ đích và áp dụng vào tình huống backend.",
+    "Giải thích bất đồng bộ có kiểm soát và áp dụng vào tình huống backend."
+  ],
+  "importanceReason": "Kiến thức quan trọng giúp viết và bảo trì ứng dụng Node.js đúng cách.",
+  "learnContent": {
+    "whyThisMatters": "Tổng hợp closures, Promises, AbortController và custom Errors vào một module thực tế. Bài này giúp tránh sai sót khi triển khai thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Ghép kiến thức thành pipeline",
+        "content": "Backend thường nhận input, chuẩn hóa, kiểm tra rồi biến đổi dữ liệu. Tách từng bước thành hàm thuần giúp cô lập lỗi và test từng ranh giới.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Lỗi có chủ đích",
+        "content": "Ném TypeError khi kiểu input sai; Error với thông báo rõ khi dữ liệu không hợp lệ. Tránh nuốt lỗi bằng catch trống vì caller không biết thao tác thất bại.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Bất đồng bộ có kiểm soát",
+        "content": "Nếu bước xử lý là async, await kết quả trước khi trả. Với nhiều đầu việc độc lập có thể dùng Promise.all; đừng bỏ quên rejection hoặc tạo Promise không được await.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-4",
+        "title": "Bài tích hợp bất đồng bộ",
+        "content": "Ở bài lab, nguồn tên có thể đến từ async iterable thay vì mảng có sẵn. Tách normalizeName thành ESM named export, dùng for await để đọc lần lượt, Set để loại trùng, và kiểm tra AbortSignal trước khi bắt đầu cũng như trong vòng lặp. Một tín hiệu đã hủy trên nguồn rỗng vẫn phải được phát hiện trước vòng lặp.",
+        "calloutType": "tip"
+      }
+    ],
+    "underTheHood": "Ném TypeError khi kiểu input sai; Error với thông báo rõ khi dữ liệu không hợp lệ. Tránh nuốt lỗi bằng catch trống vì caller không biết thao tác thất bại.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ghép kiến thức thành pipeline",
+        "language": "javascript",
+        "code": "export async function prepare(raw) { const name = raw.trim().toLowerCase(); return { name }; }",
+        "explanation": "Backend thường nhận input, chuẩn hóa, kiểm tra rồi biến đổi dữ liệu. Tách từng bước thành hàm thuần giúp cô lập lỗi và test từng ranh giới.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Trả Promise chưa đợi",
+        "explanation": "Một hàm async phải await kết quả cần xử lý trước khi dựng object trả về."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Tài liệu tham khảo chính",
+      "url": "https://javascript.info/async-await",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tài liệu trực tiếp cho API và khái niệm của bài học."
+    },
+    {
+      "title": "Array.prototype.map() — MDN",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/map",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Giải thích bước biến đổi mảng trong pipeline."
+    },
+    {
+      "title": "Set — MDN",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Giải thích cấu trúc dùng để loại trùng."
+    }
+  ],
+  "video": {
+    "videoId": "UByPRYaMEkI",
+    "url": "https://www.youtube.com/watch?v=UByPRYaMEkI",
+    "title": "Map, Filter, Reduce, Set & Map in Javascript | Javascript Full Course #12",
+    "instructor": "Coder Army",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "hi",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video minh họa map/filter/Set là lõi của pipeline bài lab; phần xử lý lỗi và async nằm ở tài liệu đọc."
+  },
+  "videoSelectionReason": "Video minh họa map/filter/Set là lõi của pipeline bài lab; phần xử lý lỗi và async nằm ở tài liệu đọc.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Viết prepareUsers(names)",
+      "type": "implement",
+      "instructions": "Viết prepareUsers(names): từ mảng string, trim, lowercase, bỏ tên rỗng và trùng lặp nhưng giữ thứ tự. Ném TypeError nếu đầu vào không phải mảng.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function prepareUsers(names) {\n  // Chuẩn hóa, lọc và loại trùng.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function prepareUsers(names) {\n  if (!Array.isArray(names)) throw new TypeError(\"names must be an array\");\n  const seen = new Set();\n  return names.map(name => name.trim().toLowerCase()).filter(name => name && !seen.has(name) && seen.add(name));\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "test-1",
+          "name": "Tình huống 1",
+          "testCode": "const {prepareUsers}=await importEntry(); assert.deepEqual(prepareUsers([\" Ada \", \"bob\", \"ADA\", \"\"]),[\"ada\", \"bob\"]);"
+        },
+        {
+          "id": "test-2",
+          "name": "Tình huống 2",
+          "testCode": "const {prepareUsers}=await importEntry(); assert.deepEqual(prepareUsers([]),[]);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {prepareUsers}=await importEntry(); assert.deepEqual(prepareUsers([\" Ada \", \"bob\", \"ADA\", \"\"]),[\"ada\", \"bob\"]);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 2",
+          "testCode": "const {prepareUsers}=await importEntry(); assert.deepEqual(prepareUsers([]),[]);"
+        },
+        {
+          "id": "test-boundary",
+          "name": "Trường hợp biên",
+          "testCode": "const {prepareUsers}=await importEntry(); assert.throws(()=>prepareUsers(null),TypeError); assert.deepEqual(prepareUsers([\" A \",\"a\",\" B \"]),[\"a\",\"b\"]);"
+        }
+      ],
+      "hints": [
+        "Đọc kỹ kiểu đầu vào và đầu ra.",
+        "Thử ví dụ đầu tiên trước rồi xét trường hợp biên."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết prepareUsers(names): từ mảng string, trim, lowercase, bỏ tên rỗng và trùng lặp nhưng giữ thứ tự. Ném TypeError nếu đầu vào không phải mảng."
+    },
+    {
+      "id": "exercise-async-integration",
+      "title": "Ghép ESM, async iteration, Set và AbortSignal",
+      "type": "integration",
+      "instructions": "Tạo named export normalizeName trong names.js. Trong index.js import hàm đó và viết async collectActiveNames(source, signal): duyệt async iterable bằng for await, trim/lowercase, bỏ rỗng và trùng, giữ thứ tự. Gọi signal.throwIfAborted() trước vòng lặp và trước khi xử lý từng item để dừng khi tác vụ bị hủy.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import { normalizeName } from \"./names.js\";\nexport async function collectActiveNames(source, signal) {\n  // Kiểm tra signal, duyệt async iterable và loại trùng.\n}\n",
+        "names.js": "export function normalizeName(value) {\n  // Trim và lowercase.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import { normalizeName } from \"./names.js\";\nexport async function collectActiveNames(source, signal) {\n  signal.throwIfAborted();\n  const seen=new Set();\n  const result=[];\n  for await (const raw of source) {\n    signal.throwIfAborted();\n    const name=normalizeName(raw);\n    if (name && !seen.has(name)) {seen.add(name);result.push(name);}\n  }\n  return result;\n}\n",
+        "names.js": "export function normalizeName(value) {return value.trim().toLowerCase();}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "async-visible",
+          "name": "Async generator và ESM import",
+          "testCode": "const {collectActiveNames}=await importEntry(); async function* names(){yield \" Ada \";yield \"ADA\";yield \" Bob \";} assert.deepEqual(await collectActiveNames(names(),new AbortController().signal),[\"ada\",\"bob\"]);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Async generator và ESM import",
+          "testCode": "const {collectActiveNames}=await importEntry(); async function* names(){yield \" Ada \";yield \"ADA\";yield \" Bob \";} assert.deepEqual(await collectActiveNames(names(),new AbortController().signal),[\"ada\",\"bob\"]);"
+        },
+        {
+          "id": "async-abort",
+          "name": "Dừng khi signal đã abort",
+          "testCode": "const {collectActiveNames}=await importEntry(); const c=new AbortController();c.abort(new Error(\"stopped\"));async function* empty(){} await assert.rejects(collectActiveNames(empty(),c.signal),/stopped/);"
+        },
+        {
+          "id": "async-mid-abort",
+          "name": "Dừng giữa async iteration",
+          "testCode": "const {collectActiveNames}=await importEntry();const c=new AbortController();async function* names(){yield \"Ada\";c.abort(new Error(\"stop now\"));yield \"Bob\";}await assert.rejects(collectActiveNames(names(),c.signal),/stop now/);"
+        }
+      ],
+      "hints": [
+        "Tách chuẩn hóa sang names.js rồi import bằng đường dẫn có .js.",
+        "Kiểm tra signal trước và trong for await...of.",
+        "Set giúp loại tên đã gặp mà vẫn giữ thứ tự kết quả."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Thu tên duy nhất từ async iterable qua ESM import và dừng bằng AbortSignal."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Pipeline chuẩn hóa nên làm gì trước khi loại trùng?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chuẩn hóa chữ và khoảng trắng"
+        },
+        {
+          "id": "b",
+          "text": "Đổi thứ tự ngẫu nhiên"
+        },
+        {
+          "id": "c",
+          "text": "Gửi HTTP"
+        },
+        {
+          "id": "d",
+          "text": "Ghi DB"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Trim và lowercase trước thì Ada và ADA trở thành cùng một khóa để loại trùng.",
+      "difficulty": "beginner",
+      "testedConcept": "Ghép kiến thức thành pipeline"
+    },
+    {
+      "id": "q2",
+      "question": "Set giúp gì trong bài lab?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tự trim string"
+        },
+        {
+          "id": "b",
+          "text": "Kiểm tra tên đã gặp"
+        },
+        {
+          "id": "c",
+          "text": "Tự await Promise"
+        },
+        {
+          "id": "d",
+          "text": "Ném lỗi kiểu"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Set lưu các tên đã thấy và tra cứu membership; nó không tự chuẩn hóa chuỗi.",
+      "difficulty": "beginner",
+      "testedConcept": "Lỗi có chủ đích"
+    },
+    {
+      "id": "q3",
+      "question": "Khi input không phải mảng, nên làm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Bỏ qua"
+        },
+        {
+          "id": "b",
+          "text": "Trả mảng rỗng"
+        },
+        {
+          "id": "c",
+          "text": "Ném TypeError"
+        },
+        {
+          "id": "d",
+          "text": "Ghi log rồi tiếp tục"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Input sai kiểu phải bị báo rõ bằng TypeError để caller sửa, không bị biến thành kết quả hợp lệ giả.",
+      "difficulty": "beginner",
+      "testedConcept": "Bất đồng bộ có kiểm soát"
+    },
+    {
+      "id": "q4",
+      "question": "Vì sao giữ hàm biến đổi thuần?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tự sửa input"
+        },
+        {
+          "id": "b",
+          "text": "Tăng tốc mạng"
+        },
+        {
+          "id": "c",
+          "text": "Thay thế DB"
+        },
+        {
+          "id": "d",
+          "text": "Dễ test và dự đoán"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Hàm thuần cho cùng đầu vào cùng kết quả và không sửa dữ liệu bên ngoài, nên test độc lập dễ hơn.",
+      "difficulty": "beginner",
+      "testedConcept": "Ghép kiến thức thành pipeline"
+    },
+    {
+      "id": "q5",
+      "question": "Khi source là async iterable, vòng lặp nào đọc từng giá trị đã await?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "for await...of"
+        },
+        {
+          "id": "b",
+          "text": "for...in"
+        },
+        {
+          "id": "c",
+          "text": "Array.map"
+        },
+        {
+          "id": "d",
+          "text": "while(true) không await"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "for await...of gọi async iterator và đợi từng next(); map không tự await nguồn async iterable.",
+      "difficulty": "intermediate",
+      "testedConcept": "Async iteration"
+    },
+    {
+      "id": "q6",
+      "question": "AbortController có tự dừng hàm collectActiveNames nếu hàm không kiểm tra signal không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có, mọi Promise tự dừng"
+        },
+        {
+          "id": "b",
+          "text": "Không, hàm phải hợp tác kiểm tra signal"
+        },
+        {
+          "id": "c",
+          "text": "Có, Set tự xóa"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ khi dùng ESM"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "AbortSignal là tín hiệu; hàm phải gọi throwIfAborted hoặc truyền signal cho API hỗ trợ hủy.",
+      "difficulty": "intermediate",
+      "testedConcept": "AbortSignal cooperation"
+    }
+  ],
+  "summary": [
+    "Backend thường nhận input, chuẩn hóa, kiểm tra rồi biến đổi dữ liệu.",
+    "Ném TypeError khi kiểu input sai; Error với thông báo rõ khi dữ liệu không hợp lệ.",
+    "Nếu bước xử lý là async, await kết quả trước khi trả.",
+    "Bài tích hợp dùng ESM, for await, Set và AbortSignal để xử lý nguồn bất đồng bộ có thể hủy."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

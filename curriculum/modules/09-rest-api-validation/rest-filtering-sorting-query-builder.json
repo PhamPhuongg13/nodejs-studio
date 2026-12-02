@@ -1,0 +1,256 @@
+{
+  "id": "rest-filtering-sorting-query-builder",
+  "moduleId": "09-rest-api-validation",
+  "order": 7,
+  "slug": "rest-filtering-sorting-query-builder",
+  "title": "Dynamic Filtering, Sorting & Whitelist Field Selection",
+  "description": "Cho phép filter và sort an toàn bằng whitelist cột hợp lệ.",
+  "prerequisites": [
+    "rest-pagination-offset-vs-cursor"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng values và identifiers khác nhau trong Node.js.",
+    "Giải thích và áp dụng filter có schema trong Node.js.",
+    "Giải thích và áp dụng query plan và pagination trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Cho phép filter và sort an toàn bằng whitelist cột hợp lệ. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Values và identifiers khác nhau",
+        "content": "Prepared statement bind values như status, limit, ownerId; không bind tên cột hoặc ASC/DESC. Với sort động, ánh xạ user choice sang chuỗi SQL cố định trong allowlist. Không đưa req.query.sort vào template string dù đã dùng placeholders cho filter.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Filter có schema",
+        "content": "Chỉ nhận status trong tập open/done, sort trong id/title, direction asc/desc, limit bounded. Xây WHERE theo các nhánh cố định và bind param. Nếu có nhiều filter, giữ thứ tự parameter nhất quán và test injection string.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Query plan và pagination",
+        "content": "Index phù hợp với filter+order giúp tránh sort tạm, nhưng nhiều combo filter có thể cần trade-off. Cho page nhỏ với LIMIT, tránh trả vô hạn. Nếu sort theo title không unique, thêm id tie-breaker để phân trang ổn định.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "SQL injection qua ORDER BY là có thật vì identifier không được bind. Allowlist chọn identifier đã biết trong code, direction chỉ ASC/DESC. Với SQLite, prepare sẽ parse SQL sau khi chọn fragment cố định; mọi dữ liệu người dùng còn lại vẫn ở bound params.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const columns={id:\"id\",title:\"title\"};const column=columns[sort];if(!column)throw Error(\"sort\");const rows=db.prepare(`SELECT id,title FROM tasks WHERE status=? ORDER BY ${column} ASC,id ASC LIMIT ?`).all(status,20);",
+        "explanation": "Prepared statement bind values như status, limit, ownerId; không bind tên cột hoặc ASC/DESC. Với sort động, ánh xạ user choice sang chuỗi SQL cố định trong allowlist. Không đưa req.query.sort vào template string dù đã dùng placeholders cho filter.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Nội suy sort từ query string vào SQL",
+        "explanation": "Placeholder không cứu được identifier; map từ allowlist cố định."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "node-postgres Queries",
+      "url": "https://node-postgres.com/features/queries",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Parameters không thay identifiers."
+    },
+    {
+      "title": "SQLite SELECT",
+      "url": "https://www.sqlite.org/lang_select.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "ORDER BY và LIMIT."
+    }
+  ],
+  "video": {
+    "videoId": "eR3mYCNEIbU",
+    "url": "https://www.youtube.com/watch?v=eR3mYCNEIbU",
+    "title": "Your REST API needs Filtering, Sorting and Pagination",
+    "instructor": "Milan Jovanović",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "List tasks filter/sort bằng allowlist",
+      "type": "implement",
+      "instructions": "Viết listTasks(db,{status=\"open\",sort=\"id\",direction=\"asc\",limit=20}={}). Chỉ status open/done, sort id/title, direction asc/desc, limit integer 1..100. Dùng SQL fixed fragments từ map allowlist, bind status/limit, ORDER BY selected column + id tie-breaker. Trả plain {id,title,status} rows. Test SQLite thật và từ chối input injection.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function listTasks(db,options={}){\n  // Validate allowlist và bind values.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function listTasks(db,{status=\"open\",sort=\"id\",direction=\"asc\",limit=20}={}){const columns={id:\"id\",title:\"title\"};if(![\"open\",\"done\"].includes(status)||!Object.hasOwn(columns,sort)||![\"asc\",\"desc\"].includes(direction)||!Number.isSafeInteger(limit)||limit<1||limit>100)throw new RangeError(\"Invalid filter\");const sql=`SELECT id,title,status FROM tasks WHERE status=? ORDER BY ${columns[sort]} ${direction.toUpperCase()},id ASC LIMIT ?`;return db.prepare(sql).all(status,limit).map(({id,title,status})=>({id,title,status}));}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {listTasks}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE tasks(id INTEGER,title TEXT,status TEXT);INSERT INTO tasks VALUES(2,'B','open'),(1,'A','open'),(3,'C','done')\");assert.deepEqual(listTasks(db,{sort:\"title\"}).map(x=>x.id),[1,2]);db.close();"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {listTasks}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE tasks(id INTEGER,title TEXT,status TEXT);INSERT INTO tasks VALUES(2,'B','open'),(1,'A','open'),(3,'C','done')\");assert.deepEqual(listTasks(db,{sort:\"title\"}).map(x=>x.id),[1,2]);db.close();"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {listTasks}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE tasks(id INTEGER,title TEXT,status TEXT);INSERT INTO tasks VALUES(1,'A','done'),(2,'B','open')\");assert.deepEqual(listTasks(db,{status:\"done\"}).map(x=>x.id),[1]);assert.deepEqual(listTasks(db,{status:\"open\",limit:1}).map(x=>x.id),[2]);db.close();"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {listTasks}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE tasks(id INTEGER,title TEXT,status TEXT)\");assert.throws(()=>listTasks(db,{sort:\"id; DROP TABLE tasks\"}),RangeError);assert.throws(()=>listTasks(db,{direction:\"ASC;--\"}),RangeError);db.close();"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "sqlite-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết listTasks(db,{status=\"open\",sort=\"id\",direction=\"asc\",limit=20}={}). Chỉ status open/done, sort id/title, direction asc/desc, limit integer 1..100. Dùng SQL fixed fragments từ map allowlist, bind status/limit, ORDER BY selected column + id tie-breaker. Trả plain {id,title,status} rows. Test SQLite thật và từ chối input injection."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "SQL placeholder bind được tên cột không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ SQLite"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Không"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ SELECT"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Parameters thay values, không thay identifiers.",
+      "difficulty": "intermediate",
+      "testedConcept": "Values và identifiers khác nhau"
+    },
+    {
+      "id": "q2",
+      "question": "Sort động nên dùng gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Base64 input"
+        },
+        {
+          "id": "b",
+          "text": "Template string input trực tiếp"
+        },
+        {
+          "id": "c",
+          "text": "eval"
+        },
+        {
+          "id": "d",
+          "text": "Allowlist cột cố định"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Map choice sang fragment SQL tin cậy.",
+      "difficulty": "intermediate",
+      "testedConcept": "Filter có schema"
+    },
+    {
+      "id": "q3",
+      "question": "Filter status nên làm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Validate enum và bind value"
+        },
+        {
+          "id": "b",
+          "text": "Nối vào SQL"
+        },
+        {
+          "id": "c",
+          "text": "Bỏ limit"
+        },
+        {
+          "id": "d",
+          "text": "Dùng HTML escape"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Status là value, dùng placeholder.",
+      "difficulty": "intermediate",
+      "testedConcept": "Query plan và pagination"
+    },
+    {
+      "id": "q4",
+      "question": "Tie-breaker id giúp gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Bật auth"
+        },
+        {
+          "id": "b",
+          "text": "Thứ tự ổn định khi title trùng"
+        },
+        {
+          "id": "c",
+          "text": "Tăng pool"
+        },
+        {
+          "id": "d",
+          "text": "Bỏ index"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "ID phân biệt các row có cùng sort value.",
+      "difficulty": "intermediate",
+      "testedConcept": "Values và identifiers khác nhau"
+    }
+  ],
+  "summary": [
+    "Prepared statement bind values như status, limit, ownerId; không bind tên cột hoặc ASC/DESC.",
+    "Chỉ nhận status trong tập open/done, sort trong id/title, direction asc/desc, limit bounded.",
+    "Index phù hợp với filter+order giúp tránh sort tạm, nhưng nhiều combo filter có thể cần trade-off."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

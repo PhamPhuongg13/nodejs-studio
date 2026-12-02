@@ -1,0 +1,283 @@
+{
+  "id": "express5-route-params-path-syntax",
+  "moduleId": "05-express5-fundamentals-routing",
+  "order": 3,
+  "slug": "express5-route-params-path-syntax",
+  "title": "Route Parameters (req.params) & Path Matching mới ở Express 5",
+  "description": "Định nghĩa dynamic routes và cú pháp wildcard path-to-regexp v8 trên Express 5.",
+  "prerequisites": [
+    "express5-req-res-helpers"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng dynamic segment trong Node.js.",
+    "Giải thích và áp dụng path syntax express 5 trong Node.js.",
+    "Giải thích và áp dụng thiết kế route trong Node.js."
+  ],
+  "importanceReason": "Express 5 thay đổi cú pháp path-to-regexp v8 cho wildcard và tham số tùy chọn — nắm chắc giúp định tuyến API không gặp lỗi boot.",
+  "learnContent": {
+    "whyThisMatters": "Định nghĩa dynamic routes và cú pháp wildcard path-to-regexp v8 trên Express 5. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Dynamic segment",
+        "content": "Route /tasks/:taskId đặt giá trị tương ứng vào req.params.taskId. Params là string từ URL; chuyển kiểu và validate trước khi tìm DB. Đặt route cụ thể như /tasks/new trước /tasks/:taskId nếu muốn tránh new bị coi là ID.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Path syntax Express 5",
+        "content": "Wildcard phải có tên: /*splat; muốn khớp cả / dùng /{*splat}. Optional segment dùng braces như /:file{.:ext}, không dùng dấu ? kiểu Express 4. Các regexp characters trong string path cũ cũng thay đổi; đọc migration guide khi nâng cấp.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Thiết kế route",
+        "content": "Path nhận diện resource, query điều khiển lọc/phân trang. Không tạo nhiều route mơ hồ phụ thuộc thứ tự; route handler nên validate id và chuyển lỗi 400/404 rõ ràng.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Express 5 dùng path-to-regexp cho route path. Named wildcard có thể đưa mảng segments vào params thay vì một string đơn; không ép tất cả params thành số. Express decode path params, nên kiểm tra giá trị sau decode và không dùng trực tiếp làm filesystem path.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "app.get(\"/tasks/:taskId\",(req,res)=>res.json({id:req.params.taskId}));app.get(\"/{*splat}\",(_req,res)=>res.sendStatus(404));",
+        "explanation": "Route /tasks/:taskId đặt giá trị tương ứng vào req.params.taskId. Params là string từ URL; chuyển kiểu và validate trước khi tìm DB. Đặt route cụ thể như /tasks/new trước /tasks/:taskId nếu muốn tránh new bị coi là ID.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Dùng app.get(\"/*\") của Express 4",
+        "explanation": "Express 5 yêu cầu wildcard có tên như /*splat hoặc /{*splat}."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Express Routing",
+      "url": "https://expressjs.com/en/guide/routing/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Route params và matching."
+    },
+    {
+      "title": "Express 5 Migration",
+      "url": "https://expressjs.com/en/guide/migrating-5/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Named wildcard và optional braces."
+    }
+  ],
+  "video": {
+    "videoId": "V8Jp7knf_OU",
+    "url": "https://www.youtube.com/watch?v=V8Jp7knf_OU",
+    "title": "Reading Express Route Parameters | Understanding Param Object & Optional Parameters",
+    "instructor": "procademy",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Đăng ký route param cho tasks",
+      "type": "implement",
+      "instructions": "Import express, export makeTaskRouter(findTask) trả express.Router. Đăng ký GET /tasks/:taskId, lấy req.params.taskId; nếu findTask trả null/undefined thì res.status(404).json({error:\"Not found\"}), ngược lại res.json({task}). Không gọi listen.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import express from \"express\";\nexport function makeTaskRouter(findTask){\n  // GET /tasks/:taskId.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import express from \"express\";\nexport function makeTaskRouter(findTask){const router=express.Router();router.get(\"/tasks/:taskId\",(req,res)=>{const task=findTask(req.params.taskId);return task==null?res.status(404).json({error:\"Not found\"}):res.json({task});});return router;}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {makeTaskRouter}=await importEntry();const router=makeTaskRouter(()=>({id:\"x\"}));assert.equal(router.stack[0].route.path,\"/tasks/:taskId\");"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {makeTaskRouter}=await importEntry();const router=makeTaskRouter(()=>({id:\"x\"}));assert.equal(router.stack[0].route.path,\"/tasks/:taskId\");"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {makeTaskRouter}=await importEntry();let id;const router=makeTaskRouter(x=>{id=x;return {id:x}});let body;router.stack[0].route.stack[0].handle({params:{taskId:\"a-1\"}},{json(v){body=v}});assert.equal(id,\"a-1\");assert.deepEqual(body,{task:{id:\"a-1\"}});"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {makeTaskRouter}=await importEntry();const router=makeTaskRouter(()=>null);let status,body;const res={status(n){status=n;return this},json(v){body=v}};router.stack[0].route.stack[0].handle({params:{taskId:\"missing\"}},res);assert.equal(status,404);assert.deepEqual(body,{error:\"Not found\"});"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Import express, export makeTaskRouter(findTask) trả express.Router. Đăng ký GET /tasks/:taskId, lấy req.params.taskId; nếu findTask trả null/undefined thì res.status(404).json({error:\"Not found\"}), ngược lại res.json({task}). Không gọi listen."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "req.params.taskId từ đâu?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "JSON body"
+        },
+        {
+          "id": "b",
+          "text": "Segment :taskId trong path"
+        },
+        {
+          "id": "c",
+          "text": "Header"
+        },
+        {
+          "id": "d",
+          "text": "Cookie"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Express lấy param từ dynamic route segment.",
+      "difficulty": "beginner",
+      "testedConcept": "Dynamic segment"
+    },
+    {
+      "id": "q2",
+      "question": "Express 5 wildcard hợp lệ là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "/*splat"
+        },
+        {
+          "id": "b",
+          "text": "/*"
+        },
+        {
+          "id": "c",
+          "text": "/?"
+        },
+        {
+          "id": "d",
+          "text": "/[x]"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Wildcard phải có tên trong Express 5.",
+      "difficulty": "beginner",
+      "testedConcept": "Path syntax Express 5"
+    },
+    {
+      "id": "q3",
+      "question": "Muốn wildcard khớp cả root / dùng gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "/**"
+        },
+        {
+          "id": "b",
+          "text": "/*splat"
+        },
+        {
+          "id": "c",
+          "text": "/:id?"
+        },
+        {
+          "id": "d",
+          "text": "/{*splat}"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Braces bao wildcard cho phép khớp cả đường dẫn gốc.",
+      "difficulty": "beginner",
+      "testedConcept": "Thiết kế route"
+    },
+    {
+      "id": "q4",
+      "question": "Params có tự là số không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ với :id"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Không"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ khi database có khóa số"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Path params là dữ liệu URL, cần chuyển kiểu và validate.",
+      "difficulty": "beginner",
+      "testedConcept": "Dynamic segment"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Trong Express 5 (`path-to-regexp` v8), muốn khai báo catch-all route khớp CẢ `/` lẫn `/a/b/c`, cú pháp nào hợp lệ?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "`app.all(\"*\", handler)`"
+        },
+        {
+          "id": "b",
+          "text": "`app.all(\"/{*splat}\", handler)` (hoặc `/*splat` nếu không cần khớp `/`)"
+        },
+        {
+          "id": "c",
+          "text": "`app.all(\"/(a|b)*\", handler)`"
+        },
+        {
+          "id": "d",
+          "text": "`app.get(\"/users/:id?\", handler)`"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Express 5 không cho phép `*` không tên hay `?` kiểu regex cũ; wildcard phải có tên tham số (`*splat`) và bọc ngoặc nhọn `/{*splat}` để phần trước tùy chọn.",
+      "misconceptionNote": "Cài đặt middleware 404 cuối cùng không cần path wildcard bằng `app.use((req, res) => ...)` còn đơn giản hơn nữa.",
+      "difficulty": "intermediate",
+      "testedConcept": "Express 5 path-to-regexp v8 wildcards"
+    }
+  ],
+  "summary": [
+    "Route /tasks/:taskId đặt giá trị tương ứng vào req.Wildcard phải có tên: /*splat; muốn khớp cả / dùng /{*splat}.",
+    "Path nhận diện resource, query điều khiển lọc/phân trang."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

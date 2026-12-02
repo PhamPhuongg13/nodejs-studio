@@ -1,0 +1,270 @@
+{
+  "id": "rest-inventory-api-lab",
+  "moduleId": "09-rest-api-validation",
+  "order": 10,
+  "slug": "rest-inventory-api-lab",
+  "title": "Mini-Lab: Production-Style Task & Inventory REST API",
+  "description": "Hoàn thiện REST API đầy đủ CRUD, Zod v4, SQLite transactions, filtering và pagination.",
+  "prerequisites": [
+    "rest-filtering-sorting-query-builder"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 55,
+  "objectives": [
+    "Giải thích và áp dụng thiết kế hợp đồng trước khi code trong Node.js.",
+    "Giải thích và áp dụng transaction bảo vệ tồn kho trong Node.js.",
+    "Giải thích và áp dụng tách route core khỏi http transport trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Hoàn thiện REST API đầy đủ CRUD, Zod v4, SQLite transactions, filtering và pagination. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Thiết kế hợp đồng trước khi code",
+        "content": "Mini-lab gom kiến thức REST thành API kho hàng: GET /products có limit và status filter, POST /orders tạo đơn khi đủ tồn kho. Body, query, status code, lỗi 400/404/409 phải rõ. Dữ liệu client là unknown, validate bằng Zod v4 trước khi chạm SQL; không lấy giá, tồn kho, tenant từ body rồi tin ngay.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Transaction bảo vệ tồn kho",
+        "content": "Tạo đơn và trừ stock phải cùng transaction: BEGIN, SELECT sản phẩm, UPDATE có điều kiện stock>=qty, INSERT order, COMMIT. Nếu thiếu hàng hoặc lỗi SQL, ROLLBACK để không trừ kho nửa chừng. Prepared statements bind productId/qty; nếu nhiều request/process dùng SQLite, cần xét concurrency, busy timeout và transaction mode.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Tách route core khỏi HTTP transport",
+        "content": "Hàm service nhận db và input đã parse; Express handler chuyển req thành input, gọi service và map lỗi domain sang 400/404/409. Lab chạy SQLite thật trong sandbox, không bind cổng; điều này kiểm SQL/transaction thật nhưng chưa chứng minh integration HTTP hoặc Multer. Test thêm trường hợp stock âm, input sai và rollback.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Trong SQLite transaction, UPDATE products SET stock=stock-? WHERE id=? AND stock>=? bảo vệ điều kiện tồn kho ngay ở write. Kiểm changes===1 trước INSERT. BEGIN IMMEDIATE lấy write lock sớm để tránh hai writers cùng dựa trên stock cũ; ngoại lệ phải ROLLBACK. Với service thật, dùng integer minor currency units và auth owner scope.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "db.exec(\"BEGIN IMMEDIATE\");try{const r=db.prepare(\"UPDATE products SET stock=stock-? WHERE id=? AND stock>=?\").run(qty,id,qty);if(r.changes!==1)throw Error(\"OUT_OF_STOCK\");db.prepare(\"INSERT INTO orders(product_id,qty) VALUES(?,?)\").run(id,qty);db.exec(\"COMMIT\");}catch(e){db.exec(\"ROLLBACK\");throw e;}",
+        "explanation": "Mini-lab gom kiến thức REST thành API kho hàng: GET /products có limit và status filter, POST /orders tạo đơn khi đủ tồn kho. Body, query, status code, lỗi 400/404/409 phải rõ. Dữ liệu client là unknown, validate bằng Zod v4 trước khi chạm SQL; không lấy giá, tồn kho, tenant từ body rồi tin ngay.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Trừ kho rồi tạo đơn ngoài transaction",
+        "explanation": "INSERT lỗi sẽ để stock đã bị trừ; dùng một transaction và rollback."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "SQLite Transactions",
+      "url": "https://www.sqlite.org/lang_transaction.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "BEGIN IMMEDIATE/COMMIT/ROLLBACK."
+    },
+    {
+      "title": "Node.js SQLite",
+      "url": "https://nodejs.org/api/sqlite.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "DatabaseSync và prepared statements."
+    },
+    {
+      "title": "Zod Basics",
+      "url": "https://zod.dev/basics",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "safeParse ở biên input."
+    },
+    {
+      "title": "Express 5 Error Handling",
+      "url": "https://expressjs.com/en/guide/error-handling.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Map lỗi service qua HTTP handler."
+    }
+  ],
+  "video": {
+    "videoId": "o0yYbqc6Mc8",
+    "url": "https://www.youtube.com/watch?v=o0yYbqc6Mc8",
+    "title": "I Built a Full-Stack Inventory System From Scratch | Node.js, SQLite, TypeScript",
+    "instructor": "Dhruv Salyan",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Tạo đơn hàng và trừ kho nguyên tử",
+      "type": "implement",
+      "instructions": "Import z từ zod. Export listProducts(db,{status=\"active\",limit=20}={}) với status active/archived, limit integer 1..100, SELECT id,name,stock theo id, trả plain rows. Export placeOrder(db,input): Zod strict validate productId positive integer, qty positive integer <=100; invalid ném TypeError. Dùng BEGIN IMMEDIATE, tìm product; không có ném Error(\"NOT_FOUND\"), stock không đủ ném Error(\"OUT_OF_STOCK\"); UPDATE stock có điều kiện, INSERT orders(product_id,qty), COMMIT; trả {id,productId,qty}. Mọi lỗi sau BEGIN phải ROLLBACK. SQLite thực được test.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import {z} from \"zod\";\nexport function listProducts(db,options={}){\n  // Validate filter, bind query.\n}\nexport function placeOrder(db,input){\n  // Validate; transaction trừ kho và tạo order.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import {z} from \"zod\";\nconst orderSchema=z.object({productId:z.number().int().positive(),qty:z.number().int().min(1).max(100)}).strict();\nexport function listProducts(db,{status=\"active\",limit=20}={}){if(![\"active\",\"archived\"].includes(status)||!Number.isSafeInteger(limit)||limit<1||limit>100)throw new TypeError(\"Invalid filter\");return db.prepare(\"SELECT id,name,stock FROM products WHERE status=? ORDER BY id LIMIT ?\").all(status,limit).map(({id,name,stock})=>({id,name,stock}));}\nexport function placeOrder(db,input){const parsed=orderSchema.safeParse(input);if(!parsed.success)throw new TypeError(\"Invalid order\");const {productId,qty}=parsed.data;db.exec(\"BEGIN IMMEDIATE\");try{const product=db.prepare(\"SELECT id FROM products WHERE id=?\").get(productId);if(!product)throw new Error(\"NOT_FOUND\");const updated=db.prepare(\"UPDATE products SET stock=stock-? WHERE id=? AND stock>=?\").run(qty,productId,qty);if(updated.changes!==1)throw new Error(\"OUT_OF_STOCK\");const result=db.prepare(\"INSERT INTO orders(product_id,qty) VALUES(?,?)\").run(productId,qty);db.exec(\"COMMIT\");return {id:Number(result.lastInsertRowid),productId,qty};}catch(error){db.exec(\"ROLLBACK\");throw error;}}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {listProducts,placeOrder}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE products(id INTEGER PRIMARY KEY,name TEXT,stock INTEGER,status TEXT);CREATE TABLE orders(id INTEGER PRIMARY KEY,product_id INTEGER,qty INTEGER);INSERT INTO products VALUES(1,'Book',5,'active')\");assert.deepEqual(listProducts(db),[{id:1,name:\"Book\",stock:5}]);assert.deepEqual(placeOrder(db,{productId:1,qty:2}),{id:1,productId:1,qty:2});assert.equal(db.prepare(\"SELECT stock FROM products WHERE id=1\").get().stock,3);db.close();"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {listProducts,placeOrder}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE products(id INTEGER PRIMARY KEY,name TEXT,stock INTEGER,status TEXT);CREATE TABLE orders(id INTEGER PRIMARY KEY,product_id INTEGER,qty INTEGER);INSERT INTO products VALUES(1,'Book',5,'active')\");assert.deepEqual(listProducts(db),[{id:1,name:\"Book\",stock:5}]);assert.deepEqual(placeOrder(db,{productId:1,qty:2}),{id:1,productId:1,qty:2});assert.equal(db.prepare(\"SELECT stock FROM products WHERE id=1\").get().stock,3);db.close();"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {placeOrder}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE products(id INTEGER PRIMARY KEY,name TEXT,stock INTEGER,status TEXT);CREATE TABLE orders(id INTEGER PRIMARY KEY,product_id INTEGER,qty INTEGER);INSERT INTO products VALUES(1,'B',2,'active')\");assert.throws(()=>placeOrder(db,{productId:1,qty:3}),/OUT_OF_STOCK/);assert.equal(db.prepare(\"SELECT stock FROM products WHERE id=1\").get().stock,2);assert.equal(db.prepare(\"SELECT count(*) AS n FROM orders\").get().n,0);assert.throws(()=>placeOrder(db,{productId:9,qty:1}),/NOT_FOUND/);db.close();"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {listProducts,placeOrder}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE products(id INTEGER PRIMARY KEY,name TEXT,stock INTEGER,status TEXT);CREATE TABLE orders(id INTEGER PRIMARY KEY,product_id INTEGER,qty INTEGER);INSERT INTO products VALUES(1,'A',2,'active'),(2,'B',1,'archived')\");assert.deepEqual(listProducts(db,{status:\"archived\",limit:1}).map(x=>x.id),[2]);assert.throws(()=>listProducts(db,{status:\"x\"}),TypeError);assert.throws(()=>placeOrder(db,{productId:1,qty:0}),TypeError);assert.throws(()=>placeOrder(db,{productId:1,qty:1,price:0}),TypeError);assert.equal(db.prepare(\"SELECT count(*) AS n FROM orders\").get().n,0);db.close();"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "sqlite-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Import z từ zod. Export listProducts(db,{status=\"active\",limit=20}={}) với status active/archived, limit integer 1..100, SELECT id,name,stock theo id, trả plain rows. Export placeOrder(db,input): Zod strict validate productId positive integer, qty positive integer <=100; invalid ném TypeError. Dùng BEGIN IMMEDIATE, tìm product; không có ném Error(\"NOT_FOUND\"), stock không đủ ném Error(\"OUT_OF_STOCK\"); UPDATE stock có điều kiện, INSERT orders(product_id,qty), COMMIT; trả {id,productId,qty}. Mọi lỗi sau BEGIN phải ROLLBACK. SQLite thực được test."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Hai thao tác trừ kho và tạo order cần gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Ghi log là đủ"
+        },
+        {
+          "id": "b",
+          "text": "Hai request"
+        },
+        {
+          "id": "c",
+          "text": "Một setTimeout"
+        },
+        {
+          "id": "d",
+          "text": "Một transaction"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Một transaction bảo đảm cùng commit hoặc cùng rollback.",
+      "difficulty": "intermediate",
+      "testedConcept": "Thiết kế hợp đồng trước khi code"
+    },
+    {
+      "id": "q2",
+      "question": "Vì sao UPDATE stock có điều kiện stock>=qty?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Bỏ validate"
+        },
+        {
+          "id": "b",
+          "text": "Tăng tốc video"
+        },
+        {
+          "id": "c",
+          "text": "Chống trừ vượt số lượng tại thời điểm ghi"
+        },
+        {
+          "id": "d",
+          "text": "Tạo index tự động"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Điều kiện nằm trong write, kiểm changes để biết có đủ hàng.",
+      "difficulty": "intermediate",
+      "testedConcept": "Transaction bảo vệ tồn kho"
+    },
+    {
+      "id": "q3",
+      "question": "Input order nên lấy giá từ client để tính tiền không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có"
+        },
+        {
+          "id": "b",
+          "text": "Không"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ POST"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ localhost"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Giá phải từ dữ liệu tin cậy phía server.",
+      "difficulty": "intermediate",
+      "testedConcept": "Tách route core khỏi HTTP transport"
+    },
+    {
+      "id": "q4",
+      "question": "Lab này chứng minh điều gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "SQL và transaction thật trong sandbox"
+        },
+        {
+          "id": "b",
+          "text": "HTTP deployment hoàn chỉnh"
+        },
+        {
+          "id": "c",
+          "text": "Multer upload đã chạy"
+        },
+        {
+          "id": "d",
+          "text": "Auth đã kiểm"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Bài test chạy DatabaseSync thực nhưng không bind HTTP server.",
+      "difficulty": "intermediate",
+      "testedConcept": "Thiết kế hợp đồng trước khi code"
+    }
+  ],
+  "summary": [
+    "Mini-lab gom kiến thức REST thành API kho hàng: GET /products có limit và status filter, POST /orders tạo đơn khi đủ tồn kho.",
+    "Tạo đơn và trừ stock phải cùng transaction: BEGIN, SELECT sản phẩm, UPDATE có điều kiện stock>=qty, INSERT order, COMMIT.",
+    "Hàm service nhận db và input đã parse; Express handler chuyển req thành input, gọi service và map lỗi domain sang 400/404/409."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

@@ -1,0 +1,274 @@
+{
+  "id": "node-cjs-vs-esm-interop",
+  "moduleId": "01-web-node-runtime",
+  "order": 5,
+  "slug": "node-cjs-vs-esm-interop",
+  "title": "CommonJS vs ES Modules, import.meta.dirname & Top-Level Await",
+  "description": "Khắc phục lỗi ESM/CJS interop, __dirname và sử dụng node: prefix.",
+  "prerequisites": [
+    "js-esm-modules-basics",
+    "node-what-is-nodejs-v8-libuv"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích hai hệ module và áp dụng vào tình huống backend.",
+    "Giải thích interop có giới hạn và áp dụng vào tình huống backend.",
+    "Giải thích di chuyển an toàn và áp dụng vào tình huống backend."
+  ],
+  "importanceReason": "Nền tảng bắt buộc để hiểu và xây dựng backend Node.js an toàn.",
+  "learnContent": {
+    "whyThisMatters": "Khắc phục lỗi ESM/CJS interop, __dirname và sử dụng node: prefix. Đây là nền tảng cần nắm vững trước các module sau.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Hai hệ module",
+        "content": "CommonJS dùng require/module.exports; ESM dùng import/export. .cjs luôn là CJS, .mjs luôn ESM; .js phụ thuộc package type và cơ chế phát hiện cú pháp của Node hiện đại. Với .js không có type tường minh, Node mới có thể phát hiện cú pháp ESM; đừng suy ra mọi .js mặc định là CJS.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Interop có giới hạn",
+        "content": "ESM có thể import default từ CJS; named export từ CJS được Node suy đoán tĩnh và không luôn đáng tin. Trong CJS, require(esm) có điều kiện; dynamic import() là cầu nối async ổn định hơn.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Di chuyển an toàn",
+        "content": "Đổi từng ranh giới module và kiểm tra package exports. Relative ESM import cần extension. __dirname không sẵn trong ESM; dùng import.meta.dirname ở Node mới hoặc URL theo tài liệu.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Node dùng extension, package type và cú pháp để xác định định dạng module theo quy tắc hiện hành. ESM có giai đoạn liên kết import/export; CommonJS thực thi wrapper và tạo module.exports lúc chạy. Khi ESM import CJS, default trỏ đến module.exports, còn named export là suy đoán tĩnh nên có thể không phản ánh mọi thay đổi runtime.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Hai hệ module",
+        "language": "javascript",
+        "code": "// ESM\nimport { join } from 'node:path';\nexport const file = join('data', 'a.txt');",
+        "explanation": "CommonJS dùng require/module.exports; ESM dùng import/export. .cjs luôn là CJS, .mjs luôn ESM; .js phụ thuộc package type và cơ chế phát hiện cú pháp của Node hiện đại.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Trộn require và import tùy ý",
+        "explanation": "Mỗi tệp có định dạng module xác định; chọn interop tại ranh giới rõ ràng."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Tài liệu tham khảo chính",
+      "url": "https://nodejs.org/api/esm.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tài liệu trực tiếp cho API và khái niệm của bài học."
+    }
+  ],
+  "video": {
+    "videoId": "lY8lz_Pzm78",
+    "url": "https://www.youtube.com/watch?v=lY8lz_Pzm78",
+    "title": "ESModules in Node.js",
+    "instructor": "Thapa Technical",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "hi",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video theo đúng chủ đề; dùng tài liệu đọc để cập nhật hành vi Node.js hiện đại."
+  },
+  "videoSelectionReason": "Video theo đúng chủ đề; tài liệu đọc là nguồn cho chi tiết kỹ thuật hiện đại.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Import module CommonJS vào ESM",
+      "type": "implement",
+      "instructions": "settings.cjs xuất prefix bằng module.exports. Trong index.js (ESM), import default từ ./settings.cjs và export label(name) nối prefix với name. Kiểm tra tương tác thật giữa hai hệ module.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import settings from \"./settings.cjs\";\nexport function label(name) {\n  // Dùng settings.prefix.\n}\n",
+        "settings.cjs": "module.exports = { prefix: \"user:\" };\n"
+      },
+      "referenceSolution": {
+        "index.js": "import settings from \"./settings.cjs\";\nexport function label(name) {\n  return settings.prefix + name;\n}\n",
+        "settings.cjs": "module.exports = { prefix: \"user:\" };\n"
+      },
+      "visibleTests": [
+        {
+          "id": "interop-visible",
+          "name": "Default import từ CJS",
+          "testCode": "const {label}=await importEntry(); assert.equal(label(\"Ada\"),\"user:Ada\");"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Default import từ CJS",
+          "testCode": "const {label}=await importEntry(); assert.equal(label(\"Ada\"),\"user:Ada\");"
+        },
+        {
+          "id": "interop-required",
+          "name": "Dùng export của CJS",
+          "testCode": "const {label}=await importEntry(); assert.equal(label(\"Node\"),\"user:Node\");"
+        }
+      ],
+      "hints": [
+        "Đọc kỹ kiểu đầu vào và đầu ra.",
+        "Thử ví dụ đầu tiên trước rồi xét trường hợp biên."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "ESM import default từ CommonJS và dùng export của module đó."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": ".mjs luôn dùng hệ nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "ESM"
+        },
+        {
+          "id": "b",
+          "text": "CJS"
+        },
+        {
+          "id": "c",
+          "text": "AMD"
+        },
+        {
+          "id": "d",
+          "text": "UMD"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Đuôi .mjs luôn biểu thị ESM dù package type là gì.",
+      "difficulty": "intermediate",
+      "testedConcept": "Hai hệ module"
+    },
+    {
+      "id": "q2",
+      "question": "CJS xuất giá trị qua gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "export default"
+        },
+        {
+          "id": "b",
+          "text": "module.exports"
+        },
+        {
+          "id": "c",
+          "text": "import.meta"
+        },
+        {
+          "id": "d",
+          "text": "URL"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": ".cjs dùng module.exports và require; ESM dùng export/import.",
+      "difficulty": "intermediate",
+      "testedConcept": "Interop có giới hạn"
+    },
+    {
+      "id": "q3",
+      "question": "Trong CJS, cầu nối async đến ESM là?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "JSON.parse()"
+        },
+        {
+          "id": "b",
+          "text": "require.resolve()"
+        },
+        {
+          "id": "c",
+          "text": "import()"
+        },
+        {
+          "id": "d",
+          "text": "fetch()"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Dynamic import() trả Promise và dùng được từ CommonJS để nạp ESM.",
+      "difficulty": "intermediate",
+      "testedConcept": "Di chuyển an toàn"
+    },
+    {
+      "id": "q4",
+      "question": "ESM có __dirname như CJS không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ khi npm install"
+        },
+        {
+          "id": "b",
+          "text": "Luôn có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ trong browser"
+        },
+        {
+          "id": "d",
+          "text": "Không"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "ESM không cung cấp biến __dirname kiểu CommonJS; dùng import.meta hoặc URL.",
+      "difficulty": "intermediate",
+      "testedConcept": "Hai hệ module"
+    },
+    {
+      "id": "q5",
+      "question": "Named import từ CJS có luôn tin cậy không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không, Node suy đoán tĩnh"
+        },
+        {
+          "id": "b",
+          "text": "Có, luôn live"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ trên Windows"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ JSON"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Node suy đoán named exports từ CJS bằng phân tích tĩnh, nên default import đáng tin hơn.",
+      "difficulty": "intermediate",
+      "testedConcept": "Interop có giới hạn"
+    }
+  ],
+  "summary": [
+    "CommonJS dùng require/module.exports; ESM dùng import/export. .cjs luôn là CJS, .mjs luôn ESM; .js phụ thuộc package type và cơ chế phát hiện cú pháp của Node hiện đại.",
+    "Với .js không có type tường minh, Node mới có thể phát hiện cú pháp ESM; đừng suy ra mọi .js mặc định là CJS.",
+    "ESM có thể import default từ CJS; named export từ CJS được Node suy đoán tĩnh và không luôn đáng tin."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

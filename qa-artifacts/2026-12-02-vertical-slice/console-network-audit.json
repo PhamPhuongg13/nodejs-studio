@@ -1,0 +1,87 @@
+{
+  "capturedAt": "2026-12-02T06:09:22.353Z",
+  "target": "http://127.0.0.1:3458/?lesson=js-event-loop-promises",
+  "viewports": [
+    {
+      "name": "desktop",
+      "metrics": {
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "document": {
+          "clientWidth": 1440,
+          "scrollWidth": 1440,
+          "clientHeight": 900,
+          "scrollHeight": 900
+        },
+        "body": {
+          "clientWidth": 1440,
+          "scrollWidth": 1440
+        },
+        "clippedInteractiveElements": [],
+        "title": "Node.js Studio — Learn. Understand. Build. Master.",
+        "readyState": "complete"
+      },
+      "consoleEvents": [],
+      "exceptions": [],
+      "logErrors": [],
+      "failedRequests": [],
+      "badResponses": []
+    },
+    {
+      "name": "laptop",
+      "metrics": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "document": {
+          "clientWidth": 1280,
+          "scrollWidth": 1280,
+          "clientHeight": 800,
+          "scrollHeight": 800
+        },
+        "body": {
+          "clientWidth": 1280,
+          "scrollWidth": 1280
+        },
+        "clippedInteractiveElements": [],
+        "title": "Node.js Studio — Learn. Understand. Build. Master.",
+        "readyState": "complete"
+      },
+      "consoleEvents": [],
+      "exceptions": [],
+      "logErrors": [],
+      "failedRequests": [],
+      "badResponses": []
+    },
+    {
+      "name": "mobile",
+      "metrics": {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "document": {
+          "clientWidth": 390,
+          "scrollWidth": 390,
+          "clientHeight": 844,
+          "scrollHeight": 844
+        },
+        "body": {
+          "clientWidth": 390,
+          "scrollWidth": 390
+        },
+        "clippedInteractiveElements": [],
+        "title": "Node.js Studio — Learn. Understand. Build. Master.",
+        "readyState": "complete"
+      },
+      "consoleEvents": [],
+      "exceptions": [],
+      "logErrors": [],
+      "failedRequests": [],
+      "badResponses": []
+    }
+  ]
+}

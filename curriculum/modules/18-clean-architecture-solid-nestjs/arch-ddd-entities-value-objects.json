@@ -1,0 +1,211 @@
+{
+  "id": "arch-ddd-entities-value-objects",
+  "moduleId": "18-clean-architecture-solid-nestjs",
+  "order": 4,
+  "slug": "arch-ddd-entities-value-objects",
+  "title": "Domain-Driven Design cơ bản: Entities, Value Objects & Aggregates",
+  "description": "Đưa quy tắc bất biến (business invariants) vào Domain Entities, bất biến hóa Value Objects (Money, Email) và bảo vệ ranh giới Aggregate.",
+  "objectives": [
+    "Phân biệt **Entity** (định danh theo ID, có vòng đời thay đổi) với **Value Object** (định danh theo giá trị, bất biến/immutable).",
+    "Tránh 'Anemic Domain Model' (model chỉ có getter/setter rỗng) bằng cách đặt business invariants ngay trong domain.",
+    "Hiểu khái niệm **Aggregate Root** — điểm cổng duy nhất bảo đảm tính nhất quán dữ liệu bên trong cụm đối tượng."
+  ],
+  "prerequisites": [
+    "arch-clean-hexagonal-ports-adapters"
+  ],
+  "importance": "P2",
+  "importanceReason": "Trong các domain phức tạp (tài chính, đặt chỗ, tồn kho), đóng gói invariants vào Entities & Value Objects giúp ngăn chặn trạng thái dữ liệu phi lý ngay từ thiết kế.",
+  "estimatedStudyMinutes": 30,
+  "learnContent": {
+    "whyThisMatters": "Nếu `Order` chỉ là một JSON object trơ trọi còn logic kiểm tra 'đơn hàng đã hủy thì không được giao hàng' lại rải rác ở 4 controllers khác nhau, sớm muộn một developer mới sẽ quên kiểm tra ở endpoint thứ 5. DDD chiến thuật giúp đưa luật chơi bất biến vào ngay chính `Order` Entity.",
+    "sections": [
+      {
+        "id": "entity-vs-value-object",
+        "title": "1. Entity vs Value Object vs Aggregate Root",
+        "calloutType": "concept",
+        "content": "- **Value Object (`Money`, `Email`, `DateRange`)**: Không có ID riêng; hai `Money(100, 'USD')` là bằng nhau. Luôn **immutable** (bất biến) và tự validate lúc khởi tạo (không bao giờ tồn tại `Money(-50, 'INVALID')` trong hệ thống!).\n- **Entity (`Order`, `User`)**: Có `id` duy nhất xuyên suốt thời gian dù thuộc tính thay đổi.\n- **Aggregate Root (`Order` quản lý `OrderItem[]`)**: Mọi thay đổi lên `OrderItem` (thêm món, đổi số lượng) phải đi qua method của `Order` (`order.addItem(...)`) để `Order` tính lại `totalCents` và kiểm tra giới hạn nhất quán."
+      }
+    ],
+    "underTheHood": "Biểu diễn tiền tệ trong backend luôn dùng đơn vị nhỏ nhất dạng số nguyên (`cents` / `VND integer`) bên trong `Money` Value Object để triệt tiêu hoàn toàn sai số dấu phẩy động IEEE 754 (`0.1 + 0.2 === 0.30000000000000004`).",
+    "codeExamples": [
+      {
+        "id": "ex-money-vo",
+        "title": "Value Object Money bất biến tránh sai số float",
+        "language": "typescript",
+        "code": "export class Money {\n  readonly amountCents: number;\n  readonly currency: string;\n  constructor(amountCents: number, currency: string) {\n    if (!Number.isInteger(amountCents) || amountCents < 0) throw new RangeError('Invalid cents');\n    this.amountCents = amountCents;\n    this.currency = currency;\n    Object.freeze(this);\n  }\n  add(other: Money): Money {\n    if (this.currency !== other.currency) throw new Error('Currency mismatch');\n    return new Money(this.amountCents + other.amountCents, this.currency);\n  }\n}\nconsole.log(new Money(100, 'USD').add(new Money(250, 'USD')).amountCents);",
+        "explanation": "`Money.add()` luôn trả về instance mới thay vì sửa đổi `this.amountCents` tại chỗ.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Cho phép sửa trực tiếp mảng `order.items.push(...)` từ bên ngoài Aggregate",
+        "wrongCode": "order.items.push(badItem); // Bỏ qua cập nhật totalCents và kiểm tra trạng thái 'cancelled'!",
+        "rightCode": "order.addItem(item); // Aggregate Root kiểm tra trạng thái, cộng dồn tiền và bảo vệ bất biến",
+        "explanation": "Aggregate Root chỉ bảo toàn được tính nhất quán khi mọi thay đổi đi qua các phương thức được kiểm soát của nó."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Martin Fowler: Value Object",
+      "url": "https://martinfowler.com/bliki/ValueObject.html",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Định nghĩa chuẩn mực Value Object bất biến và equality by value."
+    },
+    {
+      "title": "Martin Fowler: DDD Aggregate",
+      "url": "https://martinfowler.com/bliki/DDD_Aggregate.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Giải thích ranh giới transaction và Aggregate Root."
+    }
+  ],
+  "video": {
+    "videoId": "f7Su4KoqSio",
+    "url": "https://www.youtube.com/watch?v=f7Su4KoqSio",
+    "title": "Clean Architecture in TypeScript",
+    "instructor": "Donny Roufs",
+    "publishedAt": "2023-06-01",
+    "duration": "58:19",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Trình bày cách mô hình hóa Domain Entities và Value Objects sạch trong TypeScript."
+  },
+  "videoSelectionReason": "Củng cố đặt Domain Entities và Value Objects làm lõi bên trong Clean Architecture.",
+  "codeExercises": [
+    {
+      "id": "ex-ddd-money-order-aggregate",
+      "title": "Xây dựng Money Value Object & Order Aggregate Root (Node 24 TS)",
+      "type": "implement",
+      "instructions": "Hoàn thiện `Money` và `Order` trong `index.ts`:\n1. `Money`: `readonly cents: number`, `readonly currency: 'VND' | 'USD'` (dùng field tường minh, KHÔNG dùng constructor parameter properties). Kiểm tra `Number.isInteger(cents) && cents >= 0`, `Object.freeze(this)`. Phương thức `add(other: Money): Money` (khác currency ném `Error('Currency mismatch')`) và `equals(other: Money): boolean`.\n2. `Order` (Aggregate Root): `readonly id: string`, `readonly currency: 'VND' | 'USD'`, trạng thái `'draft' | 'paid' | 'cancelled'`.\n   - `addItem(sku: string, unitPrice: Money, qty: number)`: Chỉ cho phép khi status là `'draft'` (khác ném `Error('Order is locked')`), `qty` là số nguyên `>= 1`, `unitPrice.currency === this.currency`. Nếu đã có `sku`, cộng dồn `qty`; trả bản sao items khi gọi `getItems()`.\n   - `getTotal(): Money`: Tính tổng tiền các item.\n   - `pay()`: Chỉ cho phép khi `'draft'` và có ít nhất 1 item (khác ném Error), chuyển sang `'paid'`.\n   - `cancel()`: Nếu đã `'paid'` ném `Error('Cannot cancel paid order')`, ngược lại chuyển sang `'cancelled'`.",
+      "entryFile": "index.ts",
+      "starterFiles": {
+        "index.ts": "export type Currency = 'VND' | 'USD';\n\nexport class Money {\n  readonly cents: number;\n  readonly currency: Currency;\n  constructor(cents: number, currency: Currency) {\n    throw new Error('Not implemented yet');\n  }\n}\n\nexport class Order {\n  readonly id: string;\n  readonly currency: Currency;\n  constructor(id: string, currency: Currency) {\n    throw new Error('Not implemented yet');\n  }\n}\n"
+      },
+      "referenceSolution": {
+        "index.ts": "export type Currency = 'VND' | 'USD';\n\nexport class Money {\n  readonly cents: number;\n  readonly currency: Currency;\n\n  constructor(cents: number, currency: Currency) {\n    if (!Number.isInteger(cents) || cents < 0) throw new RangeError('Invalid cents');\n    if (currency !== 'VND' && currency !== 'USD') throw new TypeError('Invalid currency');\n    this.cents = cents;\n    this.currency = currency;\n    Object.freeze(this);\n  }\n\n  add(other: Money): Money {\n    if (this.currency !== other.currency) throw new Error('Currency mismatch');\n    return new Money(this.cents + other.cents, this.currency);\n  }\n\n  equals(other: Money): boolean {\n    return this.cents === other.cents && this.currency === other.currency;\n  }\n}\n\nexport interface OrderLine { sku: string; unitPriceCents: number; qty: number }\n\nexport class Order {\n  readonly id: string;\n  readonly currency: Currency;\n  private status: 'draft' | 'paid' | 'cancelled' = 'draft';\n  private items: OrderLine[] = [];\n\n  constructor(id: string, currency: Currency) {\n    this.id = id;\n    this.currency = currency;\n  }\n\n  getStatus() { return this.status; }\n  getItems(): OrderLine[] { return this.items.map((i) => ({ ...i })); }\n\n  addItem(sku: string, unitPrice: Money, qty: number): void {\n    if (this.status !== 'draft') throw new Error('Order is locked');\n    if (!sku || !Number.isInteger(qty) || qty < 1) throw new RangeError('Invalid item');\n    if (unitPrice.currency !== this.currency) throw new Error('Currency mismatch');\n    const existing = this.items.find((i) => i.sku === sku);\n    if (existing) existing.qty += qty;\n    else this.items.push({ sku, unitPriceCents: unitPrice.cents, qty });\n  }\n\n  getTotal(): Money {\n    const total = this.items.reduce((acc, i) => acc + i.unitPriceCents * i.qty, 0);\n    return new Money(total, this.currency);\n  }\n\n  pay(): void {\n    if (this.status !== 'draft') throw new Error('Order is locked');\n    if (this.items.length === 0) throw new Error('Empty order');\n    this.status = 'paid';\n  }\n\n  cancel(): void {\n    if (this.status === 'paid') throw new Error('Cannot cancel paid order');\n    this.status = 'cancelled';\n  }\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-money-vo-and-order",
+          "name": "Money bất biến và Order Aggregate tính tổng + chuyển trạng thái hợp lệ",
+          "testCode": "const { Money, Order } = await importEntry();\nconst m1 = new Money(100, 'USD'); const m2 = new Money(100, 'USD');\nassert.equal(m1.equals(m2), true);\nassert.equal(m1.add(m2).cents, 200); assert.equal(m1.cents, 100);\nconst order = new Order('o1', 'USD');\norder.addItem('SKU-1', new Money(500, 'USD'), 2);\nassert.equal(order.getTotal().cents, 1000);\norder.pay();\nassert.equal(order.getStatus(), 'paid');"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-aggregate-invariants",
+          "name": "Chặn sửa/hủy đơn đã paid, chặn lệch tiền tệ và bảo vệ mảng items bên ngoài",
+          "testCode": "const { Money, Order } = await importEntry();\nconst order = new Order('o2', 'VND');\nassert.throws(() => order.pay(), /Empty order/);\nassert.throws(() => order.addItem('x', new Money(10, 'USD'), 1), /Currency mismatch/);\norder.addItem('k1', new Money(1000, 'VND'), 1);\nconst leaked = order.getItems(); leaked[0].qty = 999;\nassert.equal(order.getItems()[0].qty, 1);\norder.pay();\nassert.throws(() => order.addItem('k2', new Money(100, 'VND'), 1), /Order is locked/);\nassert.throws(() => order.cancel(), /Cannot cancel paid order/);"
+        }
+      ],
+      "hints": [
+        "Gọi `Object.freeze(this)` trong constructor của `Money` và trả về `new Money(...)` ở `add()`.",
+        "Trả bản sao sâu từng phần tử `{ ...i }` trong `getItems()` để code bên ngoài không mutate được Aggregate state."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Cài đặt Value Object bất biến và Aggregate Root bảo vệ business invariants."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Sự khác biệt cốt lõi giữa Entity và Value Object trong DDD là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Value Object chỉ chứa số nguyên"
+        },
+        {
+          "id": "b",
+          "text": "Value Object bắt buộc phải lưu trong bảng SQL riêng"
+        },
+        {
+          "id": "c",
+          "text": "Entity không bao giờ có method"
+        },
+        {
+          "id": "d",
+          "text": "Entity định danh bằng `id` (có thể thay đổi thuộc tính theo thời gian), còn Value Object định danh theo giá trị thuộc tính và luôn bất biến"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Hai tờ tiền 50.000đ khác nhau về vật lý nhưng có giá trị ngang nhau (`equals`), còn hai User trùng tên vẫn khác nhau vì khác `userId`.",
+      "misconceptionNote": "Không nên lạm dụng ID cho mọi khái niệm nhỏ như Address hay Money.",
+      "difficulty": "beginner",
+      "testedConcept": "Entity vs Value Object"
+    },
+    {
+      "id": "q2",
+      "question": "Vì sao nên lưu giá trị tiền trong `Money` dưới dạng integer (`cents` / đồng) thay vì số thực `float` (`19.99`)?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì JSON không serialize được dấu chấm"
+        },
+        {
+          "id": "b",
+          "text": "Vì JavaScript không có kiểu `number`"
+        },
+        {
+          "id": "c",
+          "text": "Tránh sai số dấu phẩy động IEEE 754 (như `0.1 + 0.2 !== 0.3`)"
+        },
+        {
+          "id": "d",
+          "text": "Để bỏ qua bước kiểm tra loại tiền tệ"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Tính toán số nguyên (`cents`) chính xác tuyệt đối với cộng/trừ và không làm lệch sổ kế toán.",
+      "misconceptionNote": "Chỉ chia cho 100 để hiển thị ở tầng UI/formatter ngoài cùng.",
+      "difficulty": "beginner",
+      "testedConcept": "Integer minor units for money"
+    },
+    {
+      "id": "q3",
+      "question": "Vai trò của Aggregate Root (ví dụ `Order` quản lý `OrderItems`) là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tự động mở kết nối Redis"
+        },
+        {
+          "id": "b",
+          "text": "Đóng vai trò cổng duy nhất tiếp nhận thay đổi lên các thành phần bên trong, đảm bảo mọi bất biến (invariants) luôn đúng sau mỗi thao tác"
+        },
+        {
+          "id": "c",
+          "text": "Thay thế Express Router"
+        },
+        {
+          "id": "d",
+          "text": "Cho phép bên ngoài sửa trực tiếp mọi trường private"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Mọi reference từ bên ngoài chỉ giữ ID của Aggregate Root và thay đổi trạng thái thông qua method của nó.",
+      "misconceptionNote": "Tránh thiết kế Aggregate quá khổng lồ chứa hàng nghìn con lồng nhau gây khóa transaction DB.",
+      "difficulty": "intermediate",
+      "testedConcept": "Aggregate Root consistency boundary"
+    }
+  ],
+  "summary": [
+    "Value Object bất biến tự bảo vệ tính hợp lệ; Entity giữ danh tính và vòng đời.",
+    "Aggregate Root là ranh giới nhất quán — không để bên ngoài tự ý mutate danh sách con."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS",
+    "TypeScript": "5.9.x"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

@@ -1,0 +1,257 @@
+{
+  "id": "perf-latency-percentiles-load-testing",
+  "moduleId": "16-performance-concurrency-profiling",
+  "order": 1,
+  "slug": "perf-latency-percentiles-load-testing",
+  "title": "Đo Latency (p50/p95/p99), Throughput & Load Testing (autocannon)",
+  "description": "Đo đạc tail latency p95/p99 và benchmark API đúng phương pháp thay vì tin vào giá trị trung bình.",
+  "objectives": [
+    "Phân biệt Throughput (RPS), Average Latency và Tail Latency (p95, p99).",
+    "Giải thích tại sao Coordinated Omission làm sai lệch kết quả benchmark.",
+    "Thiết kế kịch bản Load Testing với autocannon/k6 trên môi trường tách biệt và warmup JIT."
+  ],
+  "prerequisites": [
+    "prod-healthchecks-graceful-shutdown"
+  ],
+  "importance": "P1",
+  "importanceReason": "Trong production, 1% request chậm nhất (p99) quyết định trải nghiệm của người dùng tích cực nhất và gây nghẽn thread/connection pool dây chuyền; không đo đạc chuẩn xác sẽ tối ưu sai chỗ.",
+  "estimatedStudyMinutes": 25,
+  "learnContent": {
+    "whyThisMatters": "Một endpoint có latency trung bình (mean) là 18ms nghe rất nhanh, nhưng nếu 5% request mất tới 1,800ms (p95 = 1.8s) do Garbage Collection pause hoặc lock DB, người dùng liên tục gặp timeout. Kỹ sư backend cần đọc phân vị p50, p95, p99 và kiểm thử chịu tải trước khi lên production.",
+    "sections": [
+      {
+        "id": "percentiles-vs-mean",
+        "title": "1. Tại sao Mean Latency nói dối — Vai trò của p50, p95 và p99",
+        "calloutType": "concept",
+        "content": "Giá trị trung bình (average/mean) bị kéo lệch hoặc che giấu các điểm bất thường (outliers):\n- **p50 (Median)**: 50% request nhanh hơn mốc này — phản ánh trải nghiệm thông thường.\n- **p95 / p99 (Tail Latency)**: 95% hoặc 99% request hoàn thành dưới mốc này. Trong kiến trúc gọi nhiều service con (fan-out 10 API), xác suất ít nhất 1 nhánh dính p99 lên tới ~9.6%!\n- **Throughput (RPS - Requests Per Second)**: Số lượng request hệ thống xử lý mỗi giây trước khi độ trễ tăng vọt (knee point)."
+      },
+      {
+        "id": "load-testing-methodology",
+        "title": "2. Quy trình Benchmark & Load Testing chuẩn với autocannon",
+        "calloutType": "tip",
+        "content": "Khi benchmark Express 5 / Node 24 API cục bộ hoặc trên staging:\n1. **Tách process tạo tải và server** (hoặc ít nhất không chạy trên cùng CPU thread).\n2. **Warmup V8 JIT**: Chạy thử 5–10 giây trước khi ghi số liệu để V8 TurboFan tối ưu hot paths.\n3. **Theo dõi error rate (`non2xx`, `timeouts`)**: 10,000 RPS mà 40% trả về `503` là kết quả vô nghĩa.\n4. **Kiểm tra bộ nhớ & Event Loop**: Đo song song `RSS`, heap used và event loop delay."
+      },
+      {
+        "id": "modern-update-node24",
+        "title": "Cập nhật hiện đại (Node 24+): Dùng node:perf_hooks & HDR Histogram",
+        "calloutType": "modern-update",
+        "content": "Node.js tích hợp sẵn `performance.now()` (độ phân giải sub-millisecond) và `createHistogram()` trong `node:perf_hooks` dựa trên HdrHistogram để tính chính xác `percentile(50)`, `percentile(95)`, `percentile(99)` trực tiếp trong ứng dụng với chi phí bộ nhớ cố định."
+      }
+    ],
+    "underTheHood": "Khi tải vượt quá khả năng xử lý của Event Loop (saturation), hàng đợi socket tích tụ làm latency tăng theo cấp số nhân (Little's Law: `L = λ * W`). Nếu benchmark tool chờ response trước khi gửi request tiếp (closed-loop) thay vì giữ tốc độ gửi cố định (open-loop), kết quả sẽ mắc lỗi Coordinated Omission — bỏ sót độ trễ xếp hàng thực tế.",
+    "codeExamples": [
+      {
+        "id": "ex-latency-percentile",
+        "title": "Tính phân vị p50/p95/p99 với mảng mẫu",
+        "language": "javascript",
+        "code": "export function computePercentile(sortedSamples, p) {\n  const idx = Math.ceil((p / 100) * sortedSamples.length) - 1;\n  return sortedSamples[Math.max(0, idx)];\n}\nconsole.log(computePercentile([10, 12, 15, 20, 25, 30, 45, 80, 120, 500], 95));",
+        "explanation": "Sắp xếp mẫu latency tăng dần và lấy vị trí ceil(p/100 * N) - 1 để tìm p95 chính xác.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Chỉ báo cáo Average Latency và bỏ qua Error Rate",
+        "wrongCode": "// Báo cáo: Avg = 12ms -> kết luận nhanh!",
+        "rightCode": "// Báo cáo đầy đủ: p50=9ms, p95=42ms, p99=210ms, rps=1850, errorRate=0.00%",
+        "explanation": "Một API trả 500 Internal Error trong 1ms sẽ kéo Average Latency xuống cực thấp dù hệ thống đang sập."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js API Reference: Performance Measurement (node:perf_hooks)",
+      "url": "https://nodejs.org/api/perf_hooks.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Đặc tả chính thức performance.now(), monitorEventLoopDelay() và createHistogram() trong Node.js."
+    },
+    {
+      "title": "Express.js Guide: Performance Best Practices",
+      "url": "https://expressjs.com/en/advanced/best-practice-performance.html",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Hướng dẫn tối ưu hiệu năng Express thực tế: async I/O, compression, caching và clustering."
+    }
+  ],
+  "video": {
+    "videoId": "QOfROjXytok",
+    "url": "https://www.youtube.com/watch?v=QOfROjXytok",
+    "title": "How Node.js Works: V8 Engine, Event Loop, and Worker Threads Explained!",
+    "instructor": "Thapa Technical",
+    "publishedAt": "2025-01-20",
+    "duration": "8:43",
+    "language": "hi",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Giải thích kiến trúc thực thi V8 và Event Loop giúp hiểu nguyên nhân tăng tail latency khi tải cao."
+  },
+  "videoSelectionReason": "Cung cấp nền tảng kiến trúc V8/Event Loop liên quan trực tiếp đến throughput và tail latency; kết hợp mục node:perf_hooks và load testing chuẩn.",
+  "codeExercises": [
+    {
+      "id": "ex-perf-metrics-aggregator",
+      "title": "Xây dựng Latency Percentile & Load Summary Analyzer",
+      "type": "implement",
+      "instructions": "Hoàn thiện `summarizeLoadTest(records)` trong `index.js`:\n- Nhận mảng `records` gồm các object `{ durationMs: number, statusCode: number }`.\n- Kiểm tra `Array.isArray(records)` và không rỗng (nếu rỗng hoặc invalid ném `TypeError`).\n- Bỏ qua không tính vào `p50`/`p95`/`p99`? KHÔNG: tính phân vị trên toàn bộ `durationMs` hợp lệ (`Number.isFinite(durationMs) && durationMs >= 0`), làm tròn 2 chữ số thập phân hoặc giữ số chính xác.\n- Công thức nearest-rank percentile cho `sorted` (tăng dần): `index = Math.min(sorted.length - 1, Math.max(0, Math.ceil((p / 100) * sorted.length) - 1))`.\n- Trả về `{ totalRequests, successCount, errorCount, errorRatePercent, minMs, maxMs, meanMs, p50Ms, p95Ms, p99Ms }` (`successCount` là `statusCode >= 200 && statusCode < 400`, `errorRatePercent = Number(((errorCount / totalRequests) * 100).toFixed(2))`, `meanMs = Number((sum / totalRequests).toFixed(2))`).",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function summarizeLoadTest(records) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "function percentile(sorted, p) {\n  const idx = Math.min(sorted.length - 1, Math.max(0, Math.ceil((p / 100) * sorted.length) - 1));\n  return sorted[idx];\n}\n\nexport function summarizeLoadTest(records) {\n  if (!Array.isArray(records) || records.length === 0) {\n    throw new TypeError('records must be a non-empty array');\n  }\n  const durations = [];\n  let successCount = 0;\n  let sum = 0;\n  for (const item of records) {\n    if (!item || typeof item.durationMs !== 'number' || !Number.isFinite(item.durationMs) || item.durationMs < 0) {\n      throw new TypeError('Invalid durationMs');\n    }\n    if (typeof item.statusCode !== 'number' || !Number.isInteger(item.statusCode)) {\n      throw new TypeError('Invalid statusCode');\n    }\n    durations.push(item.durationMs);\n    sum += item.durationMs;\n    if (item.statusCode >= 200 && item.statusCode < 400) {\n      successCount += 1;\n    }\n  }\n  const sorted = [...durations].sort((a, b) => a - b);\n  const totalRequests = records.length;\n  const errorCount = totalRequests - successCount;\n  return {\n    totalRequests,\n    successCount,\n    errorCount,\n    errorRatePercent: Number(((errorCount / totalRequests) * 100).toFixed(2)),\n    minMs: sorted[0],\n    maxMs: sorted[sorted.length - 1],\n    meanMs: Number((sum / totalRequests).toFixed(2)),\n    p50Ms: percentile(sorted, 50),\n    p95Ms: percentile(sorted, 95),\n    p99Ms: percentile(sorted, 99),\n  };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-percentiles",
+          "name": "Tính đúng p50, p95, p99 và errorRatePercent trên 20 mẫu",
+          "testCode": "const { summarizeLoadTest } = await importEntry();\nconst samples = Array.from({ length: 20 }, (_, i) => ({ durationMs: (i + 1) * 10, statusCode: i === 19 ? 503 : 200 }));\nconst out = summarizeLoadTest(samples);\nassert.equal(out.totalRequests, 20);\nassert.equal(out.successCount, 19);\nassert.equal(out.errorCount, 1);\nassert.equal(out.errorRatePercent, 5);\nassert.equal(out.p50Ms, 100);\nassert.equal(out.p95Ms, 190);\nassert.equal(out.p99Ms, 200);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-validation",
+          "name": "Reject input rỗng hoặc duration âm",
+          "testCode": "const { summarizeLoadTest } = await importEntry();\nassert.throws(() => summarizeLoadTest([]), TypeError);\nassert.throws(() => summarizeLoadTest([{ durationMs: -1, statusCode: 200 }]), TypeError);"
+        },
+        {
+          "id": "mand-unsorted-input",
+          "name": "Không mutate mảng gốc và sort chính xác khi input lộn xộn",
+          "testCode": "const { summarizeLoadTest } = await importEntry();\nconst raw = [{ durationMs: 300, statusCode: 200 }, { durationMs: 10, statusCode: 200 }, { durationMs: 50, statusCode: 500 }];\nconst res = summarizeLoadTest(raw);\nassert.equal(res.minMs, 10);\nassert.equal(res.maxMs, 300);\nassert.equal(res.p50Ms, 50);\nassert.equal(raw[0].durationMs, 300);"
+        }
+      ],
+      "hints": [
+        "Luôn sao chép mảng durations trước khi `.sort((a, b) => a - b)` (nhớ comparator số vì mặc định JS sort theo chuỗi!).",
+        "Đặt ngưỡng `statusCode >= 200 && statusCode < 400` cho `successCount`."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "summarizeLoadTest tính chính xác phân vị p50/p95/p99, meanMs, errorRatePercent và validate input."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Tại sao trong hệ thống microservices, p99 latency lại quan trọng hơn average latency?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Average latency luôn bằng p99 nhân 2"
+        },
+        {
+          "id": "b",
+          "text": "p99 chỉ đo các request bị lỗi 500"
+        },
+        {
+          "id": "c",
+          "text": "Average che giấu các đuôi chậm; khi một request phải fan-out gọi nhiều service con, xác suất dính ít nhất 1 nhánh p99 tăng rất nhanh"
+        },
+        {
+          "id": "d",
+          "text": "HTTP/2 không đo được average latency"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Khi 1 API gọi song song 10 dịch vụ độc lập và chờ tất cả xong, xác suất gặp ít nhất 1 phản hồi chậm ở mức p99 là 1 - 0.99^10 ≈ 9.6%.",
+      "misconceptionNote": "Nhiều người nghĩ 99% nhanh là đủ tốt nhưng quên hiệu ứng khuếch đại tail latency khi fan-out.",
+      "difficulty": "intermediate",
+      "testedConcept": "Tail latency amplification"
+    },
+    {
+      "id": "q2",
+      "question": "Lỗi 'Coordinated Omission' trong load testing xảy ra khi nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Dùng HTTP keep-alive thay vì đóng socket mỗi lần"
+        },
+        {
+          "id": "b",
+          "text": "Server quên bật gzip compression"
+        },
+        {
+          "id": "c",
+          "text": "Chạy warmup V8 quá 10 giây"
+        },
+        {
+          "id": "d",
+          "text": "Tool benchmark chờ request trước trả về rồi mới gửi request tiếp theo, khiến khi server bị treo nó tự động giảm tốc độ gửi và bỏ sót thời gian chờ hàng đợi"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Người dùng thật không dừng gửi request chỉ vì server đang khựng; closed-loop benchmark làm đẹp giả tạo số liệu p99.",
+      "misconceptionNote": "Đừng nhầm lẫn keep-alive (hợp lệ) với mô hình closed-loop chờ phản hồi trước khi tạo tải mới.",
+      "difficulty": "advanced",
+      "testedConcept": "Coordinated Omission"
+    },
+    {
+      "id": "q3",
+      "question": "Khi benchmark bằng autocannon thấy RPS đạt 12,000 nhưng `non2xx` chiếm 45%, kết luận nào đúng?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Số RPS đó vô nghĩa vì gần một nửa request đang lỗi (ví dụ 429/500/503 trả về cực nhanh mà không xử lý nghiệp vụ)"
+        },
+        {
+          "id": "b",
+          "text": "Hệ thống chịu tải rất tốt ở 12,000 RPS"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ cần tăng connection pool lên 10,000 là hết lỗi"
+        },
+        {
+          "id": "d",
+          "text": "autocannon đếm nhầm 201 Created vào non2xx"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Phản hồi lỗi thường bỏ qua truy vấn DB nên chạy siêu nhanh; phải lọc điểm tối đa mà tỷ lệ lỗi vẫn ~0%.",
+      "misconceptionNote": "Không bao giờ đọc con số RPS tách rời khỏi status code distribution và error rate.",
+      "difficulty": "beginner",
+      "testedConcept": "Benchmark validity & error rate"
+    },
+    {
+      "id": "q4",
+      "question": "Module built-in nào của Node.js cung cấp `performance.now()` và `monitorEventLoopDelay()`?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "node:diagnostics_channel"
+        },
+        {
+          "id": "b",
+          "text": "node:perf_hooks"
+        },
+        {
+          "id": "c",
+          "text": "node:os"
+        },
+        {
+          "id": "d",
+          "text": "node:timers/promises"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "`node:perf_hooks` cung cấp chuẩn W3C Performance API, Histograms và Event Loop delay monitoring.",
+      "misconceptionNote": "`node:os` chỉ đọc thông số hệ điều hành chứ không đo histogram event loop.",
+      "difficulty": "beginner",
+      "testedConcept": "node:perf_hooks"
+    }
+  ],
+  "summary": [
+    "Đánh giá API bằng p50, p95, p99 và error rate thay vì average latency.",
+    "Luôn warmup V8 JIT và kiểm tra đồng thời CPU, RSS và Event Loop delay khi load test.",
+    "Cẩn thận với Coordinated Omission khi diễn giải số liệu benchmark."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS",
+    "node:perf_hooks": "Built-in"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

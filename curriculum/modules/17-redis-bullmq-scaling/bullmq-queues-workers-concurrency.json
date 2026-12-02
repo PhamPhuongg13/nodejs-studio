@@ -1,0 +1,273 @@
+{
+  "id": "bullmq-queues-workers-concurrency",
+  "moduleId": "17-redis-bullmq-scaling",
+  "order": 5,
+  "slug": "bullmq-queues-workers-concurrency",
+  "title": "Background Job Queues với BullMQ: Producers, Workers & Concurrency",
+  "description": "Tách các tác vụ chậm (email, tạo báo cáo, webhook, xử lý media) ra khỏi vòng đời HTTP request bằng kiến trúc Producer-Queue-Worker của BullMQ.",
+  "objectives": [
+    "Hiểu kiến trúc 3 thành phần của BullMQ: `Queue` (Producer), Redis storage và `Worker` (Consumer).",
+    "Cấu hình `concurrency` trên mỗi Worker và tách riêng HTTP API process với Worker process.",
+    "Trả mã HTTP `202 Accepted` kèm `jobId` cho client thay vì bắt HTTP connection chờ 30 giây."
+  ],
+  "prerequisites": [
+    "redis-architecture-data-structures",
+    "integrations-email-templates-queues"
+  ],
+  "importance": "P0",
+  "importanceReason": "Mọi backend thực tế đều có tác vụ nặng (gửi email, xuất PDF, đồng bộ đối tác) không thể chạy đồng bộ trong HTTP request; BullMQ là tiêu chuẩn công nghiệp trên Node.js + Redis.",
+  "estimatedStudyMinutes": 35,
+  "learnContent": {
+    "whyThisMatters": "Nếu API `POST /invoices/export` mất 18 giây để render PDF và gửi email, browser/proxy sẽ timeout ở giây 15 hoặc nghẽn kết nối. Thay vào đó, HTTP server chỉ kiểm tra quyền, đẩy job vào `Queue` trong < 5ms và trả `202 Accepted`; Worker chạy nền sẽ xử lý an toàn có retry và giới hạn concurrency.",
+    "sections": [
+      {
+        "id": "bullmq-architecture",
+        "title": "1. Kiến trúc Producer (`Queue`) → Redis → Consumer (`Worker`)",
+        "calloutType": "concept",
+        "content": "- **Producer (`new Queue('emails', { connection })`)**: Gọi `queue.add('send-welcome', payload, opts)` để đưa job vào Redis.\n- **Worker (`new Worker('emails', processorFn, { connection, concurrency: 5 })`)**: Kéo job ra xử lý với tối đa `concurrency` tác vụ chạy song song trên mỗi worker instance.\n- **Lifecycle states**: `waiting` / `delayed` → `active` → `completed` hoặc `failed`."
+      },
+      {
+        "id": "worker-process-separation",
+        "title": "2. Tách API Process và Worker Process + Graceful Shutdown",
+        "calloutType": "tip",
+        "content": "Trong production, hãy chạy HTTP Server và BullMQ Worker ở **hai tiến trình/container tách biệt**:\n- Worker ngốn CPU/RAM không làm chậm độ trễ API.\n- Scale độc lập (ví dụ 2 API pods + 6 Worker pods khi backlog lớn).\n- Khi nhận `SIGTERM`, gọi `await worker.close()` để worker hoàn tất các job `active` trước khi thoát, tránh job bị treo stalled."
+      }
+    ],
+    "underTheHood": "Dưới tầng Redis, BullMQ sử dụng **Lua Scripts** kết hợp Lists, Sorted Sets (cho `delayed` / `prioritized` jobs) và Hashes (lưu `data` và `returnvalue`) để chuyển trạng thái job nguyên tử giữa `waiting`, `active`, `completed` và `failed`.",
+    "codeExamples": [
+      {
+        "id": "ex-bullmq-202-pattern",
+        "title": "Hợp đồng API 202 Accepted khi đẩy job vào Queue",
+        "language": "javascript",
+        "code": "// Producer pattern\nexport async function enqueueReport(queue, userId) {\n  const job = await queue.add('monthly-report', { userId }, { attempts: 3 });\n  return { statusCode: 202, body: { jobId: job.id, state: 'queued' } };\n}\nconsole.log(await enqueueReport({ add: async (n, d) => ({ id: 'job-1', name: n, data: d }) }, 'u-7'));",
+        "explanation": "API trả `202 Accepted` ngay lập tức với `jobId` để client theo dõi tiến trình qua polling hoặc SSE.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Truyền nguyên object DB/Socket không serialize được vào `queue.add()` hoặc lưu data 20MB vào Redis job",
+        "wrongCode": "await queue.add('process-csv', { fileBuffer: huge50MbBuffer });",
+        "rightCode": "await queue.add('process-csv', { s3Key: 'uploads/123.csv', userId: 'u-1' });",
+        "explanation": "Job payload trên Redis chỉ nên chứa ID tham chiếu (vài trăm bytes), không nhồi file nhị phân lớn làm đầy RAM Redis."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "BullMQ Official Docs: Queues",
+      "url": "https://docs.bullmq.io/guide/queues",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Đặc tả chính thức Queue producer, job options và Redis connection."
+    },
+    {
+      "title": "BullMQ Official Docs: Workers & Concurrency",
+      "url": "https://docs.bullmq.io/guide/workers/concurrency",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Hướng dẫn cấu hình Worker concurrency và graceful shutdown."
+    }
+  ],
+  "video": {
+    "videoId": "yXPKB7fHxfo",
+    "url": "https://www.youtube.com/watch?v=yXPKB7fHxfo",
+    "title": "What are Message Queues? | BullMQ Queues NodeJS",
+    "instructor": "Piyush Garg",
+    "publishedAt": "2024-04-01",
+    "duration": "44:12",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Giải thích rõ kiến trúc Message Queue, BullMQ Producer, Worker và tách process thực tế bằng Node.js."
+  },
+  "videoSelectionReason": "Minh họa toàn diện quy trình tạo Queue, thêm job và chạy Worker BullMQ trong Node.js.",
+  "codeExercises": [
+    {
+      "id": "ex-bullmq-queue-worker",
+      "title": "Xây dựng Job Queue & Concurrent Worker Engine (Priority + Graceful Close)",
+      "type": "implement",
+      "instructions": "Hoàn thiện `createJobQueueEngine()` trong `index.js` mô phỏng lõi `Queue` + `Worker` của BullMQ:\n- `add(name, data, { priority = 0 } = {})`: Lưu job `{ id: 'job-' + (++seq), name, data, priority, state: 'waiting', result: null, error: null }`. (Lưu ý `priority` nhỏ hơn chạy trước giống BullMQ, hoặc không đặt mặc định `0`; cụ thể trong bài này `priority` số **nhỏ hơn** ưu tiên cao hơn: `1` chạy trước `5`, mặc định `0` chạy trước `1`!).\n- `startWorker(processor, { concurrency = 2 } = {})`: Kéo các job `waiting` chạy tối đa `concurrency` job cùng lúc, chuyển `state = 'active'` -> `'completed'` (lưu `result`) hoặc `'failed'` (lưu `error: err.message`).\n- `getJob(id)` & `close()`: `close()` ngừng nhận job mới vào xử lý tiếp và chờ tất cả job đang `'active'` hoàn tất rồi mới resolve!",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function createJobQueueEngine() {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function createJobQueueEngine() {\n  let seq = 0;\n  const jobs = new Map();\n  const waiting = [];\n  let activeCount = 0;\n  let workerProcessor = null;\n  let maxConcurrency = 1;\n  let closing = false;\n  const idleWaiters = [];\n\n  function notifyIdleIfDone() {\n    if (activeCount === 0) {\n      while (idleWaiters.length > 0) idleWaiters.shift()();\n    }\n  }\n\n  function pump() {\n    if (!workerProcessor || closing) return;\n    while (activeCount < maxConcurrency && waiting.length > 0) {\n      waiting.sort((a, b) => a.priority - b.priority || a.seq - b.seq);\n      const job = waiting.shift();\n      job.state = 'active';\n      activeCount += 1;\n      Promise.resolve()\n        .then(() => workerProcessor(job))\n        .then(\n          (res) => {\n            job.state = 'completed';\n            job.result = res;\n          },\n          (err) => {\n            job.state = 'failed';\n            job.error = err instanceof Error ? err.message : String(err);\n          },\n        )\n        .finally(() => {\n          activeCount -= 1;\n          pump();\n          notifyIdleIfDone();\n        });\n    }\n  }\n\n  return {\n    add(name, data, { priority = 0 } = {}) {\n      const jobSeq = ++seq;\n      const job = { id: `job-${jobSeq}`, seq: jobSeq, name, data, priority, state: 'waiting', result: null, error: null };\n      jobs.set(job.id, job);\n      waiting.push(job);\n      pump();\n      return job;\n    },\n    startWorker(processor, { concurrency = 2 } = {}) {\n      workerProcessor = processor;\n      maxConcurrency = Math.max(1, concurrency);\n      pump();\n    },\n    getJob(id) {\n      return jobs.get(id) ?? null;\n    },\n    async close() {\n      closing = true;\n      if (activeCount === 0) return;\n      await new Promise((resolve) => idleWaiters.push(resolve));\n    },\n  };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-queue-priority-and-concurrency",
+          "name": "Chạy job theo priority và giới hạn đúng concurrency",
+          "testCode": "const { createJobQueueEngine } = await importEntry();\nconst q = createJobQueueEngine();\nconst order = []; let cur = 0, maxCur = 0;\nq.add('low', { v: 1 }, { priority: 10 });\nq.add('high', { v: 2 }, { priority: 1 });\nq.startWorker(async (job) => {\n  cur++; maxCur = Math.max(maxCur, cur);\n  order.push(job.name);\n  await new Promise(r => setTimeout(r, 20));\n  cur--;\n  return job.data.v * 10;\n}, { concurrency: 1 });\nawait new Promise(r => setTimeout(r, 70));\nassert.deepEqual(order, ['high', 'low']);\nassert.equal(maxCur, 1);\nassert.equal(q.getJob('job-2').state, 'completed');\nassert.equal(q.getJob('job-2').result, 20);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-graceful-close-waits-active",
+          "name": "worker.close() chờ job active hoàn tất và ghi nhận trạng thái failed khi lỗi",
+          "testCode": "const { createJobQueueEngine } = await importEntry();\nconst q = createJobQueueEngine();\nconst j1 = q.add('slow', {});\nconst j2 = q.add('waiting-after-close', {});\nq.startWorker(async (job) => {\n  if (job.name === 'slow') { await new Promise(r => setTimeout(r, 45)); return 'done'; }\n  throw new Error('should not run');\n}, { concurrency: 1 });\nawait new Promise(r => setTimeout(r, 10));\nawait q.close();\nassert.equal(q.getJob(j1.id).state, 'completed');\nassert.equal(q.getJob(j2.id).state, 'waiting');"
+        }
+      ],
+      "hints": [
+        "Trong `pump()`, sắp xếp `waiting` theo `(a.priority - b.priority) || (a.seq - b.seq)` để bảo toàn FIFO khi cùng độ ưu tiên.",
+        "Khi `closing === true`, không kéo thêm job từ `waiting` nữa nhưng đợi `activeCount === 0`."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Job queue BullMQ-style với priority scheduling, concurrency cap và graceful close."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Khi API nhận yêu cầu xuất báo cáo mất 25 giây, HTTP status code nào chuẩn nhất để trả về ngay sau khi đẩy job vào BullMQ?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "301 Moved Permanently"
+        },
+        {
+          "id": "b",
+          "text": "204 No Content"
+        },
+        {
+          "id": "c",
+          "text": "404 Not Found"
+        },
+        {
+          "id": "d",
+          "text": "202 Accepted (kèm jobId để theo dõi trạng thái)"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "`202 Accepted` báo rằng yêu cầu đã được tiếp nhận hợp lệ để xử lý bất đồng bộ, nhưng chưa hoàn tất tại thời điểm phản hồi.",
+      "misconceptionNote": "Không dùng `200 OK` nếu dữ liệu báo cáo chưa thực sự sẵn sàng.",
+      "difficulty": "beginner",
+      "testedConcept": "202 Accepted async API"
+    },
+    {
+      "id": "q2",
+      "question": "Tại sao trong BullMQ nên đưa `userId` hoặc `s3Key` vào job payload thay vì đưa nguyên file 20MB?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì BullMQ tự xóa field lớn"
+        },
+        {
+          "id": "b",
+          "text": "Vì Redis không lưu được chuỗi dài hơn 100 byte"
+        },
+        {
+          "id": "c",
+          "text": "Vì job payload được lưu trực tiếp trong RAM của Redis; dữ liệu khổng lồ sẽ nhanh chóng làm cạn RAM Redis và nghẽn mạng"
+        },
+        {
+          "id": "d",
+          "text": "Vì JSON.parse chỉ chạy với số nguyên"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Áp dụng mô hình Claim Check: lưu file ở Object Storage / disk / DB và chỉ truyền con trỏ ID qua Redis Queue.",
+      "misconceptionNote": "Redis là bộ nhớ RAM đắt đỏ và là hạ tầng chung cho toàn hệ thống.",
+      "difficulty": "intermediate",
+      "testedConcept": "Claim Check pattern"
+    },
+    {
+      "id": "q3",
+      "question": "Mục đích của `await worker.close()` khi tiến trình Worker nhận tín hiệu `SIGTERM` là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Xóa sạch toàn bộ job trong Redis"
+        },
+        {
+          "id": "b",
+          "text": "Ngừng kéo job mới và chờ các job đang `active` hoàn thành gọn gàng để tránh job bị stalled giữa chừng"
+        },
+        {
+          "id": "c",
+          "text": "Tăng `concurrency` lên gấp đôi"
+        },
+        {
+          "id": "d",
+          "text": "Tắt hẳn database chính"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Graceful shutdown giúp tránh chạy dở dang (như gửi nửa chừng email hoặc ghi nửa chừng file) và không phải đợi stalled timeout.",
+      "misconceptionNote": "Không nên gọi `process.exit(0)` ngay lập tức khi có `SIGTERM`.",
+      "difficulty": "beginner",
+      "testedConcept": "Worker graceful shutdown"
+    },
+    {
+      "id": "q4",
+      "question": "Trong BullMQ, tùy chọn `priority` của job hoạt động như thế nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Số nhỏ hơn có độ ưu tiên cao hơn (ví dụ priority 1 chạy trước priority 10)"
+        },
+        {
+          "id": "b",
+          "text": "Số lớn hơn luôn chạy trước"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ chấp nhận chuỗi 'high'/'low'"
+        },
+        {
+          "id": "d",
+          "text": "Không ảnh hưởng thứ tự chạy"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Theo tài liệu BullMQ, độ ưu tiên chạy từ `1` (cao nhất) trở lên (số càng nhỏ càng ưu tiên).",
+      "misconceptionNote": "Nhiều người nhầm `priority: 100` là cao nhất và ngạc nhiên khi job priority 1 chạy trước.",
+      "difficulty": "intermediate",
+      "testedConcept": "BullMQ priority ordering"
+    },
+    {
+      "id": "q5",
+      "question": "Lợi ích chính của việc chạy BullMQ Worker ở process/container riêng so với nhúng vào Express API process là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tự động chuyển sang GraphQL"
+        },
+        {
+          "id": "b",
+          "text": "Bỏ qua cần Redis"
+        },
+        {
+          "id": "c",
+          "text": "Không cần viết error handling"
+        },
+        {
+          "id": "d",
+          "text": "Cách ly CPU/RAM tránh job nặng làm chậm API và cho phép scale số lượng workers độc lập theo backlog"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Tách API và Worker giúp giữ p99 HTTP latency thấp ngay cả khi hàng đợi có hàng nghìn tác vụ nặng.",
+      "misconceptionNote": "Chỉ trong app rất nhỏ mới chạy chung process; lên production nên tách entry point riêng.",
+      "difficulty": "beginner",
+      "testedConcept": "API vs Worker process separation"
+    }
+  ],
+  "summary": [
+    "Trong production, hãy chạy HTTP Server và BullMQ Worker ở **hai tiến trình/container tách biệt**: - Worker ngốn CPU/RAM không làm chậm độ trễ API. - Scale độc lập (ví dụ 2 API pods + 6 Worker pods khi backlog lớn). - Khi nhận `SIGTERM`, gọi `await worker.close()` để worker hoàn tất các job `active` trước khi thoát, tránh job bị treo stalled."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS",
+    "BullMQ": "5.x"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

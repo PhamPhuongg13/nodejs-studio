@@ -1,0 +1,224 @@
+{
+  "id": "sysdesign-case-study-url-shortener",
+  "moduleId": "19-system-design-kafka-observability",
+  "order": 10,
+  "slug": "sysdesign-case-study-url-shortener",
+  "title": "Case Study: Thiết kế URL Shortener / Notification Engine 10k RPS",
+  "description": "Tổng hợp Load Balancing, Base62 Encoding, Redis Cache, DB Indexing, Async Analytics và Rate Limiting vào bài toán 10k RPS.",
+  "objectives": [
+    "Thực hiện Back-of-the-envelope estimation cho QPS đọc/ghi, dung lượng lưu trữ 5 năm và băng thông cache.",
+    "Thiết kế cơ chế sinh mã ngắn (Counter/Snowflake + Base62 vs Random + Collision check) không đụng độ.",
+    "Tối ưu đường nóng Redirect (`GET /:code` -> Redis Cache -> 302/301 -> Async Kafka click event)."
+  ],
+  "prerequisites": [
+    "sysdesign-load-balancing-api-gateway",
+    "sysdesign-database-scaling-replication-sharding",
+    "observability-metrics-prometheus-otel"
+  ],
+  "importance": "P2",
+  "importanceReason": "Case Study URL Shortener tổng hợp gần như toàn bộ tư duy System Design thực chiến từ Module 01 đến Module 19 trong một kiến trúc cô đọng.",
+  "estimatedStudyMinutes": 45,
+  "learnContent": {
+    "whyThisMatters": "Một hệ thống rút gọn link (bit.ly) là bài kiểm tra kinh điển kết nối mọi mảnh ghép: đọc nhiều gấp 100 lần ghi (10k RPS redirect vs 100 RPS tạo link), đòi hỏi p99 dưới 15ms ở đường nóng `GET /:code`, sinh khóa ngắn duy nhất không đụng nhau và đếm lượt click mà không làm chậm chuyển hướng.",
+    "sections": [
+      {
+        "id": "url-shortener-estimation",
+        "title": "1. Ước lượng quy mô & Dung lượng (Back-of-the-Envelope)",
+        "calloutType": "concept",
+        "content": "- **Tỷ lệ Đọc:Ghi = 100:1**: Nếu ghi `100 RPS` (~260 triệu link/tháng), lưu lượng đọc đạt **`10,000 RPS`**.\n- **Độ dài mã Base62 (`0-9a-zA-Z`)**: Với 7 ký tự Base62 có `62^7 ≈ 3.5 nghìn tỷ` URL duy nhất — dư sức chạy hàng chục năm.\n- **Dung lượng DB 5 năm**: `15 tỷ records × ~500 bytes ≈ 7.5 TB` (nên cache top 20% link nóng trong Redis với chỉ vài chục GB RAM)."
+      },
+      {
+        "id": "short-code-generation",
+        "title": "2. Sinh mã ngắn: Counter Base62 vs Hash/Random",
+        "calloutType": "concept",
+        "content": "- **Base62 từ Counter phân tán / Snowflake ID**: Tốc độ O(1), không bao giờ đụng độ (zero collision), không cần query DB kiểm tra trùng. Nếu cần tránh đoán tuần tự (`abc1`, `abc2`), có thể trộn bằng phép hoán vị bit / Feistel cipher hoặc cấp khoảng ID (`range allocation`) từ coordinator.\n- **301 vs 302 Redirect**: `301 Moved Permanently` bị trình duyệt cache thẳng nên server mất thống kê click; `302 Found` đi qua server mỗi lần click nên đếm analytics chính xác."
+      },
+      {
+        "id": "hot-path-async-analytics",
+        "title": "3. Đường nóng Redirect & Tách Click Analytics bất đồng bộ",
+        "calloutType": "tip",
+        "content": "- `GET /:code`: Kiểm tra **Redis** (`code -> longUrl`) trước; cache miss mới đọc DB (và đặt negative cache ngắn hạn cho code không tồn tại để chống Cache Penetration!).\n- KHÔNG `UPDATE links SET clicks = clicks + 1` đồng bộ trên Postgres mỗi lượt click (`10,000 UPDATE/s` sẽ khóa hàng gây sập DB!). Hãy phát event `link.clicked` vào **Kafka / BullMQ** rồi worker gom batch ghi định kỳ."
+      }
+    ],
+    "underTheHood": "Chuyển đổi số nguyên không âm `n` sang chuỗi **Base62** thực chất là chia lấy dư liên tiếp cho `62` giống hệt đổi sang hệ thập lục phân (Base16), chỉ khác bảng chữ cái 62 ký tự `[0-9A-Za-z]` giúp biểu diễn con số hàng chục tỷ chỉ trong 6–7 ký tự thân thiện URL.",
+    "codeExamples": [
+      {
+        "id": "ex-base62-codec",
+        "title": "Mã hóa và giải mã số ID sang chuỗi ngắn Base62",
+        "language": "javascript",
+        "code": "const ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';\nexport function encodeBase62(num) {\n  if (num === 0) return ALPHABET[0];\n  let n = num, out = '';\n  while (n > 0) {\n    out = ALPHABET[n % 62] + out;\n    n = Math.floor(n / 62);\n  }\n  return out;\n}\nconsole.log('125_000_000 ->', encodeBase62(125000000));",
+        "explanation": "Không bao giờ đụng độ khi mỗi bản ghi dùng một ID số duy nhất.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Ghi đếm lượt click trực tiếp vào bảng URL chính mỗi lần chuyển hướng",
+        "wrongCode": "await db.query('UPDATE urls SET clicks = clicks + 1 WHERE code = $1', [code]); return res.redirect(url);",
+        "rightCode": "await analyticsQueue.emitClick({ code, ts: Date.now() }); return res.redirect(302, url);",
+        "explanation": "Hàng ngàn lượt click vào cùng 1 link viral sẽ gây tranh chấp row lock dữ dội ở Database nếu cộng trực tiếp đồng bộ."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "System Design Primer — Designing Pastebin / URL Shortener",
+      "url": "https://github.com/donnemartin/system-design-primer#step-2-create-a-high-level-design",
+      "kind": "additional",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tham chiếu các bước ước lượng công suất, chọn schema và cache cho URL shortener."
+    },
+    {
+      "title": "MDN Web Docs — HTTP 301 vs 302 Redirections",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Redirections",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Giải thích khác biệt caching trình duyệt giữa 301 và 302 ảnh hưởng trực tiếp tới thiết kế analytics."
+    }
+  ],
+  "video": {
+    "videoId": "r8gyqmsET3s",
+    "url": "https://www.youtube.com/watch?v=r8gyqmsET3s",
+    "title": "Build a URL Shortener in Node.js (Architecture & Implementation)",
+    "instructor": "Thapa Technical",
+    "publishedAt": "2025-01-01",
+    "duration": "13:47",
+    "language": "hi",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Xây dựng trực tiếp dịch vụ URL Shortener bằng Node.js làm nền cho kiến trúc 10k RPS."
+  },
+  "videoSelectionReason": "Minh họa trực tiếp mô hình tạo mã rút gọn và chuyển hướng trong Node.js, làm bàn đạp mở rộng sang Redis + Async Queue.",
+  "codeExercises": [
+    {
+      "id": "ex-url-shortener-engine",
+      "title": "Xây dựng Lõi URL Shortener: Base62 + Cache-Aside + Negative Cache + Async Click Buffer",
+      "type": "implement",
+      "instructions": "Hoàn thiện `encodeBase62(num)`, `decodeBase62(code)` và `createUrlShortenerEngine({ dbStore, cacheStore, eventBus })` trong `index.js`:\n- `encodeBase62(n)` / `decodeBase62(code)`: Dùng bảng `'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'` (khớp chính xác 2 chiều).\n- `shorten(longUrl)`: Validate URL hợp lệ bằng `new URL(longUrl)` (chỉ cho phép `http:` hoặc `https:`, sai ném `Error('Invalid URL')`). Sinh ID tăng dần từ bộ đếm bắt đầu ở `100000` (để mã ngắn luôn tối thiểu 3–4 ký tự đẹp), mã hóa Base62, lưu vào `dbStore` và nạp ấm luôn vào `cacheStore`, trả `{ code, longUrl }`.\n- `resolve(code)`: \n  1) Đọc `cacheStore.get(code)`: nếu là `'__MISS__'` trả `{ status: 404, source: 'negative-cache' }`; nếu có `longUrl`, đẩy `{ code }` vào `eventBus` (mảng) và trả `{ status: 302, longUrl, source: 'cache' }`.\n  2) Cache miss -> đọc `dbStore.get(code)`: nếu không có, ghi `'__MISS__'` vào `cacheStore` (chống cache penetration) và trả `{ status: 404, source: 'db' }`; nếu có, ghi vào `cacheStore`, đẩy `{ code }` vào `eventBus` và trả `{ status: 302, longUrl, source: 'db' }`.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export const BASE62_ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';\n\nexport function encodeBase62(num) {\n  throw new Error('Not implemented yet');\n}\n\nexport function decodeBase62(code) {\n  throw new Error('Not implemented yet');\n}\n\nexport function createUrlShortenerEngine({ dbStore = new Map(), cacheStore = new Map(), eventBus = [], startId = 100000 } = {}) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export const BASE62_ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';\n\nexport function encodeBase62(num) {\n  if (!Number.isInteger(num) || num < 0) throw new Error('Invalid number');\n  if (num === 0) return BASE62_ALPHABET[0];\n  let n = num;\n  let out = '';\n  while (n > 0) {\n    out = BASE62_ALPHABET[n % 62] + out;\n    n = Math.floor(n / 62);\n  }\n  return out;\n}\n\nexport function decodeBase62(code) {\n  let out = 0;\n  for (const ch of String(code)) {\n    const idx = BASE62_ALPHABET.indexOf(ch);\n    if (idx === -1) throw new Error('Invalid Base62 char');\n    out = out * 62 + idx;\n  }\n  return out;\n}\n\nexport function createUrlShortenerEngine({ dbStore = new Map(), cacheStore = new Map(), eventBus = [], startId = 100000 } = {}) {\n  let nextId = startId;\n\n  return {\n    shorten(longUrl) {\n      let parsed;\n      try {\n        parsed = new URL(longUrl);\n      } catch {\n        throw new Error('Invalid URL');\n      }\n      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {\n        throw new Error('Invalid URL');\n      }\n      const code = encodeBase62(nextId++);\n      dbStore.set(code, parsed.toString());\n      cacheStore.set(code, parsed.toString());\n      return { code, longUrl: parsed.toString() };\n    },\n    resolve(code) {\n      const cached = cacheStore.get(code);\n      if (cached === '__MISS__') {\n        return { status: 404, source: 'negative-cache' };\n      }\n      if (cached) {\n        eventBus.push({ type: 'link.clicked', code });\n        return { status: 302, longUrl: cached, source: 'cache' };\n      }\n      const fromDb = dbStore.get(code);\n      if (!fromDb) {\n        cacheStore.set(code, '__MISS__');\n        return { status: 404, source: 'db' };\n      }\n      cacheStore.set(code, fromDb);\n      eventBus.push({ type: 'link.clicked', code });\n      return { status: 302, longUrl: fromDb, source: 'db' };\n    },\n  };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-base62-roundtrip-and-resolve",
+          "name": "Encode/Decode Base62 khớp 2 chiều và phục vụ resolve qua cache + phát click event",
+          "testCode": "const { encodeBase62, decodeBase62, createUrlShortenerEngine } = await importEntry();\nassert.equal(decodeBase62(encodeBase62(123456789)), 123456789);\nconst events = [];\nconst eng = createUrlShortenerEngine({ eventBus: events });\nconst { code } = eng.shorten('https://nodejs.org/en/learn');\nconst r1 = eng.resolve(code);\nassert.equal(r1.status, 302);\nassert.equal(r1.source, 'cache');\nassert.equal(events.length, 1);\nassert.equal(events[0].code, code);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-negative-cache-and-url-protocol-validation",
+          "name": "Chặn javascript: URL và kích hoạt negative-cache từ lần lookup thứ 2 cho code không tồn tại",
+          "testCode": "const { createUrlShortenerEngine } = await importEntry();\nconst db = new Map();\nconst cache = new Map();\nlet dbGets = 0;\nconst trackedDb = { get: (k) => { dbGets++; return db.get(k); }, set: (k, v) => db.set(k, v) };\nconst eng = createUrlShortenerEngine({ dbStore: trackedDb, cacheStore: cache });\nassert.throws(() => eng.shorten('javascript:alert(1)'), /Invalid URL/);\nconst m1 = eng.resolve('missing99');\nconst m2 = eng.resolve('missing99');\nassert.equal(m1.source, 'db');\nassert.equal(m2.source, 'negative-cache');\nassert.equal(dbGets, 1);"
+        }
+      ],
+      "hints": [
+        "Kiểm tra `parsed.protocol === 'http:' || parsed.protocol === 'https:'` để chặn XSS `javascript:` URI.",
+        "Lưu `'__MISS__'` vào `cacheStore` khi `dbStore` không tìm thấy để các request kế tiếp đánh trúng `'negative-cache'` mà không chạm DB."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 3000,
+      "expectedBehavior": "Sinh mã Base62, validate URL an toàn, caching 2 chiều + negative cache và phát click event bất đồng bộ."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Tại sao dịch vụ rút gọn link muốn đếm thống kê click chính xác thường trả HTTP `302 Found` thay vì `301 Moved Permanently`?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì trình duyệt tự cache `301` vĩnh viễn nên các lần bấm sau sẽ đi thẳng sang URL đích mà không qua backend để đếm"
+        },
+        {
+          "id": "b",
+          "text": "Vì mã 301 bị HTTP/2 cấm"
+        },
+        {
+          "id": "c",
+          "text": "Vì 302 mã hóa link bằng Base62"
+        },
+        {
+          "id": "d",
+          "text": "Vì 301 không gửi header `Location`"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Với `302` (hoặc `307`) kèm cache headers phù hợp, mỗi lượt click vẫn ghé qua API Gateway/Backend để ghi nhận event analytics.",
+      "misconceptionNote": "Dù dùng `302`, đừng cập nhật bộ đếm click đồng bộ vào SQL ở bước redirect — hãy đẩy event vào queue xử lý theo lô.",
+      "difficulty": "beginner",
+      "testedConcept": "HTTP 301 vs 302 analytics trade-off"
+    },
+    {
+      "id": "q2",
+      "question": "Cơ chế Negative Caching giải quyết cuộc tấn công hay sự cố gì trên đường đọc `GET /:code`?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Nén ảnh PNG"
+        },
+        {
+          "id": "b",
+          "text": "Cache Penetration: kẻ xấu spam hàng loạt `/:code` không tồn tại khiến mọi request đều trượt cache và đánh thẳng xuống Database"
+        },
+        {
+          "id": "c",
+          "text": "Giải mã JWT hết hạn"
+        },
+        {
+          "id": "d",
+          "text": "Chống XSS trên CSS"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Lưu giá trị đánh dấu trống (`__MISS__` với TTL ngắn) hoặc dùng Bloom Filter ở rìa Redis giúp chặn lưu lượng vô hiệu xuống DB.",
+      "misconceptionNote": "Nhớ đặt TTL ngắn (VD: 30–60 giây) cho negative cache phòng trường hợp mã đó được tạo mới ngay sau đó.",
+      "difficulty": "intermediate",
+      "testedConcept": "Negative caching vs Cache Penetration"
+    },
+    {
+      "id": "q3",
+      "question": "Tại sao cần validate `protocol` phải là `http:` hoặc `https:` khi tạo link rút gọn?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì SQLite không lưu được dấu `:`"
+        },
+        {
+          "id": "b",
+          "text": "Để Base62 ngắn hơn 1 ký tự"
+        },
+        {
+          "id": "c",
+          "text": "Ngăn kẻ xấu lưu payload `javascript:` hoặc `data:` vào short link gây tấn công XSS/Open Redirect nguy hiểm"
+        },
+        {
+          "id": "d",
+          "text": "Để giảm kích thước DNS packet"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Allowlist giao thức (`http:`, `https:`) chặn ngay các URI nguy hiểm khi trang web hiển thị hoặc chuyển hướng link.",
+      "misconceptionNote": "Không bao giờ tin chuỗi URL người dùng nhập bằng kiểm tra `.includes('http')` lỏng lẻo — hãy parse bằng `new URL()`.",
+      "difficulty": "beginner",
+      "testedConcept": "URL protocol allowlisting"
+    }
+  ],
+  "summary": [
+    "Hệ thống đọc-nặng 10k RPS dùng Redis Cache-Aside + Negative Caching + Counter Base62 O(1) không va chạm.",
+    "Trả HTTP 302 để giữ thống kê và đẩy sự kiện click qua Queue/Kafka thay vì UPDATE DB đồng bộ."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

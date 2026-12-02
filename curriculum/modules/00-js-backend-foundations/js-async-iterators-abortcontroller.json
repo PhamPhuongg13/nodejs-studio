@@ -1,0 +1,317 @@
+{
+  "id": "js-async-iterators-abortcontroller",
+  "moduleId": "00-js-backend-foundations",
+  "order": 11,
+  "slug": "js-async-iterators-abortcontroller",
+  "title": "Async Iterators (for await...of) & AbortController",
+  "description": "Đọc streams hiện đại và hủy tác vụ bất đồng bộ khi client ngắt kết nối hoặc timeout.",
+  "objectives": [
+    "Async iterable cung cấp `Symbol.asyncIterator` trả iterator có `next()` trả Promise của `{value,done}`. Async generator `async function*` đơn giản hóa việc tạo chuỗi giá trị bất đồng bộ.",
+    "`for await (const item of source)` lần lượt await từng next, phù hợp đọc stream hoặc trang dữ liệu. Khi break sớm, loop gọi `return()` của iterator để cleanup nếu có; nguồn vẫn phải tự quản tài nguyên bên trong.",
+    "`AbortController` tạo `signal` truyền vào API hỗ trợ hủy. Gọi `abort(reason)` làm signal.aborted thành true và phát sự kiện abort. Signal không tự hủy công việc nếu API/callback không lắng nghe và phản ứng; kiểm tra `throwIfAborted()` tại ranh giới hợp lý.",
+    "Trước và trong vòng lặp, kiểm tra signal để dừng việc xử lý tiếp. Với stream/IO, truyền signal vào API hỗ trợ và giải phóng tài nguyên trong finally. Hủy khác với timeout: có thể dùng `AbortSignal.timeout(ms)` khi API nhận signal."
+  ],
+  "prerequisites": [
+    "js-event-loop-promises"
+  ],
+  "importance": "P1",
+  "importanceReason": "Dùng thường xuyên trong code backend để đọc, biến đổi và tổ chức dữ liệu; nắm vững giúp tránh lỗi runtime và bảo trì dễ hơn.",
+  "estimatedStudyMinutes": 25,
+  "learnContent": {
+    "whyThisMatters": "Stream và pagination cho phép xử lý dữ liệu theo dòng; signal giúp ngừng công việc khi request bị hủy.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Async iterable",
+        "content": "Async iterable cung cấp `Symbol.asyncIterator` trả iterator có `next()` trả Promise của `{value,done}`. Async generator `async function*` đơn giản hóa việc tạo chuỗi giá trị bất đồng bộ.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "for await...of",
+        "content": "`for await (const item of source)` lần lượt await từng next, phù hợp đọc stream hoặc trang dữ liệu. Khi break sớm, loop gọi `return()` của iterator để cleanup nếu có; nguồn vẫn phải tự quản tài nguyên bên trong.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "AbortController và signal",
+        "content": "`AbortController` tạo `signal` truyền vào API hỗ trợ hủy. Gọi `abort(reason)` làm signal.aborted thành true và phát sự kiện abort. Signal không tự hủy công việc nếu API/callback không lắng nghe và phản ứng; kiểm tra `throwIfAborted()` tại ranh giới hợp lý.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-4",
+        "title": "Kết hợp hủy khi đọc dữ liệu",
+        "content": "Trước và trong vòng lặp, kiểm tra signal để dừng việc xử lý tiếp. Với stream/IO, truyền signal vào API hỗ trợ và giải phóng tài nguyên trong finally. Hủy khác với timeout: có thể dùng `AbortSignal.timeout(ms)` khi API nhận signal.",
+        "calloutType": "tip"
+      }
+    ],
+    "underTheHood": "Async iterable cung cấp `Symbol.asyncIterator` trả iterator có `next()` trả Promise của `{value,done}`. Async generator `async function*` đơn giản hóa việc tạo chuỗi giá trị bất đồng bộ.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Async generator",
+        "language": "javascript",
+        "code": "async function* pages(){yield [1,2];yield [3];} for await (const page of pages()) console.log(page);",
+        "explanation": "Async generator cung cấp các page theo thứ tự cho for await.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Tưởng signal tự hủy Promise",
+        "wrongCode": "const c=new AbortController(); c.abort(); await slowTask();",
+        "rightCode": "const c=new AbortController(); await slowTask({signal:c.signal});",
+        "explanation": "Phải truyền signal vào API hỗ trợ và kiểm tra abort."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "for await...of",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/for-await...of",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Cơ chế async iteration và cleanup khi break."
+    },
+    {
+      "title": "AbortController",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/AbortController",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "API abort và signal."
+    },
+    {
+      "title": "Node.js AbortController",
+      "url": "https://nodejs.org/api/globals.html#class-abortcontroller",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Hỗ trợ AbortController trong Node."
+    }
+  ],
+  "video": {
+    "videoId": "I5oDbp_U-fQ",
+    "url": "https://www.youtube.com/watch?v=I5oDbp_U-fQ",
+    "title": "Async iterators (for await ... of) in JavaScript",
+    "instructor": "Fun Fun Function",
+    "publishedAt": "2018-05-07",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "Video mô tả async iterator và for await; AbortController được bổ sung từ tài liệu chính thức."
+  },
+  "videoSelectionReason": "Video mô tả async iterator và for await; AbortController được bổ sung từ tài liệu chính thức.",
+  "codeExercises": [
+    {
+      "id": "ex-collect",
+      "title": "Thu dữ liệu async iterable",
+      "type": "implement",
+      "instructions": "Cài đặt `collect(source)` dùng for await...of để trả mảng giá trị theo thứ tự.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export async function collect(source) {\n  // Duyệt async iterable.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export async function collect(source) {\n  const result=[];\n  for await (const item of source) result.push(item);\n  return result;\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "ex-collect-visible-1",
+          "name": "Async generator",
+          "testCode": "const {collect}=await importEntry(); async function* gen(){yield 1;yield 2;} assert.deepEqual(await collect(gen()),[1,2]);"
+        },
+        {
+          "id": "ex-collect-visible-2",
+          "name": "Mảng Promise",
+          "testCode": "const {collect}=await importEntry(); assert.deepEqual(await collect([Promise.resolve('a'),Promise.resolve('b')]),['a','b']);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "ex-collect-required-1",
+          "name": "Async generator",
+          "testCode": "const {collect}=await importEntry(); async function* gen(){yield 1;yield 2;} assert.deepEqual(await collect(gen()),[1,2]);"
+        },
+        {
+          "id": "ex-collect-required-2",
+          "name": "Mảng Promise",
+          "testCode": "const {collect}=await importEntry(); assert.deepEqual(await collect([Promise.resolve('a'),Promise.resolve('b')]),['a','b']);"
+        }
+      ],
+      "hints": [
+        "Tạo result = [].",
+        "for await sẽ unwrap từng giá trị."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Cài đặt `collect(source)` dùng for await...of để trả mảng giá trị theo thứ tự."
+    },
+    {
+      "id": "ex-abortable-count",
+      "title": "Dừng xử lý theo signal",
+      "type": "implement",
+      "instructions": "Cài đặt `countUntilAborted(source, signal)` duyệt async iterable, kiểm tra `signal.throwIfAborted()` trước mỗi lần tăng count và trả số item đã xử lý; khi abort thì ném reason của signal.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export async function countUntilAborted(source, signal) {\n  // Dừng khi signal bị abort.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export async function countUntilAborted(source, signal) {\n  let count=0;\n  for await (const item of source) { signal.throwIfAborted(); count++; }\n  return count;\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "ex-abortable-count-visible-1",
+          "name": "Đếm mọi item",
+          "testCode": "const {countUntilAborted}=await importEntry(); const c=new AbortController(); assert.equal(await countUntilAborted([1,2,3],c.signal),3);"
+        },
+        {
+          "id": "ex-abortable-count-visible-2",
+          "name": "Signal hủy trước khi xử lý",
+          "testCode": "const {countUntilAborted}=await importEntry(); const c=new AbortController(); c.abort(new Error('stop')); await assert.rejects(countUntilAborted([1],c.signal),/stop/);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "ex-abortable-count-required-1",
+          "name": "Đếm mọi item",
+          "testCode": "const {countUntilAborted}=await importEntry(); const c=new AbortController(); assert.equal(await countUntilAborted([1,2,3],c.signal),3);"
+        },
+        {
+          "id": "ex-abortable-count-required-2",
+          "name": "Signal hủy trước khi xử lý",
+          "testCode": "const {countUntilAborted}=await importEntry(); const c=new AbortController(); c.abort(new Error('stop')); await assert.rejects(countUntilAborted([1],c.signal),/stop/);"
+        }
+      ],
+      "hints": [
+        "Signal có method throwIfAborted().",
+        "Kiểm tra trong vòng lặp trước khi tăng count."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Cài đặt `countUntilAborted(source, signal)` duyệt async iterable, kiểm tra `signal.throwIfAborted()` trước mỗi lần tăng count và trả số item đã xử lý; khi abort thì ném reason của signal."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "next() của async iterator trả gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Giá trị trực tiếp"
+        },
+        {
+          "id": "b",
+          "text": "Array"
+        },
+        {
+          "id": "c",
+          "text": "Promise của IteratorResult"
+        },
+        {
+          "id": "d",
+          "text": "AbortSignal"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Async iterator protocol yêu cầu next() trả Promise giải ra object có value và done.",
+      "difficulty": "intermediate",
+      "testedConcept": "async iterator protocol"
+    },
+    {
+      "id": "q2",
+      "question": "for await...of có thể dùng ở đâu?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Mọi function đồng bộ"
+        },
+        {
+          "id": "b",
+          "text": "Chỉ trong callback timer"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ trong browser"
+        },
+        {
+          "id": "d",
+          "text": "Trong async function hoặc module"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Cú pháp cần ngữ cảnh cho phép await: async function hoặc module.",
+      "difficulty": "intermediate",
+      "testedConcept": "for await context"
+    },
+    {
+      "id": "q3",
+      "question": "Gọi controller.abort() có tự hủy mọi Promise không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không; API phải hỗ trợ signal"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ Promise.all"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ Promise.race"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "AbortSignal phát tín hiệu; tác vụ phải nhận và xử lý tín hiệu để dừng thật.",
+      "difficulty": "intermediate",
+      "testedConcept": "AbortSignal cooperation"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Để áp dụng timeout 3 giây cho lệnh `fetch(url)` trong Node 24 mà không phải tự tạo `setTimeout` + `clearTimeout` thủ công, API nào sạch nhất?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "`fetch(url, { signal: AbortSignal.timeout(3000) })`"
+        },
+        {
+          "id": "b",
+          "text": "`Promise.delay(3000)`"
+        },
+        {
+          "id": "c",
+          "text": "`process.setMaxListeners(3000)`"
+        },
+        {
+          "id": "d",
+          "text": "`fetch(url, { ttl: 3000 })`"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "`AbortSignal.timeout(ms)` tạo sẵn một signal tự hủy sau `ms` mili-giây và kích hoạt hủy I/O của `fetch`/stream.",
+      "misconceptionNote": "Tạo `AbortController` nhưng quên truyền `signal` vào hàm I/O thì gọi `.abort()` cũng không dừng request.",
+      "difficulty": "intermediate",
+      "testedConcept": "AbortSignal.timeout native usage"
+    }
+  ],
+  "summary": [
+    "Async generator tạo async iterable; for await đọc tuần tự.",
+    "AbortController chỉ là tín hiệu, API phải hợp tác.",
+    "Dọn resource khi dừng sớm."
+  ],
+  "technologyVersions": {
+    "node": "24",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "CONTENT_REVIEWED",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

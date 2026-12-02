@@ -1,0 +1,275 @@
+{
+  "id": "test-pyramid-backend-strategy",
+  "moduleId": "14-automated-testing",
+  "order": 1,
+  "slug": "test-pyramid-backend-strategy",
+  "title": "Testing Pyramid & Chiến lược Test Backend (Unit vs Integration vs E2E)",
+  "description": "Phân bổ tỷ lệ unit, integration và E2E tests hiệu quả cho backend.",
+  "objectives": [
+    "Giải thích vai trò của Testing Pyramid & Chiến lược Test Backend (Unit vs Integration vs E2E) trong chất lượng backend.",
+    "Áp dụng ba tầng, ba loại tín hiệu vào một trường hợp thực tế.",
+    "Viết và kiểm tra hành vi phân loại tầng test theo ranh giới bằng assertion cụ thể.",
+    "Nhận diện lỗi thường gặp và chọn cách kiểm chứng phù hợp."
+  ],
+  "prerequisites": [
+    "express5-mvc-layered-architecture"
+  ],
+  "importance": "P0",
+  "importanceReason": "P0 vì thiếu chiến lược kiểm thử khiến backend dễ lọt lỗi nghiệp vụ: unit test không bắt sai status HTTP, còn E2E quá đắt để kiểm mọi nhánh. Biết chọn tầng test quyết định tốc độ phản hồi và độ tin cậy mỗi lần deploy.",
+  "estimatedStudyMinutes": 25,
+  "learnContent": {
+    "whyThisMatters": "P0 vì thiếu chiến lược kiểm thử khiến backend dễ lọt lỗi nghiệp vụ: unit test không bắt sai status HTTP, còn E2E quá đắt để kiểm mọi nhánh. Biết chọn tầng test quyết định tốc độ phản hồi và độ tin cậy mỗi lần deploy.",
+    "sections": [
+      {
+        "id": "concept-1",
+        "title": "Ba tầng, ba loại tín hiệu",
+        "content": "Unit kiểm tra hàm thuần và quy tắc nghiệp vụ. Integration kiểm tra nhiều thành phần thật như Express route với SQLite. E2E kiểm tra ứng dụng đã build và khởi động qua HTTP. Một hành vi quan trọng có thể được kiểm ở nhiều tầng nhưng mỗi tầng trả lời một câu hỏi khác.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "concept-2",
+        "title": "Chọn phép thử có giá trị",
+        "content": "Đặt nhiều phép thử nhanh ở lõi nghiệp vụ, đủ integration cho các ranh giới HTTP/DB và vài smoke E2E cho luồng sống còn. Số lượng không có tỷ lệ vàng cố định; ưu tiên nhánh rủi ro cao, lỗi từng xảy ra và hợp đồng công khai.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "concept-3",
+        "title": "Tránh trùng lặp vô ích",
+        "content": "Nếu ba tầng cùng lặp mọi đầu vào, suite chậm mà tín hiệu kém. Unit kiểm edge case; integration kiểm mapping và transaction; E2E kiểm build, cấu hình, mạng và health endpoint.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Trong Testing Pyramid & Chiến lược Test Backend (Unit vs Integration vs E2E), phép thử chỉ đáng tin khi test tự dựng dữ liệu và quan sát kết quả thật. SandboxRunner chạy Node 24 với quyền giới hạn; bài tập dùng đúng pure-js để kiểm logic mà không phụ thuộc dịch vụ ngoài.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ: Phân loại tầng test theo ranh giới",
+        "language": "javascript",
+        "code": "export function classifyTest({scope,usesHttp,usesDatabase}) {\n  if (scope === \"deployed\") return \"e2e\";\n  if (usesHttp || usesDatabase) return \"integration\";\n  return \"unit\";\n}",
+        "explanation": "Ví dụ thể hiện hành vi cần kiểm: Viết classifyTest({scope, usesHttp, usesDatabase}) trả \"unit\", \"integration\" hoặc \"e2e\". scope=\"deployed\" là e2e; HTTP hoặc DB là integration; còn lại là unit. Không suy ra e2e chỉ vì có HTTP.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Nhầm phạm vi kiểm thử",
+        "explanation": "Chỉ kiểm hàm service rồi tuyên bố API đã được kiểm thử; sai status, middleware hoặc JSON serialization vẫn có thể hỏng."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Discovering Node.js test runner",
+      "url": "https://nodejs.org/learn/test-runner/introduction",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Hướng dẫn nhập môn và cách chạy node --test."
+    },
+    {
+      "title": "Node.js Test Runner API",
+      "url": "https://nodejs.org/api/test.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tài liệu chính thức mô tả test, mock, coverage và vòng đời runner."
+    }
+  ],
+  "video": {
+    "videoId": "eXv_fxoc8UM",
+    "title": "Node.js has a built-in test runner!",
+    "instructor": "Daniel Bergholz",
+    "duration": "11:37",
+    "language": "en",
+    "url": "https://www.youtube.com/watch?v=eXv_fxoc8UM",
+    "publishedAt": "Chưa xác minh",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video Node.js has a built-in test runner! minh họa công cụ kiểm thử liên quan; phần Testing Pyramid & Chiến lược Test Backend (Unit vs Integration vs E2E) được đối chiếu với tài liệu chính thức, nhất là điểm khác với Node 24 và Express 5."
+  },
+  "videoSelectionReason": "Video đã có metadata trong playlists-catalog.md; tài liệu chính thức bổ sung chi tiết hiện đại cho Testing Pyramid & Chiến lược Test Backend (Unit vs Integration vs E2E).",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Phân loại tầng test theo ranh giới",
+      "type": "implement",
+      "instructions": "Viết classifyTest({scope, usesHttp, usesDatabase}) trả \"unit\", \"integration\" hoặc \"e2e\". scope=\"deployed\" là e2e; HTTP hoặc DB là integration; còn lại là unit. Không suy ra e2e chỉ vì có HTTP.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function classifyTest({scope,usesHttp,usesDatabase}) {\n  return undefined;\n}"
+      },
+      "referenceSolution": {
+        "index.js": "export function classifyTest({scope,usesHttp,usesDatabase}) {\n  if (scope === \"deployed\") return \"e2e\";\n  if (usesHttp || usesDatabase) return \"integration\";\n  return \"unit\";\n}"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Hành vi chính",
+          "testCode": "assert.equal((await importEntry()).classifyTest({scope:\"function\",usesHttp:false,usesDatabase:false}),\"unit\");"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Ranh giới và lỗi",
+          "testCode": "const {classifyTest}=await importEntry();assert.equal(classifyTest({scope:\"app\",usesHttp:true,usesDatabase:false}),\"integration\");assert.equal(classifyTest({scope:\"deployed\",usesHttp:true,usesDatabase:true}),\"e2e\");"
+        }
+      ],
+      "hints": [
+        "Xác định input, output và trạng thái lỗi của phân loại tầng test theo ranh giới.",
+        "Kiểm nhánh lỗi và tài nguyên cần đóng trong finally."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 5000,
+      "expectedBehavior": "Viết classifyTest({scope, usesHttp, usesDatabase}) trả \"unit\", \"integration\" hoặc \"e2e\". scope=\"deployed\" là e2e; HTTP hoặc DB là integration; còn lại là unit. Không suy ra e2e chỉ vì có HTTP."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Điều gì làm một test thành integration?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Nó chỉ dùng assert"
+        },
+        {
+          "id": "b",
+          "text": "Nó có tên file .test.js"
+        },
+        {
+          "id": "c",
+          "text": "Nó chạy trên CI"
+        },
+        {
+          "id": "d",
+          "text": "Nó nối các thành phần thật như route và DB"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Ranh giới giữa thành phần mới là dấu hiệu; tên file và nơi chạy không quyết định tầng.",
+      "difficulty": "beginner",
+      "testedConcept": "Điều gì làm một test thành integration?"
+    },
+    {
+      "id": "q2",
+      "question": "Unit test phù hợp nhất với việc nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Xác minh image Docker khởi động"
+        },
+        {
+          "id": "b",
+          "text": "Xác minh TLS của server thật"
+        },
+        {
+          "id": "c",
+          "text": "Kiểm các nhánh của hàm tính giá thuần"
+        },
+        {
+          "id": "d",
+          "text": "Kiểm reverse proxy"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Hàm thuần có đầu vào/đầu ra xác định nên unit test nhanh và bao phủ nhiều edge case.",
+      "difficulty": "beginner",
+      "testedConcept": "Unit test phù hợp nhất với việc nào?"
+    },
+    {
+      "id": "q3",
+      "question": "Vì sao không biến mọi case thành E2E?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "E2E không thể dùng HTTP"
+        },
+        {
+          "id": "b",
+          "text": "Thời gian và phụ thuộc môi trường làm tín hiệu chậm, dễ nhiễu"
+        },
+        {
+          "id": "c",
+          "text": "E2E không kiểm được production"
+        },
+        {
+          "id": "d",
+          "text": "E2E chỉ chạy bằng browser"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "E2E có giá trị cho luồng sống còn nhưng tốn thời gian chuẩn bị và phụ thuộc nhiều tầng.",
+      "difficulty": "intermediate",
+      "testedConcept": "Vì sao không biến mọi case thành E2E?"
+    },
+    {
+      "id": "q4",
+      "question": "HTTP route gọi SQLite trong cùng app thuộc tầng nào?",
+      "type": "debugging",
+      "options": [
+        {
+          "id": "a",
+          "text": "Integration"
+        },
+        {
+          "id": "b",
+          "text": "Unit"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ E2E"
+        },
+        {
+          "id": "d",
+          "text": "Static type check"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Route cùng DB thật trong process kiểm tích hợp; chưa cần app đã deploy.",
+      "difficulty": "intermediate",
+      "testedConcept": "HTTP route gọi SQLite trong cùng app thuộc tầng nào?"
+    },
+    {
+      "id": "q5",
+      "question": "Một smoke test sau build nên kiểm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Số dòng code"
+        },
+        {
+          "id": "b",
+          "text": "Mọi tổ hợp dữ liệu"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ hàm cộng"
+        },
+        {
+          "id": "d",
+          "text": "Server khởi động và endpoint quan trọng phản hồi"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Smoke test xác nhận đường sống còn trong bản build; edge case chi tiết đặt ở tầng thấp hơn.",
+      "difficulty": "intermediate",
+      "testedConcept": "Một smoke test sau build nên kiểm gì?"
+    }
+  ],
+  "summary": [
+    "Unit kiểm tra hàm thuần và quy tắc nghiệp vụ.",
+    "Đặt nhiều phép thử nhanh ở lõi nghiệp vụ, đủ integration cho các ranh giới HTTP/DB và vài smoke E2E cho luồng sống còn.",
+    "Nếu ba tầng cùng lặp mọi đầu vào, suite chậm mà tín hiệu kém."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "express": "5",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

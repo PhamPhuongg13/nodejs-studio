@@ -1,0 +1,333 @@
+{
+  "id": "js-execution-context-hoisting",
+  "moduleId": "00-js-backend-foundations",
+  "order": 1,
+  "slug": "js-execution-context-hoisting",
+  "title": "Execution Context, Call Stack & Lexical Scope",
+  "description": "Hiểu cách V8 thực thi hàm, cấp phát lexical scope và trace call stack khi debug backend.",
+  "objectives": [
+    "Khi script chạy, JavaScript tạo execution context cho mã ngoài cùng. Mỗi lần gọi hàm tạo một context mới, đặt trên call stack; khi hàm trả về, frame bị lấy ra. Local binding của lần gọi này không phải binding của lần gọi khác. Trong Node ESM, top-level là module scope; đừng giả định `this` hoặc biến top-level giống browser script.",
+    "Trước khi chạy các câu lệnh trong một scope, engine chuẩn bị các binding. Function declaration gọi được trước dòng khai báo. `var` tồn tại với giá trị `undefined` trước phép gán. `let`, `const` và `class` tồn tại nhưng không thể truy cập trước khi khởi tạo: đó là temporal dead zone (TDZ), truy cập sẽ ném `ReferenceError`. Hoisting là cách mô tả hành vi, không phải engine di chuyển dòng mã.",
+    "Vị trí viết hàm quyết định scope cha của nó. Khi đọc một tên, engine tìm trong scope hiện tại rồi đi ra các scope bao ngoài; không đi theo nơi gọi hàm. Một binding cùng tên ở scope trong che binding ngoài (shadowing). `let`/`const` theo block, còn `var` theo function. Dùng `const` mặc định, `let` khi cần gán lại.",
+    "Khi stack trace báo lỗi trong handler, lần theo frame từ hàm hiện tại về caller; tách câu hỏi “tên này được khai báo ở đâu?” khỏi “hàm này được gọi từ đâu?”. Tránh dùng binding trước khi khởi tạo và tránh `var` trong code mới. Các closure ở bài sau sẽ giữ tham chiếu đến lexical environment ngay cả khi frame gọi ban đầu đã kết thúc."
+  ],
+  "prerequisites": [],
+  "importance": "P0",
+  "importanceReason": "Nền tảng bắt buộc để viết và gỡ lỗi JavaScript backend; hiểu sai sẽ gây lỗi hành vi khó thấy trong nhiều module tiếp theo.",
+  "estimatedStudyMinutes": 25,
+  "learnContent": {
+    "whyThisMatters": "Scope và call stack quyết định giá trị biến mà handler Node.js đọc được và vị trí lỗi xuất hiện trong stack trace. Hiểu hoisting giúp tránh lỗi `undefined` và TDZ khi tái cấu trúc module.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Execution context và call stack",
+        "content": "Khi script chạy, JavaScript tạo execution context cho mã ngoài cùng. Mỗi lần gọi hàm tạo một context mới, đặt trên call stack; khi hàm trả về, frame bị lấy ra. Local binding của lần gọi này không phải binding của lần gọi khác. Trong Node ESM, top-level là module scope; đừng giả định `this` hoặc biến top-level giống browser script.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Hoisting thực chất là khởi tạo binding",
+        "content": "Trước khi chạy các câu lệnh trong một scope, engine chuẩn bị các binding. Function declaration gọi được trước dòng khai báo. `var` tồn tại với giá trị `undefined` trước phép gán. `let`, `const` và `class` tồn tại nhưng không thể truy cập trước khi khởi tạo: đó là temporal dead zone (TDZ), truy cập sẽ ném `ReferenceError`. Hoisting là cách mô tả hành vi, không phải engine di chuyển dòng mã.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Lexical scope và shadowing",
+        "content": "Vị trí viết hàm quyết định scope cha của nó. Khi đọc một tên, engine tìm trong scope hiện tại rồi đi ra các scope bao ngoài; không đi theo nơi gọi hàm. Một binding cùng tên ở scope trong che binding ngoài (shadowing). `let`/`const` theo block, còn `var` theo function. Dùng `const` mặc định, `let` khi cần gán lại.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-4",
+        "title": "Áp dụng khi debug backend",
+        "content": "Khi stack trace báo lỗi trong handler, lần theo frame từ hàm hiện tại về caller; tách câu hỏi “tên này được khai báo ở đâu?” khỏi “hàm này được gọi từ đâu?”. Tránh dùng binding trước khi khởi tạo và tránh `var` trong code mới. Các closure ở bài sau sẽ giữ tham chiếu đến lexical environment ngay cả khi frame gọi ban đầu đã kết thúc.",
+        "calloutType": "tip"
+      }
+    ],
+    "underTheHood": "Khi script chạy, JavaScript tạo execution context cho mã ngoài cùng. Mỗi lần gọi hàm tạo một context mới, đặt trên call stack; khi hàm trả về, frame bị lấy ra. Local binding của lần gọi này không phải binding của lần gọi khác. Trong Node ESM, top-level là module scope; đừng giả định `this` hoặc biến top-level giống browser script.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Function declaration và var",
+        "language": "javascript",
+        "code": "console.log(greet());\nfunction greet() { return \"hi\"; }\nconsole.log(count);\nvar count = 2;",
+        "explanation": "Function declaration sẵn sàng trước dòng khai báo; `var` là undefined trước phép gán.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Nhầm `var` với `let`",
+        "wrongCode": "console.log(x); let x = 1;",
+        "rightCode": "let x = 1; console.log(x);",
+        "explanation": "`let` trong TDZ trước dòng khởi tạo, không trả undefined."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "JavaScript execution model",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Execution_model",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Giải thích execution context và call stack."
+    },
+    {
+      "title": "Hoisting",
+      "url": "https://developer.mozilla.org/en-US/docs/Glossary/Hoisting",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Phân biệt hoisting của function, var và lexical declaration."
+    },
+    {
+      "title": "var",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/var",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Xác nhận var có function scope và giá trị ban đầu undefined."
+    }
+  ],
+  "video": {
+    "videoId": "ZvbzSrg0afE",
+    "url": "https://www.youtube.com/watch?v=ZvbzSrg0afE",
+    "title": "How JavaScript Works & Execution Context | Namaste JavaScript Ep.1",
+    "instructor": "Akshay Saini",
+    "publishedAt": "2020",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "Video mô tả execution context và giai đoạn tạo binding; bài học bổ sung TDZ và module scope hiện đại."
+  },
+  "videoSelectionReason": "Video mô tả execution context và giai đoạn tạo binding; bài học bổ sung TDZ và module scope hiện đại.",
+  "codeExercises": [
+    {
+      "id": "ex-scope-report",
+      "title": "Dự đoán binding theo scope",
+      "type": "implement",
+      "instructions": "Cài đặt `scopeReport` trả về mảng [giá trị var trước gán, tên trong block, tên ngoài block]. Dùng `var` cho `count`, `let` trong block và giữ `label` ngoài block không đổi.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function scopeReport() {\n  // Trả về [undefined, 'inner', 'outer'] sau khi minh họa hoisting và shadowing.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function scopeReport() {\n  const before = count;\n  var count = 3;\n  const label = 'outer';\n  let inner;\n  {\n    const label = 'inner';\n    inner = label;\n  }\n  return [before, inner, label];\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "ex-scope-report-visible-1",
+          "name": "Hoisting và shadowing",
+          "testCode": "const { scopeReport } = await importEntry();\nassert.deepEqual(scopeReport(), [undefined, 'inner', 'outer']);"
+        },
+        {
+          "id": "ex-scope-report-visible-2",
+          "name": "Mỗi lần gọi có context riêng",
+          "testCode": "const { scopeReport } = await importEntry();\nassert.deepEqual(scopeReport(), scopeReport());"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "ex-scope-report-required-1",
+          "name": "Hoisting và shadowing",
+          "testCode": "const { scopeReport } = await importEntry();\nassert.deepEqual(scopeReport(), [undefined, 'inner', 'outer']);"
+        },
+        {
+          "id": "ex-scope-report-required-2",
+          "name": "Mỗi lần gọi có context riêng",
+          "testCode": "const { scopeReport } = await importEntry();\nassert.deepEqual(scopeReport(), scopeReport());"
+        }
+      ],
+      "hints": [
+        "`var` được khởi tạo `undefined` trước khi dòng gán chạy.",
+        "Đặt `label` trong block bằng `const` để che tên ngoài."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Cài đặt `scopeReport` trả về mảng [giá trị var trước gán, tên trong block, tên ngoài block]. Dùng `var` cho `count`, `let` trong block và giữ `label` ngoài block không đổi."
+    },
+    {
+      "id": "ex-call-trace",
+      "title": "Ghi lại thứ tự call stack",
+      "type": "implement",
+      "instructions": "Cài đặt `traceCalls` dùng ba hàm lồng nhau `outer`, `middle`, `inner`; ghi `enter` và `leave` theo thứ tự gọi và trả về mảng trace. Không dùng timer.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function traceCalls() {\n  // Trả về ['outer:enter','middle:enter','inner','middle:leave','outer:leave'].\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function traceCalls() {\n  const trace = [];\n  function inner() { trace.push('inner'); }\n  function middle() { trace.push('middle:enter'); inner(); trace.push('middle:leave'); }\n  function outer() { trace.push('outer:enter'); middle(); trace.push('outer:leave'); }\n  outer();\n  return trace;\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "ex-call-trace-visible-1",
+          "name": "Frame vào và ra đúng thứ tự",
+          "testCode": "const { traceCalls } = await importEntry();\nassert.deepEqual(traceCalls(), ['outer:enter','middle:enter','inner','middle:leave','outer:leave']);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "ex-call-trace-required-1",
+          "name": "Frame vào và ra đúng thứ tự",
+          "testCode": "const { traceCalls } = await importEntry();\nassert.deepEqual(traceCalls(), ['outer:enter','middle:enter','inner','middle:leave','outer:leave']);"
+        }
+      ],
+      "hints": [
+        "Ghi `enter` trước khi gọi hàm con.",
+        "Ghi `leave` sau khi hàm con trả về."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Cài đặt `traceCalls` dùng ba hàm lồng nhau `outer`, `middle`, `inner`; ghi `enter` và `leave` theo thứ tự gọi và trả về mảng trace. Không dùng timer."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Kết quả của `typeof x` trước dòng `var x = 4` trong cùng function là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "ReferenceError"
+        },
+        {
+          "id": "b",
+          "text": "undefined"
+        },
+        {
+          "id": "c",
+          "text": "4"
+        },
+        {
+          "id": "d",
+          "text": "null"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Binding `var` được tạo và khởi tạo bằng `undefined` trước khi chạy lệnh gán; `typeof` trả chuỗi \"undefined\".",
+      "difficulty": "intermediate",
+      "testedConcept": "var hoisting"
+    },
+    {
+      "id": "q2",
+      "question": "Đọc `let token` trước dòng khai báo trong cùng block gây gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "ReferenceError"
+        },
+        {
+          "id": "b",
+          "text": "undefined"
+        },
+        {
+          "id": "c",
+          "text": "null"
+        },
+        {
+          "id": "d",
+          "text": "SyntaxError"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Binding nằm trong temporal dead zone cho đến khi phần khai báo được thực thi nên phép đọc ném ReferenceError.",
+      "difficulty": "intermediate",
+      "testedConcept": "TDZ"
+    },
+    {
+      "id": "q3",
+      "question": "Hàm `inner` đọc tên `x` không có trong thân nó. Engine tìm ở đâu tiếp theo?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Scope nơi gọi inner"
+        },
+        {
+          "id": "b",
+          "text": "Prototype của inner"
+        },
+        {
+          "id": "c",
+          "text": "Global object ngay"
+        },
+        {
+          "id": "d",
+          "text": "Scope bao ngoài tại nơi định nghĩa inner"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Lexical scope được quyết định theo vị trí định nghĩa hàm; call stack không thay đổi chuỗi scope cha.",
+      "difficulty": "intermediate",
+      "testedConcept": "lexical scope"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Trong đoạn code `console.log(port); let port = 3000;`, lỗi nào xảy ra và tại sao?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "In ra `undefined` giống hệt `var port`"
+        },
+        {
+          "id": "b",
+          "text": "`ReferenceError` vì `let port` đã được cấp binding trong scope nhưng đang ở Temporal Dead Zone (TDZ) trước dòng khởi tạo"
+        },
+        {
+          "id": "c",
+          "text": "Tự động gán `port = 3000` trước khi chạy"
+        },
+        {
+          "id": "d",
+          "text": "`SyntaxError` ngay lúc parse file"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "`let`, `const` và `class` đều nằm trong TDZ từ đầu block cho tới dòng khai báo được thực thi.",
+      "misconceptionNote": "Hoisting không đưa giá trị lên đầu file; biến `let`/`const` không tự khởi tạo `undefined`.",
+      "difficulty": "intermediate",
+      "testedConcept": "Temporal Dead Zone"
+    },
+    {
+      "id": "q-extra-2",
+      "question": "Lexical scope quyết định phạm vi tìm kiếm biến dựa vào yếu tố nào?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vị trí mà hàm được viết trong mã nguồn (outer lexical environment), không phụ thuộc vào nơi hàm được gọi"
+        },
+        {
+          "id": "b",
+          "text": "Thứ tự hàm được push vào Call Stack lúc runtime (dynamic scope)"
+        },
+        {
+          "id": "c",
+          "text": "Số lượng tham số truyền vào hàm"
+        },
+        {
+          "id": "d",
+          "text": "Tên của file `.mjs`"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "JavaScript sử dụng Lexical (static) scoping: engine đi ngược lên chuỗi lexical scope nơi định nghĩa hàm.",
+      "misconceptionNote": "Chỉ có `this` là phụ thuộc call-site; biến thông thường luôn theo lexical scope.",
+      "difficulty": "intermediate",
+      "testedConcept": "Lexical scope vs call stack"
+    }
+  ],
+  "summary": [
+    "Mỗi lời gọi hàm tạo execution context trên call stack.",
+    "Function declaration gọi được sớm; var là undefined; let/const có TDZ.",
+    "Lexical scope theo nơi định nghĩa hàm."
+  ],
+  "technologyVersions": {
+    "node": "24",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "CONTENT_REVIEWED",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

@@ -1,0 +1,218 @@
+{
+  "id": "realtime-socketio-redis-adapter",
+  "moduleId": "17-redis-bullmq-scaling",
+  "order": 9,
+  "slug": "realtime-socketio-redis-adapter",
+  "title": "Scale WebSockets / Socket.IO theo chiều ngang với Redis Adapter",
+  "description": "Hiểu lý do WebSocket/Socket.IO thất bại khi có nhiều server instances và cách Redis Adapter (Pub/Sub / Streams) đồng bộ room events.",
+  "objectives": [
+    "Giải thích tại sao khi User A nối tới Pod 1 và User B nối tới Pod 2 thì `io.to(room).emit()` cục bộ không gửi được cho nhau.",
+    "Hiểu cách `@socket.io/redis-adapter` dùng Redis Pub/Sub (hoặc Redis Streams adapter) chuyển tiếp broadcast giữa các pods.",
+    "Hiểu cấu hình Sticky Sessions khi dùng Socket.IO long-polling fallback."
+  ],
+  "prerequisites": [
+    "realtime-socketio-rooms-auth",
+    "redis-pubsub-vs-streams"
+  ],
+  "importance": "P2",
+  "importanceReason": "Khi mở rộng hệ thống chat/thông báo realtime từ 1 server lên nhiều instances, Redis Adapter là thành phần bắt buộc để các socket kết nối ở server khác nhau giao tiếp được với nhau.",
+  "estimatedStudyMinutes": 25,
+  "learnContent": {
+    "whyThisMatters": "Trên máy dev chỉ có 1 process Node.js nên `io.to('room-1').emit('msg', ...)` hoạt động hoàn hảo. Khi lên production chạy 4 pods sau Load Balancer, Alice kết nối vào Pod 1 và Bob kết nối vào Pod 3 — thiếu Redis Adapter, tin nhắn của Alice không bao giờ tới Bob!",
+    "sections": [
+      {
+        "id": "horizontal-ws-problem",
+        "title": "1. Nút thắt đa server của WebSockets & Vai trò Redis Adapter",
+        "calloutType": "concept",
+        "content": "Kết nối TCP/WebSocket nằm giữ cố định trong bộ nhớ RAM của từng Pod Node.js cụ thể.\n- **Redis Adapter (`@socket.io/redis-adapter`)**: Khi Pod 1 gọi `io.to('room-1').emit('chat', msg)`, ngoài gửi cho các client đang nối vào Pod 1, nó đồng thời `PUBLISH` sự kiện lên Redis. Pod 2, Pod 3, Pod 4 nhận qua `SUBSCRIBE` rồi phát tới các client thuộc `'room-1'` đang nối vào chúng!"
+      },
+      {
+        "id": "sticky-sessions-note",
+        "title": "2. Sticky Sessions cho HTTP Long-Polling Handshake",
+        "calloutType": "tip",
+        "content": "Nếu cho phép Socket.IO fallback qua HTTP long-polling trước khi nâng cấp WebSocket, Load Balancer phải bật **Sticky Sessions** (dựa trên cookie hoặc IP) trong giai đoạn handshake để các request polling đi đúng vào cùng 1 pod (hoặc cấu hình `transports: ['websocket']` thuần nếu toàn bộ hạ tầng hỗ trợ WS)."
+      }
+    ],
+    "underTheHood": "Để tránh lỗi gửi trùng ngược lại chính người gửi (`broadcast` / `except`), adapter đính kèm `uid` của server node vào mỗi gói Redis Pub/Sub để node nguồn tự bỏ qua thông điệp phản hồi từ chính mình.",
+    "codeExamples": [
+      {
+        "id": "ex-adapter-topology",
+        "title": "Cấu trúc khởi tạo Redis Adapter trong Socket.IO",
+        "language": "javascript",
+        "code": "// import { createAdapter } from '@socket.io/redis-adapter';\n// const pubClient = createClient({ url: process.env.REDIS_URL });\n// const subClient = pubClient.duplicate();\n// io.adapter(createAdapter(pubClient, subClient));\nconsole.log('pubClient + subClient duplicate pattern ready');",
+        "explanation": "Redis yêu cầu kết nối đang ở chế độ `SUBSCRIBE` không được chạy các lệnh thường khác nên phải tạo `pubClient.duplicate()` làm `subClient`.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Dùng chung 1 Redis connection cho cả `PUBLISH` và `SUBSCRIBE`",
+        "wrongCode": "io.adapter(createAdapter(redisClient, redisClient)); // Lỗi connection đang subscribe mode!",
+        "rightCode": "const subClient = pubClient.duplicate();\nio.adapter(createAdapter(pubClient, subClient));",
+        "explanation": "Khi một socket Redis vào Pub/Sub mode, nó chỉ nhận lệnh subscribe/unsubscribe/ping; luôn `duplicate()` cho `subClient`."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Socket.IO Official Docs: Redis Adapter",
+      "url": "https://socket.io/docs/v4/redis-adapter/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Đặc tả chính thức Redis Pub/Sub adapter và cách hoạt động giữa nhiều nodes."
+    },
+    {
+      "title": "Socket.IO Official Docs: Using Multiple Nodes & Sticky Sessions",
+      "url": "https://socket.io/docs/v4/using-multiple-nodes/",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Hướng dẫn cấu hình Load Balancer sticky sessions cho Socket.IO."
+    }
+  ],
+  "video": {
+    "videoId": "Nod-Hqm_UM0",
+    "url": "https://www.youtube.com/watch?v=Nod-Hqm_UM0",
+    "title": "Real-Time Apps with WebSockets (Socket.IO)",
+    "instructor": "RKTech Learn",
+    "publishedAt": "2024-01-01",
+    "duration": "13:56",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Giới thiệu Socket.IO và cơ chế rooms/events; bài học mở rộng kiến trúc multi-node bằng Redis Adapter."
+  },
+  "videoSelectionReason": "Nền tảng Socket.IO rooms/events; bài tập lập trình xây dựng trực tiếp Multi-Node Room Bus bằng Pub/Sub deduplication.",
+  "codeExercises": [
+    {
+      "id": "ex-multinode-ws-adapter",
+      "title": "Xây dựng Multi-Node Socket Room Redis Adapter",
+      "type": "implement",
+      "instructions": "Hoàn thiện `createClusterBus()` và `createSocketNode(nodeId, bus)` trong `index.js`:\n- `createClusterBus()`: Trả về `{ subscribe(fn), publish(packet) }` phát `packet` tới mọi subscriber đã đăng ký.\n- `createSocketNode(nodeId, bus)`: Tạo một node socket giả lập:\n  - Duy trì `rooms = new Map()` (`roomName -> Set<socketId>`) và `inbox = new Map()` (`socketId -> Array<event>`).\n  - `join(socketId, roomName)`: Đăng ký `socketId` vào `roomName` trên node này (khởi tạo `inbox` nếu chưa có).\n  - `emitToRoom(roomName, event, payload)`: Phát `{ event, payload }` tới tất cả `socketId` thuộc `roomName` trên **node hiện tại** VÀ `bus.publish({ sourceNodeId: nodeId, roomName, event, payload })`.\n  - Khi nhận packet từ `bus`: nếu `packet.sourceNodeId === nodeId` thì BỎ QUA (không gửi lặp lại trên chính node nguồn!), ngược lại chuyển `{ event, payload }` tới các socket thuộc `packet.roomName` đang nối vào node này.\n  - `getMessages(socketId)`: Trả về mảng events đã nhận của `socketId`.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function createClusterBus() {\n  throw new Error('Not implemented yet');\n}\n\nexport function createSocketNode(nodeId, bus) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function createClusterBus() {\n  const subscribers = new Set();\n  return {\n    subscribe(fn) {\n      subscribers.add(fn);\n      return () => subscribers.delete(fn);\n    },\n    publish(packet) {\n      for (const fn of subscribers) fn(packet);\n    },\n  };\n}\n\nexport function createSocketNode(nodeId, bus) {\n  const rooms = new Map();\n  const inbox = new Map();\n\n  function deliverLocal(roomName, event, payload) {\n    const members = rooms.get(roomName);\n    if (!members) return;\n    for (const sid of members) {\n      inbox.get(sid).push({ event, payload });\n    }\n  }\n\n  bus.subscribe((packet) => {\n    if (packet.sourceNodeId === nodeId) return;\n    deliverLocal(packet.roomName, packet.event, packet.payload);\n  });\n\n  return {\n    join(socketId, roomName) {\n      if (!inbox.has(socketId)) inbox.set(socketId, []);\n      if (!rooms.has(roomName)) rooms.set(roomName, new Set());\n      rooms.get(roomName).add(socketId);\n    },\n    emitToRoom(roomName, event, payload) {\n      deliverLocal(roomName, event, payload);\n      bus.publish({ sourceNodeId: nodeId, roomName, event, payload });\n    },\n    getMessages(socketId) {\n      return inbox.get(socketId) ?? [];\n    },\n  };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-cross-node-room-delivery",
+          "name": "Emit từ Pod 1 truyền tới client ở Pod 2 qua Cluster Bus mà không lặp ở Pod 1",
+          "testCode": "const { createClusterBus, createSocketNode } = await importEntry();\nconst bus = createClusterBus();\nconst pod1 = createSocketNode('pod-1', bus);\nconst pod2 = createSocketNode('pod-2', bus);\npod1.join('alice', 'room-a');\npod2.join('bob', 'room-a');\npod2.join('charlie', 'room-b');\npod1.emitToRoom('room-a', 'msg', 'hello');\nassert.equal(pod1.getMessages('alice').length, 1);\nassert.equal(pod2.getMessages('bob').length, 1);\nassert.equal(pod2.getMessages('bob')[0].payload, 'hello');\nassert.equal(pod2.getMessages('charlie').length, 0);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-multiple-pods-no-echo",
+          "name": "3 pods không bị nhân đôi message và cách ly đúng room",
+          "testCode": "const { createClusterBus, createSocketNode } = await importEntry();\nconst bus = createClusterBus();\nconst p1 = createSocketNode('p1', bus);\nconst p2 = createSocketNode('p2', bus);\nconst p3 = createSocketNode('p3', bus);\np1.join('s1', 'r1'); p2.join('s2', 'r1'); p3.join('s3', 'r1');\np2.emitToRoom('r1', 'ping', 42);\nassert.deepEqual([p1.getMessages('s1').length, p2.getMessages('s2').length, p3.getMessages('s3').length], [1, 1, 1]);"
+        }
+      ],
+      "hints": [
+        "Kiểm tra `packet.sourceNodeId === nodeId` khi nhận từ `bus` để không giao trùng cho client trên cùng pod đã gửi.",
+        "Lưu `rooms` theo `Map<roomName, Set<socketId>>` để cách ly tin nhắn giữa các phòng."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Đồng bộ room broadcasts giữa nhiều Node.js pods qua Redis Pub/Sub adapter."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Tại sao khi tạo `@socket.io/redis-adapter` phải gọi `pubClient.duplicate()` thay vì truyền cùng 1 Redis client cho cả hai tham số?",
+      "type": "debugging",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì Node.js không hỗ trợ 2 listener trên 1 object"
+        },
+        {
+          "id": "b",
+          "text": "Để tăng gấp đôi giới hạn TTL"
+        },
+        {
+          "id": "c",
+          "text": "Vì một kết nối Redis sau khi `SUBSCRIBE` sẽ bị khóa vào chế độ Pub/Sub, không thể dùng để gửi lệnh `PUBLISH` hay lệnh thường khác"
+        },
+        {
+          "id": "d",
+          "text": "Để bật SSL tự động"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Trong giao thức RESP của Redis, client ở chế độ subscriber chỉ nhận các lệnh liên quan subscribe/ping.",
+      "misconceptionNote": "Không cần mở nhiều kết nối cho từng phòng; chỉ 1 cặp `pubClient` + `subClient` dùng chung cho toàn node.",
+      "difficulty": "intermediate",
+      "testedConcept": "Pub/Sub duplicate connection"
+    },
+    {
+      "id": "q2",
+      "question": "Khi node nguồn `pod-1` gửi gói tin lên Redis Pub/Sub channel của adapter, vì sao tất cả pods (kể cả `pod-1`) đều nhận lại từ `subClient` và ta cần `sourceNodeId`?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để đóng kết nối WebSocket sau mỗi tin nhắn"
+        },
+        {
+          "id": "b",
+          "text": "Để mã hóa tên phòng"
+        },
+        {
+          "id": "c",
+          "text": "Để đếm số lượng CPU"
+        },
+        {
+          "id": "d",
+          "text": "Để `pod-1` bỏ qua gói tin do chính mình phát ra (vì đã gửi trực tiếp cho local sockets rồi), tránh gửi trùng 2 lần cho client"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Redis Pub/Sub phát cho mọi subscriber trên channel nên node gửi phải tự lọc bỏ packet mang ID của chính nó.",
+      "misconceptionNote": "Thiếu lọc `sourceNodeId` là bug kinh điển khiến người dùng cùng pod nhận tin nhắn lặp đôi.",
+      "difficulty": "beginner",
+      "testedConcept": "Adapter self-echo deduplication"
+    },
+    {
+      "id": "q3",
+      "question": "Sticky Sessions ở Load Balancer cần thiết cho Socket.IO khi nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Khi bật transport HTTP long-polling fallback trong quá trình handshake nhiều bước trước khi nâng cấp sang WebSocket"
+        },
+        {
+          "id": "b",
+          "text": "Khi chỉ phục vụ file HTML tĩnh"
+        },
+        {
+          "id": "c",
+          "text": "Khi dùng SQLite in-memory"
+        },
+        {
+          "id": "d",
+          "text": "Khi chạy 1 process duy nhất không có Load Balancer"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "HTTP long-polling gửi nhiều request HTTP nối tiếp với cùng `sid`; nếu bị Load Balancer chia sang pod khác sẽ gặp lỗi `400 Session ID unknown`.",
+      "misconceptionNote": "Nếu dùng WebSocket thuần (`transports: ['websocket']`), kết nối TCP giữ cố định nên không cần HTTP sticky session.",
+      "difficulty": "intermediate",
+      "testedConcept": "Sticky sessions for Socket.IO"
+    }
+  ],
+  "summary": [
+    "Dùng `@socket.io/redis-adapter` (với `pubClient` + `subClient = pubClient.duplicate()`) để broadcast xuyên suốt nhiều Node.js instances.",
+    "Bật Sticky Sessions trên Load Balancer nếu hỗ trợ HTTP long-polling handshake."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS",
+    "Socket.IO": "4.x + Redis Adapter"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

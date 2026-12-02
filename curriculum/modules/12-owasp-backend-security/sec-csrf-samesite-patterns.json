@@ -1,0 +1,292 @@
+{
+  "id": "sec-csrf-samesite-patterns",
+  "moduleId": "12-owasp-backend-security",
+  "order": 6,
+  "slug": "sec-csrf-samesite-patterns",
+  "title": "CSRF Attack Mechanics, SameSite Cookies & Anti-CSRF Tokens",
+  "description": "Ngăn giả mạo request chéo trang khi backend xác thực bằng cookie.",
+  "prerequisites": [
+    "auth-stateful-sessions-cookie-flags",
+    "http-cors-deep-dive"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng csrf dựa vào cookie tự động trong Node.js.",
+    "Giải thích và áp dụng token và origin check trong Node.js.",
+    "Giải thích và áp dụng cookie cấu hình đúng trong Node.js."
+  ],
+  "importanceReason": "Khi xác thực dựa trên cookie tự gửi của trình duyệt, hiểu cơ chế CSRF và phòng thủ bằng SameSite + Anti-CSRF token là yêu cầu bảo mật tối thiểu.",
+  "learnContent": {
+    "whyThisMatters": "Ngăn giả mạo request chéo trang khi backend xác thực bằng cookie. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "CSRF dựa vào cookie tự động",
+        "content": "Browser có thể gửi session cookie khi truy cập site khác, làm request thay đổi state nếu server chỉ nhìn cookie. CSRF khác XSS; XSS trong origin có thể vượt một số phòng vệ CSRF. GET không được đổi state, vì top-level navigation có thể mang cookie trong SameSite=Lax.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Token và Origin check",
+        "content": "Synchronizer token ngẫu nhiên lưu trong session, gửi trong form/header và so timing-safe tại POST/PATCH/DELETE. Origin/Referer validation với allowlist origin là defense bổ sung; custom header hợp với SPA cùng origin. SameSite=Lax/Strict giảm cross-site request, nhưng subdomain cùng site hoặc client-side CSRF vẫn là rủi ro.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Cookie cấu hình đúng",
+        "content": "Session cookie dùng HttpOnly, Secure, SameSite, __Host- khi phù hợp; SameSite=None đòi Secure và cần CSRF token cho cross-site flow. Token không đặt trong URL/log; rotate theo session khi cần. Lab kiểm Origin chính xác và double-submit token bằng timingSafeEqual, không gọi browser trong sandbox.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Origin so theo URL.origin, không dùng startsWith vì https://app.example.evil sẽ qua. Token và cookie token cùng giá trị trong naive double-submit dễ cookie injection ở subdomain; dùng synchronizer session token hoặc signed double-submit gắn session. Lab giả định token expected đến từ server session.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "if(req.method!==\"GET\"&&(!sameOrigin(req.headers.origin,appOrigin)||!safeEqual(req.headers[\"x-csrf-token\"],req.session.csrfToken)))res.sendStatus(403);",
+        "explanation": "Browser có thể gửi session cookie khi truy cập site khác, làm request thay đổi state nếu server chỉ nhìn cookie. CSRF khác XSS; XSS trong origin có thể vượt một số phòng vệ CSRF. GET không được đổi state, vì top-level navigation có thể mang cookie trong SameSite=Lax.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Tin SameSite là phòng vệ CSRF đầy đủ mọi trường hợp",
+        "explanation": "Cùng site subdomain/client-side CSRF và flow cross-site cần token/Origin theo threat model."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "OWASP CSRF Prevention",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Token, SameSite và Origin."
+    },
+    {
+      "title": "MDN SameSite cookies",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie#samesitesamesite-value",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Cookie behavior."
+    },
+    {
+      "title": "Node.js timingSafeEqual",
+      "url": "https://nodejs.org/api/crypto.html#cryptotimingsafeequala-b",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Token comparison."
+    }
+  ],
+  "video": {
+    "videoId": "OOFFzVuLPuE",
+    "url": "https://www.youtube.com/watch?v=OOFFzVuLPuE",
+    "title": "How Cross-Site Request Forgery (CSRF) Works & How to Prevent It",
+    "instructor": "Aikido Security",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Kiểm Origin và CSRF session token",
+      "type": "implement",
+      "instructions": "Export allowMutation({origin,expectedOrigin,token,expectedToken}). Origin phải parse và match exact origin; expectedOrigin HTTPS origin; tokens nonempty strings, so bằng timingSafeEqual và length check. Trả boolean, không throw cho request sai. expectedToken giả định từ server session, không phải cookie attacker sửa.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import {timingSafeEqual} from \"node:crypto\";\nexport function allowMutation(input){\n  // Origin exact + token timing-safe.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import {timingSafeEqual} from \"node:crypto\";\nexport function allowMutation({origin,expectedOrigin,token,expectedToken}){try{if([origin,expectedOrigin,token,expectedToken].some(x=>typeof x!==\"string\"||!x))return false;const a=new URL(origin),b=new URL(expectedOrigin);if(b.protocol!==\"https:\"||a.origin!==b.origin||a.href!==a.origin+\"/\"||b.href!==b.origin+\"/\")return false;const x=Buffer.from(token),y=Buffer.from(expectedToken);return x.length===y.length&&timingSafeEqual(x,y);}catch{return false;}}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {allowMutation}=await importEntry();assert.equal(allowMutation({origin:\"https://app.example\",expectedOrigin:\"https://app.example\",token:\"abc\",expectedToken:\"abc\"}),true);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {allowMutation}=await importEntry();assert.equal(allowMutation({origin:\"https://app.example\",expectedOrigin:\"https://app.example\",token:\"abc\",expectedToken:\"abc\"}),true);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {allowMutation}=await importEntry();const base={expectedOrigin:\"https://app.example\",token:\"abc\",expectedToken:\"abc\"};assert.equal(allowMutation({...base,origin:\"https://app.example.evil\"}),false);assert.equal(allowMutation({...base,origin:\"http://app.example\"}),false);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {allowMutation}=await importEntry();const base={origin:\"https://app.example\",expectedOrigin:\"https://app.example\",expectedToken:\"abc\"};assert.equal(allowMutation({...base,token:\"ab\"}),false);assert.equal(allowMutation({...base,token:\"abcd\"}),false);assert.equal(allowMutation({...base,token:\"\"}),false);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Export allowMutation({origin,expectedOrigin,token,expectedToken}). Origin phải parse và match exact origin; expectedOrigin HTTPS origin; tokens nonempty strings, so bằng timingSafeEqual và length check. Trả boolean, không throw cho request sai. expectedToken giả định từ server session, không phải cookie attacker sửa."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "CSRF dựa vào điều gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "JSON parse"
+        },
+        {
+          "id": "b",
+          "text": "SQL query"
+        },
+        {
+          "id": "c",
+          "text": "WebSocket ping"
+        },
+        {
+          "id": "d",
+          "text": "Cookie tự gửi trong browser request"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Browser gửi cookie theo policy, dù request bị kích từ nơi khác.",
+      "difficulty": "beginner",
+      "testedConcept": "CSRF dựa vào cookie tự động"
+    },
+    {
+      "id": "q2",
+      "question": "Origin check nên so thế nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "includes domain"
+        },
+        {
+          "id": "b",
+          "text": "startsWith"
+        },
+        {
+          "id": "c",
+          "text": "Exact origin"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ hostname substring"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Prefix có thể bị domain attacker giả.",
+      "difficulty": "beginner",
+      "testedConcept": "Token và Origin check"
+    },
+    {
+      "id": "q3",
+      "question": "GET nên đổi state không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có"
+        },
+        {
+          "id": "b",
+          "text": "Không"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ cùng site"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ HTTPS"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Safe method không có side effect.",
+      "difficulty": "beginner",
+      "testedConcept": "Cookie cấu hình đúng"
+    },
+    {
+      "id": "q4",
+      "question": "SameSite đủ cho mọi CSRF không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ Lax"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ Strict"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Threat model và token/Origin vẫn cần trong nhiều flow.",
+      "difficulty": "beginner",
+      "testedConcept": "CSRF dựa vào cookie tự động"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Sự khác biệt giữa cookie `SameSite=Strict` và `SameSite=Lax` khi người dùng bấm vào một đường link dẫn tới website của bạn từ Google hoặc email là gì?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Cả hai hoạt động giống hệt nhau"
+        },
+        {
+          "id": "b",
+          "text": "`SameSite=Lax` tự động cho phép mọi `POST` từ site khác"
+        },
+        {
+          "id": "c",
+          "text": "`SameSite=Strict` cho phép đọc cookie bằng `document.cookie`"
+        },
+        {
+          "id": "d",
+          "text": "`SameSite=Strict` không gửi cookie ở cả lượt điều hướng top-level `GET` từ trang ngoài (khiến user tưởng bị đăng xuất), còn `SameSite=Lax` cho phép top-level `GET` nhưng chặn `POST`/XHR cross-site"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "`SameSite=Lax` + `HttpOnly` + `Secure` là mặc định cân bằng tốt nhất cho web app thông thường; đồng thời đảm bảo `GET` không bao giờ gây mutation.",
+      "misconceptionNote": "Nếu trang web có rủi ro XSS hoặc subdomain không tin cậy cùng domain gốc, `SameSite` không thay thế hoàn toàn anti-CSRF token hoặc Origin check.",
+      "difficulty": "intermediate",
+      "testedConcept": "SameSite Lax vs Strict UX and security"
+    }
+  ],
+  "summary": [
+    "Browser có thể gửi session cookie khi truy cập site khác, làm request thay đổi state nếu server chỉ nhìn cookie.",
+    "Synchronizer token ngẫu nhiên lưu trong session, gửi trong form/header và so timing-safe tại POST/PATCH/DELETE.",
+    "Session cookie dùng HttpOnly, Secure, SameSite, __Host- khi phù hợp; SameSite=None đòi Secure và cần CSRF token cho cross-site flow."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

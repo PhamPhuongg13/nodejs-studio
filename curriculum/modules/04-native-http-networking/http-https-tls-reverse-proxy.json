@@ -1,0 +1,256 @@
+{
+  "id": "http-https-tls-reverse-proxy",
+  "moduleId": "04-native-http-networking",
+  "order": 9,
+  "slug": "http-https-tls-reverse-proxy",
+  "title": "HTTPS/TLS Termination & Mô hình Reverse Proxy",
+  "description": "Hiểu vai trò TLS termination và X-Forwarded-* headers ở reverse proxy.",
+  "prerequisites": [
+    "http-native-server-routing"
+  ],
+  "importance": "P2",
+  "estimatedStudyMinutes": 20,
+  "objectives": [
+    "Giải thích và áp dụng https và tls termination trong Node.js.",
+    "Giải thích và áp dụng thông tin gốc sau proxy trong Node.js.",
+    "Giải thích và áp dụng ranh giới trách nhiệm trong Node.js."
+  ],
+  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "learnContent": {
+    "whyThisMatters": "Hiểu vai trò TLS termination và X-Forwarded-* headers ở reverse proxy. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "HTTPS và TLS termination",
+        "content": "TLS mã hóa và xác thực kết nối client tới điểm kết thúc TLS. Reverse proxy có thể nhận HTTPS rồi chuyển request tới Node ở mạng nội bộ; đoạn proxy→Node cần được bảo vệ theo topology triển khai. Node cũng có node:https khi cần trực tiếp terminate TLS.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Thông tin gốc sau proxy",
+        "content": "Proxy thường chuyển Host, X-Forwarded-Proto và X-Forwarded-For để ứng dụng biết scheme/IP gốc. Các header này chỉ đáng tin nếu request đến từ proxy được kiểm soát và proxy ghi đè hoặc làm sạch header do client gửi. Nếu mở Node trực tiếp và tin X-Forwarded-For, attacker có thể giả IP.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Ranh giới trách nhiệm",
+        "content": "Proxy có thể cân bằng tải, giới hạn kích thước request và đặt timeout; ứng dụng vẫn cần validation, auth, body limit và xử lý lỗi. HTTPS không tự biến dữ liệu đầu vào thành an toàn. Khi dùng cookie Secure hoặc redirect sang HTTPS, xác định scheme qua cấu hình trusted proxy thay vì header tùy ý.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "TLS termination thay đổi nơi connection được giải mã, không thay đổi ngữ nghĩa HTTP trong app. X-Forwarded-* là convention; chuẩn Forwarded có cú pháp khác. Mọi phép xác định client IP cần chính sách proxy hops/CIDR cụ thể, không chỉ lấy phần tử đầu tiên của chuỗi do client có thể gửi.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "// Chỉ dùng khi request đến từ proxy tin cậy:\nconst originalScheme=req.headers[\"x-forwarded-proto\"] ?? \"http\";",
+        "explanation": "TLS mã hóa và xác thực kết nối client tới điểm kết thúc TLS. Reverse proxy có thể nhận HTTPS rồi chuyển request tới Node ở mạng nội bộ; đoạn proxy→Node cần được bảo vệ theo topology triển khai. Node cũng có node:https khi cần trực tiếp terminate TLS.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Tin X-Forwarded-Proto từ mọi client",
+        "explanation": "Header có thể bị giả; chỉ đọc sau proxy được cấu hình ghi đè và chặn truy cập trực tiếp."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js HTTPS",
+      "url": "https://nodejs.org/api/https.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "HTTPS server của Node."
+    },
+    {
+      "title": "MDN Proxy servers and tunneling",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Proxy_servers_and_tunneling",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Vai trò của proxy HTTP."
+    }
+  ],
+  "video": {
+    "videoId": "B2G49HZxnRE",
+    "url": "https://www.youtube.com/watch?v=B2G49HZxnRE",
+    "title": "The Anatomy of a Proxy Server",
+    "instructor": "The Backend Engineering Show",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Xác định scheme qua trusted proxy",
+      "type": "implement",
+      "instructions": "Viết requestScheme(isTrustedProxy, forwardedProto, socketEncrypted). Nếu isTrustedProxy=true và forwardedProto chính xác http hoặc https thì dùng giá trị đó; nếu không dùng socketEncrypted để trả https/http. Không tin header tùy ý khi proxy chưa được xác thực.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function requestScheme(isTrustedProxy,forwardedProto,socketEncrypted){\n  // Ưu tiên header chỉ từ proxy tin cậy.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function requestScheme(isTrustedProxy,forwardedProto,socketEncrypted){\n  if(isTrustedProxy&&(forwardedProto===\"http\"||forwardedProto===\"https\"))return forwardedProto;\n  return socketEncrypted?\"https\":\"http\";\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {requestScheme}=await importEntry();assert.equal(requestScheme(false,\"https\",false),\"http\");"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {requestScheme}=await importEntry();assert.equal(requestScheme(false,\"https\",false),\"http\");"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {requestScheme}=await importEntry();assert.equal(requestScheme(true,\"https\",false),\"https\");assert.equal(requestScheme(true,\"ftp\",true),\"https\");"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {requestScheme}=await importEntry();assert.equal(requestScheme(false,\"http\",true),\"https\");assert.equal(requestScheme(true,\"http\",true),\"http\");"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "http-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết requestScheme(isTrustedProxy, forwardedProto, socketEncrypted). Nếu isTrustedProxy=true và forwardedProto chính xác http hoặc https thì dùng giá trị đó; nếu không dùng socketEncrypted để trả https/http. Không tin header tùy ý khi proxy chưa được xác thực."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "TLS termination là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Mã hóa JSON trong app"
+        },
+        {
+          "id": "b",
+          "text": "Điểm giải mã kết nối TLS"
+        },
+        {
+          "id": "c",
+          "text": "Tắt HTTPS"
+        },
+        {
+          "id": "d",
+          "text": "Ghi cookie"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Proxy hoặc Node kết thúc TLS và xử lý HTTP bên trong.",
+      "difficulty": "beginner",
+      "testedConcept": "HTTPS và TLS termination"
+    },
+    {
+      "id": "q2",
+      "question": "X-Forwarded-For có thể tin từ client trực tiếp không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ trên HTTPS"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ với GET"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Client có thể tự gửi header này, nên cần trust boundary rõ.",
+      "difficulty": "beginner",
+      "testedConcept": "Thông tin gốc sau proxy"
+    },
+    {
+      "id": "q3",
+      "question": "Reverse proxy có thể làm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Xóa hết lỗi app"
+        },
+        {
+          "id": "b",
+          "text": "Tự validation mọi input"
+        },
+        {
+          "id": "c",
+          "text": "Tự auth mọi endpoint"
+        },
+        {
+          "id": "d",
+          "text": "Route và cân bằng tải"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Proxy thường đảm nhiệm định tuyến và phân phối request.",
+      "difficulty": "beginner",
+      "testedConcept": "Ranh giới trách nhiệm"
+    },
+    {
+      "id": "q4",
+      "question": "TLS từ browser tới proxy bảo vệ đoạn proxy→Node không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ với cookie Secure"
+        },
+        {
+          "id": "b",
+          "text": "Có luôn"
+        },
+        {
+          "id": "c",
+          "text": "Không tự động"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ với HTTP/2"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Đoạn kết nối phía sau proxy cần bảo vệ theo mạng và cấu hình riêng.",
+      "difficulty": "beginner",
+      "testedConcept": "HTTPS và TLS termination"
+    }
+  ],
+  "summary": [
+    "TLS mã hóa và xác thực kết nối client tới điểm kết thúc TLS.",
+    "Proxy thường chuyển Host, X-Forwarded-Proto và X-Forwarded-For để ứng dụng biết scheme/IP gốc.",
+    "Proxy có thể cân bằng tải, giới hạn kích thước request và đặt timeout; ứng dụng vẫn cần validation, auth, body limit và xử lý lỗi."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

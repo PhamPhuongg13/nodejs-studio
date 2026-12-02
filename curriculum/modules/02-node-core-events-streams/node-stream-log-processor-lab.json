@@ -1,0 +1,257 @@
+{
+  "id": "node-stream-log-processor-lab",
+  "moduleId": "02-node-core-events-streams",
+  "order": 11,
+  "slug": "node-stream-log-processor-lab",
+  "title": "Mini-Lab: Streaming Large NDJSON Log Analyzer",
+  "description": "Ứng dụng createReadStream, Transform stream và pipeline() tổng hợp log lớn.",
+  "prerequisites": [
+    "node-transform-streams-custom"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 45,
+  "objectives": [
+    "Giải thích và áp dụng ndjson và file lớn trong Node.js.",
+    "Giải thích và áp dụng ghép dòng đúng trong Node.js.",
+    "Giải thích và áp dụng tổng hợp và lỗi trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Ứng dụng createReadStream, Transform stream và pipeline() tổng hợp log lớn. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "NDJSON và file lớn",
+        "content": "Mỗi dòng NDJSON là một JSON object độc lập. createReadStream đọc file từng chunk nên lượng RAM phụ thuộc kích thước đệm và trạng thái thống kê, không phụ thuộc toàn bộ file.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Ghép dòng đúng",
+        "content": "Chunk có thể cắt giữa JSON object hoặc giữa bytes của ký tự UTF-8. StringDecoder giữ bytes chưa đủ; tích lũy phần dư đến newline và xử lý dòng cuối không có newline.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Tổng hợp và lỗi",
+        "content": "Parse từng dòng rồi tăng bộ đếm theo level; bỏ dòng trống theo quy ước. JSON lỗi phải làm bài lab reject với ngữ cảnh thay vì âm thầm bỏ qua. Với nguồn không tin cậy, đặt giới hạn kích thước dòng để tránh RAM tăng không giới hạn.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Streaming chỉ giữ RAM ổn định nếu trạng thái tổng hợp hữu hạn và mỗi dòng có giới hạn. Một dòng NDJSON rất dài vẫn làm remainder tăng; ứng dụng thật cần giới hạn byte mỗi dòng và hủy stream khi vượt ngưỡng. Async iteration trên createReadStream tự chuyển lỗi đọc thành rejection.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "import {createReadStream} from \"node:fs\";for await(const chunk of createReadStream(\"events.ndjson\")) console.log(chunk.length);",
+        "explanation": "Mỗi dòng NDJSON là một JSON object độc lập. createReadStream đọc file từng chunk nên lượng RAM phụ thuộc kích thước đệm và trạng thái thống kê, không phụ thuộc toàn bộ file.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "JSON.parse từng chunk",
+        "explanation": "Chunk không trùng ranh giới dòng; cần giữ remainder và parse theo newline."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js File system",
+      "url": "https://nodejs.org/api/fs.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "createReadStream đọc file theo chunk."
+    },
+    {
+      "title": "Node.js String decoder",
+      "url": "https://nodejs.org/api/string_decoder.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Giữ UTF-8 split giữa chunks."
+    }
+  ],
+  "video": {
+    "videoId": "EexM7EL9Blk",
+    "url": "https://www.youtube.com/watch?v=EexM7EL9Blk",
+    "title": "Read 30GB+ Data in the Browser Without Blocking the Screen || Webstreams 101",
+    "instructor": "Erick Wendel",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Bắt đầu tại đoạn NDJSON streaming (18:48).",
+    "startSeconds": 1128
+  },
+  "videoSelectionReason": "Bắt đầu tại đoạn NDJSON streaming (18:48).",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Đếm level trong NDJSON stream",
+      "type": "implement",
+      "instructions": "Import createReadStream và StringDecoder. Viết async countLevels(path): đọc file theo chunks, ghép UTF-8 và dòng bằng newline, JSON.parse từng dòng không rỗng, tăng count theo record.level; xử lý dòng cuối không newline. Trả object counts.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import {createReadStream} from \"node:fs\";\nimport {StringDecoder} from \"node:string_decoder\";\nexport async function countLevels(path) {\n  // Đọc và parse NDJSON theo dòng.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import {createReadStream} from \"node:fs\";\nimport {StringDecoder} from \"node:string_decoder\";\nexport async function countLevels(path) {\n  const counts={};const decoder=new StringDecoder(\"utf8\");let pending=\"\";\n  const add=line=>{if(!line.trim())return;const {level}=JSON.parse(line);counts[level]=(counts[level]??0)+1;};\n  for await(const chunk of createReadStream(path,{highWaterMark:5})) {\n    pending+=decoder.write(chunk);let pos;while((pos=pending.indexOf(\"\\n\"))!==-1){add(pending.slice(0,pos));pending=pending.slice(pos+1);}\n  }\n  pending+=decoder.end();if(pending) add(pending);return counts;\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const fs=await import(\"node:fs/promises\");await fs.writeFile(\"events.ndjson\",`{\"level\":\"info\"}\\n{\"level\":\"error\"}\\n`);const {countLevels}=await importEntry();assert.deepEqual(await countLevels(\"events.ndjson\"),{info:1,error:1});"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const fs=await import(\"node:fs/promises\");await fs.writeFile(\"events.ndjson\",`{\"level\":\"info\"}\\n{\"level\":\"error\"}\\n`);const {countLevels}=await importEntry();assert.deepEqual(await countLevels(\"events.ndjson\"),{info:1,error:1});"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const fs=await import(\"node:fs/promises\");await fs.writeFile(\"tail.ndjson\",`{\"level\":\"info\"}\\n{\"level\":\"info\"}`);const {countLevels}=await importEntry();assert.deepEqual(await countLevels(\"tail.ndjson\"),{info:2});"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const fs=await import(\"node:fs/promises\");await fs.writeFile(\"bad.ndjson\",\"not json\");const {countLevels}=await importEntry();await assert.rejects(countLevels(\"bad.ndjson\"),SyntaxError);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Import createReadStream và StringDecoder. Viết async countLevels(path): đọc file theo chunks, ghép UTF-8 và dòng bằng newline, JSON.parse từng dòng không rỗng, tăng count theo record.level; xử lý dòng cuối không newline. Trả object counts."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "NDJSON khác JSON array thế nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Mỗi dòng là một JSON value"
+        },
+        {
+          "id": "b",
+          "text": "Toàn file là một array"
+        },
+        {
+          "id": "c",
+          "text": "Luôn nén gzip"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ binary"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "NDJSON cho phép parse từng record theo dòng mà không cần đọc cả file.",
+      "difficulty": "intermediate",
+      "testedConcept": "NDJSON và file lớn"
+    },
+    {
+      "id": "q2",
+      "question": "Vì sao cần StringDecoder?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Nén log"
+        },
+        {
+          "id": "b",
+          "text": "Giữ bytes UTF-8 bị tách"
+        },
+        {
+          "id": "c",
+          "text": "Tạo file"
+        },
+        {
+          "id": "d",
+          "text": "Sửa JSON"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Một ký tự UTF-8 có thể bị chia giữa chunks; decoder ghép lại đúng.",
+      "difficulty": "intermediate",
+      "testedConcept": "Ghép dòng đúng"
+    },
+    {
+      "id": "q3",
+      "question": "Dòng cuối không newline nên làm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Thêm dấu phẩy"
+        },
+        {
+          "id": "b",
+          "text": "Bỏ luôn"
+        },
+        {
+          "id": "c",
+          "text": "Parse remainder còn lại"
+        },
+        {
+          "id": "d",
+          "text": "Tự động retry"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "File có thể kết thúc ngay sau object; phần dư vẫn là một record hợp lệ.",
+      "difficulty": "intermediate",
+      "testedConcept": "Tổng hợp và lỗi"
+    },
+    {
+      "id": "q4",
+      "question": "Streaming có luôn giới hạn RAM không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ Node 26"
+        },
+        {
+          "id": "b",
+          "text": "Luôn có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ với JSON"
+        },
+        {
+          "id": "d",
+          "text": "Không nếu một dòng quá dài"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Remainder tích lũy đến newline; cần giới hạn kích thước dòng với input không tin cậy.",
+      "difficulty": "intermediate",
+      "testedConcept": "NDJSON và file lớn"
+    }
+  ],
+  "summary": [
+    "Mỗi dòng NDJSON là một JSON object độc lập.",
+    "Chunk có thể cắt giữa JSON object hoặc giữa bytes của ký tự UTF-8.",
+    "Parse từng dòng rồi tăng bộ đếm theo level; bỏ dòng trống theo quy ước."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

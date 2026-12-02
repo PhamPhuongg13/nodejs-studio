@@ -1,0 +1,256 @@
+{
+  "id": "http-headers-content-negotiation",
+  "moduleId": "04-native-http-networking",
+  "order": 3,
+  "slug": "http-headers-content-negotiation",
+  "title": "HTTP Headers, Content-Type & Content Negotiation",
+  "description": "Làm chủ Authorization, Accept, Content-Type và Cache-Control headers.",
+  "prerequisites": [
+    "http-methods-anatomy-transaction"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng headers là metadata trong Node.js.",
+    "Giải thích và áp dụng accept và negotiation trong Node.js.",
+    "Giải thích và áp dụng các header quan trọng trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Làm chủ Authorization, Accept, Content-Type và Cache-Control headers. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Headers là metadata",
+        "content": "Request/response headers mô tả nội dung và cách xử lý. Content-Type của request cho biết body được gửi theo media type nào; Content-Type của response cho client biết cách giải mã body.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Accept và negotiation",
+        "content": "Accept diễn tả các media type client chấp nhận, có thể có q weight. Server chọn representation phù hợp hoặc trả 406 nếu không có định dạng được chấp nhận. Thiếu Accept nghĩa client chấp nhận mọi loại.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Các header quan trọng",
+        "content": "Authorization mang credential và không được log; Cache-Control điều khiển cache theo hướng request/response; Vary chỉ ra header request nào ảnh hưởng representation để cache không trộn sai. Header names không phân biệt hoa thường.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Node chuẩn hóa tên header request về lowercase trong req.headers. Header có thể xuất hiện nhiều lần và có cú pháp phức tạp; đừng viết parser tổng quát bằng includes. Khi trả nhiều định dạng theo Accept, thêm Vary: Accept để cache tách các representation.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "res.setHeader(\"Content-Type\",\"application/json; charset=utf-8\");res.setHeader(\"Vary\",\"Accept\");",
+        "explanation": "Request/response headers mô tả nội dung và cách xử lý. Content-Type của request cho biết body được gửi theo media type nào; Content-Type của response cho client biết cách giải mã body.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Nhầm Accept với Content-Type",
+        "explanation": "Accept nói client muốn nhận gì; Content-Type mô tả body đang gửi hoặc trả."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "MDN Content negotiation",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Content_negotiation",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Accept, q weight và 406."
+    },
+    {
+      "title": "Node.js HTTP",
+      "url": "https://nodejs.org/api/http.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "req.headers và response headers."
+    }
+  ],
+  "video": {
+    "videoId": "fJ58QUi2nnw",
+    "url": "https://www.youtube.com/watch?v=fJ58QUi2nnw",
+    "title": "HTTP Headers Demystified: Accept and Content-Type in RESTful Web Services",
+    "instructor": "Ram N Java",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Chọn JSON theo Accept đơn giản",
+      "type": "implement",
+      "instructions": "Viết acceptsJson(accept) cho một subset của Accept: chuỗi rỗng/undefined chấp nhận JSON; tách các media range bằng dấu phẩy, bỏ tham số sau ; và đọc q=0 nếu có. Trả true khi application/json hoặc */* có q>0. Không dùng includes vì application/json;q=0 phải bị từ chối.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function acceptsJson(accept) {\n  // Parse media ranges và q.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function acceptsJson(accept) {\n  if(!accept)return true;\n  return accept.split(\",\").some(part=>{const [type,...params]=part.split(\";\").map(s=>s.trim().toLowerCase());const q=params.find(x=>x.startsWith(\"q=\"));const weight=q?Number(q.slice(2)):1;return (type===\"application/json\"||type===\"*/*\")&&Number.isFinite(weight)&&weight>0&&weight<=1;});\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {acceptsJson}=await importEntry();assert.equal(acceptsJson(\"application/json\"),true);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {acceptsJson}=await importEntry();assert.equal(acceptsJson(\"application/json\"),true);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {acceptsJson}=await importEntry();assert.equal(acceptsJson(\"application/json;q=0\"),false);assert.equal(acceptsJson(\"text/html, */*;q=0.2\"),true);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {acceptsJson}=await importEntry();assert.equal(acceptsJson(undefined),true);assert.equal(acceptsJson(\"text/html\"),false);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "http-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết acceptsJson(accept) cho một subset của Accept: chuỗi rỗng/undefined chấp nhận JSON; tách các media range bằng dấu phẩy, bỏ tham số sau ; và đọc q=0 nếu có. Trả true khi application/json hoặc */* có q>0. Không dùng includes vì application/json;q=0 phải bị từ chối."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Accept nói gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Port server"
+        },
+        {
+          "id": "b",
+          "text": "Định dạng body đang gửi"
+        },
+        {
+          "id": "c",
+          "text": "Định dạng client chấp nhận"
+        },
+        {
+          "id": "d",
+          "text": "Mã status"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Accept là yêu cầu về representation response mà client có thể xử lý.",
+      "difficulty": "intermediate",
+      "testedConcept": "Headers là metadata"
+    },
+    {
+      "id": "q2",
+      "question": "Content-Type response nói gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Cache key"
+        },
+        {
+          "id": "b",
+          "text": "Loại request tiếp theo"
+        },
+        {
+          "id": "c",
+          "text": "Quyền user"
+        },
+        {
+          "id": "d",
+          "text": "Media type của body trả về"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Content-Type mô tả dữ liệu response hiện có.",
+      "difficulty": "intermediate",
+      "testedConcept": "Accept và negotiation"
+    },
+    {
+      "id": "q3",
+      "question": "Accept application/json;q=0 nghĩa gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không chấp nhận JSON"
+        },
+        {
+          "id": "b",
+          "text": "Ưu tiên JSON"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ JSON"
+        },
+        {
+          "id": "d",
+          "text": "Không có body"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "q=0 loại media range đó khỏi lựa chọn chấp nhận.",
+      "difficulty": "intermediate",
+      "testedConcept": "Các header quan trọng"
+    },
+    {
+      "id": "q4",
+      "question": "Vary: Accept giúp gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Bật auth"
+        },
+        {
+          "id": "b",
+          "text": "Cache tách response theo Accept"
+        },
+        {
+          "id": "c",
+          "text": "Nén body"
+        },
+        {
+          "id": "d",
+          "text": "Đổi method"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Vary báo cache rằng representation phụ thuộc Accept của request.",
+      "difficulty": "intermediate",
+      "testedConcept": "Headers là metadata"
+    }
+  ],
+  "summary": [
+    "Request/response headers mô tả nội dung và cách xử lý.",
+    "Accept diễn tả các media type client chấp nhận, có thể có q weight.",
+    "Authorization mang credential và không được log; Cache-Control điều khiển cache theo hướng request/response; Vary chỉ ra header request nào ảnh hưởng representation để cache không trộn sai."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

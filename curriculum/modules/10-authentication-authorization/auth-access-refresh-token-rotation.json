@@ -1,0 +1,291 @@
+{
+  "id": "auth-access-refresh-token-rotation",
+  "moduleId": "10-authentication-authorization",
+  "order": 6,
+  "slug": "auth-access-refresh-token-rotation",
+  "title": "Access + Refresh Token Architecture & Token Rotation",
+  "description": "Triển khai access token ngắn hạn kết hợp refresh token rotation phát hiện tái sử dụng.",
+  "prerequisites": [
+    "auth-jwt-anatomy-pitfalls"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 35,
+  "objectives": [
+    "Giải thích và áp dụng hai loại token có vai trò khác trong Node.js.",
+    "Giải thích và áp dụng rotation một lần dùng trong Node.js.",
+    "Giải thích và áp dụng chặn replay và leak trong Node.js."
+  ],
+  "importanceReason": "Refresh token rotation + phát hiện tái sử dụng là tiêu chuẩn hiện đại giúp giữ trải nghiệm đăng nhập mượt mà vẫn thu hồi được phiên bị đánh cắp.",
+  "learnContent": {
+    "whyThisMatters": "Triển khai access token ngắn hạn kết hợp refresh token rotation phát hiện tái sử dụng. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Hai loại token có vai trò khác",
+        "content": "Access token ngắn hạn dùng gọi API; refresh token dài hơn chỉ gửi tới endpoint đổi token. Refresh token là bearer secret, không lưu plaintext trong DB: lưu hash SHA-256 của token ngẫu nhiên đủ entropy, đồng thời đặt expiry, user/family và trạng thái thu hồi.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Rotation một lần dùng",
+        "content": "Khi refresh thành công, transaction kiểm token hiện tại còn active và chưa hết hạn, đánh dấu used/revoked rồi insert hash của token mới; hai request cùng token cũ không được cùng thành công. Nếu token đã used xuất hiện lại, coi là reuse, thu hồi cả family hoặc buộc login lại theo policy. Transaction bảo vệ consistency; rate limit endpoint.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Chặn replay và leak",
+        "content": "Token mới sinh từ randomBytes trên server; response chỉ trả token mới cho client sau commit. Cookie HttpOnly/Secure/SameSite cần CSRF defense phù hợp. Không log token, không đưa vào URL; password reset/logout-all thu hồi family. Bài lab nhận token mới như tham số đã được sinh bởi caller để tập trung vào transaction; production phải tự sinh bí mật bằng CSPRNG.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "UPDATE ... WHERE used=0 AND expires_at>? rồi kiểm changes===1 là guard tại thời điểm ghi. BEGIN IMMEDIATE serialize SQLite writer; các DB khác cần row lock/unique constraints. Hash token bằng SHA-256 được vì token ngẫu nhiên entropy cao, khác mật khẩu do người chọn vốn cần slow KDF.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "db.exec(\"BEGIN IMMEDIATE\");const old=db.prepare(\"UPDATE refresh_tokens SET used=1 WHERE token_hash=? AND used=0 AND expires_at>?\").run(hash,now);if(old.changes!==1)throw Error(\"INVALID_REFRESH\");",
+        "explanation": "Access token ngắn hạn dùng gọi API; refresh token dài hơn chỉ gửi tới endpoint đổi token. Refresh token là bearer secret, không lưu plaintext trong DB: lưu hash SHA-256 của token ngẫu nhiên đủ entropy, đồng thời đặt expiry, user/family và trạng thái thu hồi.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Lưu refresh token plaintext trong DB",
+        "explanation": "DB leak sẽ lộ bearer tokens; lưu hash của token random và thu hồi được."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "OAuth 2.0 Security BCP RFC 9700",
+      "url": "https://datatracker.ietf.org/doc/html/rfc9700",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Refresh token rotation/replay detection."
+    },
+    {
+      "title": "SQLite Transactions",
+      "url": "https://www.sqlite.org/lang_transaction.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Atomicity và BEGIN IMMEDIATE."
+    },
+    {
+      "title": "Node.js randomBytes",
+      "url": "https://nodejs.org/api/crypto.html#cryptorandombytessize-callback",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Sinh bearer token entropy cao."
+    }
+  ],
+  "video": {
+    "videoId": "s-4k5TcGKHg",
+    "url": "https://www.youtube.com/watch?v=s-4k5TcGKHg",
+    "title": "Refresh Token Rotation and Reuse Detection in Node.js JWT Authentication",
+    "instructor": "Dave Gray",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Rotate refresh token bằng transaction SQLite",
+      "type": "implement",
+      "instructions": "Export hashToken(token) = SHA-256 hex (token nonempty string), rotateRefresh(db,{oldToken,newToken,now}). Bảng refresh_tokens(token_hash TEXT PRIMARY KEY,user_id INTEGER,expires_at INTEGER,used INTEGER). Bắt đầu BEGIN IMMEDIATE; tìm row old hash, nếu thiếu/used/expired ném Error(\"INVALID_REFRESH\") và rollback; newToken khác old, chưa tồn tại; UPDATE used=1, INSERT hash mới cùng user_id và expires_at; COMMIT, trả userId. Bài tập giả định caller sinh newToken ngẫu nhiên an toàn.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import {createHash} from \"node:crypto\";\nexport function hashToken(token){\n  // SHA-256 token ngẫu nhiên.\n}\nexport function rotateRefresh(db,{oldToken,newToken,now}){\n  // Transaction một lần dùng.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import {createHash} from \"node:crypto\";\nexport function hashToken(token){if(typeof token!==\"string\"||!token)throw new TypeError(\"Invalid token\");return createHash(\"sha256\").update(token).digest(\"hex\");}\nexport function rotateRefresh(db,{oldToken,newToken,now}){if(typeof newToken!==\"string\"||!newToken||oldToken===newToken||!Number.isSafeInteger(now))throw new TypeError(\"Invalid rotation\");const oldHash=hashToken(oldToken),newHash=hashToken(newToken);db.exec(\"BEGIN IMMEDIATE\");try{const row=db.prepare(\"SELECT user_id,expires_at,used FROM refresh_tokens WHERE token_hash=?\").get(oldHash);if(!row||row.used!==0||row.expires_at<=now)throw new Error(\"INVALID_REFRESH\");const changed=db.prepare(\"UPDATE refresh_tokens SET used=1 WHERE token_hash=? AND used=0\").run(oldHash);if(changed.changes!==1)throw new Error(\"INVALID_REFRESH\");db.prepare(\"INSERT INTO refresh_tokens(token_hash,user_id,expires_at,used) VALUES(?,?,?,0)\").run(newHash,row.user_id,row.expires_at);db.exec(\"COMMIT\");return {userId:row.user_id};}catch(e){db.exec(\"ROLLBACK\");throw e;}}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {hashToken,rotateRefresh}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE refresh_tokens(token_hash TEXT PRIMARY KEY,user_id INTEGER,expires_at INTEGER,used INTEGER)\");db.prepare(\"INSERT INTO refresh_tokens VALUES(?,?,?,0)\").run(hashToken(\"old\"),7,200);assert.deepEqual(rotateRefresh(db,{oldToken:\"old\",newToken:\"new\",now:100}),{userId:7});assert.equal(db.prepare(\"SELECT used FROM refresh_tokens WHERE token_hash=?\").get(hashToken(\"old\")).used,1);db.close();"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {hashToken,rotateRefresh}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE refresh_tokens(token_hash TEXT PRIMARY KEY,user_id INTEGER,expires_at INTEGER,used INTEGER)\");db.prepare(\"INSERT INTO refresh_tokens VALUES(?,?,?,0)\").run(hashToken(\"old\"),7,200);assert.deepEqual(rotateRefresh(db,{oldToken:\"old\",newToken:\"new\",now:100}),{userId:7});assert.equal(db.prepare(\"SELECT used FROM refresh_tokens WHERE token_hash=?\").get(hashToken(\"old\")).used,1);db.close();"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {hashToken,rotateRefresh}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE refresh_tokens(token_hash TEXT PRIMARY KEY,user_id INTEGER,expires_at INTEGER,used INTEGER)\");db.prepare(\"INSERT INTO refresh_tokens VALUES(?,?,?,0)\").run(hashToken(\"old\"),7,200);rotateRefresh(db,{oldToken:\"old\",newToken:\"new\",now:100});assert.throws(()=>rotateRefresh(db,{oldToken:\"old\",newToken:\"again\",now:100}),/INVALID_REFRESH/);assert.equal(db.prepare(\"SELECT count(*) AS n FROM refresh_tokens\").get().n,2);db.close();"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {hashToken,rotateRefresh}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE refresh_tokens(token_hash TEXT PRIMARY KEY,user_id INTEGER,expires_at INTEGER,used INTEGER)\");db.prepare(\"INSERT INTO refresh_tokens VALUES(?,?,?,0)\").run(hashToken(\"old\"),7,100);assert.throws(()=>rotateRefresh(db,{oldToken:\"old\",newToken:\"new\",now:100}),/INVALID_REFRESH/);assert.equal(db.prepare(\"SELECT used FROM refresh_tokens\").get().used,0);assert.throws(()=>rotateRefresh(db,{oldToken:\"old\",newToken:\"old\",now:50}),TypeError);db.close();"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "sqlite-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Export hashToken(token) = SHA-256 hex (token nonempty string), rotateRefresh(db,{oldToken,newToken,now}). Bảng refresh_tokens(token_hash TEXT PRIMARY KEY,user_id INTEGER,expires_at INTEGER,used INTEGER). Bắt đầu BEGIN IMMEDIATE; tìm row old hash, nếu thiếu/used/expired ném Error(\"INVALID_REFRESH\") và rollback; newToken khác old, chưa tồn tại; UPDATE used=1, INSERT hash mới cùng user_id và expires_at; COMMIT, trả userId. Bài tập giả định caller sinh newToken ngẫu nhiên an toàn."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Refresh token nên lưu gì trong DB?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Plaintext"
+        },
+        {
+          "id": "b",
+          "text": "Hash của token ngẫu nhiên"
+        },
+        {
+          "id": "c",
+          "text": "Mật khẩu user"
+        },
+        {
+          "id": "d",
+          "text": "JWT payload"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Hash giảm hậu quả khi DB lộ.",
+      "difficulty": "beginner",
+      "testedConcept": "Hai loại token có vai trò khác"
+    },
+    {
+      "id": "q2",
+      "question": "Token cũ dùng lại sau rotation nên thế nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Từ chối và xử lý reuse"
+        },
+        {
+          "id": "b",
+          "text": "Cấp token mới"
+        },
+        {
+          "id": "c",
+          "text": "Bỏ qua"
+        },
+        {
+          "id": "d",
+          "text": "Nâng quyền"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Rotation là một lần dùng.",
+      "difficulty": "beginner",
+      "testedConcept": "Rotation một lần dùng"
+    },
+    {
+      "id": "q3",
+      "question": "Vì sao SHA-256 phù hợp để hash refresh token random?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không cần expiry"
+        },
+        {
+          "id": "b",
+          "text": "SHA-256 chậm"
+        },
+        {
+          "id": "c",
+          "text": "Giống mật khẩu"
+        },
+        {
+          "id": "d",
+          "text": "Token có entropy cao"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Random token không bị dictionary attack như mật khẩu.",
+      "difficulty": "beginner",
+      "testedConcept": "Chặn replay và leak"
+    },
+    {
+      "id": "q4",
+      "question": "UPDATE guard và transaction giải quyết gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Giảm TTL"
+        },
+        {
+          "id": "b",
+          "text": "Mã hóa cookie"
+        },
+        {
+          "id": "c",
+          "text": "Ngăn hai lần dùng thành công đồng thời"
+        },
+        {
+          "id": "d",
+          "text": "Tạo CORS"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Atomic update bảo vệ trạng thái một lần dùng.",
+      "difficulty": "beginner",
+      "testedConcept": "Hai loại token có vai trò khác"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Tại sao Access Token nên có tuổi thọ ngắn (5–15 phút) khi đi kèm Refresh Token dài hạn?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì JWT quá 15 phút bị hỏng base64"
+        },
+        {
+          "id": "b",
+          "text": "Vì JWT Access Token thường verify stateless không qua DB mỗi request, nên nếu bị lộ thì cửa sổ rủi ro tối đa chỉ kéo dài vài phút trước khi hết hạn"
+        },
+        {
+          "id": "c",
+          "text": "Để buộc user gõ lại mật khẩu mỗi 10 phút"
+        },
+        {
+          "id": "d",
+          "text": "Để giảm kích thước Header HTTP"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Access Token ngắn hạn giúp API đọc nhanh stateless; mọi kiểm tra thu hồi và xoay vòng nặng nằm ở luồng Refresh Token ít xảy ra hơn.",
+      "misconceptionNote": "Không bao giờ dùng Refresh Token thay Access Token để gọi các API nghiệp vụ thông thường.",
+      "difficulty": "intermediate",
+      "testedConcept": "Short-lived access token rationale"
+    }
+  ],
+  "summary": [
+    "Access token ngắn hạn dùng gọi API; refresh token dài hơn chỉ gửi tới endpoint đổi token.",
+    "Khi refresh thành công, transaction kiểm token hiện tại còn active và chưa hết hạn, đánh dấu used/revoked rồi insert hash của token mới; hai request cùng token cũ không được cùng thành công.",
+    "Token mới sinh từ randomBytes trên server; response chỉ trả token mới cho client sau commit."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

@@ -1,0 +1,285 @@
+{
+  "id": "rest-resource-modeling-naming",
+  "moduleId": "09-rest-api-validation",
+  "order": 1,
+  "slug": "rest-resource-modeling-naming",
+  "title": "RESTful Resource Modeling & Chuẩn đặt tên Endpoint",
+  "description": "Thiết kế URL theo danh từ tài nguyên và nested resources chuẩn REST.",
+  "prerequisites": [
+    "express5-mvc-layered-architecture",
+    "http-status-codes-idempotency"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng resource là danh từ trong Node.js.",
+    "Giải thích và áp dụng nested resources có giới hạn trong Node.js.",
+    "Giải thích và áp dụng hợp đồng rõ ràng trong Node.js."
+  ],
+  "importanceReason": "Mô hình hóa đúng tài nguyên RESTful giúp API trực quan, nhất quán và giảm chi phí tích hợp cho frontend lẫn đối tác.",
+  "learnContent": {
+    "whyThisMatters": "Thiết kế URL theo danh từ tài nguyên và nested resources chuẩn REST. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Resource là danh từ",
+        "content": "Thiết kế URL biểu diễn đối tượng: /tasks cho collection, /tasks/:id cho một task. Method quyết định hành động: GET đọc, POST tạo, PUT thay thế, PATCH sửa phần, DELETE xóa. Tránh /getTasks hay /deleteTask/1 vì lặp hành động trong path.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Nested resources có giới hạn",
+        "content": "/users/:userId/tasks hợp khi task thuộc user và cần liệt kê theo owner; /tasks/:id vẫn hữu ích khi task có ID riêng. Không lồng quá sâu vì URL trở nên cứng và khó chuyển ownership. Dùng query cho filter/sort/page, không tạo path riêng cho mọi biến thể.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Hợp đồng rõ ràng",
+        "content": "Collection GET trả array/envelope và item GET trả object; POST thường trả 201 và Location cho resource mới. 404 khi ID không có, 400 khi ID sai shape, 403 khi không có quyền; thứ tự kiểm tra có thể phải tránh lộ sự tồn tại resource. Document method/status/response nhất quán.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "REST dùng uniform interface của HTTP và stateless requests. URL phải ổn định cho resource; tên số nhiều là convention giúp đọc dễ, không phải luật giao thức. Định danh là path segment, cần encodeURIComponent khi client xây URL và parse/validate ở server.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "app.get(\"/tasks/:taskId\",(req,res)=>res.json({id:req.params.taskId}));app.post(\"/tasks\",createTask);",
+        "explanation": "Thiết kế URL biểu diễn đối tượng: /tasks cho collection, /tasks/:id cho một task. Method quyết định hành động: GET đọc, POST tạo, PUT thay thế, PATCH sửa phần, DELETE xóa. Tránh /getTasks hay /deleteTask/1 vì lặp hành động trong path.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Dùng động từ trong mọi URL",
+        "explanation": "/tasks cùng HTTP method cho hợp đồng nhất quán và dễ dùng."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "MDN HTTP Methods",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Semantics method."
+    },
+    {
+      "title": "Express Routing",
+      "url": "https://expressjs.com/en/guide/routing/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Route path và params."
+    }
+  ],
+  "video": {
+    "videoId": "A8t5LSxVJFM",
+    "url": "https://www.youtube.com/watch?v=A8t5LSxVJFM",
+    "title": "How To Design Amazing REST APIs",
+    "instructor": "Amichai Mantinband",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Đăng ký REST routes cho tasks",
+      "type": "implement",
+      "instructions": "Import express. Viết createTaskRouter(handlers) trả Router với GET /, POST / và GET /:taskId gắn handlers.list/create/get tương ứng. Không mở port, không thêm động từ vào path. Test chạy Express thật và kiểm route/method/handler mapping.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import express from \"express\";\nexport function createTaskRouter(handlers){\n  // Collection và item routes.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import express from \"express\";\nexport function createTaskRouter(handlers){const router=express.Router();router.get(\"/\",handlers.list);router.post(\"/\",handlers.create);router.get(\"/:taskId\",handlers.get);return router;}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {createTaskRouter}=await importEntry();const h={list(){},create(){},get(){}};const r=createTaskRouter(h);assert.deepEqual(r.stack.map(x=>x.route.path),[\"/\",\"/\",\"/:taskId\"]);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {createTaskRouter}=await importEntry();const h={list(){},create(){},get(){}};const r=createTaskRouter(h);assert.deepEqual(r.stack.map(x=>x.route.path),[\"/\",\"/\",\"/:taskId\"]);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {createTaskRouter}=await importEntry();const h={list(){},create(){},get(){}};const r=createTaskRouter(h);assert.equal(r.stack[0].route.methods.get,true);assert.equal(r.stack[1].route.methods.post,true);assert.equal(r.stack[2].route.methods.get,true);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {createTaskRouter}=await importEntry();let called;const h={list(){called=\"list\"},create(){called=\"create\"},get(){called=\"get\"}};const r=createTaskRouter(h);r.stack[2].route.stack[0].handle({},{});assert.equal(called,\"get\");"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Import express. Viết createTaskRouter(handlers) trả Router với GET /, POST / và GET /:taskId gắn handlers.list/create/get tương ứng. Không mở port, không thêm động từ vào path. Test chạy Express thật và kiểm route/method/handler mapping."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Collection tasks URL nên là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "/taskAction"
+        },
+        {
+          "id": "b",
+          "text": "/getTasks"
+        },
+        {
+          "id": "c",
+          "text": "/deleteTask"
+        },
+        {
+          "id": "d",
+          "text": "/tasks"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Resource path dùng danh từ collection; method biểu đạt hành động.",
+      "difficulty": "beginner",
+      "testedConcept": "Resource là danh từ"
+    },
+    {
+      "id": "q2",
+      "question": "ID một task thường nằm đâu?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Trong Content-Type"
+        },
+        {
+          "id": "b",
+          "text": "Trong status"
+        },
+        {
+          "id": "c",
+          "text": "/tasks/:id"
+        },
+        {
+          "id": "d",
+          "text": "Trong CORS"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Item resource có path segment định danh.",
+      "difficulty": "beginner",
+      "testedConcept": "Nested resources có giới hạn"
+    },
+    {
+      "id": "q3",
+      "question": "Filter/pagination thường nằm đâu?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tên method"
+        },
+        {
+          "id": "b",
+          "text": "Query string"
+        },
+        {
+          "id": "c",
+          "text": "Port khác"
+        },
+        {
+          "id": "d",
+          "text": "Header Host"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Query biểu đạt cách xem collection.",
+      "difficulty": "beginner",
+      "testedConcept": "Hợp đồng rõ ràng"
+    },
+    {
+      "id": "q4",
+      "question": "POST tạo resource thường trả status gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "201"
+        },
+        {
+          "id": "b",
+          "text": "304"
+        },
+        {
+          "id": "c",
+          "text": "404"
+        },
+        {
+          "id": "d",
+          "text": "500"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "201 Created cho biết resource mới được tạo.",
+      "difficulty": "beginner",
+      "testedConcept": "Resource là danh từ"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Hành động nghiệp vụ khó mô tả bằng CRUD thuần (như hủy đơn hàng `cancel`) nên thiết kế URL và HTTP method thế nào theo chuẩn REST thực dụng?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "`DELETE /orders/:id/create`"
+        },
+        {
+          "id": "b",
+          "text": "`GET /deleteOrder/1` vì trình duyệt gọi nhanh nhất"
+        },
+        {
+          "id": "c",
+          "text": "`POST /getOrderList` cho mọi truy vấn đọc"
+        },
+        {
+          "id": "d",
+          "text": "`POST /orders/:id/cancel` (tạo sự kiện chuyển trạng thái) hoặc `PATCH /orders/:id` với trạng thái hợp lệ thay vì `GET /cancelOrder?id=1`"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Tuyệt đối không dùng `GET` (vốn phải idempotent & safe) để thay đổi trạng thái hệ thống; hành động sub-resource dùng `POST` rõ ràng.",
+      "misconceptionNote": "Trình duyệt/crawler/prefetcher có thể tự gọi link `GET`, gây hủy hoặc xóa nhầm dữ liệu nếu API làm sai ngữ nghĩa method.",
+      "difficulty": "intermediate",
+      "testedConcept": "REST state-change action endpoints"
+    }
+  ],
+  "summary": [
+    "Thiết kế URL biểu diễn đối tượng: /tasks cho collection, /tasks/:id cho một task.",
+    "/users/:userId/tasks hợp khi task thuộc user và cần liệt kê theo owner; /tasks/:id vẫn hữu ích khi task có ID riêng.",
+    "Collection GET trả array/envelope và item GET trả object; POST thường trả 201 và Location cho resource mới."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

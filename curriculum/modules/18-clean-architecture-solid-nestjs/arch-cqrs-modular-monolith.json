@@ -1,0 +1,217 @@
+{
+  "id": "arch-cqrs-modular-monolith",
+  "moduleId": "18-clean-architecture-solid-nestjs",
+  "order": 9,
+  "slug": "arch-cqrs-modular-monolith",
+  "title": "Modular Monolith & CQRS nhẹ trong Node.js",
+  "description": "Tổ chức Modular Monolith với ranh giới module chặt chẽ (giao tiếp qua public API/Domain Events) và tách Command/Query nhẹ theo CQRS.",
+  "objectives": [
+    "Hiểu tại sao Modular Monolith là bước trung gian tối ưu trước khi nghĩ tới Microservices.",
+    "Áp dụng quy tắc module boundary: Module A KHÔNG được import trực tiếp file `repository` nội bộ hoặc JOIN bảng DB của Module B.",
+    "Hiểu CQRS (Command Query Responsibility Segregation) mức độ thực dụng: tách luồng Ghi (invariants/transactions) khỏi luồng Đọc (optimized projections)."
+  ],
+  "prerequisites": [
+    "arch-ddd-entities-value-objects"
+  ],
+  "importance": "P3",
+  "importanceReason": "Kiến thức kiến trúc nâng cao giúp đội ngũ trung bình/lớn giữ tốc độ phát triển cao trong 1 codebase duy nhất mà không bị rối hoặc gánh nợ vận hành microservices quá sớm.",
+  "estimatedStudyMinutes": 30,
+  "learnContent": {
+    "whyThisMatters": "Nhiều startup vội tách 12 microservices khi mới có 4 lập trình viên và sụp đổ dưới gánh nặng DevOps, lỗi mạng và distributed debugging. **Modular Monolith** giữ chung 1 tiến trình triển khai đơn giản nhưng áp đặt ranh giới module nghiêm ngặt để code sạch — và sẵn sàng tách service khi thực sự cần.",
+    "sections": [
+      {
+        "id": "modular-monolith-rules",
+        "title": "1. Hai Luật Vàng của Modular Monolith",
+        "calloutType": "concept",
+        "content": "1. **Giao tiếp qua Public Module Facade / Domain Events**: Module `Billing` chỉ được gọi `OrdersPublicApi.getOrderSummary(id)` hoặc lắng nghe event `'OrderPaid'`, tuyệt đối KHÔNG `import` vào `modules/orders/internal/orderRepo.js`!\n2. **Cô lập dữ liệu theo Schema/Ownership**: Mỗi module sở hữu bảng của riêng nó, tránh viết câu `JOIN` chéo bừa bãi giữa 5 domain khác nhau."
+      },
+      {
+        "id": "lightweight-cqrs",
+        "title": "2. CQRS nhẹ: Tách Command (Write) và Query (Read)",
+        "calloutType": "tip",
+        "content": "Không cần tách 2 database vật lý phức tạp ngay: chỉ cần tách **Commands** (`CreateOrderCommand` đi qua Aggregate + Domain invariants) khỏi **Queries** (`GetDashboardStatsQuery` chạy thẳng SQL tối ưu đọc nhanh qua read-model DTO)."
+      }
+    ],
+    "underTheHood": "Khi các module giao tiếp qua in-process Event Bus (kết hợp Transactional Outbox nếu cần bền bỉ), luồng ghi chính chạy nhanh và hai domain không khóa chặt vào nhau.",
+    "codeExamples": [
+      {
+        "id": "ex-cqrs-bus",
+        "title": "Command/Query Bus tối giản trong Node.js",
+        "language": "javascript",
+        "code": "const handlers = new Map([['GetVersion', () => ({ v: '1.0.0' })]]);\nconst dispatch = (name, payload) => handlers.get(name)(payload);\nconsole.log(dispatch('GetVersion'));",
+        "explanation": "Tách riêng đường dẫn Command và Query giúp dễ gắn middleware logging, caching riêng cho Query và transaction riêng cho Command.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Import trực tiếp nội bộ giữa các module tạo thành 'Distributed Big Ball of Mud'",
+        "wrongCode": "import { rawOrdersDb } from '../../orders/infrastructure/sqliteOrders.js';",
+        "rightCode": "import { ordersFacade } from '../../orders/index.js';",
+        "explanation": "Nếu không giữ ranh giới public `index.ts` của từng module, hệ thống sớm quay lại khối spaghetti khó tách rời."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Martin Fowler: CQRS",
+      "url": "https://martinfowler.com/bliki/CQRS.html",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Phân tích chuẩn xác lợi ích và rủi ro khi áp dụng CQRS đúng chỗ."
+    },
+    {
+      "title": "Martin Fowler: Monolith First",
+      "url": "https://martinfowler.com/bliki/MonolithFirst.html",
+      "kind": "additional",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Lý do nên khởi đầu bằng Modular Monolith sạch trước microservices."
+    }
+  ],
+  "video": {
+    "videoId": "VmY22KuRDbk",
+    "url": "https://www.youtube.com/watch?v=VmY22KuRDbk",
+    "title": "How to implement Clean Architecture in Node.js (and why it's important)",
+    "instructor": "Web Dev Cody",
+    "publishedAt": "2023-02-01",
+    "duration": "19:31",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Trình bày tổ chức module boundaries rõ ràng trong Node.js backend."
+  },
+  "videoSelectionReason": "Củng cố thiết kế ranh giới module trong Node.js; bài học bổ sung CQRS Command/Query dispatch và Domain Events.",
+  "codeExercises": [
+    {
+      "id": "ex-cqrs-command-query-bus",
+      "title": "Xây dựng CQRS Command/Query Bus & Domain Event Bus cho Modular Monolith",
+      "type": "implement",
+      "instructions": "Hoàn thiện `createModularBus()` trong `index.ts`:\n- `registerCommand(type, handler)`: Đăng ký handler cho lệnh ghi (chỉ cho phép 1 handler mỗi `type`; trùng ném Error).\n- `registerQuery(type, handler)`: Đăng ký handler cho truy vấn đọc (chỉ cho phép 1 handler mỗi `type`).\n- `onEvent(eventName, listener)`: Cho phép NHIỀU module đăng ký lắng nghe cùng một sự kiện miền (fan-out).\n- `executeCommand(type, payload)`: Thực thi command handler, nhận `{ result, events? }`; nếu có mảng `events` (`{ name, payload }`), phát tuần tự tới các listener đã đăng ký qua `onEvent` và trả về `result`.\n- `executeQuery(type, payload)`: Thực thi query handler và trả trực tiếp kết quả.",
+      "entryFile": "index.ts",
+      "starterFiles": {
+        "index.ts": "export function createModularBus() {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.ts": "export function createModularBus() {\n  const commands = new Map<string, (p: any) => Promise<{ result: unknown; events?: Array<{ name: string; payload: unknown }> }> | { result: unknown; events?: Array<{ name: string; payload: unknown }> }>();\n  const queries = new Map<string, (p: any) => unknown>();\n  const listeners = new Map<string, Array<(p: any) => unknown>>();\n\n  return {\n    registerCommand(type: string, handler: any) {\n      if (commands.has(type)) throw new Error(`Duplicate command: ${type}`);\n      commands.set(type, handler);\n    },\n    registerQuery(type: string, handler: any) {\n      if (queries.has(type)) throw new Error(`Duplicate query: ${type}`);\n      queries.set(type, handler);\n    },\n    onEvent(eventName: string, listener: (p: any) => unknown) {\n      const list = listeners.get(eventName) ?? [];\n      list.push(listener);\n      listeners.set(eventName, list);\n    },\n    async executeCommand(type: string, payload?: unknown) {\n      const handler = commands.get(type);\n      if (!handler) throw new Error(`Unknown command: ${type}`);\n      const out = await handler(payload);\n      for (const evt of out?.events ?? []) {\n        for (const fn of listeners.get(evt.name) ?? []) {\n          await fn(evt.payload);\n        }\n      }\n      return out?.result;\n    },\n    async executeQuery(type: string, payload?: unknown) {\n      const handler = queries.get(type);\n      if (!handler) throw new Error(`Unknown query: ${type}`);\n      return handler(payload);\n    },\n  };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-cqrs-and-events",
+          "name": "Command phát Domain Event tới nhiều module listeners và Query đọc projection",
+          "testCode": "const { createModularBus } = await importEntry();\nconst bus = createModularBus();\nconst orders = []; const notifications = [];\nbus.registerCommand('PlaceOrder', (p) => { orders.push(p); return { result: { id: 'o1' }, events: [{ name: 'OrderPlaced', payload: p }] }; });\nbus.onEvent('OrderPlaced', (e) => notifications.push('mail:' + e.item));\nbus.onEvent('OrderPlaced', (e) => notifications.push('inv:' + e.item));\nbus.registerQuery('ListOrders', () => [...orders]);\nconst created = await bus.executeCommand('PlaceOrder', { item: 'book' });\nassert.deepEqual(created, { id: 'o1' });\nassert.deepEqual(notifications, ['mail:book', 'inv:book']);\nassert.equal((await bus.executeQuery('ListOrders')).length, 1);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-duplicate-and-unknown",
+          "name": "Chặn đăng ký trùng handler và báo lỗi command/query không tồn tại",
+          "testCode": "const { createModularBus } = await importEntry();\nconst bus = createModularBus();\nbus.registerCommand('C1', () => ({ result: 1 }));\nassert.throws(() => bus.registerCommand('C1', () => ({ result: 2 })), /Duplicate command/);\nawait assert.rejects(() => bus.executeCommand('NOPE'), /Unknown command/);\nawait assert.rejects(() => bus.executeQuery('NOPE'), /Unknown query/);"
+        }
+      ],
+      "hints": [
+        "Lưu `commands` và `queries` trong `Map` riêng (1-1), còn `listeners` lưu mảng các hàm cho mỗi `eventName` (1-N).",
+        "Chỉ phát `events` sau khi command handler chạy xong không ném lỗi."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "CQRS Command/Query Bus và Domain Event dispatch tách rời module boundaries."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Khác biệt chính giữa Command/Query với Domain Event trong Modular Monolith là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Domain Event chạy đồng bộ hơn SQL"
+        },
+        {
+          "id": "b",
+          "text": "Command/Query có đúng 1 handler đích nhận xử lý, còn Domain Event phát tới 0 hoặc nhiều module đang lắng nghe mà module gửi không cần biết họ là ai"
+        },
+        {
+          "id": "c",
+          "text": "Query luôn thay đổi dữ liệu trong DB"
+        },
+        {
+          "id": "d",
+          "text": "Không có sự khác biệt nào"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Domain Events giúp đảo chiều phụ thuộc: Module Order phát `'OrderPaid'` còn Billing/Analytics tự đăng ký nghe.",
+      "misconceptionNote": "Command thay đổi trạng thái hệ thống; Query chỉ đọc không được gây side-effect.",
+      "difficulty": "intermediate",
+      "testedConcept": "Commands vs Queries vs Domain Events"
+    },
+    {
+      "id": "q2",
+      "question": "Hành vi nào vi phạm nguyên tắc đóng gói của Modular Monolith?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Module `Billing` import thẳng file nội bộ `modules/users/db/usersTable.ts` để viết câu query sửa cột của module `Users`"
+        },
+        {
+          "id": "b",
+          "text": "Module `Billing` gọi hàm public API do `UsersModule` export"
+        },
+        {
+          "id": "c",
+          "text": "Module `Billing` lắng nghe sự kiện `UserUpgraded`"
+        },
+        {
+          "id": "d",
+          "text": "Đặt unit test trong thư mục `tests/`"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Xâm phạm dữ liệu nội bộ của module khác khiến sau này không thể tách module hoặc đổi schema độc lập.",
+      "misconceptionNote": "Dù dùng chung 1 database vật lý, vẫn nên tách quyền sở hữu bảng theo từng module.",
+      "difficulty": "beginner",
+      "testedConcept": "Module boundary enforcement"
+    },
+    {
+      "id": "q3",
+      "question": "Tại sao Martin Fowler khuyên 'Monolith First' thay vì làm Microservices ngay từ ngày đầu?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì SQLite chỉ chạy trên 1 file"
+        },
+        {
+          "id": "b",
+          "text": "Vì Node.js không hỗ trợ HTTP calls"
+        },
+        {
+          "id": "c",
+          "text": "Vì Microservices không chạy được trên Docker"
+        },
+        {
+          "id": "d",
+          "text": "Vì ranh giới domain ban đầu thường chưa ổn định; sửa ranh giới trong Modular Monolith dễ gấp bội so với refactor giữa nhiều network services phân tán"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Tách sai ranh giới giữa các microservices gây trả giá cực đắt về mạng, giao dịch phân tán và triển khai.",
+      "misconceptionNote": "Modular Monolith không phải 'code lộn xộn một cục' — nó vẫn có module boundaries rất chặt.",
+      "difficulty": "beginner",
+      "testedConcept": "Modular Monolith vs Microservices"
+    }
+  ],
+  "summary": [
+    "Modular Monolith giữ triển khai đơn giản nhưng áp đặt ranh giới module qua Public API & Domain Events.",
+    "CQRS nhẹ tách Commands (nhất quán nghiệp vụ) khỏi Queries (tối ưu truy vấn đọc)."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS",
+    "TypeScript": "5.9.x"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

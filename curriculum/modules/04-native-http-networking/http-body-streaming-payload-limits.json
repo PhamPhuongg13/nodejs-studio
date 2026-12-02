@@ -1,0 +1,283 @@
+{
+  "id": "http-body-streaming-payload-limits",
+  "moduleId": "04-native-http-networking",
+  "order": 5,
+  "slug": "http-body-streaming-payload-limits",
+  "title": "Request Timeouts, Stream Backpressure & Multipart/Chunked Body Parsing",
+  "description": "Bảo vệ server trước Slowloris bằng headersTimeout/requestTimeout, kiểm soát backpressure và chunked transfer.",
+  "prerequisites": [
+    "http-native-server-routing",
+    "js-async-iterators-abortcontroller"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng giới hạn byte khi đọc stream trong Node.js.",
+    "Giải thích và áp dụng timeout và slowloris trong Node.js.",
+    "Giải thích và áp dụng backpressure và multipart trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Bảo vệ server trước Slowloris bằng headersTimeout/requestTimeout, kiểm soát backpressure và chunked transfer. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Giới hạn byte khi đọc stream",
+        "content": "IncomingMessage là Readable: các chunk có thể không khớp ranh giới JSON hay ký tự UTF-8. Cộng chunk.length theo byte trước khi giữ chunk; nếu vượt hạn mức, ngừng đọc và trả 413 khi còn có thể. Content-Length chỉ là tín hiệu sớm, không thay thế đếm byte thực nhận.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Timeout và Slowloris",
+        "content": "headersTimeout giới hạn thời gian nhận headers; requestTimeout giới hạn thời gian nhận toàn request. Đặt giá trị phù hợp với proxy và loại upload. Timeout không thay thế hạn mức body; request nhanh vẫn có thể rất lớn.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Backpressure và multipart",
+        "content": "Khi ghi response stream, write() trả false thì chờ drain hoặc dùng pipeline để truyền backpressure. Transfer-Encoding: chunked cho biết body được chia chunk trên đường truyền; Node giải mã framing trước khi cung cấp req. Multipart có boundary, header mỗi phần và binary: dùng parser được duy trì, giới hạn kích thước/số phần và xử lý tệp theo stream, không tự split chuỗi.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "for await (const chunk of req) chỉ thấy bytes của body, không thấy kích thước chunk HTTP. Nếu ném lỗi giữa lúc client vẫn gửi dữ liệu, ứng dụng phải quyết định drain hoặc đóng kết nối an toàn theo ngữ cảnh; không đọc vô hạn để mong gửi 413. Kiểm tra Content-Type trước JSON.parse và phân biệt 400/413/415.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "let total=0;const chunks=[];for await(const chunk of req){total+=chunk.length;if(total>65536)throw new Error(\"413\");chunks.push(chunk)}const body=Buffer.concat(chunks).toString(\"utf8\");",
+        "explanation": "IncomingMessage là Readable: các chunk có thể không khớp ranh giới JSON hay ký tự UTF-8. Cộng chunk.length theo byte trước khi giữ chunk; nếu vượt hạn mức, ngừng đọc và trả 413 khi còn có thể. Content-Length chỉ là tín hiệu sớm, không thay thế đếm byte thực nhận.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Tin Content-Length để cấp phát bộ nhớ",
+        "explanation": "Header có thể thiếu hoặc sai; phải đo byte thực nhận và giới hạn trong lúc stream."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js HTTP",
+      "url": "https://nodejs.org/api/http.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Timeout và IncomingMessage."
+    },
+    {
+      "title": "Node.js Backpressure",
+      "url": "https://nodejs.org/en/learn/modules/backpressuring-in-streams",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Cách writable điều tiết stream."
+    }
+  ],
+  "video": {
+    "videoId": "fzY9iJyyjto",
+    "url": "https://www.youtube.com/watch?v=fzY9iJyyjto",
+    "title": "Node JS Streams & Backpressure Handling",
+    "instructor": "BugToBoss",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "hi",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Đọc body với giới hạn byte",
+      "type": "implement",
+      "instructions": "Viết async readBody(chunks, maxBytes) nhận async iterable Buffer. Kiểm tra maxBytes là số nguyên dương; gom chunk trong giới hạn và trả UTF-8 string. Nếu vượt giới hạn ném RangeError ngay trước khi giữ chunk quá lớn. Bài tập mô phỏng stream của IncomingMessage; app thật cần xử lý việc đóng/drain kết nối.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export async function readBody(chunks,maxBytes){\n  // Đếm byte trước khi gom chunk.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export async function readBody(chunks,maxBytes){\n  if(!Number.isSafeInteger(maxBytes)||maxBytes<=0)throw new RangeError(\"Invalid limit\");\n  let total=0;const parts=[];\n  for await(const chunk of chunks){if(!Buffer.isBuffer(chunk))throw new TypeError(\"Expected Buffer\");total+=chunk.length;if(total>maxBytes)throw new RangeError(\"Payload too large\");parts.push(chunk)}\n  return Buffer.concat(parts,total).toString(\"utf8\");\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {readBody}=await importEntry();async function* data(){yield Buffer.from(\"hi \");yield Buffer.from(\"Node\")}assert.equal(await readBody(data(),7),\"hi Node\");"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {readBody}=await importEntry();async function* data(){yield Buffer.from(\"hi \");yield Buffer.from(\"Node\")}assert.equal(await readBody(data(),7),\"hi Node\");"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {readBody}=await importEntry();async function* data(){yield Buffer.from(\"ab\");yield Buffer.from(\"cd\")}await assert.rejects(readBody(data(),3),RangeError);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {readBody}=await importEntry();async function* data(){yield Buffer.from([0xc3]);yield Buffer.from([0xa9])}assert.equal(await readBody(data(),2),\"é\");await assert.rejects(readBody(data(),0),RangeError);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "http-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết async readBody(chunks, maxBytes) nhận async iterable Buffer. Kiểm tra maxBytes là số nguyên dương; gom chunk trong giới hạn và trả UTF-8 string. Nếu vượt giới hạn ném RangeError ngay trước khi giữ chunk quá lớn. Bài tập mô phỏng stream của IncomingMessage; app thật cần xử lý việc đóng/drain kết nối."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Vì sao đếm chunk.length?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Đó là Content-Length"
+        },
+        {
+          "id": "b",
+          "text": "Đó là số ký tự Unicode"
+        },
+        {
+          "id": "c",
+          "text": "Đó là số field JSON"
+        },
+        {
+          "id": "d",
+          "text": "Đó là số byte nhận được"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Hạn mức payload là byte; độ dài chuỗi sau decode có thể khác.",
+      "difficulty": "intermediate",
+      "testedConcept": "Giới hạn byte khi đọc stream"
+    },
+    {
+      "id": "q2",
+      "question": "Chỉ kiểm tra Content-Length đã đủ chưa?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Đủ nếu JSON"
+        },
+        {
+          "id": "b",
+          "text": "Đủ với chunked"
+        },
+        {
+          "id": "c",
+          "text": "Chưa"
+        },
+        {
+          "id": "d",
+          "text": "Đủ nếu HTTPS"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Header có thể thiếu hoặc không phản ánh body thực nhận.",
+      "difficulty": "intermediate",
+      "testedConcept": "Timeout và Slowloris"
+    },
+    {
+      "id": "q3",
+      "question": "write() trả false báo gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Response đã xong"
+        },
+        {
+          "id": "b",
+          "text": "Tạm ngừng ghi và chờ drain"
+        },
+        {
+          "id": "c",
+          "text": "Lỗi parse JSON"
+        },
+        {
+          "id": "d",
+          "text": "Client đã đóng"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Writable đã đầy bộ đệm; producer cần tôn trọng backpressure.",
+      "difficulty": "intermediate",
+      "testedConcept": "Backpressure và multipart"
+    },
+    {
+      "id": "q4",
+      "question": "Chunk HTTP có tương ứng chunk req không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không được giả định"
+        },
+        {
+          "id": "b",
+          "text": "Luôn luôn"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ khi gzip"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ khi JSON"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Node xử lý framing; stream chunks không phải ranh giới protocol ổn định.",
+      "difficulty": "intermediate",
+      "testedConcept": "Giới hạn byte khi đọc stream"
+    },
+    {
+      "id": "q5",
+      "question": "Multipart nên xử lý thế nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Bỏ qua boundary"
+        },
+        {
+          "id": "b",
+          "text": "Split theo chuỗi bất kỳ"
+        },
+        {
+          "id": "c",
+          "text": "JSON.parse toàn bộ"
+        },
+        {
+          "id": "d",
+          "text": "Parser stream có giới hạn"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Multipart chứa binary và boundary nên cần parser chuyên dụng và hạn mức.",
+      "difficulty": "intermediate",
+      "testedConcept": "Timeout và Slowloris"
+    }
+  ],
+  "summary": [
+    "IncomingMessage là Readable: các chunk có thể không khớp ranh giới JSON hay ký tự UTF-8.headersTimeout giới hạn thời gian nhận headers; requestTimeout giới hạn thời gian nhận toàn request.",
+    "Khi ghi response stream, write() trả false thì chờ drain hoặc dùng pipeline để truyền backpressure."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

@@ -1,0 +1,256 @@
+{
+  "id": "realtime-websockets-ws-heartbeats",
+  "moduleId": "11-realtime-integrations",
+  "order": 3,
+  "slug": "realtime-websockets-ws-heartbeats",
+  "title": "WebSockets thuần với thư viện ws & Ping/Pong Heartbeats",
+  "description": "Hiểu HTTP 101 Upgrade và dọn zombie connections bằng ping/pong.",
+  "prerequisites": [
+    "realtime-polling-sse-websockets"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng websocket giữ connection hai chiều trong Node.js.",
+    "Giải thích và áp dụng heartbeat phát hiện half-open trong Node.js.",
+    "Giải thích và áp dụng fanout và backpressure trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Hiểu HTTP 101 Upgrade và dọn zombie connections bằng ping/pong. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "WebSocket giữ connection hai chiều",
+        "content": "HTTP Upgrade chuyển sang WebSocket; ws library cung cấp WebSocketServer, `message`, `close`, `ping`, `pong`. Xác thực lúc upgrade/connection; không tin userId trong message. Kiểm Origin với browser client phù hợp và giới hạn payload size để tránh DoS.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Heartbeat phát hiện half-open",
+        "content": "Server định kỳ ping từng socket, đánh dấu isAlive=false trước ping; pong đặt true. Ở chu kỳ kế, socket chưa pong thì terminate để dọn tài nguyên. Dọn interval khi server đóng. TCP có thể half-open nên chỉ `close` event không đủ phát hiện kịp.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Fanout và backpressure",
+        "content": "Trước send kiểm readyState OPEN và bufferedAmount, giới hạn queue/đóng client chậm. Multi-instance cần broker cho fanout; không dùng mảng sockets local rồi tưởng toàn bộ hệ thống nhận. Bài lab cài state machine heartbeat với fake socket vì local-lab không bind network; logic chạy thực và test ping/terminate.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "ws README minh họa isAlive+pong+ping. Ping là control frame; browser WebSocket API tự trả pong ở mức protocol, ứng dụng không cần gửi JSON pong. Timer nên có interval phù hợp latency mạng và tránh kill client chỉ vì một lần chậm ngắn.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "socket.on(\"pong\",()=>{socket.isAlive=true});if(!socket.isAlive)socket.terminate();else {socket.isAlive=false;socket.ping();}",
+        "explanation": "HTTP Upgrade chuyển sang WebSocket; ws library cung cấp WebSocketServer, `message`, `close`, `ping`, `pong`. Xác thực lúc upgrade/connection; không tin userId trong message. Kiểm Origin với browser client phù hợp và giới hạn payload size để tránh DoS.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Gửi mọi message không xét bufferedAmount",
+        "explanation": "Client chậm có thể làm queue tăng vô hạn; dùng giới hạn và ngắt kết nối."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "ws README Heartbeat",
+      "url": "https://github.com/websockets/ws#how-to-detect-and-close-broken-connections",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Mẫu ping/pong."
+    },
+    {
+      "title": "MDN WebSocket API",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Connection và browser API."
+    }
+  ],
+  "video": {
+    "videoId": "h2egfReYBgU",
+    "url": "https://www.youtube.com/watch?v=h2egfReYBgU",
+    "title": "Build Your First WebSocket Server in Node.js | HTTP Upgrade Explained",
+    "instructor": "VisualCode",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Heartbeat state machine cho ws socket",
+      "type": "implement",
+      "instructions": "Export attachHeartbeat(socket) gắn listener pong đặt socket.isAlive=true và khởi tạo true. Export heartbeatTick(socket): nếu isAlive===false gọi terminate(), trả \"terminated\"; ngược lại đặt false, gọi ping(), trả \"pinged\". Test dùng EventEmitter fake socket có ping/terminate thực; không bind WebSocket server trong sandbox.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function attachHeartbeat(socket){\n  // Gắn pong.\n}\nexport function heartbeatTick(socket){\n  // Ping hoặc terminate.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function attachHeartbeat(socket){socket.isAlive=true;socket.on(\"pong\",()=>{socket.isAlive=true;});return socket;}\nexport function heartbeatTick(socket){if(socket.isAlive===false){socket.terminate();return \"terminated\";}socket.isAlive=false;socket.ping();return \"pinged\";}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {EventEmitter}=await import(\"node:events\");const {attachHeartbeat,heartbeatTick}=await importEntry();const s=new EventEmitter();s.pings=0;s.kills=0;s.ping=()=>s.pings++;s.terminate=()=>s.kills++;attachHeartbeat(s);assert.equal(heartbeatTick(s),\"pinged\");s.emit(\"pong\");assert.equal(heartbeatTick(s),\"pinged\");assert.equal(s.pings,2);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {EventEmitter}=await import(\"node:events\");const {attachHeartbeat,heartbeatTick}=await importEntry();const s=new EventEmitter();s.pings=0;s.kills=0;s.ping=()=>s.pings++;s.terminate=()=>s.kills++;attachHeartbeat(s);assert.equal(heartbeatTick(s),\"pinged\");s.emit(\"pong\");assert.equal(heartbeatTick(s),\"pinged\");assert.equal(s.pings,2);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {EventEmitter}=await import(\"node:events\");const {attachHeartbeat,heartbeatTick}=await importEntry();const s=new EventEmitter();s.pings=0;s.kills=0;s.ping=()=>s.pings++;s.terminate=()=>s.kills++;attachHeartbeat(s);heartbeatTick(s);assert.equal(heartbeatTick(s),\"terminated\");assert.equal(s.kills,1);assert.equal(s.pings,1);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {EventEmitter}=await import(\"node:events\");const {attachHeartbeat,heartbeatTick}=await importEntry();const s=new EventEmitter();s.ping=()=>{};s.terminate=()=>{throw Error(\"should not terminate\")};attachHeartbeat(s);s.isAlive=false;s.emit(\"pong\");assert.equal(s.isAlive,true);assert.equal(heartbeatTick(s),\"pinged\");"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Export attachHeartbeat(socket) gắn listener pong đặt socket.isAlive=true và khởi tạo true. Export heartbeatTick(socket): nếu isAlive===false gọi terminate(), trả \"terminated\"; ngược lại đặt false, gọi ping(), trả \"pinged\". Test dùng EventEmitter fake socket có ping/terminate thực; không bind WebSocket server trong sandbox."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Heartbeat server ws thường dùng frame nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "SSE data"
+        },
+        {
+          "id": "b",
+          "text": "HTTP POST"
+        },
+        {
+          "id": "c",
+          "text": "ping/pong"
+        },
+        {
+          "id": "d",
+          "text": "SQL COMMIT"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Ping/pong control frames phát hiện socket chết.",
+      "difficulty": "intermediate",
+      "testedConcept": "WebSocket giữ connection hai chiều"
+    },
+    {
+      "id": "q2",
+      "question": "Không nhận pong sau chu kỳ thì làm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Gửi cookie"
+        },
+        {
+          "id": "b",
+          "text": "Giữ mãi"
+        },
+        {
+          "id": "c",
+          "text": "Tăng quyền"
+        },
+        {
+          "id": "d",
+          "text": "Terminate socket theo policy"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Dọn half-open connection.",
+      "difficulty": "intermediate",
+      "testedConcept": "Heartbeat phát hiện half-open"
+    },
+    {
+      "id": "q3",
+      "question": "Browser cần tự gửi JSON pong cho protocol ping không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ Express"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ localhost"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Browser WebSocket stack xử lý control pong.",
+      "difficulty": "intermediate",
+      "testedConcept": "Fanout và backpressure"
+    },
+    {
+      "id": "q4",
+      "question": "Fanout nhiều instance cần gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Mảng local duy nhất"
+        },
+        {
+          "id": "b",
+          "text": "Broker/shared event distribution"
+        },
+        {
+          "id": "c",
+          "text": "File CSS"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ timer"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Mỗi instance chỉ biết sockets của mình.",
+      "difficulty": "intermediate",
+      "testedConcept": "WebSocket giữ connection hai chiều"
+    }
+  ],
+  "summary": [
+    "Xác thực lúc upgrade/connection; không tin userId trong message.",
+    "Kiểm Origin với browser client phù hợp và giới hạn payload size để tránh DoS.",
+    "Server định kỳ ping từng socket, đánh dấu isAlive=false trước ping; pong đặt true."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

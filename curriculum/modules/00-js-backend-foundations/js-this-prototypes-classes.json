@@ -1,0 +1,317 @@
+{
+  "id": "js-this-prototypes-classes",
+  "moduleId": "00-js-backend-foundations",
+  "order": 3,
+  "slug": "js-this-prototypes-classes",
+  "title": "this Binding, Prototypes & ES6 Classes",
+  "description": "Cơ chế prototype chain, this binding và ES6 classes cho custom Error và services.",
+  "objectives": [
+    "Trong method thường, `obj.method()` đặt `this` thành obj. Tách method ra rồi gọi độc lập trong ESM/strict mode sẽ mất receiver và `this` là undefined. `call`, `apply`, `bind` đặt receiver tường minh; arrow function không có this riêng mà lấy từ scope ngoài.",
+    "Khi đọc thuộc tính, engine tìm trên object trước rồi theo `[[Prototype]]` cho đến null. `Object.getPrototypeOf(obj)` giúp quan sát liên kết. Thuộc tính riêng che thuộc tính trên prototype; thay đổi prototype chung ảnh hưởng các instance dùng nó.",
+    "`class` cung cấp cú pháp tạo constructor và method trên prototype. `new` tạo instance và đặt this của constructor. Method class không tự bind; nếu truyền nó làm callback, dùng `bind` hoặc wrapper arrow tại nơi gọi. Static method thuộc class, không thuộc instance.",
+    "`class AppError extends Error` dùng `super(message)` trước khi truy cập this; thêm `code` hoặc `status` lên instance. `instanceof AppError` dựa vào prototype chain. Trong backend, phân biệt lỗi nghiệp vụ bằng class rõ ràng giúp error handler chọn HTTP status phù hợp."
+  ],
+  "prerequisites": [
+    "js-execution-context-hoisting"
+  ],
+  "importance": "P1",
+  "importanceReason": "Dùng thường xuyên trong code backend để đọc, biến đổi và tổ chức dữ liệu; nắm vững giúp tránh lỗi runtime và bảo trì dễ hơn.",
+  "estimatedStudyMinutes": 25,
+  "learnContent": {
+    "whyThisMatters": "Backend code thường truyền method vào callback và tạo custom Error. Hiểu this và prototype giúp tránh lỗi mất receiver và kiểm tra lỗi bằng instanceof chính xác.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "this theo cách gọi",
+        "content": "Trong method thường, `obj.method()` đặt `this` thành obj. Tách method ra rồi gọi độc lập trong ESM/strict mode sẽ mất receiver và `this` là undefined. `call`, `apply`, `bind` đặt receiver tường minh; arrow function không có this riêng mà lấy từ scope ngoài.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Prototype chain",
+        "content": "Khi đọc thuộc tính, engine tìm trên object trước rồi theo `[[Prototype]]` cho đến null. `Object.getPrototypeOf(obj)` giúp quan sát liên kết. Thuộc tính riêng che thuộc tính trên prototype; thay đổi prototype chung ảnh hưởng các instance dùng nó.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Class và instance methods",
+        "content": "`class` cung cấp cú pháp tạo constructor và method trên prototype. `new` tạo instance và đặt this của constructor. Method class không tự bind; nếu truyền nó làm callback, dùng `bind` hoặc wrapper arrow tại nơi gọi. Static method thuộc class, không thuộc instance.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-4",
+        "title": "Ứng dụng custom Error",
+        "content": "`class AppError extends Error` dùng `super(message)` trước khi truy cập this; thêm `code` hoặc `status` lên instance. `instanceof AppError` dựa vào prototype chain. Trong backend, phân biệt lỗi nghiệp vụ bằng class rõ ràng giúp error handler chọn HTTP status phù hợp.",
+        "calloutType": "tip"
+      }
+    ],
+    "underTheHood": "Trong method thường, `obj.method()` đặt `this` thành obj. Tách method ra rồi gọi độc lập trong ESM/strict mode sẽ mất receiver và `this` là undefined. `call`, `apply`, `bind` đặt receiver tường minh; arrow function không có this riêng mà lấy từ scope ngoài.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Tra cứu prototype",
+        "language": "javascript",
+        "code": "class User { greet() { return `Hi ${this.name}`; } }\nconst u=new User(); u.name=\"An\"; console.log(u.greet());",
+        "explanation": "Method greet nằm trên User.prototype và nhận u làm this khi gọi u.greet().",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Tách method mất this",
+        "wrongCode": "const read = service.getValue; read();",
+        "rightCode": "const read = service.getValue.bind(service); read();",
+        "explanation": "Function thường nhận this từ cách gọi, không từ nơi định nghĩa."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "this",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/this",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Quy tắc receiver, strict mode, arrow và bind."
+    },
+    {
+      "title": "Inheritance and the prototype chain",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Inheritance_and_the_prototype_chain",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Mô tả property lookup và lớp prototype."
+    },
+    {
+      "title": "Classes",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Cú pháp class, extends và super."
+    }
+  ],
+  "video": {
+    "videoId": "9T4z98JcHR0",
+    "url": "https://www.youtube.com/watch?v=9T4z98JcHR0",
+    "title": "this keyword in JavaScript | Namaste JavaScript Season 2 Ep.06",
+    "instructor": "Akshay Saini",
+    "publishedAt": "2023",
+    "duration": "53:29",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "Video tập trung vào quy tắc this theo cách gọi; bài học bổ sung prototype và Error class theo MDN."
+  },
+  "videoSelectionReason": "Video tập trung vào quy tắc this theo cách gọi; bài học bổ sung prototype và Error class theo MDN.",
+  "codeExercises": [
+    {
+      "id": "ex-service-class",
+      "title": "Class service và method binding",
+      "type": "implement",
+      "instructions": "Cài đặt `CounterService` với constructor(start), method `increment(step=1)` và `getValue()`. Method phải dùng `this.value`; `increment` trả giá trị mới.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export class CounterService {\n  constructor(start = 0) {\n    // Khởi tạo state.\n  }\n  increment(step = 1) {\n    // Tăng và trả giá trị.\n  }\n  getValue() {\n    // Trả state hiện tại.\n  }\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export class CounterService {\n  constructor(start = 0) { this.value = start; }\n  increment(step = 1) { this.value += step; return this.value; }\n  getValue() { return this.value; }\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "ex-service-class-visible-1",
+          "name": "Method dùng this của instance",
+          "testCode": "const { CounterService } = await importEntry();\nconst c=new CounterService(4); assert.equal(c.increment(3),7); assert.equal(c.getValue(),7);"
+        },
+        {
+          "id": "ex-service-class-visible-2",
+          "name": "Method nằm trên prototype",
+          "testCode": "const { CounterService } = await importEntry();\nassert.equal(Object.hasOwn(CounterService.prototype,'increment'),true); assert.equal(Object.hasOwn(new CounterService(),'increment'),false);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "ex-service-class-required-1",
+          "name": "Method dùng this của instance",
+          "testCode": "const { CounterService } = await importEntry();\nconst c=new CounterService(4); assert.equal(c.increment(3),7); assert.equal(c.getValue(),7);"
+        },
+        {
+          "id": "ex-service-class-required-2",
+          "name": "Method nằm trên prototype",
+          "testCode": "const { CounterService } = await importEntry();\nassert.equal(Object.hasOwn(CounterService.prototype,'increment'),true); assert.equal(Object.hasOwn(new CounterService(),'increment'),false);"
+        }
+      ],
+      "hints": [
+        "Gán state trong constructor qua `this`.",
+        "Method khai báo trong class mặc định nằm trên prototype."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Cài đặt `CounterService` với constructor(start), method `increment(step=1)` và `getValue()`. Method phải dùng `this.value`; `increment` trả giá trị mới."
+    },
+    {
+      "id": "ex-app-error",
+      "title": "Custom Error đúng prototype",
+      "type": "implement",
+      "instructions": "Cài đặt `AppError extends Error` nhận `(message, status=500)`, gọi `super(message)`, đặt `name` thành `AppError` và lưu status.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export class AppError extends Error {\n  constructor(message, status = 500) {\n    // Gọi parent constructor trước khi dùng this.\n  }\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export class AppError extends Error {\n  constructor(message, status = 500) {\n    super(message);\n    this.name = 'AppError';\n    this.status = status;\n  }\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "ex-app-error-visible-1",
+          "name": "Thông tin lỗi",
+          "testCode": "const { AppError } = await importEntry();\nconst e=new AppError('Missing',404); assert.equal(e.message,'Missing'); assert.equal(e.status,404); assert.equal(e.name,'AppError');"
+        },
+        {
+          "id": "ex-app-error-visible-2",
+          "name": "Prototype chain giữ instanceof",
+          "testCode": "const { AppError } = await importEntry();\nconst e=new AppError('x'); assert.equal(e instanceof AppError,true); assert.equal(e instanceof Error,true);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "ex-app-error-required-1",
+          "name": "Thông tin lỗi",
+          "testCode": "const { AppError } = await importEntry();\nconst e=new AppError('Missing',404); assert.equal(e.message,'Missing'); assert.equal(e.status,404); assert.equal(e.name,'AppError');"
+        },
+        {
+          "id": "ex-app-error-required-2",
+          "name": "Prototype chain giữ instanceof",
+          "testCode": "const { AppError } = await importEntry();\nconst e=new AppError('x'); assert.equal(e instanceof AppError,true); assert.equal(e instanceof Error,true);"
+        }
+      ],
+      "hints": [
+        "`super(message)` phải chạy trước khi dùng this.",
+        "extends tạo liên kết prototype với Error."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Cài đặt `AppError extends Error` nhận `(message, status=500)`, gọi `super(message)`, đặt `name` thành `AppError` và lưu status."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Trong ESM, tách `const fn = obj.method` rồi gọi `fn()` với method thường sẽ có this nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "obj"
+        },
+        {
+          "id": "b",
+          "text": "Object.prototype"
+        },
+        {
+          "id": "c",
+          "text": "undefined"
+        },
+        {
+          "id": "d",
+          "text": "module exports"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Lời gọi độc lập không có receiver; class methods và ESM chạy strict mode nên this là undefined.",
+      "difficulty": "intermediate",
+      "testedConcept": "this binding"
+    },
+    {
+      "id": "q2",
+      "question": "Khi đọc thuộc tính không có trên instance, JavaScript làm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Trả null ngay"
+        },
+        {
+          "id": "b",
+          "text": "Đọc globalThis"
+        },
+        {
+          "id": "c",
+          "text": "Sao chép từ class"
+        },
+        {
+          "id": "d",
+          "text": "Đi theo [[Prototype]] để tìm"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Property lookup tìm thuộc tính riêng trước rồi lần lượt theo prototype chain cho tới null.",
+      "difficulty": "intermediate",
+      "testedConcept": "prototype lookup"
+    },
+    {
+      "id": "q3",
+      "question": "Vì sao `new AppError()` có thể là `instanceof Error`?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Do prototype chain của AppError nối với Error.prototype"
+        },
+        {
+          "id": "b",
+          "text": "Do name bằng Error"
+        },
+        {
+          "id": "c",
+          "text": "Do status bằng 500"
+        },
+        {
+          "id": "d",
+          "text": "Do engine so chuỗi message"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "`extends Error` thiết lập quan hệ prototype; instanceof kiểm tra chain, không so tên hay message.",
+      "difficulty": "intermediate",
+      "testedConcept": "class inheritance"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Điều gì xảy ra trong ESM (`strict mode`) khi truyền `router.get(\"/tasks\", taskController.list)` mà bên trong `list()` dùng `this.taskService`?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "`this` bên trong `list` sẽ là `undefined` và gây `TypeError`, vì tách method ra khỏi object làm mất receiver binding"
+        },
+        {
+          "id": "b",
+          "text": "`this` tự trỏ về `globalThis`"
+        },
+        {
+          "id": "c",
+          "text": "Class ES6 tự động bind `this` cho mọi method"
+        },
+        {
+          "id": "d",
+          "text": "Express tự phát hiện và bind lại `taskController`"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Method của ES6 class không tự bind `this`. Cần dùng arrow wrapper `() => ctrl.list(...)`, `.bind()`, hoặc factory function.",
+      "misconceptionNote": "Nhiều lập trình viên nhầm ES6 `class` tự bind mọi method như một số ngôn ngữ khác.",
+      "difficulty": "intermediate",
+      "testedConcept": "Detached class method receiver loss"
+    }
+  ],
+  "summary": [
+    "Trong method thường, `obj.method()` đặt `this` thành obj.",
+    "Tách method ra rồi gọi độc lập trong ESM/strict mode sẽ mất receiver và `this` là undefined.",
+    "`call`, `apply`, `bind` đặt receiver tường minh; arrow function không có this riêng mà lấy từ scope ngoài."
+  ],
+  "technologyVersions": {
+    "node": "24",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "CONTENT_REVIEWED",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

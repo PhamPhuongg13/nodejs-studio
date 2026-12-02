@@ -1,0 +1,275 @@
+{
+  "id": "test-vitest-typescript-setup",
+  "moduleId": "14-automated-testing",
+  "order": 4,
+  "slug": "test-vitest-typescript-setup",
+  "title": "Vitest cho TypeScript Backend: Describe, Expect, Spies & Watch",
+  "description": "Thiết lập Vitest cho dự án Node/TypeScript ESM.",
+  "objectives": [
+    "Giải thích vai trò của Vitest cho TypeScript Backend: Describe, Expect, Spies & Watch trong chất lượng backend.",
+    "Áp dụng cấu hình test tối thiểu vào một trường hợp thực tế.",
+    "Viết và kiểm tra hành vi tách hàm thuần để test typescript bằng assertion cụ thể.",
+    "Nhận diện lỗi thường gặp và chọn cách kiểm chứng phù hợp."
+  ],
+  "prerequisites": [
+    "test-pyramid-backend-strategy",
+    "ts-build-tsx-monorepo-scripts"
+  ],
+  "importance": "P0",
+  "importanceReason": "P0 vì dự án TypeScript cần test runner tích hợp ESM, matcher và watch mode để feedback nhanh. Thiết lập sai khiến test không chạy trong CI hoặc khác kết quả giữa máy cá nhân và pipeline.",
+  "estimatedStudyMinutes": 25,
+  "learnContent": {
+    "whyThisMatters": "P0 vì dự án TypeScript cần test runner tích hợp ESM, matcher và watch mode để feedback nhanh. Thiết lập sai khiến test không chạy trong CI hoặc khác kết quả giữa máy cá nhân và pipeline.",
+    "sections": [
+      {
+        "id": "concept-1",
+        "title": "Cấu hình test tối thiểu",
+        "content": "Vitest chạy file .test.ts trực tiếp; package script CI dùng vitest run, watch dùng vitest. describe gom hành vi, test/it đặt trường hợp, expect dùng matcher diễn đạt kết quả.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "concept-2",
+        "title": "Spies và cleanup",
+        "content": "vi.fn/vi.spyOn quan sát lời gọi; restore mocks sau mỗi test. Dùng fake timers khi cần nhưng đóng chúng trước test kế. Matcher toEqual so cấu trúc; toBe so Object.is.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "concept-3",
+        "title": "Cập nhật hiện đại (Node 24+ / Express 5)",
+        "content": "Node 24 chạy TypeScript bằng type stripping với giới hạn cú pháp; Vitest transpile TypeScript theo pipeline riêng. SandboxRunner chỉ có Node built-ins, express, zod nên lab chạy logic tương đương bằng node:test thay vì import Vitest.",
+        "calloutType": "modern-update"
+      }
+    ],
+    "underTheHood": "Trong Vitest cho TypeScript Backend: Describe, Expect, Spies & Watch, phép thử chỉ đáng tin khi test tự dựng dữ liệu và quan sát kết quả thật. SandboxRunner chạy Node 24 với quyền giới hạn; bài tập dùng đúng local-lab để kiểm logic mà không phụ thuộc dịch vụ ngoài.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ: Tách hàm thuần để test TypeScript",
+        "language": "javascript",
+        "code": "export function calculateTotal(items) {\n  let cents=0;\n  for (const item of items) {\n    if (!Number.isFinite(item.price) || item.price < 0 || !Number.isInteger(item.quantity) || item.quantity < 1) throw new TypeError(\"Invalid item\");\n    cents += Math.round(item.price * 100) * item.quantity;\n  }\n  return cents / 100;\n}",
+        "explanation": "Ví dụ thể hiện hành vi cần kiểm: Export calculateTotal(items) cộng price*cantidad (quantity) của từng item, trả số làm tròn 2 chữ số thập phân. Từ chối price âm/không finite và quantity không phải số nguyên dương bằng TypeError(\"Invalid item\"). Logic này có thể đặt trong file TypeScript và kiểm bằng Vitest.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Nhầm phạm vi kiểm thử",
+        "explanation": "Dùng lệnh vitest ở CI, làm runner vào watch mode và pipeline treo; dùng vitest run."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Vitest Getting Started",
+      "url": "https://vitest.dev/guide/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Hướng dẫn chính thức về CLI, describe, test và expect."
+    },
+    {
+      "title": "Node.js Test Runner API",
+      "url": "https://nodejs.org/api/test.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tài liệu chính thức mô tả test, mock, coverage và vòng đời runner."
+    }
+  ],
+  "video": {
+    "videoId": "qtm3wjM2eGI",
+    "title": "Vitest Crash Course",
+    "instructor": "Web Dev Simplified",
+    "duration": "27:32",
+    "language": "en",
+    "url": "https://www.youtube.com/watch?v=qtm3wjM2eGI",
+    "publishedAt": "Chưa xác minh",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video Vitest Crash Course minh họa công cụ kiểm thử liên quan; phần Vitest cho TypeScript Backend: Describe, Expect, Spies & Watch được đối chiếu với tài liệu chính thức, nhất là điểm khác với Node 24 và Express 5."
+  },
+  "videoSelectionReason": "Video đã có metadata trong playlists-catalog.md; tài liệu chính thức bổ sung chi tiết hiện đại cho Vitest cho TypeScript Backend: Describe, Expect, Spies & Watch.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Tách hàm thuần để test TypeScript",
+      "type": "implement",
+      "instructions": "Export calculateTotal(items) cộng price*cantidad (quantity) của từng item, trả số làm tròn 2 chữ số thập phân. Từ chối price âm/không finite và quantity không phải số nguyên dương bằng TypeError(\"Invalid item\"). Logic này có thể đặt trong file TypeScript và kiểm bằng Vitest.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function calculateTotal(items) {\n  return undefined;\n}"
+      },
+      "referenceSolution": {
+        "index.js": "export function calculateTotal(items) {\n  let cents=0;\n  for (const item of items) {\n    if (!Number.isFinite(item.price) || item.price < 0 || !Number.isInteger(item.quantity) || item.quantity < 1) throw new TypeError(\"Invalid item\");\n    cents += Math.round(item.price * 100) * item.quantity;\n  }\n  return cents / 100;\n}"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Hành vi chính",
+          "testCode": "const {calculateTotal}=await importEntry();assert.equal(calculateTotal([{price:1.25,quantity:2},{price:0.5,quantity:1}]),3);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Ranh giới và lỗi",
+          "testCode": "const {calculateTotal}=await importEntry();assert.throws(()=>calculateTotal([{price:-1,quantity:1}]),TypeError);assert.equal(calculateTotal([]),0);"
+        }
+      ],
+      "hints": [
+        "Xác định input, output và trạng thái lỗi của tách hàm thuần để test typescript.",
+        "Kiểm nhánh lỗi và tài nguyên cần đóng trong finally."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 5000,
+      "expectedBehavior": "Export calculateTotal(items) cộng price*cantidad (quantity) của từng item, trả số làm tròn 2 chữ số thập phân. Từ chối price âm/không finite và quantity không phải số nguyên dương bằng TypeError(\"Invalid item\"). Logic này có thể đặt trong file TypeScript và kiểm bằng Vitest."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Lệnh chạy Vitest một lần trong CI là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "vitest watch"
+        },
+        {
+          "id": "b",
+          "text": "vitest run"
+        },
+        {
+          "id": "c",
+          "text": "node vitest"
+        },
+        {
+          "id": "d",
+          "text": "tsc --watch"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "vitest run kết thúc sau suite; watch mode phù hợp phát triển tương tác.",
+      "difficulty": "beginner",
+      "testedConcept": "Lệnh chạy Vitest một lần trong CI là gì?"
+    },
+    {
+      "id": "q2",
+      "question": "Matcher nào so cấu trúc object?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "toEqual"
+        },
+        {
+          "id": "b",
+          "text": "toBe"
+        },
+        {
+          "id": "c",
+          "text": "toHaveBeenCalled"
+        },
+        {
+          "id": "d",
+          "text": "toThrow"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "toEqual so sâu; toBe dùng Object.is nên hai object khác tham chiếu không bằng nhau.",
+      "difficulty": "beginner",
+      "testedConcept": "Matcher nào so cấu trúc object?"
+    },
+    {
+      "id": "q3",
+      "question": "Spy giúp quan sát gì?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Khởi động Docker"
+        },
+        {
+          "id": "b",
+          "text": "Tự sinh coverage 100%"
+        },
+        {
+          "id": "c",
+          "text": "Thay TypeScript compiler"
+        },
+        {
+          "id": "d",
+          "text": "Lời gọi dependency mà vẫn có thể giữ implementation"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Spy hữu ích để xác minh tương tác, nhưng cần restore để tránh ảnh hưởng test khác.",
+      "difficulty": "intermediate",
+      "testedConcept": "Spy giúp quan sát gì?"
+    },
+    {
+      "id": "q4",
+      "question": "Vì sao tách hàm thuần khỏi route?",
+      "type": "debugging",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để giấu lỗi"
+        },
+        {
+          "id": "b",
+          "text": "Để bỏ kiểm route"
+        },
+        {
+          "id": "c",
+          "text": "Unit test nhanh, không cần HTTP server"
+        },
+        {
+          "id": "d",
+          "text": "Để khỏi validate input"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Tách logic giúp unit test nhanh; integration test vẫn cần kiểm mapping HTTP.",
+      "difficulty": "intermediate",
+      "testedConcept": "Vì sao tách hàm thuần khỏi route?"
+    },
+    {
+      "id": "q5",
+      "question": "SandboxRunner lab này dùng gì thay Vitest?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Import Vitest từ internet"
+        },
+        {
+          "id": "b",
+          "text": "Node built-ins để kiểm logic tương đương"
+        },
+        {
+          "id": "c",
+          "text": "Giả lập kết quả cố định"
+        },
+        {
+          "id": "d",
+          "text": "Docker trong sandbox"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Allowlist runner không có Vitest; bài lab thực thi hàm thật với Node assertions.",
+      "difficulty": "intermediate",
+      "testedConcept": "SandboxRunner lab này dùng gì thay Vitest?"
+    }
+  ],
+  "summary": [
+    "Vitest chạy file .vi.",
+    "Node 24 chạy TypeScript bằng type stripping với giới hạn cú pháp; Vitest transpile TypeScript theo pipeline riêng."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "express": "5",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

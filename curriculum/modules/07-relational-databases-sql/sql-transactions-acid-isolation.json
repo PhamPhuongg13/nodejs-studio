@@ -1,0 +1,284 @@
+{
+  "id": "sql-transactions-acid-isolation",
+  "moduleId": "07-relational-databases-sql",
+  "order": 7,
+  "slug": "sql-transactions-acid-isolation",
+  "title": "Transactions, ACID, Locks & Isolation Levels",
+  "description": "Bảo vệ toàn vẹn dữ liệu giao dịch bằng ACID transactions và locks.",
+  "prerequisites": [
+    "sql-crud-filtering-pagination"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 35,
+  "objectives": [
+    "Giải thích và áp dụng atomicity và acid trong Node.js.",
+    "Giải thích và áp dụng isolation và lock trong Node.js.",
+    "Giải thích và áp dụng transaction ngắn trong Node.js."
+  ],
+  "importanceReason": "ACID Transactions và khóa đồng bộ là bắt buộc để không làm mất tiền, trừ kho âm hoặc lệch số liệu khi nhiều request chạy song song.",
+  "learnContent": {
+    "whyThisMatters": "Bảo vệ toàn vẹn dữ liệu giao dịch bằng ACID transactions và locks. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Atomicity và ACID",
+        "content": "Transaction gom nhiều statement thành một đơn vị: COMMIT giữ toàn bộ, ROLLBACK hủy khi lỗi. ACID gồm atomicity, consistency (invariant), isolation (giao dịch đồng thời) và durability (đã commit không mất theo cam kết DB). Không dựa vào hai UPDATE riêng nếu phải cùng thành công.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Isolation và lock",
+        "content": "Concurrent transactions có thể gặp lost update, non-repeatable read hoặc phantom tùy isolation/DB. PostgreSQL có READ COMMITTED, REPEATABLE READ, SERIALIZABLE với semantics riêng; SQLite dùng cơ chế locking/snapshot và chỉ một writer tại một thời điểm. Đừng gán một bảng isolation chung cho mọi engine.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Transaction ngắn",
+        "content": "Bắt đầu, đọc/ghi, commit nhanh; không gọi HTTP chậm trong transaction khi có thể tránh. Luôn rollback trong catch, rồi ném lại lỗi. Với node:sqlite DatabaseSync, các lệnh sync chặn event loop trong thời gian thực thi, nên chọn workload phù hợp.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "BEGIN IMMEDIATE ở SQLite giành quyền ghi sớm, giảm trường hợp đọc xong mới không lấy được write lock; vẫn phải xử lý SQLITE_BUSY. ROLLBACK chỉ chạy khi transaction còn active. `try/finally` với flag giúp tránh bỏ transaction mở.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "db.exec(\"BEGIN IMMEDIATE\");try{db.prepare(\"UPDATE accounts SET balance=balance-? WHERE id=?\").run(10,1);db.prepare(\"UPDATE accounts SET balance=balance+? WHERE id=?\").run(10,2);db.exec(\"COMMIT\")}catch(e){db.exec(\"ROLLBACK\");throw e}",
+        "explanation": "Transaction gom nhiều statement thành một đơn vị: COMMIT giữ toàn bộ, ROLLBACK hủy khi lỗi. ACID gồm atomicity, consistency (invariant), isolation (giao dịch đồng thời) và durability (đã commit không mất theo cam kết DB). Không dựa vào hai UPDATE riêng nếu phải cùng thành công.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Trừ tiền rồi lỗi trước khi cộng mà không transaction",
+        "explanation": "Dữ liệu mất cân bằng; hai bước phải commit/rollback cùng nhau."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "SQLite Transactions",
+      "url": "https://www.sqlite.org/lang_transaction.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "BEGIN, COMMIT, ROLLBACK và lock."
+    },
+    {
+      "title": "PostgreSQL Transaction Isolation",
+      "url": "https://www.postgresql.org/docs/current/transaction-iso.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Isolation theo PostgreSQL."
+    }
+  ],
+  "video": {
+    "videoId": "KBz3EBoYL_4",
+    "url": "https://www.youtube.com/watch?v=KBz3EBoYL_4",
+    "title": "DATABASE TRANSACTIONS - A COMPLETE GUIDE / ACID, Isolation Levels, Locking, MVCC",
+    "instructor": "SQL Работяга",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Chuyển tiền atomically trên SQLite",
+      "type": "implement",
+      "instructions": "Viết transfer(db,fromId,toId,amount) dùng BEGIN IMMEDIATE, trừ balance nếu đủ (UPDATE ... WHERE id=? AND balance>=?), cộng vào tài khoản đích nếu tồn tại; nếu một bước không changes=1 thì ném Error và ROLLBACK. Chỉ amount positive safe integer. COMMIT khi thành công. Test dùng DB memory thật.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function transfer(db,fromId,toId,amount){\n  // Transaction và rollback khi lỗi.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function transfer(db,fromId,toId,amount){if(!Number.isSafeInteger(amount)||amount<=0||fromId===toId)throw new RangeError(\"Invalid transfer\");db.exec(\"BEGIN IMMEDIATE\");try{const debit=db.prepare(\"UPDATE accounts SET balance=balance-? WHERE id=? AND balance>=?\").run(amount,fromId,amount);if(debit.changes!==1)throw new Error(\"Insufficient balance or source missing\");const credit=db.prepare(\"UPDATE accounts SET balance=balance+? WHERE id=?\").run(amount,toId);if(credit.changes!==1)throw new Error(\"Destination missing\");db.exec(\"COMMIT\");}catch(error){db.exec(\"ROLLBACK\");throw error;}}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {transfer}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE accounts(id INTEGER PRIMARY KEY,balance INTEGER NOT NULL CHECK(balance>=0));INSERT INTO accounts VALUES(1,100),(2,5)\");transfer(db,1,2,20);assert.deepEqual(db.prepare(\"SELECT balance FROM accounts ORDER BY id\").all().map(x=>x.balance),[80,25]);db.close();"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {transfer}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE accounts(id INTEGER PRIMARY KEY,balance INTEGER NOT NULL CHECK(balance>=0));INSERT INTO accounts VALUES(1,100),(2,5)\");transfer(db,1,2,20);assert.deepEqual(db.prepare(\"SELECT balance FROM accounts ORDER BY id\").all().map(x=>x.balance),[80,25]);db.close();"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {transfer}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE accounts(id INTEGER PRIMARY KEY,balance INTEGER NOT NULL CHECK(balance>=0));INSERT INTO accounts VALUES(1,10),(2,0)\");assert.throws(()=>transfer(db,1,2,20));assert.deepEqual(db.prepare(\"SELECT balance FROM accounts ORDER BY id\").all().map(x=>x.balance),[10,0]);db.close();"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {transfer}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE accounts(id INTEGER PRIMARY KEY,balance INTEGER NOT NULL CHECK(balance>=0));INSERT INTO accounts VALUES(1,10)\");assert.throws(()=>transfer(db,1,99,5));assert.equal(db.prepare(\"SELECT balance FROM accounts WHERE id=1\").get().balance,10);assert.throws(()=>transfer(db,1,1,5),RangeError);db.close();"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "sqlite-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết transfer(db,fromId,toId,amount) dùng BEGIN IMMEDIATE, trừ balance nếu đủ (UPDATE ... WHERE id=? AND balance>=?), cộng vào tài khoản đích nếu tồn tại; nếu một bước không changes=1 thì ném Error và ROLLBACK. Chỉ amount positive safe integer. COMMIT khi thành công. Test dùng DB memory thật."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "ROLLBACK làm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tạo index"
+        },
+        {
+          "id": "b",
+          "text": "Xóa DB"
+        },
+        {
+          "id": "c",
+          "text": "Hủy thay đổi chưa commit"
+        },
+        {
+          "id": "d",
+          "text": "Tự retry"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Transaction chưa commit được hoàn tác.",
+      "difficulty": "beginner",
+      "testedConcept": "Atomicity và ACID"
+    },
+    {
+      "id": "q2",
+      "question": "Vì sao transfer cần transaction?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để tạo port"
+        },
+        {
+          "id": "b",
+          "text": "Tăng số query"
+        },
+        {
+          "id": "c",
+          "text": "Để bật JSON"
+        },
+        {
+          "id": "d",
+          "text": "Debit và credit cùng thành công hoặc cùng hủy"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Atomicity giữ tổng tiền khi có lỗi giữa hai bước.",
+      "difficulty": "beginner",
+      "testedConcept": "Isolation và lock"
+    },
+    {
+      "id": "q3",
+      "question": "SQLite có thể có bao nhiêu writer đồng thời?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Một"
+        },
+        {
+          "id": "b",
+          "text": "Không giới hạn"
+        },
+        {
+          "id": "c",
+          "text": "Hai mặc định"
+        },
+        {
+          "id": "d",
+          "text": "Mỗi bảng một"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "SQLite điều phối một writer tại một thời điểm.",
+      "difficulty": "beginner",
+      "testedConcept": "Transaction ngắn"
+    },
+    {
+      "id": "q4",
+      "question": "Gọi HTTP chậm trong transaction có vấn đề gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tự commit"
+        },
+        {
+          "id": "b",
+          "text": "Giữ lock lâu"
+        },
+        {
+          "id": "c",
+          "text": "Tăng isolation"
+        },
+        {
+          "id": "d",
+          "text": "Không ảnh hưởng"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Transaction dài làm tăng contention và timeout.",
+      "difficulty": "beginner",
+      "testedConcept": "Atomicity và ACID"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Khi chạy `BEGIN` -> trừ tồn kho -> gặp lỗi thanh toán và ném exception trong JS, nếu quên chạy `ROLLBACK` trong `catch` trên kết nối pool/tái sử dụng thì điều gì xảy ra?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Transaction vẫn treo mở trên connection đó, giữ khóa (lock) chặn các request sau và dễ lẫn thay đổi vào thao tác kế tiếp"
+        },
+        {
+          "id": "b",
+          "text": "Database tự động đóng toàn bộ file DB"
+        },
+        {
+          "id": "c",
+          "text": "Lỗi được biến thành 200 OK"
+        },
+        {
+          "id": "d",
+          "text": "Node.js tự gọi `ROLLBACK` thay bạn"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Luôn dùng pattern `try { ... COMMIT } catch (e) { ROLLBACK; throw e; }` hoặc helper transaction chuẩn hóa để không rò rỉ transaction treo.",
+      "misconceptionNote": "Giữ transaction mở càng ngắn càng tốt — tuyệt đối không `await fetch(...)` gọi API ngoài bên trong một DB transaction đang giữ khóa!",
+      "difficulty": "intermediate",
+      "testedConcept": "Transaction rollback cleanup & duration"
+    }
+  ],
+  "summary": [
+    "Transaction gom nhiều statement thành một đơn vị: COMMIT giữ toàn bộ, ROLLBACK hủy khi lỗi.",
+    "Concurrent transactions có thể gặp lost update, non-repeatable read hoặc phantom tùy isolation/DB.",
+    "Bắt đầu, đọc/ghi, commit nhanh; không gọi HTTP chậm trong transaction khi có thể tránh."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

@@ -1,0 +1,283 @@
+{
+  "id": "middleware-pipeline-next-flow",
+  "moduleId": "06-middleware-error-handling",
+  "order": 1,
+  "slug": "middleware-pipeline-next-flow",
+  "title": "Middleware Pipeline & Cơ chế thực thi next()",
+  "description": "Hiểu dòng chảy middleware từ trên xuống dưới và cơ chế short-circuiting.",
+  "prerequisites": [
+    "express5-bootstrap-lifecycle"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng pipeline theo thứ tự trong Node.js.",
+    "Giải thích và áp dụng next và next(error) trong Node.js.",
+    "Giải thích và áp dụng đặt middleware đúng chỗ trong Node.js."
+  ],
+  "importanceReason": "Mọi cơ chế auth, logging, validation và rate limit trong Express đều vận hành trên dòng chảy middleware và lệnh next().",
+  "learnContent": {
+    "whyThisMatters": "Hiểu dòng chảy middleware từ trên xuống dưới và cơ chế short-circuiting. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Pipeline theo thứ tự",
+        "content": "Express chạy middleware đã đăng ký theo thứ tự khi path/method khớp. Mỗi middleware nhận req,res,next, có thể gắn dữ liệu vào req, gửi response hoặc gọi next() để chuyển tiếp. Nếu không làm gì trong hai việc cuối, request treo.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "next và next(error)",
+        "content": "next() tiếp tục nhánh bình thường; next(error) bỏ qua middleware thường và tìm error handler bốn tham số. Sau khi gửi response không gọi next vô điều kiện vì handler tiếp theo có thể gửi lần hai. Với async handler Express 5 tự forward rejected Promise được trả về.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Đặt middleware đúng chỗ",
+        "content": "Parser chạy trước route cần body; auth trước route riêng tư; 404 sau route; error handler sau cùng. Hạn chế side effect trong middleware toàn cục và giữ logging không lộ Authorization/body nhạy cảm.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "app.use có thể đăng ký middleware mọi method và prefix path; app.get chỉ GET. next(\"route\") bỏ qua các handler còn lại của route hiện tại trong ngữ cảnh route callback, không giống next(error). Middleware có thể kết thúc response ngay mà không gọi next.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "app.use((req,res,next)=>{req.startedAt=Date.now();next()});app.get(\"/health\",(_req,res)=>res.json({ok:true}));",
+        "explanation": "Express chạy middleware đã đăng ký theo thứ tự khi path/method khớp. Mỗi middleware nhận req,res,next, có thể gắn dữ liệu vào req, gửi response hoặc gọi next() để chuyển tiếp. Nếu không làm gì trong hai việc cuối, request treo.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Quên next trong middleware không trả response",
+        "explanation": "Express không tự tiếp tục; client sẽ chờ cho tới timeout."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Express Using Middleware",
+      "url": "https://expressjs.com/en/guide/using-middleware/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Pipeline, next và phạm vi."
+    },
+    {
+      "title": "Express Error Handling",
+      "url": "https://expressjs.com/en/guide/error-handling/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "next(error) và error middleware."
+    }
+  ],
+  "video": {
+    "videoId": "neD4Jfd7ttk",
+    "url": "https://www.youtube.com/watch?v=neD4Jfd7ttk",
+    "title": "Create Your First Custom Middleware in Express JS",
+    "instructor": "procademy",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Middleware gắn thời điểm bắt đầu",
+      "type": "implement",
+      "instructions": "Viết startTiming(now=Date.now) trả Express middleware (req,res,next). Gán req.startedAt=now(), rồi gọi next() đúng một lần; không gửi response. Dependency injection giúp test đồng hồ xác định.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function startTiming(now=Date.now){\n  // Trả middleware.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function startTiming(now=Date.now){return (req,_res,next)=>{req.startedAt=now();next();};}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {startTiming}=await importEntry();const req={};let n=0;startTiming(()=>123)(req,{},()=>n++);assert.equal(req.startedAt,123);assert.equal(n,1);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {startTiming}=await importEntry();const req={};let n=0;startTiming(()=>123)(req,{},()=>n++);assert.equal(req.startedAt,123);assert.equal(n,1);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {startTiming}=await importEntry();let calls=0;const m=startTiming(()=>{calls++;return 7});const req={};m(req,{},()=>calls++);assert.equal(calls,2);assert.equal(req.startedAt,7);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {startTiming}=await importEntry();const a={},b={};const m=startTiming(()=>1);m(a,{},()=>{});m(b,{},()=>{});assert.equal(a.startedAt,1);assert.equal(b.startedAt,1);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết startTiming(now=Date.now) trả Express middleware (req,res,next). Gán req.startedAt=now(), rồi gọi next() đúng một lần; không gửi response. Dependency injection giúp test đồng hồ xác định."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Middleware không end và không next thì sao?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tự 200"
+        },
+        {
+          "id": "b",
+          "text": "Request treo"
+        },
+        {
+          "id": "c",
+          "text": "Tự 404"
+        },
+        {
+          "id": "d",
+          "text": "Tự retry"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Express chờ middleware chuyển tiếp hoặc kết thúc response.",
+      "difficulty": "beginner",
+      "testedConcept": "Pipeline theo thứ tự"
+    },
+    {
+      "id": "q2",
+      "question": "next(error) làm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chuyển vào error middleware"
+        },
+        {
+          "id": "b",
+          "text": "Gọi route tiếp bình thường"
+        },
+        {
+          "id": "c",
+          "text": "Gửi 200"
+        },
+        {
+          "id": "d",
+          "text": "Đóng DB"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Error flow bỏ qua middleware thường và tìm handler lỗi.",
+      "difficulty": "beginner",
+      "testedConcept": "next và next(error)"
+    },
+    {
+      "id": "q3",
+      "question": "Parser body nên đặt ở đâu?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Trong response"
+        },
+        {
+          "id": "b",
+          "text": "Sau 404"
+        },
+        {
+          "id": "c",
+          "text": "Sau error handler"
+        },
+        {
+          "id": "d",
+          "text": "Trước route cần req.body"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Route chỉ đọc được req.body sau parser.",
+      "difficulty": "beginner",
+      "testedConcept": "Đặt middleware đúng chỗ"
+    },
+    {
+      "id": "q4",
+      "question": "Sau khi đã gửi response có nên next vô điều kiện?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ GET"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Không"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ HTTPS"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Handler tiếp theo có thể cố gửi response thứ hai.",
+      "difficulty": "beginner",
+      "testedConcept": "Pipeline theo thứ tự"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Trong middleware Express, gọi `next(\"route\")` hoặc `next(err)` khác với `next()` như thế nào?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "`next(err)` tự động gửi email cho admin"
+        },
+        {
+          "id": "b",
+          "text": "`next(err)` (trừ `\"route\"`/`\"router\"`) nhảy cóc thẳng tới Error-Handling Middleware 4 tham số `(err, req, res, next)`, bỏ qua các middleware thường còn lại"
+        },
+        {
+          "id": "c",
+          "text": "`next()` luôn trả HTTP 500"
+        },
+        {
+          "id": "d",
+          "text": "Không có khác biệt giữa `next()` và `next(err)`"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Mọi đối số truthy truyền vào `next(arg)` đều được Express hiểu là chuyển luồng sang chuỗi xử lý lỗi (trừ chuỗi đặc biệt `\"route\"` / `\"router\"`).",
+      "misconceptionNote": "Nếu middleware vừa gọi `res.json(...)` xong lại gọi tiếp `next()`, middleware sau chạy tiếp có thể gây lỗi `ERR_HTTP_HEADERS_SENT`.",
+      "difficulty": "intermediate",
+      "testedConcept": "Express next(err) jump behavior"
+    }
+  ],
+  "summary": [
+    "Express chạy middleware đã đăng ký theo thứ tự khi path/method khớp.next() tiếp tục nhánh bình thường; next(error) bỏ qua middleware thường và tìm error handler bốn tham số.",
+    "Parser chạy trước route cần body; auth trước route riêng tư; 404 sau route; error handler sau cùng."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

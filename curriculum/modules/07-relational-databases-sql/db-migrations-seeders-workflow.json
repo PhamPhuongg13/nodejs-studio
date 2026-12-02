@@ -1,0 +1,257 @@
+{
+  "id": "db-migrations-seeders-workflow",
+  "moduleId": "07-relational-databases-sql",
+  "order": 11,
+  "slug": "db-migrations-seeders-workflow",
+  "title": "Schema Migrations (Up/Down) & Deterministic Seeders",
+  "description": "Quản lý thay đổi schema theo phiên bản bằng migration files.",
+  "prerequisites": [
+    "node-sqlite-databasesync",
+    "node-postgres-parameterized-queries"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng migration là lịch sử schema trong Node.js.",
+    "Giải thích và áp dụng up/down và dữ liệu trong Node.js.",
+    "Giải thích và áp dụng seeder deterministic trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Quản lý thay đổi schema theo phiên bản bằng migration files. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Migration là lịch sử schema",
+        "content": "Mỗi migration có version và thay đổi rõ, lưu trong repo. Khi deploy, runner chỉ áp dụng version chưa chạy và ghi schema_migrations trong cùng transaction nếu engine hỗ trợ. Không sửa migration đã chạy ở môi trường khác; thêm migration mới để tiến lên.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Up/down và dữ liệu",
+        "content": "Up thay schema, down có thể rollback khi còn an toàn; một số thay đổi mất dữ liệu không thể down hoàn hảo. Lập kế hoạch expand/contract cho thay đổi production: thêm cột mới, migrate data, chuyển app, sau đó bỏ cột cũ. Backup và thử phục hồi trước thay đổi rủi ro.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Seeder deterministic",
+        "content": "Seed dữ liệu dev/test có ID và giá trị ổn định để test lặp lại. Dùng UPSERT hoặc kiểm tra tồn tại để chạy nhiều lần không nhân bản. Không seed credential production hoặc sample data vào DB thật ngoài ý muốn.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "SQLite DDL nhiều loại chạy trong transaction nhưng ALTER TABLE hạn chế hơn PostgreSQL. Migration tool cần locking khi nhiều instance cùng deploy; lab đơn tiến trình này dùng transaction và version table. Seeder và migration là hai mục đích khác nhau: schema vs dữ liệu mẫu.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "db.exec(\"BEGIN;CREATE TABLE schema_migrations(version INTEGER PRIMARY KEY);CREATE TABLE tasks(id INTEGER PRIMARY KEY,title TEXT);INSERT INTO schema_migrations VALUES(1);COMMIT\");",
+        "explanation": "Mỗi migration có version và thay đổi rõ, lưu trong repo. Khi deploy, runner chỉ áp dụng version chưa chạy và ghi schema_migrations trong cùng transaction nếu engine hỗ trợ. Không sửa migration đã chạy ở môi trường khác; thêm migration mới để tiến lên.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Sửa file migration đã chạy",
+        "explanation": "Môi trường đã áp dụng không chạy lại; schema giữa môi trường sẽ lệch."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "SQLite ALTER TABLE",
+      "url": "https://www.sqlite.org/lang_altertable.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Giới hạn thay đổi schema."
+    },
+    {
+      "title": "SQLite UPSERT",
+      "url": "https://www.sqlite.org/lang_UPSERT.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Seeder idempotent."
+    }
+  ],
+  "video": {
+    "videoId": "mMsZPZKNc4g",
+    "url": "https://www.youtube.com/watch?v=mMsZPZKNc4g",
+    "title": "Database Migrations Explained",
+    "instructor": "Software Developer Diaries",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Áp dụng migration và seed idempotent",
+      "type": "implement",
+      "instructions": "Viết setupTasks(db): tạo schema_migrations nếu chưa có; nếu version 1 chưa áp dụng, trong transaction tạo tasks(id INTEGER PRIMARY KEY,title TEXT NOT NULL) và ghi version 1; sau đó INSERT task id=1,title=\"Learn Node\" ON CONFLICT(id) DO NOTHING. Gọi lặp lại không lỗi/nhân row. Test dùng SQLite memory thật.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function setupTasks(db){\n  // Migration v1 và seed idempotent.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function setupTasks(db){db.exec(\"CREATE TABLE IF NOT EXISTS schema_migrations(version INTEGER PRIMARY KEY)\");const exists=db.prepare(\"SELECT 1 FROM schema_migrations WHERE version=1\").get();if(!exists){db.exec(\"BEGIN\");try{db.exec(\"CREATE TABLE tasks(id INTEGER PRIMARY KEY,title TEXT NOT NULL);INSERT INTO schema_migrations(version) VALUES(1)\");db.exec(\"COMMIT\")}catch(e){db.exec(\"ROLLBACK\");throw e}}db.prepare(\"INSERT INTO tasks(id,title) VALUES(1,?) ON CONFLICT(id) DO NOTHING\").run(\"Learn Node\");}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {setupTasks}=await importEntry();const db=new DatabaseSync(\":memory:\");setupTasks(db);assert.equal(db.prepare(\"SELECT title FROM tasks WHERE id=1\").get().title,\"Learn Node\");db.close();"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {setupTasks}=await importEntry();const db=new DatabaseSync(\":memory:\");setupTasks(db);assert.equal(db.prepare(\"SELECT title FROM tasks WHERE id=1\").get().title,\"Learn Node\");db.close();"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {setupTasks}=await importEntry();const db=new DatabaseSync(\":memory:\");setupTasks(db);setupTasks(db);assert.equal(db.prepare(\"SELECT count(*) AS n FROM tasks\").get().n,1);assert.equal(db.prepare(\"SELECT count(*) AS n FROM schema_migrations\").get().n,1);db.close();"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {setupTasks}=await importEntry();const db=new DatabaseSync(\":memory:\");setupTasks(db);db.exec(\"UPDATE tasks SET title='custom' WHERE id=1\");setupTasks(db);assert.equal(db.prepare(\"SELECT title FROM tasks WHERE id=1\").get().title,\"custom\");db.close();"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "sqlite-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết setupTasks(db): tạo schema_migrations nếu chưa có; nếu version 1 chưa áp dụng, trong transaction tạo tasks(id INTEGER PRIMARY KEY,title TEXT NOT NULL) và ghi version 1; sau đó INSERT task id=1,title=\"Learn Node\" ON CONFLICT(id) DO NOTHING. Gọi lặp lại không lỗi/nhân row. Test dùng SQLite memory thật."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Migration đã chạy nên sửa file cũ không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ SQLite"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ test"
+        },
+        {
+          "id": "d",
+          "text": "Không"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Thêm version mới để mọi môi trường tiến cùng lịch sử.",
+      "difficulty": "intermediate",
+      "testedConcept": "Migration là lịch sử schema"
+    },
+    {
+      "id": "q2",
+      "question": "Seeder deterministic giúp gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Thay auth"
+        },
+        {
+          "id": "b",
+          "text": "Tăng port"
+        },
+        {
+          "id": "c",
+          "text": "Chạy lại không nhân dữ liệu"
+        },
+        {
+          "id": "d",
+          "text": "Tự tạo backup"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "ID/UPSERT ổn định làm seed lặp lại an toàn.",
+      "difficulty": "intermediate",
+      "testedConcept": "Up/down và dữ liệu"
+    },
+    {
+      "id": "q3",
+      "question": "Down migration luôn khôi phục dữ liệu không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có"
+        },
+        {
+          "id": "b",
+          "text": "Không"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ PostgreSQL"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ SQLite"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Thay đổi phá dữ liệu có thể không đảo ngược hoàn toàn.",
+      "difficulty": "intermediate",
+      "testedConcept": "Seeder deterministic"
+    },
+    {
+      "id": "q4",
+      "question": "schema_migrations lưu gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Version đã áp dụng"
+        },
+        {
+          "id": "b",
+          "text": "Mọi query log"
+        },
+        {
+          "id": "c",
+          "text": "Session user"
+        },
+        {
+          "id": "d",
+          "text": "HTTP headers"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Version table theo dõi bước schema đã chạy.",
+      "difficulty": "intermediate",
+      "testedConcept": "Migration là lịch sử schema"
+    }
+  ],
+  "summary": [
+    "Mỗi migration có version và thay đổi rõ, lưu trong repo.",
+    "Up thay schema, down có thể rollback khi còn an toàn; một số thay đổi mất dữ liệu không thể down hoàn hảo.",
+    "Seed dữ liệu dev/test có ID và giá trị ổn định để test lặp lại."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

@@ -1,0 +1,218 @@
+{
+  "id": "nestjs-core-modules-controllers-providers",
+  "moduleId": "18-clean-architecture-solid-nestjs",
+  "order": 5,
+  "slug": "nestjs-core-modules-controllers-providers",
+  "title": "NestJS Core Architecture: Modules, Controllers & Injectable Providers",
+  "description": "Hiểu kiến trúc module hóa của NestJS: @Module (imports/exports/providers), @Controller routing và @Injectable IoC Container.",
+  "objectives": [
+    "Hiểu vai trò của 3 khối cốt lõi trong NestJS: `@Module()`, `@Controller()`, và `@Injectable()` Provider.",
+    "Nắm cơ chế đóng gói (encapsulation) của Module: muốn module B dùng service của module A thì module A phải `exports` và module B phải `imports`.",
+    "So sánh NestJS (chạy trên Express 5/Fastify adapter) với Express tự cấu trúc."
+  ],
+  "prerequisites": [
+    "arch-dependency-injection-ioc"
+  ],
+  "importance": "P2",
+  "importanceReason": "NestJS là framework TypeScript enterprise phổ biến nhất trên Node.js; hiểu kiến trúc module + DI giúp bạn làm việc hiệu quả ngay trong các team lớn.",
+  "estimatedStudyMinutes": 35,
+  "learnContent": {
+    "whyThisMatters": "Nếu Express giống như bộ đồ nghề tự lắp ráp (tối giản và linh hoạt), NestJS cung cấp kiến trúc thống nhất ngay từ đầu: mọi team member đều tổ chức code theo Modules, Controllers, Providers và DI container chuẩn hóa.",
+    "sections": [
+      {
+        "id": "nestjs-building-blocks",
+        "title": "1. Modules, Controllers & Providers trong NestJS",
+        "calloutType": "concept",
+        "content": "- **`@Module({ imports, controllers, providers, exports })`**: Đơn vị tổ chức ranh giới domain (ví dụ `UsersModule`, `OrdersModule`). Mặc định mọi provider đều **private** trong module đó cho tới khi được liệt kê trong `exports`.\n- **`@Controller('orders')`**: Tiếp nhận HTTP requests (`@Get(':id')`, `@Post()`, `@Body()`, `@Param()`) và gọi sang Service.\n- **`@Injectable()` Provider**: Class chứa business logic hoặc repository được NestJS IoC Container tự động khởi tạo và inject vào constructor."
+      },
+      {
+        "id": "modern-update-nestjs",
+        "title": "Cập nhật hiện đại (NestJS 11 + Express 5): Decorator Metadata vs Node 24 Type-Stripping",
+        "calloutType": "modern-update",
+        "content": "NestJS 11 hỗ trợ Express 5 adapter và dùng TypeScript decorators + `emitDecoratorMetadata` (do đó dự án NestJS biên dịch qua `tsc`/Nest CLI chứ không dùng Node native type-stripping đơn thuần). Hiểu rõ điều này giúp bạn không lúng túng khi cấu hình `tsconfig.json` cho NestJS."
+      }
+    ],
+    "underTheHood": "Khi `NestFactory.create(AppModule)` chạy, NestJS quét cây `@Module()`, đọc metadata `design:paramtypes` do TypeScript phát sinh, giải quyết đồ thị phụ thuộc theo module boundaries rồi đăng ký các route từ `@Controller` lên adapter HTTP bên dưới (Express hoặc Fastify).",
+    "codeExamples": [
+      {
+        "id": "ex-nestjs-module-graph",
+        "title": "Mô hình khai báo Module Encapsulation của NestJS",
+        "language": "typescript",
+        "code": "const UsersModule = { providers: ['UsersService'], exports: ['UsersService'] };\nconst AuthModule = { imports: [UsersModule], providers: ['AuthService'] };\nconsole.log('AuthModule can inject:', AuthModule.imports.flatMap(m => m.exports));",
+        "explanation": "Chỉ những provider được module nguồn đặt vào `exports` mới hiển thị ra ngoài cho module khác dùng khi `imports`.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Quên `exports` Service ở module gốc rồi lại khai báo trùng vào `providers` của module khác",
+        "wrongCode": "// OrdersModule tự nhét UsersService vào providers của mình -> tạo 2 instance khác nhau và lỗi thiếu phụ thuộc của UsersService!",
+        "rightCode": "// UsersModule exports UsersService; OrdersModule chỉ imports: [UsersModule].",
+        "explanation": "Khai báo lại cùng một class trong `providers` của hai module phá vỡ tính singleton và gây lỗi khởi tạo dependency lồng nhau."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "NestJS Official Docs: Modules",
+      "url": "https://docs.nestjs.com/modules",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Đặc tả chính thức encapsulation, imports, exports và shared modules."
+    },
+    {
+      "title": "NestJS Official Docs: Providers & Controllers",
+      "url": "https://docs.nestjs.com/providers",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Giải thích Dependency Injection và @Injectable providers trong NestJS."
+    }
+  ],
+  "video": {
+    "videoId": "0M8AYU_hPas",
+    "url": "https://www.youtube.com/watch?v=0M8AYU_hPas",
+    "title": "NestJS in 100 Seconds",
+    "instructor": "Fireship",
+    "publishedAt": "2022-03-01",
+    "duration": "2:33",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Tổng quan nhanh sắc nét về kiến trúc Modules, Controllers và Providers của NestJS."
+  },
+  "videoSelectionReason": "Giới thiệu cô đọng kiến trúc cốt lõi của NestJS; kết hợp bài tập kiểm tra module encapsulation & DI graph.",
+  "codeExercises": [
+    {
+      "id": "ex-nestjs-module-resolver",
+      "title": "Xây dựng NestJS-style Module Encapsulation & DI Resolver",
+      "type": "implement",
+      "instructions": "Hoàn thiện `resolveModuleGraph(rootModule)` trong `index.ts` mô phỏng cơ chế encapsulation của NestJS `@Module`:\n- Mỗi `ModuleDef`: `{ name: string, imports?: ModuleDef[], providers?: Record<string, (deps: Record<string, unknown>) => unknown>, exports?: string[], controllers?: Record<string, string[]> }` (trong đó `controllers` map tên controller -> mảng token cần inject).\n- Quy tắc encapsulation:\n  - Một module chỉ nhìn thấy các providers của **chính nó** + các providers nằm trong **`exports`** của các module nằm trực tiếp trong **`imports`** của nó!\n  - Khởi tạo mỗi provider tối đa 1 lần trên mỗi module (hoặc global cache theo module), giải quyết các dependency trong `providers` và `controllers`.\n  - Nếu controller hoặc provider đòi một token không tồn tại trong phạm vi module (kể cả có ở module khác nhưng chưa `exports` hoặc chưa `imports`), ném `Error('Cannot resolve dependency <token> in <module>')`!\n- Trả về `{ getController(moduleName, controllerName) }` để kiểm chứng.",
+      "entryFile": "index.ts",
+      "starterFiles": {
+        "index.ts": "export interface ModuleDef {\n  name: string;\n  imports?: ModuleDef[];\n  providers?: Record<string, (resolve: (token: string) => unknown) => unknown>;\n  exports?: string[];\n  controllers?: Record<string, string[]>;\n}\n\nexport function resolveModuleGraph(rootModule: ModuleDef) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.ts": "export interface ModuleDef {\n  name: string;\n  imports?: ModuleDef[];\n  providers?: Record<string, (resolve: (token: string) => unknown) => unknown>;\n  exports?: string[];\n  controllers?: Record<string, string[]>;\n}\n\nexport function resolveModuleGraph(rootModule: ModuleDef) {\n  const modulesByName = new Map<string, ModuleDef>();\n  const instancesByMod = new Map<string, Map<string, unknown>>();\n  const controllersByMod = new Map<string, Map<string, Record<string, unknown>>>();\n\n  function compileModule(mod: ModuleDef): void {\n    if (modulesByName.has(mod.name)) return;\n    modulesByName.set(mod.name, mod);\n    const localInstances = new Map<string, unknown>();\n    instancesByMod.set(mod.name, localInstances);\n\n    for (const imp of mod.imports ?? []) {\n      compileModule(imp);\n    }\n\n    const importedExports = new Map<string, unknown>();\n    for (const imp of mod.imports ?? []) {\n      const impInstances = instancesByMod.get(imp.name)!;\n      for (const expToken of imp.exports ?? []) {\n        if (!impInstances.has(expToken)) {\n          throw new Error(`Module ${imp.name} exports unknown provider ${expToken}`);\n        }\n        importedExports.set(expToken, impInstances.get(expToken));\n      }\n    }\n\n    const resolving = new Set<string>();\n    function resolveToken(token: string): unknown {\n      if (localInstances.has(token)) return localInstances.get(token);\n      if (importedExports.has(token)) return importedExports.get(token);\n      const factory = mod.providers?.[token];\n      if (!factory) {\n        throw new Error(`Cannot resolve dependency ${token} in ${mod.name}`);\n      }\n      if (resolving.has(token)) {\n        throw new Error(`Circular dependency ${token} in ${mod.name}`);\n      }\n      resolving.add(token);\n      try {\n        const val = factory(resolveToken);\n        localInstances.set(token, val);\n        return val;\n      } finally {\n        resolving.delete(token);\n      }\n    }\n\n    for (const token of Object.keys(mod.providers ?? {})) {\n      resolveToken(token);\n    }\n\n    const ctrlMap = new Map<string, Record<string, unknown>>();\n    for (const [ctrlName, deps] of Object.entries(mod.controllers ?? {})) {\n      const injected: Record<string, unknown> = {};\n      for (const dep of deps) injected[dep] = resolveToken(dep);\n      ctrlMap.set(ctrlName, injected);\n    }\n    controllersByMod.set(mod.name, ctrlMap);\n  }\n\n  compileModule(rootModule);\n\n  return {\n    getController(moduleName: string, controllerName: string) {\n      return controllersByMod.get(moduleName)?.get(controllerName) ?? null;\n    },\n  };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-module-exports-imports",
+          "name": "Module import nhận đúng provider đã export của module con",
+          "testCode": "const { resolveModuleGraph } = await importEntry();\nconst UsersMod = { name: 'UsersModule', providers: { UsersService: () => ({ ok: true }), SecretHelper: () => ({ secret: 1 }) }, exports: ['UsersService'] };\nconst OrdersMod = { name: 'OrdersModule', imports: [UsersMod], providers: { OrdersService: (r) => ({ users: r('UsersService') }) }, controllers: { OrdersController: ['OrdersService'] } };\nconst app = resolveModuleGraph({ name: 'AppModule', imports: [UsersMod, OrdersMod] });\nassert.equal(app.getController('OrdersModule', 'OrdersController').OrdersService.users.ok, true);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-encapsulation-blocks-unexported",
+          "name": "Chặn truy cập provider private chưa export của module khác",
+          "testCode": "const { resolveModuleGraph } = await importEntry();\nconst UsersMod = { name: 'UsersModule', providers: { UsersService: () => ({}), SecretHelper: () => ({}) }, exports: ['UsersService'] };\nconst OrdersMod = { name: 'OrdersModule', imports: [UsersMod], controllers: { BadController: ['SecretHelper'] } };\nassert.throws(() => resolveModuleGraph({ name: 'AppModule', imports: [UsersMod, OrdersMod] }), /Cannot resolve dependency SecretHelper in OrdersModule/);"
+        }
+      ],
+      "hints": [
+        "Compile các `imports` trước để thu thập đúng danh sách `exports` khả dụng cho module cha.",
+        "Chỉ cho phép `resolveToken` tìm trong `mod.providers` của chính module đó và `importedExports`."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Mô phỏng NestJS Module encapsulation, exports/imports và kiểm tra ranh giới DI."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Trong NestJS, nếu `OrdersModule` muốn inject `UsersService` thuộc `UsersModule`, hai cấu hình bắt buộc là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "`OrdersModule` thêm `UsersService` trực tiếp vào mảng `providers` của mình"
+        },
+        {
+          "id": "b",
+          "text": "`UsersModule` phải khai báo `exports: [UsersService]` và `OrdersModule` phải khai báo `imports: [UsersModule]`"
+        },
+        {
+          "id": "c",
+          "text": "Cài thêm Express 4"
+        },
+        {
+          "id": "d",
+          "text": "Đổi tên file thành `.mjs`"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "NestJS đóng gói providers theo phạm vi module; `exports` + `imports` chia sẻ cùng 1 singleton instance chuẩn xác.",
+      "misconceptionNote": "Thêm lại vào `providers` của `OrdersModule` sẽ tạo bản sao riêng và đòi lại toàn bộ dependency nội bộ của `UsersService`.",
+      "difficulty": "beginner",
+      "testedConcept": "NestJS Module encapsulation"
+    },
+    {
+      "id": "q2",
+      "question": "Tại sao dự án NestJS thường biên dịch qua `tsc`/Nest CLI thay vì chạy thẳng bằng Node 24 native type-stripping?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì NestJS sử dụng TypeScript Decorators (`@Controller`, `@Injectable`) và `emitDecoratorMetadata` vốn cần bước transpile sinh metadata runtime"
+        },
+        {
+          "id": "b",
+          "text": "Vì Node 24 không chạy được file JS"
+        },
+        {
+          "id": "c",
+          "text": "Vì NestJS viết bằng Python"
+        },
+        {
+          "id": "d",
+          "text": "Vì `tsc` nhanh hơn không cần biên dịch"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Legacy TypeScript decorators và decorator metadata không thuộc chuẩn erasable syntax của Node 24.",
+      "misconceptionNote": "Trong bài lab thuần TS không decorator thì Node 24 type-stripping chạy ngay không cần build.",
+      "difficulty": "intermediate",
+      "testedConcept": "Decorators & emitDecoratorMetadata"
+    },
+    {
+      "id": "q3",
+      "question": "Decorator `@Controller('products')` kết hợp `@Get(':id')` có nhiệm vụ chính là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Thay thế Dockerfile"
+        },
+        {
+          "id": "b",
+          "text": "Tạo bảng SQL tự động"
+        },
+        {
+          "id": "c",
+          "text": "Chạy worker thread cho Redis"
+        },
+        {
+          "id": "d",
+          "text": "Định tuyến HTTP `GET /products/:id`, bóc tách tham số và ủy quyền xử lý nghiệp vụ sang Service provider"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Controller chỉ đảm nhiệm lớp giao tiếp HTTP đầu vào/ra.",
+      "misconceptionNote": "Không nên nhồi truy vấn SQL trực tiếp vào Controller.",
+      "difficulty": "beginner",
+      "testedConcept": "NestJS Controller role"
+    }
+  ],
+  "summary": [
+    "- **`@Module({ imports, controllers, providers, exports })`**: Đơn vị tổ chức ranh giới domain (ví dụ `UsersModule`, `OrdersModule`).",
+    "Mặc định mọi provider đều **private** trong module đó cho tới khi được liệt kê trong `exports`. - **`@Controller('orders')`**: Tiếp nhận HTTP requests (`@Get(':id')`, `@Post()`, `@Body()`, `@Param()`) và gọi sang Service. - **`@Injectable()` Provider**: Class chứa business logic hoặc repository được NestJS IoC Container tự động khởi tạo và inject vào constructor.",
+    "NestJS 11 hỗ trợ Express 5 adapter và dùng TypeScript decorators + `emitDecoratorMetadata` (do đó dự án NestJS biên dịch qua `tsc`/Nest CLI chứ không dùng Node native type-stripping đơn thuần)."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS",
+    "NestJS": "11.x"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

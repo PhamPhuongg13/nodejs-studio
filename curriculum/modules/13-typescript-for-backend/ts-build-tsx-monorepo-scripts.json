@@ -1,0 +1,255 @@
+{
+  "id": "ts-build-tsx-monorepo-scripts",
+  "moduleId": "13-typescript-for-backend",
+  "order": 9,
+  "slug": "ts-build-tsx-monorepo-scripts",
+  "title": "Dev Workflow (tsx) vs Production Build (tsc) & Shared Packages",
+  "description": "Tổ chức workspace packages/shared dùng chung giữa frontend và backend.",
+  "prerequisites": [
+    "ts-tsconfig-strict-nodenext"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Phân biệt chạy TypeScript khi phát triển với build JavaScript cho production.",
+    "Thiết kế scripts typecheck, build và start không phụ thuộc tsx trong runtime production.",
+    "Kiểm tra đường dẫn output và thứ tự build giữa các package trong monorepo."
+  ],
+  "importanceReason": "P1 vì cấu hình script sai có thể khiến bản deploy chạy file .ts bằng công cụ chỉ nên dùng lúc phát triển, hoặc thiếu dist của package phụ thuộc; hiểu pipeline build giúp phát hiện lỗi trước khi đưa lên máy chủ.",
+  "learnContent": {
+    "whyThisMatters": "P1 vì cấu hình script sai có thể khiến bản deploy chạy file .ts bằng công cụ chỉ nên dùng lúc phát triển, hoặc thiếu dist của package phụ thuộc; hiểu pipeline build giúp phát hiện lỗi trước khi đưa lên máy chủ.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Ba bước có mục đích khác nhau",
+        "content": "`tsx watch` giúp vòng lặp phát triển nhanh; `tsc --noEmit` kiểm kiểu mà không tạo file; `tsc -p tsconfig.build.json` phát hành JavaScript. Script production chạy `node dist/index.js`. Node 24 có type stripping nhưng không thực hiện typecheck và không biến đổi mọi cú pháp TypeScript.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Monorepo cần thứ tự phụ thuộc",
+        "content": "Nếu `apps/api` import `packages/shared`, build shared trước api. Các script ở root nên gọi từng workspace theo thứ tự hoặc dùng TypeScript project references. `dist` là kết quả build, không phải nguồn để chỉnh tay. Khi có `exports`, chỉ trỏ tới artifact thực sự được sinh ra. Trong terminal hoặc CI thật, chạy `npm run typecheck && npm run build`, rồi kiểm tra artifact và `npm run start`; SandboxRunner ở bài này chỉ đánh giá hợp đồng cấu hình vì không cho thực thi binary bên ngoài.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Cập nhật hiện đại (Node 24+ / Express 5)",
+        "content": "Node 24 chạy trực tiếp nhiều file `.ts` có cú pháp được strip, nhưng ESM resolution vẫn cần đường dẫn và package exports hợp lệ. `tsx` vẫn tiện cho watch/dev; production nên kiểm kiểu rồi chạy JavaScript đã build để có artifact tái lập. Express 5 không thay đổi nguyên tắc build này.",
+        "calloutType": "modern-update"
+      }
+    ],
+    "underTheHood": "TypeScript compiler chỉ kiểm kiểu và emit theo tsconfig; Node runtime không đọc type annotation. Trong monorepo, package `shared` phải xuất `dist/index.js` trước khi api resolve import tới nó.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Các scripts cho vòng đời dự án",
+        "language": "typescript",
+        "code": "{\"dev\":\"tsx watch src/index.ts\",\"typecheck\":\"tsc --noEmit\",\"build\":\"tsc -p tsconfig.build.json\",\"start\":\"node dist/index.js\"}",
+        "explanation": "Mỗi script có một trách nhiệm: phát triển, kiểm kiểu, tạo artifact, và chạy artifact.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Dùng tsx làm lệnh production mặc định",
+        "explanation": "tsx là công cụ hữu ích khi phát triển, nhưng bản phát hành cần đường dẫn artifact đã build và kiểm kiểu trong CI."
+      },
+      {
+        "title": "Trỏ start vào file không được emit",
+        "explanation": "`outDir` và entry phải khớp; hãy kiểm chứng `dist/index.js` tồn tại sau build."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "TypeScript Project References",
+      "url": "https://www.typescriptlang.org/docs/handbook/project-references.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Giải thích thứ tự build và references giữa các package."
+    },
+    {
+      "title": "Node.js TypeScript support",
+      "url": "https://nodejs.org/api/typescript.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Phân biệt type stripping của Node với type checking và transform."
+    }
+  ],
+  "video": {
+    "videoId": "f7Su4KoqSio",
+    "url": "https://www.youtube.com/watch?v=f7Su4KoqSio",
+    "title": "Clean Architecture in TypeScript",
+    "instructor": "Donny Roufs",
+    "publishedAt": "Chưa xác minh trong catalog",
+    "duration": "58:19",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video dùng TypeScript trong cấu trúc nhiều lớp; tài liệu TypeScript và Node chính thức cung cấp chi tiết scripts/build. Chủ đề video liên quan đến tổ chức package, không phải hướng dẫn monorepo scripts trực tiếp."
+  },
+  "videoSelectionReason": "Video dùng TypeScript trong cấu trúc nhiều lớp; tài liệu TypeScript và Node chính thức cung cấp chi tiết scripts/build. Chủ đề video liên quan đến tổ chức package, không phải hướng dẫn monorepo scripts trực tiếp.",
+  "codeExercises": [
+    {
+      "id": "exercise-build-scripts",
+      "title": "Kiểm tra scripts phát hành trong monorepo",
+      "type": "implement",
+      "instructions": "Viết `auditScripts(manifest)` trả về `{ok, problems}`. `manifest` chứa `scripts` và `packages` theo thứ tự build. Yêu cầu có typecheck dùng `tsc --noEmit`, build dùng `tsc`, start chạy `node dist/index.js`, dev dùng `tsx`; shared phải đứng trước api. Trả problems có mã cụ thể cho mỗi lỗi, không chạy shell hay binary bên ngoài.",
+      "entryFile": "index.ts",
+      "starterFiles": {
+        "index.ts": "export type Manifest = { scripts: Record<string,string>; packages: string[] };\nexport function auditScripts(manifest: Manifest): {ok:boolean; problems:string[]} {\n  throw new Error(\"Hãy kiểm tra scripts và thứ tự package\");\n}\n"
+      },
+      "referenceSolution": {
+        "index.ts": "export type Manifest = { scripts: Record<string,string>; packages: string[] };\nexport function auditScripts(manifest: Manifest): {ok:boolean; problems:string[]} {\n  const problems:string[]=[];\n  const s=manifest.scripts;\n  if(!/^tsc\\s+--noEmit(?:\\s|$)/.test(s.typecheck??\"\")) problems.push(\"TYPECHECK\");\n  if(!/^tsc(?:\\s|$)/.test(s.build??\"\")) problems.push(\"BUILD\");\n  if(s.start!==\"node dist/index.js\") problems.push(\"START\");\n  if(!/^tsx(?:\\s|$)/.test(s.dev??\"\")) problems.push(\"DEV\");\n  const shared=manifest.packages.indexOf(\"shared\"), api=manifest.packages.indexOf(\"api\");\n  if(shared<0 || api<0 || shared>=api) problems.push(\"BUILD_ORDER\");\n  return {ok:problems.length===0,problems};\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Manifest hợp lệ",
+          "testCode": "const {auditScripts}=await importEntry(); const r=auditScripts({scripts:{dev:\"tsx watch src/index.ts\",typecheck:\"tsc --noEmit\",build:\"tsc -p tsconfig.build.json\",start:\"node dist/index.js\"},packages:[\"shared\",\"api\"]});assert.deepEqual(r,{ok:true,problems:[]});"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Phát hiện start và thứ tự sai",
+          "testCode": "const {auditScripts}=await importEntry(); const r=auditScripts({scripts:{dev:\"tsx watch src/index.ts\",typecheck:\"tsc --noEmit\",build:\"tsc -p tsconfig.build.json\",start:\"tsx src/index.ts\"},packages:[\"api\",\"shared\"]});assert.deepEqual(r.problems,[\"START\",\"BUILD_ORDER\"]);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Không bỏ qua script thiếu",
+          "testCode": "const {auditScripts}=await importEntry();assert.deepEqual(auditScripts({scripts:{},packages:[]}).problems,[\"TYPECHECK\",\"BUILD\",\"START\",\"DEV\",\"BUILD_ORDER\"]);"
+        }
+      ],
+      "hints": [
+        "Kiểm từng script theo mục đích của nó, đừng chỉ kiểm có key.",
+        "`indexOf` trả -1 khi package không có trong danh sách; đây cũng là lỗi build order."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 5000,
+      "expectedBehavior": "Viết `auditScripts(manifest)` trả về `{ok, problems}`. `manifest` chứa `scripts` và `packages` theo thứ tự build. Yêu cầu có typecheck dùng `tsc --noEmit`, build dùng `tsc`, start chạy `node dist/index.js`, dev dùng `tsx`; shared phải đứng trước api. Trả problems có mã cụ thể cho mỗi lỗi, không chạy shell hay binary bên ngoài."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "`tsx watch` phù hợp nhất ở giai đoạn nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Phát triển với tự chạy lại khi sửa file"
+        },
+        {
+          "id": "b",
+          "text": "Emit artifact cuối cùng có typecheck"
+        },
+        {
+          "id": "c",
+          "text": "Thay cho Docker image"
+        },
+        {
+          "id": "d",
+          "text": "Kiểm thử chứng chỉ TLS"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "`tsx watch` tối ưu vòng lặp dev; nó không thay việc typecheck và build artifact.",
+      "difficulty": "intermediate",
+      "testedConcept": "dev script"
+    },
+    {
+      "id": "q2",
+      "question": "Lệnh nào kiểm kiểu mà không tạo JavaScript?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "node src/index.ts"
+        },
+        {
+          "id": "b",
+          "text": "tsc --noEmit"
+        },
+        {
+          "id": "c",
+          "text": "tsx watch src/index.ts"
+        },
+        {
+          "id": "d",
+          "text": "node dist/index.js"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "`tsc --noEmit` chỉ báo lỗi kiểu; `node` và `tsx` chạy mã, không kiểm toàn bộ kiểu.",
+      "difficulty": "intermediate",
+      "testedConcept": "typecheck"
+    },
+    {
+      "id": "q3",
+      "question": "Trong monorepo, api import shared thì build theo thứ tự nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "api rồi shared"
+        },
+        {
+          "id": "b",
+          "text": "Cùng lúc bất kể phụ thuộc"
+        },
+        {
+          "id": "c",
+          "text": "shared rồi api"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ cần build api"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Artifact và declarations của shared cần có trước khi api build hoặc resolve chúng.",
+      "difficulty": "intermediate",
+      "testedConcept": "build order"
+    },
+    {
+      "id": "q4",
+      "question": "Node 24 type stripping có thay thế `tsc --noEmit` không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có, vì mọi lỗi kiểu đều thành lỗi runtime"
+        },
+        {
+          "id": "b",
+          "text": "Có, nếu dùng Express 5"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ khi dùng ESM"
+        },
+        {
+          "id": "d",
+          "text": "Không; type stripping bỏ annotation nhưng không kiểm kiểu"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Node bỏ type syntax để chạy nhưng không thực hiện phân tích kiểu như TypeScript compiler.",
+      "difficulty": "intermediate",
+      "testedConcept": "Node TypeScript support"
+    }
+  ],
+  "summary": [
+    "Dev dùng tsx watch; CI kiểm kiểu bằng tsc --noEmit; release build bằng tsc rồi chạy node trên dist.",
+    "Trong monorepo, build package phụ thuộc trước package sử dụng nó."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "typescript": "5.8+",
+    "express": "5.x"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

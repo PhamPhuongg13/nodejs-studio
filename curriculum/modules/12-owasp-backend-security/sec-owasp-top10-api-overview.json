@@ -1,0 +1,292 @@
+{
+  "id": "sec-owasp-top10-api-overview",
+  "moduleId": "12-owasp-backend-security",
+  "order": 1,
+  "slug": "sec-owasp-top10-api-overview",
+  "title": "OWASP Top 10 & OWASP API Security Top 10 cho Node.js",
+  "description": "Tổng quan các lỗ hổng trọng yếu nhất trên REST API hiện đại.",
+  "prerequisites": [
+    "auth-rbac-abac-middleware",
+    "rest-zod-validation-sqlite"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng owasp api top 10 là bản đồ rủi ro trong Node.js.",
+    "Giải thích và áp dụng bola và bopla là lỗi phổ biến trong Node.js.",
+    "Giải thích và áp dụng thiết kế control và test trong Node.js."
+  ],
+  "importanceReason": "Nắm bản đồ lỗ hổng OWASP giúp lập trình viên chủ động phòng thủ ngay trong lúc thiết kế API thay vì chờ sự cố rò rỉ dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Tổng quan các lỗ hổng trọng yếu nhất trên REST API hiện đại. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "OWASP API Top 10 là bản đồ rủi ro",
+        "content": "OWASP API Security Top 10 2023 liệt kê BOLA, broken authentication, broken object property authorization, unrestricted resource consumption, broken function authorization, sensitive business flows, SSRF, misconfiguration, improper inventory và unsafe consumption. Danh sách không là checklist đủ mọi lỗi; bắt đầu threat model từ tài sản, endpoint và trust boundary cụ thể.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "BOLA và BOPLA là lỗi phổ biến",
+        "content": "BOLA: user A đổi /tasks/1 thành /tasks/2 và đọc task của B vì server chỉ kiểm login. BOPLA: API trả field nội bộ/cho sửa field role, price, ownerId do không allowlist properties. Với list, WHERE tenant_id=? và quyền phù hợp; với detail/write, query có owner/tenant scope và kiểm quyền object trước side effect.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Thiết kế control và test",
+        "content": "Kiểm quyền server-side từng object/function, input schema và output allowlist, rate limit, bound resources, secret hygiene. Test user A đọc/sửa resource B, user thường gọi admin route, mass assignment, payload lớn, provider response độc hại. Security header/HTTPS không chữa BOLA; validate/test phải gắn với từng flow.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "BOLA kiểm object ID; BFLA kiểm function/action; BOPLA kiểm properties. Một request có thể mắc nhiều loại. Deny by default và dùng current authenticated user từ server, không dùng userId client như authority. API Top 10 bản 2023 là tài liệu được liên kết; không gán nhầm với OWASP Web Top 10.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const visible=tasks.filter(t=>t.tenantId===actor.tenantId&&(actor.role===\"admin\"||t.ownerId===actor.id)).map(({id,title})=>({id,title}));",
+        "explanation": "OWASP API Security Top 10 2023 liệt kê BOLA, broken authentication, broken object property authorization, unrestricted resource consumption, broken function authorization, sensitive business flows, SSRF, misconfiguration, improper inventory và unsafe consumption. Danh sách không là checklist đủ mọi lỗi; bắt đầu threat model từ tài sản, endpoint và trust boundary cụ thể.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Chỉ dùng auth middleware rồi coi API an toàn",
+        "explanation": "Authn chứng minh identity, vẫn cần per-object/per-function authorization và output allowlist."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "OWASP API Security Top 10 2023",
+      "url": "https://api-security.owasp.org/editions/2023/en/0x11-t10/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Danh sách rủi ro chính thức."
+    },
+    {
+      "title": "OWASP BOLA",
+      "url": "https://api-security.owasp.org/editions/2023/en/0xa1-broken-object-level-authorization/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Object-level authorization."
+    },
+    {
+      "title": "OWASP BOPLA",
+      "url": "https://api-security.owasp.org/editions/2023/en/0xa3-broken-object-property-level-authorization/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Property exposure và mass assignment."
+    }
+  ],
+  "video": {
+    "videoId": "YYe0FdfdgDU",
+    "url": "https://www.youtube.com/watch?v=YYe0FdfdgDU",
+    "title": "OWASP API Security Top 10 Course – Secure Your Web Apps",
+    "instructor": "freeCodeCamp.org",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Scope task list và output theo quyền",
+      "type": "implement",
+      "instructions": "Export visibleTasks(actor,tasks). actor có positive integer id, tenantId và role admin/user; tasks array. Chỉ lấy task cùng tenant; admin thấy tất cả trong tenant, user chỉ task ownerId===actor.id. Trả mảng {id,title} mới, không lộ secret/ownerId. Invalid actor => [] để deny; không tin userId từ task query.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function visibleTasks(actor,tasks){\n  // Scope tenant + owner, output allowlist.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function visibleTasks(actor,tasks){if(!actor||!Number.isSafeInteger(actor.id)||actor.id<=0||!Number.isSafeInteger(actor.tenantId)||actor.tenantId<=0||![\"admin\",\"user\"].includes(actor.role)||!Array.isArray(tasks))return [];return tasks.filter(t=>t.tenantId===actor.tenantId&&(actor.role===\"admin\"||t.ownerId===actor.id)).map(({id,title})=>({id,title}));}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {visibleTasks}=await importEntry();const tasks=[{id:1,title:\"A\",tenantId:1,ownerId:1,secret:\"x\"},{id:2,title:\"B\",tenantId:1,ownerId:2}];assert.deepEqual(visibleTasks({id:1,tenantId:1,role:\"user\"},tasks),[{id:1,title:\"A\"}]);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {visibleTasks}=await importEntry();const tasks=[{id:1,title:\"A\",tenantId:1,ownerId:1,secret:\"x\"},{id:2,title:\"B\",tenantId:1,ownerId:2}];assert.deepEqual(visibleTasks({id:1,tenantId:1,role:\"user\"},tasks),[{id:1,title:\"A\"}]);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {visibleTasks}=await importEntry();const tasks=[{id:1,title:\"A\",tenantId:1,ownerId:2},{id:2,title:\"B\",tenantId:2,ownerId:1}];assert.deepEqual(visibleTasks({id:9,tenantId:1,role:\"admin\"},tasks),[{id:1,title:\"A\"}]);assert.deepEqual(visibleTasks({id:1,tenantId:1,role:\"user\"},tasks),[]);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {visibleTasks}=await importEntry();const tasks=[{id:1,title:\"A\",tenantId:1,ownerId:1,internalNote:\"private\"}];assert.deepEqual(visibleTasks(null,tasks),[]);assert.deepEqual(visibleTasks({id:1,tenantId:1,role:\"user\"},tasks)[0],{id:1,title:\"A\"});assert.equal(Object.hasOwn(visibleTasks({id:1,tenantId:1,role:\"user\"},tasks)[0],\"internalNote\"),false);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Export visibleTasks(actor,tasks). actor có positive integer id, tenantId và role admin/user; tasks array. Chỉ lấy task cùng tenant; admin thấy tất cả trong tenant, user chỉ task ownerId===actor.id. Trả mảng {id,title} mới, không lộ secret/ownerId. Invalid actor => [] để deny; không tin userId từ task query."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "BOLA là lỗi gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không có Redis"
+        },
+        {
+          "id": "b",
+          "text": "Thiếu CSP"
+        },
+        {
+          "id": "c",
+          "text": "Sai font"
+        },
+        {
+          "id": "d",
+          "text": "Thiếu quyền trên từng object"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Chỉ login không đủ để đọc object theo ID.",
+      "difficulty": "beginner",
+      "testedConcept": "OWASP API Top 10 là bản đồ rủi ro"
+    },
+    {
+      "id": "q2",
+      "question": "BOPLA liên quan gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ DNS"
+        },
+        {
+          "id": "b",
+          "text": "Chỉ rate limit"
+        },
+        {
+          "id": "c",
+          "text": "Lộ/cho sửa property không được phép"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ TLS"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Output/input property cần allowlist.",
+      "difficulty": "beginner",
+      "testedConcept": "BOLA và BOPLA là lỗi phổ biến"
+    },
+    {
+      "id": "q3",
+      "question": "Admin tenant A có mặc định xem tenant B không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có"
+        },
+        {
+          "id": "b",
+          "text": "Không"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ GET"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ local"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Tenant scope vẫn phải kiểm.",
+      "difficulty": "beginner",
+      "testedConcept": "Thiết kế control và test"
+    },
+    {
+      "id": "q4",
+      "question": "OWASP API Top 10 có thay threat model không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ với Express"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ với GraphQL"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Danh sách giúp nhận diện rủi ro, threat model vẫn theo hệ thống cụ thể.",
+      "difficulty": "beginner",
+      "testedConcept": "OWASP API Top 10 là bản đồ rủi ro"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Lỗ hổng Broken Object Property Level Authorization (BOPLA / Mass Assignment) xảy ra trong tình huống nào sau đây?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Khi dùng Zod `strictObject` chọn đúng các trường cho phép"
+        },
+        {
+          "id": "b",
+          "text": "Khi server trả header `X-Frame-Options: DENY`"
+        },
+        {
+          "id": "c",
+          "text": "Khi quên nén gzip phản hồi"
+        },
+        {
+          "id": "d",
+          "text": "Khi API lấy thẳng `req.body` gán vào DB (`db.updateUser(id, req.body)`) khiến kẻ xấu truyền thêm `{ \"role\": \"ADMIN\", \"isVerified\": true }` để tự leo thang quyền"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Mass Assignment / BOPLA phòng tránh bằng Zod allowlist chỉ pick đúng trường hợp lệ (`{ displayName, avatar }`) cho input và filter trường trả về cho output.",
+      "misconceptionNote": "Không bao giờ spread thẳng `...req.body` vào lệnh INSERT/UPDATE SQL.",
+      "difficulty": "intermediate",
+      "testedConcept": "BOPLA / Mass Assignment prevention"
+    }
+  ],
+  "summary": [
+    "OWASP API Security Top 10 2023 liệt kê BOLA, broken authentication, broken object property authorization, unrestricted resource consumption, broken function authorization, sensitive business flows, SSRF, misconfiguration, improper inventory và unsafe consumption.",
+    "BOLA: user A đổi /tasks/1 thành /tasks/2 và đọc task của B vì server chỉ kiểm login.",
+    "Kiểm quyền server-side từng object/function, input schema và output allowlist, rate limit, bound resources, secret hygiene."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

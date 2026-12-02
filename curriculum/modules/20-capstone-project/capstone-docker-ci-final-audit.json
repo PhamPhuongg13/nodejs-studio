@@ -1,0 +1,251 @@
+{
+  "id": "capstone-docker-ci-final-audit",
+  "moduleId": "20-capstone-project",
+  "order": 8,
+  "slug": "capstone-docker-ci-final-audit",
+  "title": "Capstone 8: Docker Compose, GitHub Actions CI & Final Release Audit",
+  "description": "Đóng gói Multi-stage Docker không chạy root, thiết lập pipeline GitHub Actions CI và chạy Final Release Audit trước khi bàn giao Capstone.",
+  "objectives": [
+    "Kiểm tra Dockerfile đa tầng (multi-stage build): image gọn nhẹ, `npm ci --omit=dev`, chạy bằng non-root user (`USER node`), có `HEALTHCHECK`.",
+    "Thiết lập GitHub Actions CI chuẩn (`npm ci` -> `typecheck` -> `lint` -> `test` -> `build`) chặn merge khi bất kỳ cổng nào lỗi.",
+    "Thực hiện Final Production Readiness Audit toàn bộ hệ thống Capstone trước khi phát hành."
+  ],
+  "prerequisites": [
+    "capstone-security-logging-shutdown",
+    "prod-readiness-lab"
+  ],
+  "importance": "P1",
+  "importanceReason": "Capstone chỉ thực sự hoàn thành khi có thể đóng gói sạch bằng Docker, tự động kiểm chứng qua CI pipeline và vượt qua checklist phát hành cuối cùng.",
+  "estimatedStudyMinutes": 50,
+  "learnContent": {
+    "whyThisMatters": "'Chạy được trên máy em' không phải đích đến của Backend Engineering. Ở bài cuối cùng này, bạn hoàn thiện quy trình đóng gói container an toàn (`USER node`, không chứa devDependencies và mã nguồn thừa) cùng CI workflow tự động hóa mọi bước kiểm tra chất lượng trước mỗi lần deploy.",
+    "sections": [
+      {
+        "id": "docker-hardening",
+        "title": "1. Tiêu chuẩn Dockerfile Production cho Node.js 24",
+        "calloutType": "concept",
+        "content": "- **Multi-stage Build**: Stage `builder` biên dịch TypeScript; stage `runner` dùng `node:24-alpine` (hoặc slim) chỉ copy `dist/` + `node_modules` từ `npm ci --omit=dev`.\n- **Non-root User**: Bắt buộc có `USER node` (tránh chạy process Node với quyền `root` trong container).\n- **`.dockerignore`**: Loại trừ `node_modules`, `.git`, `.env`, `*.db` khỏi build context để không lộ bí mật vào image layer!"
+      },
+      {
+        "id": "ci-pipeline-gates",
+        "title": "2. GitHub Actions CI Quality Gates",
+        "calloutType": "tip",
+        "content": "Mỗi Pull Request phải vượt qua tuần tự các bước: (1) `npm ci` (cài đúng lockfile, cấm `npm install`), (2) `npm run typecheck`, (3) `npm run test`, (4) `npm run build` (kèm build thử Docker image nếu có). Không bao giờ hardcode secrets trong `.github/workflows/*.yml` — luôn đọc qua `${{ secrets.* }}`."
+      },
+      {
+        "id": "final-release-signoff",
+        "title": "3. Nghiệm thu cuối cùng (Final Capstone Release Sign-off)",
+        "calloutType": "concept",
+        "content": "Checklist nghiệm thu tổng thể trước khi đánh dấu hoàn thành khóa học:\n1. Schema & Migrations chạy idempotent trên DB sạch.\n2. Auth (Argon2/Scrypt, JWT, Refresh Reuse Detection, RBAC Ownership) có test.\n3. Order/Inventory Transactions nguyên tử, Keyset Pagination chuẩn.\n4. Webhooks ký HMAC raw body + Idempotency + Background Queue + SSE.\n5. Security Headers, Rate Limit, Log Redaction, `/healthz` + `/readyz` draining.\n6. Docker multi-stage non-root + CI workflow xanh."
+      }
+    ],
+    "underTheHood": "Nếu giữ lại file `.env` trong image Docker hoặc copy thư mục `.git`, bất kỳ ai chạy `docker history` hoặc `docker exec` đọc được lớp image cũ đều trích xuất được bí mật ngay cả khi bạn xóa nó ở lệnh `RUN rm` phía sau (do bản chất Copy-on-Write layered filesystem của OCI image).",
+    "codeExamples": [
+      {
+        "id": "ex-production-dockerfile",
+        "title": "Mẫu Dockerfile Multi-stage an toàn cho Node.js 24",
+        "language": "dockerfile",
+        "code": "FROM node:24-alpine AS builder\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci\nCOPY . .\nRUN npm run build\n\nFROM node:24-alpine AS runner\nWORKDIR /app\nENV NODE_ENV=production\nCOPY package*.json ./\nRUN npm ci --omit=dev\nCOPY --from=builder /app/dist ./dist\nUSER node\nEXPOSE 3000\nCMD [\"node\", \"dist/index.js\"]",
+        "explanation": "Image cuối chỉ chứa runtime dependencies, code đã build và chạy dưới quyền non-root `node`.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Chạy container với quyền `root` và dùng `npm install` thay vì `npm ci`",
+        "wrongCode": "FROM node:24\nCOPY . .\nRUN npm install\nCMD [\"node\", \"src/index.js\"]",
+        "rightCode": "Dùng multi-stage + `npm ci --omit=dev` + `USER node` + file `.dockerignore` loại bỏ `.env` và `.git`.",
+        "explanation": "`npm install` có thể âm thầm sửa `package-lock.json` và kéo phiên bản lệch với máy dev, còn chạy `root` làm tăng hậu quả nếu xảy ra RCE."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Docker Official Docs — Multi-stage Builds & Best Practices",
+      "url": "https://docs.docker.com/build/building/multi-stage/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Hướng dẫn tối ưu kích thước image và loại bỏ công cụ build khỏi production container."
+    },
+    {
+      "title": "GitHub Actions Official Docs — Building and Testing Node.js",
+      "url": "https://docs.github.com/en/actions/use-cases-and-examples/building-and-testing/building-and-testing-nodejs",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Mẫu CI workflow chuẩn dùng `actions/setup-node` với cache và `npm ci`."
+    }
+  ],
+  "video": {
+    "videoId": "y7S2oSjJ8PA",
+    "url": "https://www.youtube.com/watch?v=y7S2oSjJ8PA",
+    "title": "GitHub Actions Tutorial - Deploy Node.js Application with CI CD",
+    "instructor": "Piyush Garg",
+    "publishedAt": "2024-05-01",
+    "duration": "33:25",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Hướng dẫn xây dựng quy trình CI/CD GitHub Actions hoàn chỉnh cho ứng dụng Node.js."
+  },
+  "videoSelectionReason": "Minh họa rõ cách kết nối test, build Docker và kiểm soát chất lượng trên GitHub Actions CI.",
+  "codeExercises": [
+    {
+      "id": "ex-capstone-release-auditor",
+      "title": "Xây dựng Final Release Audit Gate (Dockerfile + CI + Security Checklist)",
+      "type": "implement",
+      "instructions": "Hoàn thiện `auditCapstoneRelease({ dockerfile, dockerignore, ciWorkflow, packageScripts })` trong `index.js` để kiểm tra điều kiện phát hành Capstone:\n- Kiểm tra `dockerfile` (string): phải có ít nhất 2 dòng `FROM ` (multi-stage), phải có `USER node` (hoặc non-root `USER <name>` không phải `USER root`), phải có `--omit=dev` (hoặc `--only=production`) và dùng `npm ci`, và KHÔNG chứa từ khóa `latest` không ghim version sau `node:` (VD báo `'UNPINNED_NODE_IMAGE'` nếu có `FROM node:latest`).\n- Kiểm tra `dockerignore` (mảng hoặc string): bắt buộc loại trừ `.env` và `node_modules` và `.git` (thiếu cái nào thêm `'DOCKERIGNORE_MISSING_<ITEM>'`).\n- Kiểm tra `ciWorkflow` (string): bắt buộc chạy `npm ci` và cả 3 bước `typecheck`, `test`, `build` (thiếu bước nào thêm `'CI_MISSING_<STEP>'`).\n- Kiểm tra `packageScripts` (object): phải định nghĩa các script `build`, `start`, `test`, `typecheck`.\n- Trả về `{ ready: blockers.length === 0, blockers, score }` trong đó `score = Math.max(0, 100 - blockers.length * 15)`.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function auditCapstoneRelease({ dockerfile, dockerignore, ciWorkflow, packageScripts }) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function auditCapstoneRelease({ dockerfile = '', dockerignore = '', ciWorkflow = '', packageScripts = {} }) {\n  const blockers = [];\n  const df = String(dockerfile);\n  const fromCount = (df.match(/^\\s*FROM\\s+/gim) ?? []).length;\n  if (fromCount < 2) blockers.push('DOCKER_NOT_MULTISTAGE');\n  if (/FROM\\s+node:latest/i.test(df)) blockers.push('UNPINNED_NODE_IMAGE');\n  const userMatches = [...df.matchAll(/^\\s*USER\\s+(\\S+)/gim)];\n  const lastUser = userMatches[userMatches.length - 1]?.[1]?.toLowerCase();\n  if (!lastUser || lastUser === 'root' || lastUser === '0') blockers.push('DOCKER_RUNNING_AS_ROOT');\n  if (!/npm\\s+ci\\s+--omit=dev/.test(df)) blockers.push('DOCKER_MISSING_OMIT_DEV_CI');\n\n  const diText = Array.isArray(dockerignore) ? dockerignore.join('\\n') : String(dockerignore);\n  const diLines = diText.split(/\\r?\\n/).map((l) => l.trim());\n  for (const item of ['.env', 'node_modules', '.git']) {\n    if (!diLines.some((l) => l === item || l === item + '/')) {\n      blockers.push(`DOCKERIGNORE_MISSING_${item.replace('.', '').toUpperCase()}`);\n    }\n  }\n\n  const ci = String(ciWorkflow);\n  if (!/npm\\s+ci\\b/.test(ci)) blockers.push('CI_MISSING_NPM_CI');\n  for (const step of ['typecheck', 'test', 'build']) {\n    if (!ci.includes(step)) blockers.push(`CI_MISSING_${step.toUpperCase()}`);\n  }\n\n  for (const sc of ['build', 'start', 'test', 'typecheck']) {\n    if (!packageScripts || typeof packageScripts[sc] !== 'string' || !packageScripts[sc].trim()) {\n      blockers.push(`SCRIPT_MISSING_${sc.toUpperCase()}`);\n    }\n  }\n\n  return {\n    ready: blockers.length === 0,\n    blockers,\n    score: Math.max(0, 100 - blockers.length * 15),\n  };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-production-ready-audit-passes",
+          "name": "Đạt 100 điểm READY khi Dockerfile multi-stage non-root, .dockerignore và CI đầy đủ",
+          "testCode": "const { auditCapstoneRelease } = await importEntry();\nconst res = auditCapstoneRelease({\n  dockerfile: 'FROM node:24-alpine AS builder\\nRUN npm ci\\nFROM node:24-alpine AS runner\\nRUN npm ci --omit=dev\\nUSER node\\nCMD [\"node\",\"dist/index.js\"]',\n  dockerignore: '.env\\nnode_modules\\n.git\\n',\n  ciWorkflow: 'steps:\\n  - run: npm ci\\n  - run: npm run typecheck\\n  - run: npm test\\n  - run: npm run build',\n  packageScripts: { build: 'tsc', start: 'node dist/index.js', test: 'vitest run', typecheck: 'tsc --noEmit' }\n});\nassert.equal(res.ready, true);\nassert.equal(res.score, 100);\nassert.deepEqual(res.blockers, []);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-catch-root-container-and-missing-ignore",
+          "name": "Bắt lỗi chạy USER root, image node:latest, thiếu .env trong .dockerignore và thiếu bước CI",
+          "testCode": "const { auditCapstoneRelease } = await importEntry();\nconst bad = auditCapstoneRelease({\n  dockerfile: 'FROM node:latest\\nRUN npm install\\nUSER root\\nCMD [\"node\",\"index.js\"]',\n  dockerignore: 'node_modules\\n',\n  ciWorkflow: 'run: npm test',\n  packageScripts: { start: 'node index.js' }\n});\nassert.equal(bad.ready, false);\nassert.ok(bad.blockers.includes('DOCKER_NOT_MULTISTAGE'));\nassert.ok(bad.blockers.includes('UNPINNED_NODE_IMAGE'));\nassert.ok(bad.blockers.includes('DOCKER_RUNNING_AS_ROOT'));\nassert.ok(bad.blockers.includes('DOCKERIGNORE_MISSING_ENV'));\nassert.ok(bad.blockers.includes('CI_MISSING_TYPECHECK'));\nassert.ok(bad.score < 50);"
+        }
+      ],
+      "hints": [
+        "Kiểm tra dòng `USER` cuối cùng trong Dockerfile để xác định user thực tế chạy `CMD`.",
+        "Tách dòng `.dockerignore` theo xuống dòng và kiểm tra `.env`, `node_modules`, `.git`."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 3000,
+      "expectedBehavior": "Kiểm toán tự động Dockerfile, .dockerignore, CI workflow và scripts trước khi release."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Tại sao `.dockerignore` BẮT BUỘC phải chứa `.env` và `.git` trước khi chạy `docker build`?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì Express không chạy nếu có `.gitignore`"
+        },
+        {
+          "id": "b",
+          "text": "Để Docker tự động chạy `npm test`"
+        },
+        {
+          "id": "c",
+          "text": "Để cho phép chạy container bằng quyền `root`"
+        },
+        {
+          "id": "d",
+          "text": "Để lệnh `COPY . .` không đóng gói nhầm mật khẩu/JWT_SECRET local và lịch sử git nhạy cảm vào bên trong các layer của Docker image"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Mọi file gửi trong build context có nguy cơ nằm vĩnh viễn trong layer image nếu không chặn qua `.dockerignore`.",
+      "misconceptionNote": "Không nên dựa vào `RUN rm .env` trong Dockerfile — layer trước đó vẫn lưu file `.env` trong registry!",
+      "difficulty": "beginner",
+      "testedConcept": ".dockerignore secret protection"
+    },
+    {
+      "id": "q2",
+      "question": "Tại sao Dockerfile production nên kết thúc bằng `USER node` thay vì chạy mặc định (`root`)?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để cho phép listen port 80 mà không cần proxy"
+        },
+        {
+          "id": "b",
+          "text": "Để CPU chạy nhanh gấp đôi"
+        },
+        {
+          "id": "c",
+          "text": "Áp dụng Principle of Least Privilege: nếu ứng dụng bị khai thác RCE, kẻ tấn công không có đặc quyền root trong container"
+        },
+        {
+          "id": "d",
+          "text": "Vì Alpine Linux chỉ có 1 user duy nhất"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Chạy non-root giảm thiểu bán kính sát thương bảo mật khi có lỗ hổng ở ứng dụng hoặc thư viện bên thứ ba.",
+      "misconceptionNote": "Khi chuyển sang `USER node`, hãy đảm bảo thư mục ghi dữ liệu (ví dụ volume SQLite) thuộc quyền sở hữu của user `node` (`chown`).",
+      "difficulty": "beginner",
+      "testedConcept": "Non-root Docker execution"
+    },
+    {
+      "id": "q3",
+      "question": "Sự khác biệt giữa `npm ci` và `npm install` trong GitHub Actions CI & Dockerfile là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "`npm ci` bỏ qua mọi dependencies"
+        },
+        {
+          "id": "b",
+          "text": "`npm ci` cài chính xác 100% phiên bản trong `package-lock.json` và báo lỗi ngay nếu lockfile lệch với `package.json`, đảm bảo build tái lập"
+        },
+        {
+          "id": "c",
+          "text": "`npm install` chạy offline còn `npm ci` thì không"
+        },
+        {
+          "id": "d",
+          "text": "Không có khác biệt nào"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "`npm ci` nhanh hơn, xóa `node_modules` cũ cho môi trường sạch và đảm bảo môi trường dev/CI/prod dùng y hệt một cây dependency.",
+      "misconceptionNote": "Dùng `npm ci --omit=dev` ở stage runner cuối cùng để loại bỏ compiler/test tools nặng nề khỏi image production.",
+      "difficulty": "beginner",
+      "testedConcept": "Reproducible CI builds with npm ci"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Lợi ích kép của Multi-stage Docker Build (`builder` -> `runner` với `npm ci --omit=dev`) khi đóng gói ứng dụng Node.js/TypeScript là gì?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Cho phép image chạy quyền root an toàn hơn"
+        },
+        {
+          "id": "b",
+          "text": "Cho phép sửa code `.ts` trực tiếp trong container production rồi reload"
+        },
+        {
+          "id": "c",
+          "text": "Bỏ qua kiểm tra typecheck khi chạy CI"
+        },
+        {
+          "id": "d",
+          "text": "Image production nhỏ gọn hơn rất nhiều (không chứa TypeScript compiler, Vitest hay source `.ts` thừa) và thu hẹp bề mặt tấn công nhờ bỏ `devDependencies`"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Stage cuối chỉ mang đúng runtime artifact (`dist/` + runtime deps), giảm thời gian pull image và giảm số gói dính CVE.",
+      "misconceptionNote": "Nếu cần chạy `node dist/index.js`, production container không cần `typescript`, `@types/*`, `vitest` hay `tsx`.",
+      "difficulty": "intermediate",
+      "testedConcept": "Multi-stage Docker image hygiene"
+    }
+  ],
+  "summary": [
+    "Đóng gói production bằng Multi-stage Dockerfile (`npm ci --omit=dev`, `USER node`) đi kèm `.dockerignore` chặt chẽ.",
+    "Ép mọi thay đổi đi qua GitHub Actions CI (`npm ci` -> `typecheck` -> `test` -> `build`) trước khi phát hành."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

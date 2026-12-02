@@ -1,0 +1,284 @@
+{
+  "id": "express5-req-res-helpers",
+  "moduleId": "05-express5-fundamentals-routing",
+  "order": 2,
+  "slug": "express5-req-res-helpers",
+  "title": "Request & Response Helpers: res.json, res.status, res.sendStatus",
+  "description": "Sử dụng đúng APIs của Express 5 và tránh các chữ ký deprecated đã bị loại bỏ.",
+  "prerequisites": [
+    "express5-bootstrap-lifecycle"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 20,
+  "objectives": [
+    "Giải thích và áp dụng request mang dữ liệu trong Node.js.",
+    "Giải thích và áp dụng response rõ ràng trong Node.js.",
+    "Giải thích và áp dụng thay đổi express 5 trong Node.js."
+  ],
+  "importanceReason": "Nắm chuẩn req/res helpers của Express 5 đảm bảo bạn viết controller gọn sạch và không dính chữ ký API đã bị loại bỏ.",
+  "learnContent": {
+    "whyThisMatters": "Sử dụng đúng APIs của Express 5 và tránh các chữ ký deprecated đã bị loại bỏ. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Request mang dữ liệu",
+        "content": "req.method, req.path, req.params, req.query, req.headers và req.body có nguồn và mức tin cậy khác nhau. req.body chỉ có sau body parser phù hợp; mọi giá trị client gửi phải validate trước khi dùng.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Response rõ ràng",
+        "content": "res.status(code).json(value) đặt status và JSON Content-Type; res.sendStatus(code) gửi reason phrase dưới dạng text, không phù hợp khi API cần JSON error schema. res.json tự serialize, nhưng không tự giải quyết vòng tham chiếu hay dữ liệu nhạy cảm.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Thay đổi Express 5",
+        "content": "Các chữ ký cũ res.send(body,status) và res.send(status) đã bị bỏ. Viết res.status(status).send(body) hoặc res.sendStatus(status). Tránh trộn status/headers sau khi response đã được gửi; kiểm tra res.headersSent trong error handler.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "res.status trả chính response để chain; res.json cuối cùng gọi gửi body và kết thúc request. Status phải là integer hợp lệ; res.sendStatus tạo text body trừ các status không cho body. Khi gửi 204, không mong JSON body được truyền đi.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "app.post(\"/tasks\",(req,res)=>{const task={id:\"1\",title:req.body.title};res.status(201).json({task})});",
+        "explanation": "req.method, req.path, req.params, req.query, req.headers và req.body có nguồn và mức tin cậy khác nhau. req.body chỉ có sau body parser phù hợp; mọi giá trị client gửi phải validate trước khi dùng.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Dùng res.send(404) theo Express 4 cũ",
+        "explanation": "Express 5 bỏ chữ ký này; dùng res.sendStatus(404) hoặc res.status(404).json({error:\"Not found\"})."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Express 5 Response API",
+      "url": "https://expressjs.com/en/5x/api/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "res.status, res.json và res.sendStatus."
+    },
+    {
+      "title": "Express 5 Migration",
+      "url": "https://expressjs.com/en/guide/migrating-5/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Các response signatures bị loại."
+    }
+  ],
+  "video": {
+    "videoId": "yCbLCWHRnjU",
+    "url": "https://www.youtube.com/watch?v=yCbLCWHRnjU",
+    "title": "How to Create a Server in Node.js Using Express",
+    "instructor": "CodePress Academy by Sanjay Kumar Verma",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Gửi JSON response đúng status",
+      "type": "implement",
+      "instructions": "Viết sendTask(res, task). Nếu task tồn tại, gọi res.status(200).json({task}); nếu null/undefined, gọi res.status(404).json({error:\"Not found\"}). Trả lại kết quả của res.json. Test dùng response spy để kiểm tra đúng API call; code chạy thật trong express-sandbox.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function sendTask(res,task){\n  // Chain status và json.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function sendTask(res,task){return task==null?res.status(404).json({error:\"Not found\"}):res.status(200).json({task});}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {sendTask}=await importEntry();const calls=[];const res={status(n){calls.push(n);return this},json(v){calls.push(v);return \"sent\"}};assert.equal(sendTask(res,{id:\"1\"}),\"sent\");assert.deepEqual(calls,[200,{task:{id:\"1\"}}]);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {sendTask}=await importEntry();const calls=[];const res={status(n){calls.push(n);return this},json(v){calls.push(v);return \"sent\"}};assert.equal(sendTask(res,{id:\"1\"}),\"sent\");assert.deepEqual(calls,[200,{task:{id:\"1\"}}]);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {sendTask}=await importEntry();const calls=[];const res={status(n){calls.push(n);return this},json(v){calls.push(v)}};sendTask(res,null);assert.deepEqual(calls,[404,{error:\"Not found\"}]);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {sendTask}=await importEntry();const calls=[];const res={status(n){calls.push(n);return this},json(v){calls.push(v)}};sendTask(res,{id:\"0\"});assert.equal(calls[0],200);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết sendTask(res, task). Nếu task tồn tại, gọi res.status(200).json({task}); nếu null/undefined, gọi res.status(404).json({error:\"Not found\"}). Trả lại kết quả của res.json. Test dùng response spy để kiểm tra đúng API call; code chạy thật trong express-sandbox."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "req.body có sẵn trước parser không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ GET"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ HTTPS"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Body parser phải chạy trước route để tạo req.body.",
+      "difficulty": "beginner",
+      "testedConcept": "Request mang dữ liệu"
+    },
+    {
+      "id": "q2",
+      "question": "Cách gửi JSON 201?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "res.send(data,201)"
+        },
+        {
+          "id": "b",
+          "text": "res.status(201).json(data)"
+        },
+        {
+          "id": "c",
+          "text": "res.send(201)"
+        },
+        {
+          "id": "d",
+          "text": "res.json(201,data)"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Express 5 dùng status() rồi json().",
+      "difficulty": "beginner",
+      "testedConcept": "Response rõ ràng"
+    },
+    {
+      "id": "q3",
+      "question": "res.sendStatus(404) thường gửi gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không body trong mọi trường hợp"
+        },
+        {
+          "id": "b",
+          "text": "JSON error object"
+        },
+        {
+          "id": "c",
+          "text": "Text status message"
+        },
+        {
+          "id": "d",
+          "text": "Redirect"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "sendStatus gửi reason phrase dạng text cho status có body.",
+      "difficulty": "beginner",
+      "testedConcept": "Thay đổi Express 5"
+    },
+    {
+      "id": "q4",
+      "question": "Có nên tin req.params mà không validate?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ localhost"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ ID số"
+        },
+        {
+          "id": "d",
+          "text": "Không"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Params là dữ liệu từ URL do client điều khiển.",
+      "difficulty": "beginner",
+      "testedConcept": "Request mang dữ liệu"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Trong Express 5, lời gọi nào của Express 4 bị loại bỏ và phải thay bằng `res.status(404).json(...)` hoặc `res.sendStatus(404)`?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "`res.setHeader(...)`"
+        },
+        {
+          "id": "b",
+          "text": "`res.status(200).json(data)`"
+        },
+        {
+          "id": "c",
+          "text": "`res.send(404)` và `res.json(status, obj)` (các chữ ký 2 tham số đảo ngược hoặc truyền số làm body)"
+        },
+        {
+          "id": "d",
+          "text": "`res.redirect(302, url)`"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Express 5 chuẩn hóa chữ ký bằng cách bỏ `res.send(status)` và `res.json(obj, status)` để tránh nhầm gửi số nguyên thành status code.",
+      "misconceptionNote": "Muốn gửi một số nguyên làm body text cần chuyển thành chuỗi hoặc dùng `res.json({ value: 404 })`.",
+      "difficulty": "intermediate",
+      "testedConcept": "Express 5 removed response signatures"
+    }
+  ],
+  "summary": [
+    "Các chữ ký cũ res.send(body,status) và res.send(status) đã bị bỏ.",
+    "Viết res.status(status).send(body) hoặc res.sendStatus(status).",
+    "Tránh trộn status/headers sau khi response đã được gửi; kiểm tra res.headersSent trong error handler."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

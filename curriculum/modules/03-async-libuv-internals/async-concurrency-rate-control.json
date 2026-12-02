@@ -1,0 +1,248 @@
+{
+  "id": "async-concurrency-rate-control",
+  "moduleId": "03-async-libuv-internals",
+  "order": 4,
+  "slug": "async-concurrency-rate-control",
+  "title": "Bounded Concurrency (Queue/Worker Pool) cho Async Tasks",
+  "description": "Kiểm soát số lượng promise chạy đồng thời tránh sập DB/API.",
+  "prerequisites": [
+    "js-promise-combinators"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng concurrency không phải unlimited trong Node.js.",
+    "Giải thích và áp dụng worker pool nhỏ trong Node.js.",
+    "Giải thích và áp dụng rate limit khác concurrency trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Kiểm soát số lượng promise chạy đồng thời tránh sập DB/API. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Concurrency không phải unlimited",
+        "content": "Promise.all khởi động tất cả task đã tạo; với hàng nghìn yêu cầu DB/API, số kết nối và bộ nhớ có thể vượt giới hạn. Đặt maxConcurrent và chỉ khởi động task mới khi một task hoàn tất.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Worker pool nhỏ",
+        "content": "Dùng số worker async cố định lấy index tiếp theo từ bộ đếm chia sẻ. Lưu kết quả ở đúng index để giữ thứ tự input. Nếu một task reject, cần quyết định fail-fast hay thu lỗi từng task; bài này fail-fast.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Rate limit khác concurrency",
+        "content": "Concurrency giới hạn số task đang chạy cùng lúc, còn rate limit giới hạn số task bắt đầu trong một khoảng thời gian. Một request rất chậm có thể làm concurrency đầy dù rate thấp.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "async worker chạy tới await đầu tiên rồi nhường quyền; bộ đếm index được lấy đồng bộ trước await nên mỗi worker nhận một task khác nhau trong một JS process. Giới hạn concurrency bảo vệ tài nguyên cục bộ nhưng không thay thế giới hạn phân tán nếu có nhiều process.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const results=await Promise.all([readA(),readB()]); // cả hai được bắt đầu trước khi await",
+        "explanation": "Promise.all khởi động tất cả task đã tạo; với hàng nghìn yêu cầu DB/API, số kết nối và bộ nhớ có thể vượt giới hạn. Đặt maxConcurrent và chỉ khởi động task mới khi một task hoàn tất.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "map toàn bộ task thành Promise rồi mới giới hạn",
+        "explanation": "Khi Promise đã tạo từ hàm async, công việc thường đã bắt đầu; cần trì hoãn gọi task function."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "MDN Promise.all",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Cơ chế Promise.all và thứ tự kết quả."
+    }
+  ],
+  "video": {
+    "videoId": "R_zOWW_I9P8",
+    "url": "https://www.youtube.com/watch?v=R_zOWW_I9P8",
+    "title": "Handle Rate Limits in Node.js with Promise Queues & Concurrency Control (p-queue)",
+    "instructor": "Rowadz",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Chạy task với concurrency hữu hạn",
+      "type": "implement",
+      "instructions": "Viết async mapLimit(items,limit,worker): validate limit nguyên dương; chạy tối đa limit lời gọi worker đồng thời; trả kết quả theo thứ tự input. Task lỗi làm hàm reject.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export async function mapLimit(items,limit,worker) {\n  // Tạo tối đa limit worker.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export async function mapLimit(items,limit,worker) {\n  if(!Number.isInteger(limit)||limit<1) throw new RangeError(\"Invalid limit\");\n  const results=new Array(items.length);let next=0;\n  async function run(){while(next<items.length){const i=next++;results[i]=await worker(items[i],i);}}\n  await Promise.all(Array.from({length:Math.min(limit,items.length)},run));\n  return results;\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {mapLimit}=await importEntry();assert.deepEqual(await mapLimit([1,2,3],2,async x=>x*2),[2,4,6]);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {mapLimit}=await importEntry();assert.deepEqual(await mapLimit([1,2,3],2,async x=>x*2),[2,4,6]);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {mapLimit}=await importEntry();let active=0,max=0;await mapLimit([1,2,3,4],2,async x=>{active++;max=Math.max(max,active);await new Promise(r=>setTimeout(r,1));active--;return x});assert.equal(max,2);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {mapLimit}=await importEntry();await assert.rejects(mapLimit([1],0,async x=>x),RangeError);assert.deepEqual(await mapLimit([],2,async x=>x),[]);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết async mapLimit(items,limit,worker): validate limit nguyên dương; chạy tối đa limit lời gọi worker đồng thời; trả kết quả theo thứ tự input. Task lỗi làm hàm reject."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Promise.all tự giới hạn số task không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ Node"
+        },
+        {
+          "id": "b",
+          "text": "Có, mặc định 4"
+        },
+        {
+          "id": "c",
+          "text": "Không"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ HTTP"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Promise.all chờ các Promise đã được tạo; nó không giới hạn thời điểm task bắt đầu.",
+      "difficulty": "intermediate",
+      "testedConcept": "Concurrency không phải unlimited"
+    },
+    {
+      "id": "q2",
+      "question": "Concurrency limit đo gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Số CPU"
+        },
+        {
+          "id": "b",
+          "text": "Số task mỗi phút"
+        },
+        {
+          "id": "c",
+          "text": "Dung lượng file"
+        },
+        {
+          "id": "d",
+          "text": "Số task đang hoạt động"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Concurrency đếm công việc chưa hoàn tất tại một thời điểm.",
+      "difficulty": "intermediate",
+      "testedConcept": "Worker pool nhỏ"
+    },
+    {
+      "id": "q3",
+      "question": "Rate limit khác gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Giới hạn số lần bắt đầu theo thời gian"
+        },
+        {
+          "id": "b",
+          "text": "Luôn giống concurrency"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ giới hạn RAM"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ cho DB"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Rate limit kiểm soát tốc độ khởi động; concurrency kiểm soát số đang chạy.",
+      "difficulty": "intermediate",
+      "testedConcept": "Rate limit khác concurrency"
+    },
+    {
+      "id": "q4",
+      "question": "Kết quả mapLimit nên theo thứ tự nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Thứ tự hoàn tất"
+        },
+        {
+          "id": "b",
+          "text": "Input"
+        },
+        {
+          "id": "c",
+          "text": "Ngẫu nhiên"
+        },
+        {
+          "id": "d",
+          "text": "Theo thời gian"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Lưu theo index input để caller nhận kết quả ổn định.",
+      "difficulty": "intermediate",
+      "testedConcept": "Concurrency không phải unlimited"
+    }
+  ],
+  "summary": [
+    "Dùng số worker async cố định lấy index tiếp theo từ bộ đếm chia sẻ.",
+    "Concurrency giới hạn số task đang chạy cùng lúc, còn rate limit giới hạn số task bắt đầu trong một khoảng thời gian."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

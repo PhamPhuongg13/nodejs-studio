@@ -1,0 +1,279 @@
+{
+  "id": "capstone-architecture-spec",
+  "moduleId": "20-capstone-project",
+  "order": 1,
+  "slug": "capstone-architecture-spec",
+  "title": "Capstone 1: Yêu cầu Hệ thống, ERD & Architecture Decision Record",
+  "description": "Chốt phạm vi nghiệp vụ, thiết kế ERD chuẩn hóa và viết Architecture Decision Record (ADR) trước khi lập trình Capstone.",
+  "objectives": [
+    "Xác định Functional & Non-Functional Requirements (SLA, bảo mật, nhất quán dữ liệu) cho dự án OrderFlow Backend.",
+    "Thiết kế lược đồ ERD gồm `users`, `refresh_tokens`, `products`, `orders`, `order_items`, `webhook_events` với ràng buộc toàn vẹn.",
+    "Ghi nhận các quyết định kiến trúc cốt lõi theo mẫu ADR (Context -> Decision -> Consequences)."
+  ],
+  "prerequisites": [
+    "arch-clean-hexagonal-ports-adapters",
+    "sysdesign-monolith-vs-microservices"
+  ],
+  "importance": "P0",
+  "importanceReason": "Capstone mở đầu toàn bộ dự án tốt nghiệp thực chiến; thiết kế sai ERD hoặc thiếu ranh giới module sẽ khiến toàn bộ 7 bước code phía sau phải đập đi làm lại.",
+  "estimatedStudyMinutes": 40,
+  "learnContent": {
+    "whyThisMatters": "Một kỹ sư backend giỏi không lao vào viết route ngay khi nhận đề bài. Họ làm rõ thực thể nghiệp vụ, ràng buộc tiền bạc/tồn kho (`INTEGER cents`, `CHECK(stock >= 0)`), chiến lược tách Modular Monolith (Domain vs Adapters) và các đánh đổi ADR để cả team đồng thuận từ ngày đầu.",
+    "sections": [
+      {
+        "id": "capstone-domain-scope",
+        "title": "1. Đặc tả bài toán OrderFlow Backend API",
+        "calloutType": "concept",
+        "content": "Trong Module 20 Capstone, chúng ta xây dựng backend **OrderFlow** gồm 4 module độc lập theo kiến trúc Modular Monolith:\n- **Auth Module**: Đăng ký/đăng nhập, băm mật khẩu mạnh, Access + Refresh Token rotation, RBAC (`USER`, `ADMIN`).\n- **Catalog & Orders Module**: Quản lý tồn kho, đặt đơn đa sản phẩm bằng Transaction nguyên tử, phân trang Cursor.\n- **Async & Integrations Module**: Nhận webhook thanh toán ký HMAC-SHA256 kèm idempotency, hàng đợi job nền và SSE progress.\n- **Platform Module**: Structured JSON logging có redaction, rate limit, `/healthz` + `/readyz` và graceful shutdown."
+      },
+      {
+        "id": "erd-and-invariants",
+        "title": "2. Thiết kế ERD & Bất biến dữ liệu (Data Invariants)",
+        "calloutType": "tip",
+        "content": "- Lưu mọi số tiền bằng **số nguyên đơn vị nhỏ nhất** (`price_cents INTEGER NOT NULL CHECK(price_cents >= 0)`), tuyệt đối không dùng `REAL`/`FLOAT` để tránh sai số dấu phẩy động.\n- Mọi bảng nghiệp vụ dùng `FOREIGN KEY` và chỉ mục rõ ràng cho khóa ngoại/lọc chính (`orders(user_id, created_at DESC, id DESC)`).\n- `order_items` phải chụp lại `unit_price_cents` tại thời điểm mua để sau này giá sản phẩm đổi không làm sai lịch sử hóa đơn."
+      },
+      {
+        "id": "adr-format",
+        "title": "3. Cấu trúc chuẩn của một Architecture Decision Record (ADR)",
+        "calloutType": "concept",
+        "content": "Mỗi ADR ngắn gọn khoảng 1 trang gồm 4 phần: **Title & Status** (`Proposed/Accepted`), **Context** (bài toán và ràng buộc RAM/team), **Decision** (chọn Modular Monolith + SQLite/Postgres + Zod v4), và **Consequences** (lợi ích đạt được + nợ kỹ thuật chấp nhận)."
+      }
+    ],
+    "underTheHood": "Khi thiết kế bất biến (`CHECK(stock >= 0)`, `UNIQUE(event_id)`, khóa ngoại `ON DELETE RESTRICT`) ngay trong schema database thay vì chỉ kiểm tra ở tầng JavaScript, bạn biến Database thành tuyến phòng thủ cuối cùng chống race condition và bug logic.",
+    "codeExamples": [
+      {
+        "id": "ex-capstone-adr-check",
+        "title": "Chuẩn hóa cấu trúc ADR và kiểm tra ràng buộc tiền tệ nguyên",
+        "language": "javascript",
+        "code": "export function calculateOrderLineCents(unitPriceCents, quantity) {\n  if (!Number.isInteger(unitPriceCents) || !Number.isInteger(quantity) || quantity <= 0) {\n    throw new Error('Monetary values and quantities must be integers');\n  }\n  return unitPriceCents * quantity;\n}\nconsole.log('3 items @ 1999 cents =', calculateOrderLineCents(1999, 3));",
+        "explanation": "Tính toán tiền tệ bằng integer cents loại bỏ hoàn toàn lỗi `0.1 + 0.2 === 0.30000000000000004`.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Quên lưu snapshot giá mua trong `order_items` và tham chiếu trực tiếp `products.price`",
+        "wrongCode": "SELECT SUM(oi.qty * p.price) FROM order_items oi JOIN products p ON p.id = oi.product_id;",
+        "rightCode": "SELECT total_cents FROM orders WHERE id = ?; -- order_items lưu unit_price_cents lúc đặt đơn",
+        "explanation": "Nếu tháng sau shop tăng giá sản phẩm, toàn bộ hóa đơn lịch sử năm ngoái sẽ bị thay đổi số tiền sai lệch."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "ADR GitHub Organization — Architecture Decision Records",
+      "url": "https://adr.github.io/madr/",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Mẫu MADR chuẩn công nghiệp giúp ghi lại các quyết định thiết kế kiến trúc súc tích, có thể kiểm duyệt."
+    },
+    {
+      "title": "PostgreSQL / SQLite Best Practice — Representing Money as Integer Cents",
+      "url": "https://www.sqlite.org/datatype3.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Hiểu storage classes của SQLite để thiết kế schema chặt chẽ bằng INTEGER/TEXT/STRICT."
+    }
+  ],
+  "video": {
+    "videoId": "VmY22KuRDbk",
+    "url": "https://www.youtube.com/watch?v=VmY22KuRDbk",
+    "title": "How to implement Clean Architecture in Node.js (and why it's important)",
+    "instructor": "Web Dev Cody",
+    "publishedAt": "2023-07-01",
+    "duration": "19:31",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Tổng quan cách phân tầng Entities, UseCases và Adapters trước khi khởi tạo dự án Capstone."
+  },
+  "videoSelectionReason": "Hướng dẫn thực tế cách chia lớp Clean Architecture trong Node.js phù hợp làm kiến trúc khung cho Capstone.",
+  "codeExercises": [
+    {
+      "id": "ex-capstone-spec-validator",
+      "title": "Xây dựng Capstone Spec & Architecture Gate Validator",
+      "type": "implement",
+      "instructions": "Hoàn thiện `validateCapstoneSpec(spec)` trong `index.js` để kiểm tra bản thiết kế hệ thống trước khi code:\n- `spec` gồm `{ adrs: Array<{ id, status, context, decision }>, tables: Array<{ name, columns: Array<{ name, type }>, indexes?: string[] }>, modules: Array<{ name, imports: string[] }> }`.\n- Kiểm tra ít nhất 1 ADR có `status === 'ACCEPTED'` và đủ `context`, `decision` không rỗng; thiếu báo lỗi `'MISSING_ACCEPTED_ADR'`.\n- Kiểm tra mọi cột có tên kết thúc bằng `_price` hoặc `_cents` hoặc `_amount` PHẢI có `type === 'INTEGER'` (cấm `'FLOAT'`/`'REAL'`); vi phạm báo `'NON_INTEGER_MONEY_COLUMN:<table.column>'`.\n- Kiểm tra đồ thị `modules` không có phụ thuộc vòng (circular dependency); nếu có cycle báo `'MODULE_CYCLE_DETECTED'`.\n- Trả về `{ valid: errors.length === 0, errors }`.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function validateCapstoneSpec(spec) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function validateCapstoneSpec(spec) {\n  const errors = [];\n  const adrs = spec?.adrs ?? [];\n  const tables = spec?.tables ?? [];\n  const modules = spec?.modules ?? [];\n\n  const hasAccepted = adrs.some(\n    (a) => a.status === 'ACCEPTED' && String(a.context ?? '').trim().length > 0 && String(a.decision ?? '').trim().length > 0\n  );\n  if (!hasAccepted) errors.push('MISSING_ACCEPTED_ADR');\n\n  for (const t of tables) {\n    for (const c of t.columns ?? []) {\n      if (/(_price|_cents|_amount)$/.test(c.name) && String(c.type).toUpperCase() !== 'INTEGER') {\n        errors.push(`NON_INTEGER_MONEY_COLUMN:${t.name}.${c.name}`);\n      }\n    }\n  }\n\n  const adj = new Map(modules.map((m) => [m.name, m.imports ?? []]));\n  const state = new Map(); // 1=visiting, 2=visited\n  let hasCycle = false;\n  function dfs(node) {\n    if (hasCycle) return;\n    state.set(node, 1);\n    for (const dep of adj.get(node) ?? []) {\n      const st = state.get(dep);\n      if (st === 1) { hasCycle = true; return; }\n      if (!st && adj.has(dep)) dfs(dep);\n    }\n    state.set(node, 2);\n  }\n  for (const m of modules) { if (!state.get(m.name)) dfs(m.name); }\n  if (hasCycle) errors.push('MODULE_CYCLE_DETECTED');\n\n  return { valid: errors.length === 0, errors };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-valid-spec-passes",
+          "name": "Chấp nhận spec đạt chuẩn với ACCEPTED ADR, cột tiền INTEGER và DAG module không vòng",
+          "testCode": "const { validateCapstoneSpec } = await importEntry();\nconst res = validateCapstoneSpec({\n  adrs: [{ id: 'ADR-001', status: 'ACCEPTED', context: 'Team 4 devs', decision: 'Modular Monolith' }],\n  tables: [{ name: 'order_items', columns: [{ name: 'id', type: 'INTEGER' }, { name: 'unit_price_cents', type: 'INTEGER' }] }],\n  modules: [{ name: 'orders', imports: ['catalog', 'shared'] }, { name: 'catalog', imports: ['shared'] }, { name: 'shared', imports: [] }]\n});\nassert.deepEqual(res, { valid: true, errors: [] });"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-catch-float-money-and-cycle",
+          "name": "Bắt lỗi cột tiền REAL/FLOAT, thiếu ADR ACCEPTED và phụ thuộc vòng giữa các module",
+          "testCode": "const { validateCapstoneSpec } = await importEntry();\nconst res = validateCapstoneSpec({\n  adrs: [{ id: 'ADR-001', status: 'DRAFT', context: '', decision: '' }],\n  tables: [{ name: 'orders', columns: [{ name: 'total_cents', type: 'REAL' }] }],\n  modules: [{ name: 'auth', imports: ['users'] }, { name: 'users', imports: ['auth'] }]\n});\nassert.equal(res.valid, false);\nassert.ok(res.errors.includes('MISSING_ACCEPTED_ADR'));\nassert.ok(res.errors.includes('NON_INTEGER_MONEY_COLUMN:orders.total_cents'));\nassert.ok(res.errors.includes('MODULE_CYCLE_DETECTED'));"
+        }
+      ],
+      "hints": [
+        "Dùng DFS 3 màu (`0/undefined = unvisited, 1 = visiting, 2 = visited`) để phát hiện chu trình trong đồ thị import module.",
+        "Kiểm tra kiểu tiền tệ bằng regex `/(_price|_cents|_amount)$/` và bắt buộc `INTEGER`."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 3000,
+      "expectedBehavior": "Xác thực ADR, kiểu dữ liệu tiền tệ nguyên và ranh giới DAG không phụ thuộc vòng."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Tại sao mọi trường lưu tiền (`price_cents`, `total_cents`) trong hệ thống đặt hàng phải dùng kiểu số nguyên `INTEGER` thay vì số thực `FLOAT/REAL`?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Số thực dấu phẩy động IEEE 754 gây sai số làm tròn (`0.1 + 0.2 !== 0.3`), dễ gây lệch sổ kế toán"
+        },
+        {
+          "id": "b",
+          "text": "JSON không hỗ trợ số nguyên"
+        },
+        {
+          "id": "c",
+          "text": "SQLite không có kiểu REAL"
+        },
+        {
+          "id": "d",
+          "text": "FLOAT chậm hơn 1000 lần về mạng"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Tính bằng đơn vị nhỏ nhất (xu/cents/VND đồng nguyên) bảo toàn chính xác tuyệt đối mọi phép cộng trừ nhân.",
+      "misconceptionNote": "Không dùng `Number.parseFloat` cho tiền tệ ở API backend; luôn parse và lưu bằng số nguyên an toàn.",
+      "difficulty": "beginner",
+      "testedConcept": "Integer monetary representation"
+    },
+    {
+      "id": "q2",
+      "question": "Mục đích của bảng `order_items` lưu cột `unit_price_cents` riêng thay vì lúc hiển thị hóa đơn mới JOIN lấy `products.price_cents` là gì?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để tiết kiệm dung lượng ổ đĩa"
+        },
+        {
+          "id": "b",
+          "text": "Đóng băng đúng đơn giá tại thời điểm khách bấm đặt hàng, không bị biến đổi khi admin sửa giá sản phẩm về sau"
+        },
+        {
+          "id": "c",
+          "text": "Để không cần khóa ngoại `product_id`"
+        },
+        {
+          "id": "d",
+          "text": "Vì SQLite cấm JOIN 2 bảng"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Dữ liệu giao dịch lịch sử phải bất biến theo thời điểm phát sinh giao dịch.",
+      "misconceptionNote": "Tương tự, tên sản phẩm hoặc địa chỉ giao hàng cũng thường được snapshot lại trên đơn hàng đã chốt.",
+      "difficulty": "beginner",
+      "testedConcept": "Historical price snapshot"
+    },
+    {
+      "id": "q3",
+      "question": "Một Architecture Decision Record (ADR) tốt giúp ích gì cho dự án backend dài hạn?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tự động tạo Docker image"
+        },
+        {
+          "id": "b",
+          "text": "Thay thế hoàn toàn file test tự động"
+        },
+        {
+          "id": "c",
+          "text": "Lưu lại lý do, bối cảnh và đánh đổi tại thời điểm chọn kiến trúc để thành viên mới hiểu 'tại sao' thay vì sửa bừa hoặc lặp lại sai lầm cũ"
+        },
+        {
+          "id": "d",
+          "text": "Giấu lỗi bảo mật khỏi QA"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Code chỉ nói 'hệ thống làm gì', còn ADR trả lời 'tại sao lại chọn cách này với các ràng buộc khi đó'.",
+      "misconceptionNote": "ADR không cần dài dòng; 10-20 dòng súc tích cho mỗi quyết định lớn đã rất giá trị.",
+      "difficulty": "beginner",
+      "testedConcept": "Architecture Decision Records"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Nếu một đơn hàng Capstone có trạng thái vòng đời (`PENDING` -> `PAID` -> `SHIPPED`, hoặc `CANCELLED`), vì sao nên ghi rõ bảng chuyển trạng thái hợp lệ ngay trong Architecture Spec?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để bỏ qua khóa ngoại `order_id`"
+        },
+        {
+          "id": "b",
+          "text": "Để dùng kiểu `FLOAT` cho trạng thái"
+        },
+        {
+          "id": "c",
+          "text": "Để chặn chuyển trạng thái bất hợp lệ (như từ `CANCELLED` nhảy thành `SHIPPED`) và ngăn hai webhook/request chạy trùng tạo chuyển đổi sai"
+        },
+        {
+          "id": "d",
+          "text": "Để UI không cần hiển thị trạng thái"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "State machine rõ ràng giúp thiết kế `UPDATE orders SET status = ? WHERE id = ? AND status = ?` an toàn trước concurrency.",
+      "misconceptionNote": "Không dùng `SET status = req.body.status` tự do mà không kiểm tra trạng thái hiện tại.",
+      "difficulty": "intermediate",
+      "testedConcept": "Order state machine specification"
+    },
+    {
+      "id": "q-extra-2",
+      "question": "Trong dự án OrderFlow Modular Monolith, module `Orders` cần kiểm tra người dùng có tồn tại không thì nên giao tiếp với module `Auth/Users` bằng cách nào?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tạo circular import qua lại giữa `Orders` và `Users`"
+        },
+        {
+          "id": "b",
+          "text": "Gộp hết mọi hàm vào một file 3,000 dòng"
+        },
+        {
+          "id": "c",
+          "text": "Để `Orders` giữ thẳng `jwtSecret` tự ký lại token cho user"
+        },
+        {
+          "id": "d",
+          "text": "Qua Public Port / Service interface do module `Users` export, tuyệt đối không `SELECT` hoặc `UPDATE` thẳng vào bảng nội bộ mà bỏ qua ranh giới module"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Giữ đồ thị phụ thuộc thành DAG một chiều giúp codebase bảo trì sạch sẽ và dễ tách thành service riêng nếu cần về sau.",
+      "misconceptionNote": "Modular Monolith chỉ thành công khi giữ ranh giới contract rõ ràng giữa các module.",
+      "difficulty": "intermediate",
+      "testedConcept": "Module boundary communication in Capstone"
+    }
+  ],
+  "summary": [
+    "Chốt rõ ERD với bất biến tiền tệ nguyên (`INTEGER cents`), snapshot giá lịch sử và ràng buộc toàn vẹn ngay trong schema.",
+    "Viết ADR cho mọi quyết định lớn và giữ đồ thị phụ thuộc giữa các module thành DAG không vòng."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

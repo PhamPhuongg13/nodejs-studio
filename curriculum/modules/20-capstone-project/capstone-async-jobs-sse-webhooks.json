@@ -1,0 +1,245 @@
+{
+  "id": "capstone-async-jobs-sse-webhooks",
+  "moduleId": "20-capstone-project",
+  "order": 5,
+  "slug": "capstone-async-jobs-sse-webhooks",
+  "title": "Capstone 5: Background Jobs, Idempotent Webhooks & Realtime SSE",
+  "description": "Tích hợp nhận HMAC-signed webhooks chống replay + idempotent, đẩy tác vụ email/hóa đơn vào queue và phát tiến trình realtime qua SSE.",
+  "objectives": [
+    "Xác thực chữ ký HMAC-SHA256 trên rawBody webhook kết hợp chống replay theo timestamp window và `timingSafeEqual`.",
+    "Lưu `event_id` vào store idempotent để webhook gửi lại 2–5 lần chỉ xử lý đúng 1 lần.",
+    "Đẩy công việc nền (gửi hóa đơn PDF/email) vào hàng đợi tách rời HTTP response và format bản tin Server-Sent Events (SSE) chuẩn `id:`, `event:`, `data:`."
+  ],
+  "prerequisites": [
+    "capstone-core-apis-transactions",
+    "redis-bullmq-pipeline-lab",
+    "integrations-webhooks-hmac-idempotency"
+  ],
+  "importance": "P1",
+  "importanceReason": "Hệ thống thực tế phải giao tiếp tin cậy với cổng thanh toán (webhooks), chạy job nặng ở nền và báo tiến trình tức thì cho client qua SSE.",
+  "estimatedStudyMinutes": 55,
+  "learnContent": {
+    "whyThisMatters": "Khi cổng thanh toán (Stripe/PayOS/VNPay) bắn webhook xác nhận thanh toán, mạng có thể khiến cùng 1 webhook đến trễ hoặc gửi lặp 3 lần. Nếu bạn không verify chữ ký từ **raw bytes** hoặc không chống trùng bằng `eventId`, kẻ giả mạo có thể tự kích hoạt đơn 'Đã thanh toán' hoặc bạn sẽ xuất kho gấp đôi.",
+    "sections": [
+      {
+        "id": "hmac-webhook-verification",
+        "title": "1. Xác thực HMAC Webhook trên Raw Body & Chống Replay",
+        "calloutType": "concept",
+        "content": "- Luôn tính `crypto.createHmac('sha256', webhookSecret).update(`${ts}.${rawBody}`).digest('hex')` trên **raw body** chưa qua `JSON.parse()` -> `JSON.stringify()` (vì thứ tự key/khoảng trắng có thể đổi!).\n- Kiểm tra độ lệch thời gian `Math.abs(nowSec - ts) <= 300` (5 phút) để chặn kẻ xấu thu thập chữ ký cũ phát lại (replay attack).\n- Dùng `crypto.timingSafeEqual` để so sánh hai buffer digest có cùng độ dài."
+      },
+      {
+        "id": "idempotency-and-sse",
+        "title": "2. Idempotent Processing & Server-Sent Events (SSE)",
+        "calloutType": "tip",
+        "content": "- Sau khi verify chữ ký hợp lệ, kiểm tra `processedEvents.has(eventId)`: nếu đã xử lý trả ngay `200 OK { deduplicated: true }` để cổng thanh toán ngừng retry.\n- Khi job hoàn tất tạo hóa đơn/cập nhật trạng thái đơn, định dạng khung SSE đúng chuẩn W3C (`id: <seq>\\nevent: <name>\\ndata: <json>\\n\\n`) để UI nhận cập nhật ngay qua `EventSource`."
+      }
+    ],
+    "underTheHood": "Khác với WebSocket hai chiều phức tạp qua proxy, SSE hoạt động trên HTTP thuần (`Content-Type: text/event-stream`), trình duyệt tự động kết nối lại kèm header `Last-Event-ID` để nối tiếp luồng sự kiện không bỏ sót.",
+    "codeExamples": [
+      {
+        "id": "ex-sse-frame",
+        "title": "Hàm format chuẩn một gói tin Server-Sent Events",
+        "language": "javascript",
+        "code": "export function formatSseMessage({ id, event, data }) {\n  return `id: ${id}\\nevent: ${event}\\ndata: ${JSON.stringify(data)}\\n\\n`;\n}\nconsole.log(formatSseMessage({ id: 'evt_1', event: 'order.paid', data: { orderId: 42 } }));",
+        "explanation": "Kết thúc mỗi message SSE bắt buộc là hai dấu xuống dòng `\\n\\n`.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Verify HMAC trên `JSON.stringify(req.body)` thay vì `rawBody` Buffer",
+        "wrongCode": "hmac.update(JSON.stringify(req.body)) // Sai ngay khi whitespace hoặc thứ tự key thay đổi!",
+        "rightCode": "express.raw({ type: 'application/json' }) // giữ nguyên raw bytes nhận từ socket",
+        "explanation": "Phải bảo toàn nguyên vẹn payload thô trên dây mạng khi kiểm tra chữ ký điện tử."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Stripe Docs — Verify Webhook Signatures (Timestamp + Raw Payload)",
+      "url": "https://docs.stripe.com/webhooks/signature",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Chuẩn công nghiệp cho HMAC signature `t=...,v1=...` trên raw payload và chống replay."
+    },
+    {
+      "title": "MDN Web Docs — Using Server-Sent Events",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Đặc tả format event stream `id:`, `event:`, `data:` và tự động nối lại với `Last-Event-ID`."
+    }
+  ],
+  "video": {
+    "videoId": "yXPKB7fHxfo",
+    "url": "https://www.youtube.com/watch?v=yXPKB7fHxfo",
+    "title": "What are Message Queues? | BullMQ Queues NodeJS",
+    "instructor": "Piyush Garg",
+    "publishedAt": "2024-09-01",
+    "duration": "44:12",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Giải thích kiến trúc Queue/Worker tách tác vụ bất đồng bộ trong Node.js."
+  },
+  "videoSelectionReason": "Minh họa rõ mẫu đẩy tác vụ nặng sang hàng đợi nền thay vì làm chậm HTTP webhook handler.",
+  "codeExercises": [
+    {
+      "id": "ex-capstone-webhook-queue-sse",
+      "title": "Xây dựng HMAC Webhook Verifier + Idempotent Job Queue + SSE Stream Formatter",
+      "type": "implement",
+      "instructions": "Hoàn thiện `createWebhookPipeline({ secret, toleranceSec = 300, nowSecFn = () => Math.floor(Date.now() / 1000) })` trong `index.js`:\n- `sign(rawBody, timestampSec)`: Tạo chữ ký hex HMAC-SHA256 trên chuỗi `` `${timestampSec}.${rawBody}` ``.\n- `receive({ rawBody, timestampSec, signature })`: \n  1) Kiểm tra độ lệch thời gian `Math.abs(nowSecFn() - timestampSec) <= toleranceSec`; quá hạn ném `Error('WEBHOOK_EXPIRED')`.\n  2) Tính HMAC kỳ vọng và so sánh timing-safe bằng `crypto.timingSafeEqual`; sai độ dài hoặc sai chữ ký ném `Error('INVALID_SIGNATURE')`.\n  3) Parse JSON `rawBody` (`{ eventId, type, payload }`). Nếu `eventId` đã xử lý trước đó -> trả `{ status: 'DUPLICATE', queued: false, sseFrame: null }`.\n  4) Nếu mới -> lưu `eventId` vào tập đã xử lý, đẩy job `{ jobId: eventId, type, payload }` vào hàng đợi nội bộ, đồng thời tạo chuỗi SSE frame `id: <eventId>\\nevent: <type>\\ndata: <JSON.stringify(payload)>\\n\\n`, trả `{ status: 'ACCEPTED', queued: true, sseFrame }`.\n- `getPendingJobs()`: Trả về bản sao mảng các jobs đã được xếp hàng.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import crypto from 'node:crypto';\n\nexport function createWebhookPipeline({ secret, toleranceSec = 300, nowSecFn = () => Math.floor(Date.now() / 1000) }) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import crypto from 'node:crypto';\n\nexport function createWebhookPipeline({ secret, toleranceSec = 300, nowSecFn = () => Math.floor(Date.now() / 1000) }) {\n  const seenEvents = new Set();\n  const jobs = [];\n\n  function sign(rawBody, timestampSec) {\n    return crypto.createHmac('sha256', secret).update(`${timestampSec}.${rawBody}`).digest('hex');\n  }\n\n  function receive({ rawBody, timestampSec, signature }) {\n    if (typeof timestampSec !== 'number' || Math.abs(nowSecFn() - timestampSec) > toleranceSec) {\n      throw new Error('WEBHOOK_EXPIRED');\n    }\n    const expectedHex = sign(rawBody, timestampSec);\n    const a = Buffer.from(expectedHex, 'hex');\n    const b = Buffer.from(String(signature ?? ''), 'hex');\n    if (a.length !== b.length || a.length === 0 || !crypto.timingSafeEqual(a, b)) {\n      throw new Error('INVALID_SIGNATURE');\n    }\n    const evt = JSON.parse(rawBody);\n    if (seenEvents.has(evt.eventId)) {\n      return { status: 'DUPLICATE', queued: false, sseFrame: null };\n    }\n    seenEvents.add(evt.eventId);\n    jobs.push({ jobId: evt.eventId, type: evt.type, payload: evt.payload });\n    const sseFrame = `id: ${evt.eventId}\\nevent: ${evt.type}\\ndata: ${JSON.stringify(evt.payload)}\\n\\n`;\n    return { status: 'ACCEPTED', queued: true, sseFrame };\n  }\n\n  return {\n    sign,\n    receive,\n    getPendingJobs() {\n      return jobs.map((j) => ({ ...j }));\n    },\n  };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-webhook-sign-dedup-sse",
+          "name": "Verify HMAC hợp lệ, xếp job 1 lần khi webhook gửi lặp và sinh chuẩn SSE frame",
+          "testCode": "const { createWebhookPipeline } = await importEntry();\nconst pipe = createWebhookPipeline({ secret: 'whsec_test_123456', nowSecFn: () => 1700000100 });\nconst raw = JSON.stringify({ eventId: 'ev_100', type: 'payment.succeeded', payload: { orderId: 9 } });\nconst sig = pipe.sign(raw, 1700000050);\nconst r1 = pipe.receive({ rawBody: raw, timestampSec: 1700000050, signature: sig });\nassert.equal(r1.status, 'ACCEPTED');\nassert.equal(r1.queued, true);\nassert.equal(r1.sseFrame, 'id: ev_100\\nevent: payment.succeeded\\ndata: ' + JSON.stringify({ orderId: 9 }) + '\\n\\n');\nconst r2 = pipe.receive({ rawBody: raw, timestampSec: 1700000050, signature: sig });\nassert.equal(r2.status, 'DUPLICATE');\nassert.equal(pipe.getPendingJobs().length, 1);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-reject-expired-and-bad-sig",
+          "name": "Từ chối webhook hết hạn chống replay và chữ ký sai bằng lỗi rõ ràng",
+          "testCode": "const { createWebhookPipeline } = await importEntry();\nconst pipe = createWebhookPipeline({ secret: 'whsec_test_123456', toleranceSec: 300, nowSecFn: () => 2000 });\nconst raw = JSON.stringify({ eventId: 'ev_1', type: 'x', payload: {} });\nconst staleSig = pipe.sign(raw, 1000);\nassert.throws(() => pipe.receive({ rawBody: raw, timestampSec: 1000, signature: staleSig }), /WEBHOOK_EXPIRED/);\nconst validTimeSig = pipe.sign(raw, 1950);\nassert.throws(() => pipe.receive({ rawBody: raw, timestampSec: 1950, signature: '00'.repeat(32) }), /INVALID_SIGNATURE/);\nassert.equal(pipe.getPendingJobs().length, 0);"
+        }
+      ],
+      "hints": [
+        "Luôn kiểm tra `a.length === b.length` trước khi gọi `crypto.timingSafeEqual(a, b)` nếu không Node.js sẽ ném `RangeError`.",
+        "Chuỗi SSE kết thúc bằng `\\n\\n` sau dòng `data: ...`."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 3000,
+      "expectedBehavior": "Xác thực HMAC webhook chống replay, chống trùng lặp job và xuất SSE frame."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Tại sao phải ký HMAC lên chuỗi `${timestamp}.${rawBody}` và kiểm tra độ lệch thời gian `<= 300s`?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để SSE tự đóng kết nối"
+        },
+        {
+          "id": "b",
+          "text": "Để nén kích thước JSON xuống một nửa"
+        },
+        {
+          "id": "c",
+          "text": "Vì trình duyệt yêu cầu trong CORS"
+        },
+        {
+          "id": "d",
+          "text": "Để chống Replay Attack — kẻ xấu chặn được gói webhook cũ hôm qua không thể phát lại hôm nay vì timestamp đã hết hạn"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Gộp timestamp vào phần tử được ký đảm bảo chữ ký gắn chặt với thời điểm phát hành và không thể giả mạo timestamp mới.",
+      "misconceptionNote": "Không bao giờ chỉ kiểm tra timestamp mà quên đưa timestamp vào dữ liệu tính HMAC.",
+      "difficulty": "intermediate",
+      "testedConcept": "Webhook replay protection"
+    },
+    {
+      "id": "q2",
+      "question": "Nếu Webhook hợp lệ được đối tác gửi lại lần thứ 2 do lần đầu response bị rớt mạng trước khi tới đối tác, API nên làm gì?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chạy lại nghiệp vụ thêm một lần nữa"
+        },
+        {
+          "id": "b",
+          "text": "Trả HTTP 500 Internal Server Error mãi mãi"
+        },
+        {
+          "id": "c",
+          "text": "Nhận diện `eventId` đã xử lý rồi, KHÔNG chạy lại nghiệp vụ/trừ tiền, và trả về HTTP `200 OK` để đối tác dừng retry"
+        },
+        {
+          "id": "d",
+          "text": "Đổi secret key ngay lập tức"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Trả `200 OK` cho bản sao đã xử lý hoàn tất giúp webhook sender ngừng gửi lại một cách êm đẹp và giữ hệ thống idempotent.",
+      "misconceptionNote": "Chú ý nên dùng `INSERT INTO webhook_events (id) VALUES (?)` trước khi commit DB transaction để chống 2 webhook song song lọt qua nhau.",
+      "difficulty": "beginner",
+      "testedConcept": "Idempotent webhook 200 OK"
+    },
+    {
+      "id": "q3",
+      "question": "Ưu điểm nổi bật của Server-Sent Events (SSE) so với WebSocket cho nhu cầu đẩy tiến trình từ Backend -> Frontend là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Gửi được video 4K hai chiều độ trễ 0ms"
+        },
+        {
+          "id": "b",
+          "text": "Chạy trên HTTP chuẩn một chiều, nhẹ hơn và trình duyệt tự động reconnect kèm `Last-Event-ID`"
+        },
+        {
+          "id": "c",
+          "text": "Không cần mở kết nối TCP"
+        },
+        {
+          "id": "d",
+          "text": "Chạy được mà không cần HTTP header `Content-Type`"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Khi chỉ cần server đẩy sự kiện một chiều (trạng thái đơn hàng, progress AI/export), SSE đơn giản, ổn định và dễ đi qua HTTP proxy hơn WebSocket.",
+      "misconceptionNote": "Nhớ tắt buffering ở Nginx (`X-Accel-Buffering: no`) khi deploy SSE sau reverse proxy!",
+      "difficulty": "beginner",
+      "testedConcept": "SSE vs WebSocket"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Tại sao worker xử lý công việc nền (như gửi email hóa đơn PDF sau khi đặt hàng thành công) cần giữ tối đa `maxAttempts` + đẩy vào DLQ nếu vẫn lỗi?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì Node 24 cấm retry quá 1 lần"
+        },
+        {
+          "id": "b",
+          "text": "Để xóa sạch bảng `orders` khi email lỗi"
+        },
+        {
+          "id": "c",
+          "text": "Để biến SSE thành WebSocket"
+        },
+        {
+          "id": "d",
+          "text": "Tránh một tác vụ lỗi dữ liệu vĩnh viễn (VD email domain không tồn tại) retry vô hạn làm nghẽn toàn bộ hàng đợi và tốn tài nguyên CPU/mạng"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Exponential backoff + giới hạn retry + Dead-Letter Queue giúp tách biệt sự cố cục bộ khỏi luồng chính.",
+      "misconceptionNote": "Không bao giờ vừa chạy trong webhook HTTP request vừa gọi SMTP gửi mail đồng bộ kéo dài 3–5 giây.",
+      "difficulty": "intermediate",
+      "testedConcept": "Background job retries and DLQ"
+    }
+  ],
+  "summary": [
+    "- Luôn tính `crypto.createHmac('sha256', webhookSecret).update(`${ts}.${rawBody}`).digest('hex')` trên **raw body** chưa qua `JSON.parse()` -> `JSON.stringify()` (vì thứ tự key/khoảng trắng có thể đổi!). - Kiểm tra độ lệch thời gian `Math.abs(nowSec - ts) <= 300` (5 phút) để chặn kẻ xấu thu thập chữ ký cũ phát lại (replay attack). - Dùng `crypto.timingSafeEqual` để so sánh hai buffer digest có cùng độ dài."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

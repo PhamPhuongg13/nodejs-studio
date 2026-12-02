@@ -1,0 +1,282 @@
+{
+  "id": "http-cookies-caching-etag",
+  "moduleId": "04-native-http-networking",
+  "order": 8,
+  "slug": "http-cookies-caching-etag",
+  "title": "HTTP Cookies Mechanics & Caching (ETag, Cache-Control, 304)",
+  "description": "Quản lý Set-Cookie, ETag và conditional requests 304 Not Modified.",
+  "prerequisites": [
+    "http-headers-content-negotiation"
+  ],
+  "importance": "P2",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng cookie đi cùng http trong Node.js.",
+    "Giải thích và áp dụng cache-control và freshness trong Node.js.",
+    "Giải thích và áp dụng etag và 304 trong Node.js."
+  ],
+  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "learnContent": {
+    "whyThisMatters": "Quản lý Set-Cookie, ETag và conditional requests 304 Not Modified. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Cookie đi cùng HTTP",
+        "content": "Server gửi Set-Cookie; browser lưu theo domain, path, expiry và gửi Cookie ở request phù hợp. HttpOnly cấm JavaScript đọc, Secure chỉ gửi qua HTTPS, SameSite điều tiết cross-site; các cờ hỗ trợ giảm rủi ro nhưng không thay thế xác thực và CSRF defense.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Cache-Control và freshness",
+        "content": "max-age cho biết thời gian response còn fresh; no-cache cho phép lưu nhưng phải revalidate; no-store yêu cầu không lưu. private chỉ cho cache cá nhân. Response có dữ liệu nhạy cảm cần chính sách cache phù hợp, không lấy mặc định.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "ETag và 304",
+        "content": "ETag là validator của representation; client gửi If-None-Match. Với GET/HEAD, nếu validator khớp và các điều kiện liên quan cho phép, server có thể trả 304 không body để dùng bản cache. ETag không phải access token; thay đổi representation phải đổi ETag.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Set-Cookie là header response lặp được; không gộp nhiều cookie thành một chuỗi dấu phẩy. Strong ETag so sánh byte-equivalent, weak ETag biểu thị tương đương ngữ nghĩa và có quy tắc so sánh khác. Bài tập dùng một strong ETag đơn giản, không bao phủ toàn bộ điều kiện HTTP.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "res.setHeader(\"Set-Cookie\",\"sid=abc; HttpOnly; Secure; SameSite=Lax; Path=/\");res.setHeader(\"Cache-Control\",\"private, no-store\");",
+        "explanation": "Server gửi Set-Cookie; browser lưu theo domain, path, expiry và gửi Cookie ở request phù hợp. HttpOnly cấm JavaScript đọc, Secure chỉ gửi qua HTTPS, SameSite điều tiết cross-site; các cờ hỗ trợ giảm rủi ro nhưng không thay thế xác thực và CSRF defense.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Hiểu no-cache là không lưu",
+        "explanation": "no-cache cho phép lưu nhưng buộc revalidate; no-store mới yêu cầu không lưu."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "MDN HTTP Caching",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Freshness, validator và Cache-Control."
+    },
+    {
+      "title": "MDN HTTP Cookies",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Set-Cookie và cookie attributes."
+    }
+  ],
+  "video": {
+    "videoId": "Cy2ZJOBgk84",
+    "url": "https://www.youtube.com/watch?v=Cy2ZJOBgk84",
+    "title": "Deep Dive into HTTP Caching: cache-control, no-cache, no-store, max-age, ETag and etc.",
+    "instructor": "Software Developer Diaries",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Tạo strong ETag và kiểm tra revalidation",
+      "type": "implement",
+      "instructions": "Viết etagFor(body) trả strong ETag dạng dấu nháy kép bao quanh SHA-256 hex của UTF-8 body. Viết cacheDecision(body, ifNoneMatch) trả {status,etag}, với status 304 khi If-None-Match khớp chính xác ETag hiện tại, ngược lại 200. Đây là subset cho một GET representation không có range/weak validator.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import {createHash} from \"node:crypto\";\nexport function etagFor(body){\n  // Hash UTF-8 body.\n}\nexport function cacheDecision(body,ifNoneMatch){\n  // 200 hoặc 304.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import {createHash} from \"node:crypto\";\nexport function etagFor(body){if(typeof body!==\"string\")throw new TypeError(\"Expected string\");return `\"${createHash(\"sha256\").update(body,\"utf8\").digest(\"hex\")}\"`;}\nexport function cacheDecision(body,ifNoneMatch){const etag=etagFor(body);return {status:ifNoneMatch===etag?304:200,etag};}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {etagFor,cacheDecision}=await importEntry();const tag=etagFor(\"hello\");assert.match(tag,/^\"[0-9a-f]{64}\"$/);assert.deepEqual(cacheDecision(\"hello\",tag),{status:304,etag:tag});"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {etagFor,cacheDecision}=await importEntry();const tag=etagFor(\"hello\");assert.match(tag,/^\"[0-9a-f]{64}\"$/);assert.deepEqual(cacheDecision(\"hello\",tag),{status:304,etag:tag});"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {etagFor,cacheDecision}=await importEntry();assert.equal(cacheDecision(\"changed\",etagFor(\"old\")).status,200);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {etagFor,cacheDecision}=await importEntry();assert.notEqual(etagFor(\"é\"),etagFor(\"e\"));assert.throws(()=>etagFor(null),TypeError);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "http-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết etagFor(body) trả strong ETag dạng dấu nháy kép bao quanh SHA-256 hex của UTF-8 body. Viết cacheDecision(body, ifNoneMatch) trả {status,etag}, với status 304 khi If-None-Match khớp chính xác ETag hiện tại, ngược lại 200. Đây là subset cho một GET representation không có range/weak validator."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "no-cache nghĩa gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tuyệt đối không lưu"
+        },
+        {
+          "id": "b",
+          "text": "Có thể lưu nhưng phải revalidate"
+        },
+        {
+          "id": "c",
+          "text": "Bỏ cache của CDN thôi"
+        },
+        {
+          "id": "d",
+          "text": "Luôn 304"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "no-cache yêu cầu kiểm tra lại với origin trước khi dùng bản lưu.",
+      "difficulty": "beginner",
+      "testedConcept": "Cookie đi cùng HTTP"
+    },
+    {
+      "id": "q2",
+      "question": "no-store nghĩa gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không lưu response"
+        },
+        {
+          "id": "b",
+          "text": "Lưu vô hạn"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ browser lưu"
+        },
+        {
+          "id": "d",
+          "text": "Bật ETag"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "no-store là chỉ thị tránh lưu trữ response.",
+      "difficulty": "beginner",
+      "testedConcept": "Cache-Control và freshness"
+    },
+    {
+      "id": "q3",
+      "question": "If-None-Match khớp ETag trên GET thường dẫn đến?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "500"
+        },
+        {
+          "id": "b",
+          "text": "201 có body"
+        },
+        {
+          "id": "c",
+          "text": "401"
+        },
+        {
+          "id": "d",
+          "text": "304 không body"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Client có thể dùng representation đã cache khi validator khớp.",
+      "difficulty": "beginner",
+      "testedConcept": "ETag và 304"
+    },
+    {
+      "id": "q4",
+      "question": "HttpOnly làm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Ngăn mọi request"
+        },
+        {
+          "id": "b",
+          "text": "Mã hóa cookie"
+        },
+        {
+          "id": "c",
+          "text": "Ngăn JavaScript đọc cookie"
+        },
+        {
+          "id": "d",
+          "text": "Tạo CSRF token"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "HttpOnly hạn chế truy cập cookie từ document.cookie.",
+      "difficulty": "beginner",
+      "testedConcept": "Cookie đi cùng HTTP"
+    },
+    {
+      "id": "q5",
+      "question": "Set-Cookie nhiều giá trị nên xử lý thế nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Gộp bằng dấu phẩy"
+        },
+        {
+          "id": "b",
+          "text": "Các header riêng"
+        },
+        {
+          "id": "c",
+          "text": "Gộp bằng dấu chấm phẩy thành một cookie"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ giữ cuối"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Set-Cookie có cú pháp đặc biệt và có thể xuất hiện nhiều lần.",
+      "difficulty": "beginner",
+      "testedConcept": "Cache-Control và freshness"
+    }
+  ],
+  "summary": [
+    "Server gửi Set-Cookie; browser lưu theo domain, path, expiry và gửi Cookie ở request phù hợp.max-age cho biết thời gian response còn fresh; no-cache cho phép lưu nhưng phải revalidate; no-store yêu cầu không lưu.",
+    "ETag là validator của representation; client gửi If-None-Match."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

@@ -1,0 +1,257 @@
+{
+  "id": "data-layer-repository-comparison-lab",
+  "moduleId": "08-orms-nosql-mongodb",
+  "order": 11,
+  "slug": "data-layer-repository-comparison-lab",
+  "title": "Mini-Lab: Hoán đổi Repository (node:sqlite vs Drizzle/Prisma)",
+  "description": "Tách rời business service khỏi chi tiết DB bằng Repository Pattern.",
+  "prerequisites": [
+    "prisma-relations-transactions",
+    "drizzle-schema-sql-queries"
+  ],
+  "importance": "P2",
+  "estimatedStudyMinutes": 45,
+  "objectives": [
+    "Giải thích và áp dụng contract trước adapter trong Node.js.",
+    "Giải thích và áp dụng giới hạn của swap trong Node.js.",
+    "Giải thích và áp dụng lab thực tế trong Node.js."
+  ],
+  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "learnContent": {
+    "whyThisMatters": "Tách rời business service khỏi chi tiết DB bằng Repository Pattern. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Contract trước adapter",
+        "content": "Service chỉ cần listByOwner(ownerId) và add(task), không cần biết SQLite, Prisma hay Drizzle. Adapter SQLite viết SQL parameterized; adapter ORM chuyển cùng contract sang client API. Test cùng bộ tình huống cho hai adapter để phát hiện khác nhau về return shape/null/order.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Giới hạn của swap",
+        "content": "Đổi DB không chỉ thay một file nếu semantics khác: transaction, JSON, concurrency, migration, ID và error codes cần kiểm. Repository giữ business logic khỏi chi tiết query, nhưng không che mọi capability đặc thù hay tạo abstraction chung giả tạo.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Lab thực tế",
+        "content": "Dùng node:sqlite memory để chạy adapter SQL thật và client double để xác nhận adapter ORM contract. Service có thể chạy với cả hai; local integration với Prisma/Drizzle cần package và DB tương ứng. Giữ mỗi test xác nhận behavior, không chỉ spy vào phương thức.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "SQLite rows có null prototype; adapter chuyển sang plain object cho API contract ổn định. Sort theo id để hai adapter trả cùng thứ tự; ORM adapter phải yêu cầu orderBy tương ứng. Bind ownerId, không nối vào SQL.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const sqliteRepo={listByOwner:async ownerId=>db.prepare(\"SELECT id,title FROM tasks WHERE owner_id=? ORDER BY id\").all(ownerId)};",
+        "explanation": "Service chỉ cần listByOwner(ownerId) và add(task), không cần biết SQLite, Prisma hay Drizzle. Adapter SQLite viết SQL parameterized; adapter ORM chuyển cùng contract sang client API. Test cùng bộ tình huống cho hai adapter để phát hiện khác nhau về return shape/null/order.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Giả định hai adapter có semantics y hệt",
+        "explanation": "Null/order/transaction có thể khác; test contract với dữ liệu và lỗi thực tế."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js SQLite API",
+      "url": "https://nodejs.org/api/sqlite.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Adapter SQLite thật."
+    },
+    {
+      "title": "Prisma ORM 7 CRUD",
+      "url": "https://www.prisma.io/docs/orm/v7/prisma-client/queries/crud",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Adapter client ORM."
+    }
+  ],
+  "video": {
+    "videoId": "fc6o1gwqZuA",
+    "url": "https://www.youtube.com/watch?v=fc6o1gwqZuA",
+    "title": "Node.js Project Structure and Architecture Best Practices",
+    "instructor": "Software Developer Diaries",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Hai adapter cùng listByOwner contract",
+      "type": "implement",
+      "instructions": "Viết sqliteTaskRepo(db) và prismaTaskRepo(prisma), mỗi object có async listByOwner(ownerId) trả [{id,title}] theo id tăng. SQLite dùng prepared SELECT WHERE owner_id=?; Prisma dùng prisma.task.findMany({where:{ownerId},orderBy:{id:\"asc\"},select:{id:true,title:true}}). Test SQLite thật và Prisma-compatible double.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function sqliteTaskRepo(db){\n  // SQL adapter.\n}\nexport function prismaTaskRepo(prisma){\n  // ORM adapter.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function sqliteTaskRepo(db){return {async listByOwner(ownerId){return db.prepare(\"SELECT id,title FROM tasks WHERE owner_id=? ORDER BY id\").all(ownerId).map(({id,title})=>({id,title}));}};}\nexport function prismaTaskRepo(prisma){return {async listByOwner(ownerId){return prisma.task.findMany({where:{ownerId},orderBy:{id:\"asc\"},select:{id:true,title:true}});}};}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {sqliteTaskRepo}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE tasks(id INTEGER,title TEXT,owner_id TEXT);INSERT INTO tasks VALUES(2,'B','u'),(1,'A','u'),(3,'C','v')\");assert.deepEqual(await sqliteTaskRepo(db).listByOwner(\"u\"),[{id:1,title:\"A\"},{id:2,title:\"B\"}]);db.close();"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {sqliteTaskRepo}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE tasks(id INTEGER,title TEXT,owner_id TEXT);INSERT INTO tasks VALUES(2,'B','u'),(1,'A','u'),(3,'C','v')\");assert.deepEqual(await sqliteTaskRepo(db).listByOwner(\"u\"),[{id:1,title:\"A\"},{id:2,title:\"B\"}]);db.close();"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {prismaTaskRepo}=await importEntry();let query;const p={task:{async findMany(x){query=x;return [{id:1,title:\"A\"}]}}};assert.deepEqual(await prismaTaskRepo(p).listByOwner(\"u\"),[{id:1,title:\"A\"}]);assert.deepEqual(query,{where:{ownerId:\"u\"},orderBy:{id:\"asc\"},select:{id:true,title:true}});"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {sqliteTaskRepo}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE tasks(id INTEGER,title TEXT,owner_id TEXT);INSERT INTO tasks VALUES(1,'x','u')\");assert.deepEqual(await sqliteTaskRepo(db).listByOwner(\"v\"),[]);db.close();"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "sqlite-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết sqliteTaskRepo(db) và prismaTaskRepo(prisma), mỗi object có async listByOwner(ownerId) trả [{id,title}] theo id tăng. SQLite dùng prepared SELECT WHERE owner_id=?; Prisma dùng prisma.task.findMany({where:{ownerId},orderBy:{id:\"asc\"},select:{id:true,title:true}}). Test SQLite thật và Prisma-compatible double."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Repository contract giúp gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Service không phụ thuộc DB adapter"
+        },
+        {
+          "id": "b",
+          "text": "Tự bỏ migration"
+        },
+        {
+          "id": "c",
+          "text": "Tự bảo đảm mọi DB giống nhau"
+        },
+        {
+          "id": "d",
+          "text": "Tự auth"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Service chỉ biết behavior cần dùng.",
+      "difficulty": "beginner",
+      "testedConcept": "Contract trước adapter"
+    },
+    {
+      "id": "q2",
+      "question": "SQLite adapter nên bind ownerId không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ số"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ production"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Bind giữ input ngoài SQL syntax.",
+      "difficulty": "beginner",
+      "testedConcept": "Giới hạn của swap"
+    },
+    {
+      "id": "q3",
+      "question": "Hai adapter có tự cùng order không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ id integer"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Không"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ ORM"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Phải yêu cầu ORDER BY/orderBy rõ.",
+      "difficulty": "beginner",
+      "testedConcept": "Lab thực tế"
+    },
+    {
+      "id": "q4",
+      "question": "Đổi DB có thể khác gì ngoài query?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không gì"
+        },
+        {
+          "id": "b",
+          "text": "Chỉ tên file"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ màu IDE"
+        },
+        {
+          "id": "d",
+          "text": "Transaction và error semantics"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Backend DB có semantics/concurrency/migration khác nhau.",
+      "difficulty": "beginner",
+      "testedConcept": "Contract trước adapter"
+    }
+  ],
+  "summary": [
+    "Service chỉ cần listByOwner(ownerId) và add(task), không cần biết SQLite, Prisma hay Drizzle.",
+    "Đổi DB không chỉ thay một file nếu semantics khác: transaction, JSON, concurrency, migration, ID và error codes cần kiểm.",
+    "Dùng node:sqlite memory để chạy adapter SQL thật và client double để xác nhận adapter ORM contract."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

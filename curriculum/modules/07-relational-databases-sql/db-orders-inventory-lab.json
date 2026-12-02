@@ -1,0 +1,257 @@
+{
+  "id": "db-orders-inventory-lab",
+  "moduleId": "07-relational-databases-sql",
+  "order": 13,
+  "slug": "db-orders-inventory-lab",
+  "title": "Mini-Lab: Atomic Order & Inventory Transaction với node:sqlite",
+  "description": "Thực hành transaction trừ tồn kho và tạo đơn hàng rollback an toàn.",
+  "prerequisites": [
+    "node-sqlite-databasesync",
+    "sql-transactions-acid-isolation"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 45,
+  "objectives": [
+    "Giải thích và áp dụng invariant tồn kho trong Node.js.",
+    "Giải thích và áp dụng atomic order trong Node.js.",
+    "Giải thích và áp dụng giới hạn lab trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Thực hành transaction trừ tồn kho và tạo đơn hàng rollback an toàn. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Invariant tồn kho",
+        "content": "Một đơn hàng chỉ được tạo nếu sản phẩm còn đủ stock. Kiểm tra trong JS rồi UPDATE riêng có race: hai request cùng đọc stock cũ. Dùng UPDATE products SET stock=stock-? WHERE id=? AND stock>=? rồi xem changes ngay trong transaction.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Atomic order",
+        "content": "BEGIN IMMEDIATE, trừ stock có điều kiện, INSERT order, COMMIT. Nếu stock không đủ, product mất hoặc insert lỗi, ROLLBACK khôi phục stock. SQLite CHECK(stock>=0) giữ invariant cuối cùng; unique order ID ngăn trùng khi request retry.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Giới hạn lab",
+        "content": "Map trong API không đủ bền; lab dùng node:sqlite in-memory cho test xác định, app thật mở file với WAL và foreign_keys. Với đơn hàng nhiều item, cập nhật từng item trong cùng transaction theo thứ tự ổn định, xử lý lỗi lock/retry có giới hạn và dùng idempotency key.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "BEGIN IMMEDIATE lấy write lock trước khi đọc/ghi; conditional UPDATE ngăn oversell ngay tại DB. `changes===1` xác nhận row phù hợp. Nếu duplicate order ID làm INSERT throw, catch rollback cả stock. Test cần xác nhận trạng thái trước và sau lỗi, không chỉ assert throw.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "db.exec(\"BEGIN IMMEDIATE\");try{const r=db.prepare(\"UPDATE products SET stock=stock-? WHERE id=? AND stock>=?\").run(qty,id,qty);if(r.changes!==1)throw Error(\"No stock\");db.prepare(\"INSERT INTO orders(id,product_id,qty) VALUES(?,?,?)\").run(orderId,id,qty);db.exec(\"COMMIT\")}catch(e){db.exec(\"ROLLBACK\");throw e}",
+        "explanation": "Một đơn hàng chỉ được tạo nếu sản phẩm còn đủ stock. Kiểm tra trong JS rồi UPDATE riêng có race: hai request cùng đọc stock cũ. Dùng UPDATE products SET stock=stock-? WHERE id=? AND stock>=? rồi xem changes ngay trong transaction.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Đọc stock trước rồi trừ ngoài transaction",
+        "explanation": "Hai request có thể cùng thấy số lượng cũ và bán quá tồn."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "SQLite Transactions",
+      "url": "https://www.sqlite.org/lang_transaction.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "BEGIN IMMEDIATE và rollback."
+    },
+    {
+      "title": "Node.js SQLite API",
+      "url": "https://nodejs.org/api/sqlite.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Prepared statements và changes."
+    }
+  ],
+  "video": {
+    "videoId": "9-_t3loAP2k",
+    "url": "https://www.youtube.com/watch?v=9-_t3loAP2k",
+    "title": "SQL Interview Question | Prevent Negative Stock Using Transactions",
+    "instructor": "SQLForge",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Đặt hàng và trừ stock atomically",
+      "type": "implement",
+      "instructions": "Viết placeOrder(db,orderId,productId,qty). Chỉ nhận qty positive safe integer; dùng BEGIN IMMEDIATE, conditional UPDATE stock>=qty, nếu changes!=1 ném Error(\"Out of stock\"), INSERT vào orders(id,product_id,qty), COMMIT. Mọi lỗi rollback và ném lại. Test thực trên SQLite memory kiểm stock/row sau thành công, thiếu hàng, duplicate ID.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function placeOrder(db,orderId,productId,qty){\n  // Transaction, conditional UPDATE, INSERT.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function placeOrder(db,orderId,productId,qty){if(!Number.isSafeInteger(qty)||qty<=0)throw new RangeError(\"Invalid quantity\");db.exec(\"BEGIN IMMEDIATE\");try{const result=db.prepare(\"UPDATE products SET stock=stock-? WHERE id=? AND stock>=?\").run(qty,productId,qty);if(result.changes!==1)throw new Error(\"Out of stock\");db.prepare(\"INSERT INTO orders(id,product_id,qty) VALUES(?,?,?)\").run(orderId,productId,qty);db.exec(\"COMMIT\");}catch(error){db.exec(\"ROLLBACK\");throw error;}}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {placeOrder}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE products(id INTEGER PRIMARY KEY,stock INTEGER CHECK(stock>=0));CREATE TABLE orders(id INTEGER PRIMARY KEY,product_id INTEGER,qty INTEGER);INSERT INTO products VALUES(1,5)\");placeOrder(db,10,1,2);assert.equal(db.prepare(\"SELECT stock FROM products WHERE id=1\").get().stock,3);assert.equal(db.prepare(\"SELECT qty FROM orders WHERE id=10\").get().qty,2);db.close();"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {placeOrder}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE products(id INTEGER PRIMARY KEY,stock INTEGER CHECK(stock>=0));CREATE TABLE orders(id INTEGER PRIMARY KEY,product_id INTEGER,qty INTEGER);INSERT INTO products VALUES(1,5)\");placeOrder(db,10,1,2);assert.equal(db.prepare(\"SELECT stock FROM products WHERE id=1\").get().stock,3);assert.equal(db.prepare(\"SELECT qty FROM orders WHERE id=10\").get().qty,2);db.close();"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {placeOrder}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE products(id INTEGER PRIMARY KEY,stock INTEGER CHECK(stock>=0));CREATE TABLE orders(id INTEGER PRIMARY KEY,product_id INTEGER,qty INTEGER);INSERT INTO products VALUES(1,1)\");assert.throws(()=>placeOrder(db,10,1,2),/Out of stock/);assert.equal(db.prepare(\"SELECT stock FROM products WHERE id=1\").get().stock,1);assert.equal(db.prepare(\"SELECT count(*) AS n FROM orders\").get().n,0);db.close();"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {placeOrder}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE products(id INTEGER PRIMARY KEY,stock INTEGER CHECK(stock>=0));CREATE TABLE orders(id INTEGER PRIMARY KEY,product_id INTEGER,qty INTEGER);INSERT INTO products VALUES(1,5);INSERT INTO orders VALUES(10,1,1)\");assert.throws(()=>placeOrder(db,10,1,2));assert.equal(db.prepare(\"SELECT stock FROM products WHERE id=1\").get().stock,5);assert.throws(()=>placeOrder(db,11,1,0),RangeError);db.close();"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "sqlite-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết placeOrder(db,orderId,productId,qty). Chỉ nhận qty positive safe integer; dùng BEGIN IMMEDIATE, conditional UPDATE stock>=qty, nếu changes!=1 ném Error(\"Out of stock\"), INSERT vào orders(id,product_id,qty), COMMIT. Mọi lỗi rollback và ném lại. Test thực trên SQLite memory kiểm stock/row sau thành công, thiếu hàng, duplicate ID."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Conditional UPDATE stock>=qty ngăn gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Bán quá tồn"
+        },
+        {
+          "id": "b",
+          "text": "Tự tạo order ID"
+        },
+        {
+          "id": "c",
+          "text": "Tự auth"
+        },
+        {
+          "id": "d",
+          "text": "Tự cache"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "DB chỉ trừ khi stock còn đủ tại thời điểm UPDATE.",
+      "difficulty": "intermediate",
+      "testedConcept": "Invariant tồn kho"
+    },
+    {
+      "id": "q2",
+      "question": "INSERT order lỗi sau UPDATE cần gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "COMMIT"
+        },
+        {
+          "id": "b",
+          "text": "ROLLBACK"
+        },
+        {
+          "id": "c",
+          "text": "SELECT thêm"
+        },
+        {
+          "id": "d",
+          "text": "Bỏ qua"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Rollback hoàn tác stock để giữ atomicity.",
+      "difficulty": "intermediate",
+      "testedConcept": "Atomic order"
+    },
+    {
+      "id": "q3",
+      "question": "changes=0 sau UPDATE có thể nghĩa gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "DB đã commit"
+        },
+        {
+          "id": "b",
+          "text": "Luôn thành công"
+        },
+        {
+          "id": "c",
+          "text": "Sản phẩm thiếu hoặc stock không đủ"
+        },
+        {
+          "id": "d",
+          "text": "Order đã tạo"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Không row nào thỏa điều kiện id và stock.",
+      "difficulty": "intermediate",
+      "testedConcept": "Giới hạn lab"
+    },
+    {
+      "id": "q4",
+      "question": "Retry tạo order cần chú ý gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Xóa CHECK"
+        },
+        {
+          "id": "b",
+          "text": "Chỉ tăng timeout"
+        },
+        {
+          "id": "c",
+          "text": "Tắt transaction"
+        },
+        {
+          "id": "d",
+          "text": "Idempotency key/unique order ID"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Retry có thể lặp side effect nếu không định danh request.",
+      "difficulty": "intermediate",
+      "testedConcept": "Invariant tồn kho"
+    }
+  ],
+  "summary": [
+    "Một đơn hàng chỉ được tạo nếu sản phẩm còn đủ stock.",
+    "BEGIN IMMEDIATE, trừ stock có điều kiện, INSERT order, COMMIT.",
+    "Map trong API không đủ bền; lab dùng node:sqlite in-memory cho test xác định, app thật mở file với WAL và foreign_keys."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

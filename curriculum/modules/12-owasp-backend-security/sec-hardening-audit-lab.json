@@ -1,0 +1,266 @@
+{
+  "id": "sec-hardening-audit-lab",
+  "moduleId": "12-owasp-backend-security",
+  "order": 11,
+  "slug": "sec-hardening-audit-lab",
+  "title": "Mini-Lab: Security Audit & Vá lỗ hổng Express API",
+  "description": "Phát hiện và vá 6 lỗ hổng OWASP phổ biến trên Express 5 API.",
+  "prerequisites": [
+    "sec-helmet-security-headers-csp",
+    "sec-rate-limiting-brute-force",
+    "sec-sqli-nosqli-injection-defense",
+    "sec-csrf-samesite-patterns"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 50,
+  "objectives": [
+    "Giải thích và áp dụng hardening theo luồng request trong Node.js.",
+    "Giải thích và áp dụng audit cần bằng chứng chạy thật trong Node.js.",
+    "Giải thích và áp dụng ưu tiên sửa theo impact trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Phát hiện và vá 6 lỗ hổng OWASP phổ biến trên Express 5 API. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Hardening theo luồng request",
+        "content": "Một route viết task phải xác thực actor, xác minh CSRF nếu dùng cookie, validate body, kiểm quyền owner/tenant, bind SQL và giới hạn rate/size; response lọc fields và lỗi không lộ stack. Mỗi control chặn nhóm lỗi khác nhau, nên test cả happy path lẫn cross-user, payload thừa và thiếu token.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Audit cần bằng chứng chạy thật",
+        "content": "Checklist source không đủ: chạy tests, gọi API qua HTTP, quan sát headers/cookies/progress, thử attacker cases. Sandbox lab này kiểm policy route core bằng JS, không chứng minh Helmet middleware, proxy, TLS, file upload hay network integration. Final platform QA cần kiểm các lớp đó riêng.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Ưu tiên sửa theo impact",
+        "content": "P0 như BOLA, SQLi, token secret, unsafe runner cần sửa trước polish. Ghi finding, reproduction, severity, fix và rerun affected tests. Không tự tuyên bố 0 hard failures khi còn 89 lesson thiếu hoặc platform tests chưa qua.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Policy route core nhận actor đã được auth middleware xác thực, csrfValid từ middleware đã so token, và task từ DB. Không tin ownerId/role trong body. Tách điều kiện giúp unit test; transport integration phải test tiếp. Response chỉ lấy id/title/status, không lộ internalNote.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "if(!actor)return {status:401};if(!csrfValid)return {status:403};if(task.ownerId!==actor.id||task.tenantId!==actor.tenantId)return {status:403};",
+        "explanation": "Một route viết task phải xác thực actor, xác minh CSRF nếu dùng cookie, validate body, kiểm quyền owner/tenant, bind SQL và giới hạn rate/size; response lọc fields và lỗi không lộ stack. Mỗi control chặn nhóm lỗi khác nhau, nên test cả happy path lẫn cross-user, payload thừa và thiếu token.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Chỉ test request hợp lệ của owner",
+        "explanation": "Cross-user/tenant và payload thừa mới phơi lỗi authorization/mass assignment."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "OWASP API Top 10",
+      "url": "https://api-security.owasp.org/editions/2023/en/0x11-t10/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Audit categories."
+    },
+    {
+      "title": "OWASP Authorization Cheat Sheet",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Deny by default."
+    },
+    {
+      "title": "Express Security Best Practices",
+      "url": "https://expressjs.com/en/advanced/best-practice-security.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Headers, cookies, dependency hygiene."
+    }
+  ],
+  "video": {
+    "videoId": "-6PPHXdn3Ts",
+    "url": "https://www.youtube.com/watch?v=-6PPHXdn3Ts",
+    "title": "Node.js Security in Production & Deployment Full Course 2026",
+    "instructor": "Sangam Mukherjee",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Hardening route core cho cập nhật task",
+      "type": "implement",
+      "instructions": "Export updateTask({actor,task,body,csrfValid}). Nếu thiếu actor positive id => {status:401}; csrfValid!==true => 403; task null => 404; khác tenant/không owner và không admin cùng tenant => 403; body phải plain object chỉ có title string trim 1..100, nếu sai => 400; thành công trả {status:200,data:{id,title,status}} và mutate task.title. Không cho body sửa ownerId/status/internalNote. Đây là route core, không bind HTTP server.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function updateTask({actor,task,body,csrfValid}){\n  // Auth, CSRF, object permission, body allowlist.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function updateTask({actor,task,body,csrfValid}){if(!actor||!Number.isSafeInteger(actor.id)||actor.id<=0)return {status:401};if(csrfValid!==true)return {status:403};if(!task)return {status:404};if(actor.tenantId!==task.tenantId||actor.role!==\"admin\"&&task.ownerId!==actor.id)return {status:403};if(!body||typeof body!==\"object\"||Array.isArray(body)||Object.keys(body).length!==1||!Object.hasOwn(body,\"title\")||typeof body.title!==\"string\"||!body.title.trim()||body.title.trim().length>100)return {status:400};task.title=body.title.trim();return {status:200,data:{id:task.id,title:task.title,status:task.status}};}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {updateTask}=await importEntry();const task={id:1,title:\"Old\",status:\"open\",ownerId:2,tenantId:1,internalNote:\"secret\"};assert.deepEqual(updateTask({actor:{id:2,tenantId:1,role:\"user\"},task,body:{title:\" New \"},csrfValid:true}),{status:200,data:{id:1,title:\"New\",status:\"open\"}});assert.equal(task.title,\"New\");"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {updateTask}=await importEntry();const task={id:1,title:\"Old\",status:\"open\",ownerId:2,tenantId:1,internalNote:\"secret\"};assert.deepEqual(updateTask({actor:{id:2,tenantId:1,role:\"user\"},task,body:{title:\" New \"},csrfValid:true}),{status:200,data:{id:1,title:\"New\",status:\"open\"}});assert.equal(task.title,\"New\");"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {updateTask}=await importEntry();const task={id:1,title:\"Old\",status:\"open\",ownerId:2,tenantId:1};assert.equal(updateTask({actor:{id:3,tenantId:1,role:\"user\"},task,body:{title:\"Hack\"},csrfValid:true}).status,403);assert.equal(updateTask({actor:{id:9,tenantId:2,role:\"admin\"},task,body:{title:\"Hack\"},csrfValid:true}).status,403);assert.equal(task.title,\"Old\");"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {updateTask}=await importEntry();const task={id:1,title:\"Old\",status:\"open\",ownerId:2,tenantId:1};assert.equal(updateTask({actor:null,task,body:{title:\"X\"},csrfValid:true}).status,401);assert.equal(updateTask({actor:{id:2,tenantId:1},task,body:{title:\"X\"},csrfValid:false}).status,403);assert.equal(updateTask({actor:{id:2,tenantId:1},task,body:{title:\"X\",ownerId:2},csrfValid:true}).status,400);assert.equal(task.title,\"Old\");"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Export updateTask({actor,task,body,csrfValid}). Nếu thiếu actor positive id => {status:401}; csrfValid!==true => 403; task null => 404; khác tenant/không owner và không admin cùng tenant => 403; body phải plain object chỉ có title string trim 1..100, nếu sai => 400; thành công trả {status:200,data:{id,title,status}} và mutate task.title. Không cho body sửa ownerId/status/internalNote. Đây là route core, không bind HTTP server."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "CSRF token thay object authorization không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ cookie"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ POST"
+        },
+        {
+          "id": "d",
+          "text": "Không"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Mỗi control xử lý rủi ro khác.",
+      "difficulty": "intermediate",
+      "testedConcept": "Hardening theo luồng request"
+    },
+    {
+      "id": "q2",
+      "question": "Body update có ownerId nên làm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Đưa vào WHERE"
+        },
+        {
+          "id": "b",
+          "text": "Tin theo client"
+        },
+        {
+          "id": "c",
+          "text": "Reject hoặc bỏ theo allowlist chặt"
+        },
+        {
+          "id": "d",
+          "text": "Ghi log secret"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Mass assignment có thể đổi chủ resource.",
+      "difficulty": "intermediate",
+      "testedConcept": "Audit cần bằng chứng chạy thật"
+    },
+    {
+      "id": "q3",
+      "question": "Unit test route core đủ chứng minh TLS/proxy/header không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có"
+        },
+        {
+          "id": "b",
+          "text": "Không"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ localhost"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ Express"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Integration/network QA vẫn cần.",
+      "difficulty": "intermediate",
+      "testedConcept": "Ưu tiên sửa theo impact"
+    },
+    {
+      "id": "q4",
+      "question": "Security finding cần gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Reproduction, severity, fix, rerun"
+        },
+        {
+          "id": "b",
+          "text": "Chỉ nhãn pass"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ ảnh"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ số lượng tests"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Bằng chứng và retest là cốt lõi.",
+      "difficulty": "intermediate",
+      "testedConcept": "Hardening theo luồng request"
+    }
+  ],
+  "summary": [
+    "Một route viết task phải xác thực actor, xác minh CSRF nếu dùng cookie, validate body, kiểm quyền owner/tenant, bind SQL và giới hạn rate/size; response lọc fields và lỗi không lộ stack.",
+    "Checklist source không đủ: chạy tests, gọi API qua HTTP, quan sát headers/cookies/progress, thử attacker cases.",
+    "P0 như BOLA, SQLi, token secret, unsafe runner cần sửa trước polish."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

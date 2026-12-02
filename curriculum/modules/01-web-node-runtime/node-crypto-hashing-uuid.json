@@ -1,0 +1,249 @@
+{
+  "id": "node-crypto-hashing-uuid",
+  "moduleId": "01-web-node-runtime",
+  "order": 9,
+  "slug": "node-crypto-hashing-uuid",
+  "title": "node:crypto: Hashing, HMAC, randomUUID & timingSafeEqual",
+  "description": "Tạo token CSPRNG, ký HMAC webhook và so sánh chống timing attack.",
+  "prerequisites": [
+    "node-cjs-vs-esm-interop"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng hash và tính toàn vẹn trong Node.js.",
+    "Giải thích và áp dụng uuid ngẫu nhiên trong Node.js.",
+    "Giải thích và áp dụng mật khẩu và xác thực trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Tạo token CSPRNG, ký HMAC webhook và so sánh chống timing attack. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Hash và tính toàn vẹn",
+        "content": "createHash(\"sha256\") tạo digest xác định cho cùng bytes đầu vào. Dùng update với encoding rõ ràng và digest(\"hex\") để so sánh hoặc định danh nội dung. Hash không mã hóa và không thể dùng để khôi phục văn bản gốc.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "UUID ngẫu nhiên",
+        "content": "randomUUID() tạo UUID version 4 cho identifier không cần phối hợp giữa tiến trình. UUID không phải mã bí mật hay bằng chứng danh tính; nếu cần token bí mật hãy dùng randomBytes với đủ entropy và quản lý vòng đời token.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Mật khẩu và xác thực",
+        "content": "SHA-256 đơn thuần rất nhanh nên không phù hợp lưu mật khẩu. Dùng scrypt hoặc Argon2/bcrypt với salt riêng và tham số chi phí phù hợp; so sánh bí mật bằng timingSafeEqual sau khi xác nhận độ dài.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Hash xử lý byte theo thứ tự update; digest kết thúc trạng thái hash nên không gọi update tiếp trên cùng object. Với dữ liệu lớn có thể stream từng chunk thay vì gom vào RAM. UUID v4 chủ yếu phục vụ định danh; collision cực hiếm nhưng ứng dụng vẫn phải xử lý trùng khóa ở tầng lưu trữ.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "import { createHash, randomUUID } from \"node:crypto\";\nconsole.log(createHash(\"sha256\").update(\"hello\", \"utf8\").digest(\"hex\"));\nconsole.log(randomUUID());",
+        "explanation": "createHash(\"sha256\") tạo digest xác định cho cùng bytes đầu vào. Dùng update với encoding rõ ràng và digest(\"hex\") để so sánh hoặc định danh nội dung. Hash không mã hóa và không thể dùng để khôi phục văn bản gốc.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Dùng SHA-256 trần cho mật khẩu",
+        "explanation": "Hash nhanh không chống dò mật khẩu; dùng password KDF có salt và chi phí."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js Crypto",
+      "url": "https://nodejs.org/api/crypto.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "API createHash, randomUUID và scrypt."
+    }
+  ],
+  "video": {
+    "videoId": "La_UIv7jDDI",
+    "url": "https://www.youtube.com/watch?v=La_UIv7jDDI",
+    "title": "Day 5 | Node.js Crypto Module | randomBytes, randomUUID & createHash | Advanced Backend Course",
+    "instructor": "Nabarun Biswas",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Tạo fingerprint và ID",
+      "type": "implement",
+      "instructions": "Import createHash và randomUUID từ node:crypto. Viết fingerprint(text) trả SHA-256 hex của UTF-8 text, và newId() trả UUID v4. Đây là content fingerprint, không phải password hash.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import { createHash, randomUUID } from \"node:crypto\";\nexport function fingerprint(text) {\n  // SHA-256 hex.\n}\nexport function newId() {\n  // UUID v4.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import { createHash, randomUUID } from \"node:crypto\";\nexport function fingerprint(text) {\n  return createHash(\"sha256\").update(text,\"utf8\").digest(\"hex\");\n}\nexport function newId() { return randomUUID(); }\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {fingerprint}=await importEntry();assert.equal(fingerprint(\"hello\"),\"2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824\");"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {fingerprint}=await importEntry();assert.equal(fingerprint(\"hello\"),\"2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824\");"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {fingerprint,newId}=await importEntry();assert.equal(fingerprint(\"\"),\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\");assert.match(newId(),/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {newId}=await importEntry();assert.notEqual(newId(),newId());"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Import createHash và randomUUID từ node:crypto. Viết fingerprint(text) trả SHA-256 hex của UTF-8 text, và newId() trả UUID v4. Đây là content fingerprint, không phải password hash."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "SHA-256 dùng cho cùng bytes đầu vào tạo gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Cùng digest"
+        },
+        {
+          "id": "b",
+          "text": "UUID mới"
+        },
+        {
+          "id": "c",
+          "text": "Mật khẩu đã mã hóa"
+        },
+        {
+          "id": "d",
+          "text": "Bản sao tệp"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Hash xác định theo bytes; cùng dữ liệu và thuật toán cho cùng digest.",
+      "difficulty": "intermediate",
+      "testedConcept": "Hash và tính toàn vẹn"
+    },
+    {
+      "id": "q2",
+      "question": "randomUUID() có mục đích chính nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Lưu mật khẩu"
+        },
+        {
+          "id": "b",
+          "text": "Định danh phân tán"
+        },
+        {
+          "id": "c",
+          "text": "Mã hóa TLS"
+        },
+        {
+          "id": "d",
+          "text": "Xác thực người dùng"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "UUID v4 phù hợp làm identifier; nó không chứng minh quyền truy cập.",
+      "difficulty": "intermediate",
+      "testedConcept": "UUID ngẫu nhiên"
+    },
+    {
+      "id": "q3",
+      "question": "Vì sao SHA-256 trần không hợp lưu mật khẩu?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ chạy browser"
+        },
+        {
+          "id": "b",
+          "text": "Không trả hex"
+        },
+        {
+          "id": "c",
+          "text": "Quá nhanh để chống dò"
+        },
+        {
+          "id": "d",
+          "text": "Không có Node API"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Kẻ tấn công có thể thử rất nhiều mật khẩu nhanh; password KDF thêm salt và chi phí.",
+      "difficulty": "intermediate",
+      "testedConcept": "Mật khẩu và xác thực"
+    },
+    {
+      "id": "q4",
+      "question": "Khi dùng timingSafeEqual cần kiểm tra gì trước?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Cùng port"
+        },
+        {
+          "id": "b",
+          "text": "Cùng UUID"
+        },
+        {
+          "id": "c",
+          "text": "Cùng encoding nguồn"
+        },
+        {
+          "id": "d",
+          "text": "Hai Buffer cùng độ dài"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "timingSafeEqual yêu cầu input bằng độ dài; kiểm tra trước khi so sánh.",
+      "difficulty": "intermediate",
+      "testedConcept": "Hash và tính toàn vẹn"
+    }
+  ],
+  "summary": [
+    "Dùng update với encoding rõ ràng và digest(\"hex\") để so sánh hoặc định danh nội dung.",
+    "Hash không mã hóa và không thể dùng để khôi phục văn bản gốc.",
+    "UUID không phải mã bí mật hay bằng chứng danh tính; nếu cần token bí mật hãy dùng randomBytes với đủ entropy và quản lý vòng đời token."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

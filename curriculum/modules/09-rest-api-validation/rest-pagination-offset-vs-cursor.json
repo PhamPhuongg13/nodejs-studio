@@ -1,0 +1,285 @@
+{
+  "id": "rest-pagination-offset-vs-cursor",
+  "moduleId": "09-rest-api-validation",
+  "order": 6,
+  "slug": "rest-pagination-offset-vs-cursor",
+  "title": "Pagination: Offset/Limit vs Cursor-Based (Keyset)",
+  "description": "So sánh Offset pagination và Cursor pagination ở quy mô dữ liệu lớn.",
+  "prerequisites": [
+    "rest-zod-validation-sqlite",
+    "sql-indexes-btrees-explain"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng offset dễ bắt đầu trong Node.js.",
+    "Giải thích và áp dụng keyset dùng vị trí trong Node.js.",
+    "Giải thích và áp dụng cursor api contract trong Node.js."
+  ],
+  "importanceReason": "Chuyển sang Cursor/Keyset pagination ở bảng dữ liệu lớn tránh tắc nghẽn O(N) OFFSET và lỗi trùng lặp dữ liệu theo thời gian thực.",
+  "learnContent": {
+    "whyThisMatters": "So sánh Offset pagination và Cursor pagination ở quy mô dữ liệu lớn. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Offset dễ bắt đầu",
+        "content": "LIMIT ? OFFSET ? cho phép nhảy tới page bất kỳ và đơn giản cho bảng nhỏ. Offset sâu có thể buộc DB đọc/bỏ qua nhiều row; khi row mới được chèn/xóa giữa các trang, client có thể thấy trùng hoặc bỏ sót. Luôn ORDER BY rõ và giới hạn limit.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Keyset dùng vị trí",
+        "content": "Với ORDER BY id ASC, page sau dùng WHERE id > lastId ORDER BY id LIMIT ?. DB có index id nên đi tiếp từ khóa, không đếm lại offset lớn. Nếu sort theo createdAt có thể trùng timestamp, dùng cặp (createdAt,id) làm cursor/tie-breaker.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Cursor API contract",
+        "content": "Trả items và nextCursor từ row cuối, null khi hết. Validate cursor, gắn với filter/sort/tenant và cân nhắc ký opaque token nếu không muốn client sửa. Keyset không nhảy trực tiếp page 100; chọn cách theo UX và workload.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "OFFSET trả vị trí theo tập hiện tại, không phải snapshot trừ khi giữ transaction/snapshot. Keyset ổn định hơn trước inserts phía trước cursor nhưng vẫn cần xử lý deletes/updates và sort key thay đổi. Index phù hợp với WHERE/ORDER BY là yếu tố quan trọng.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const rows=db.prepare(\"SELECT id,title FROM tasks WHERE id>? ORDER BY id LIMIT ?\").all(lastId,limit);",
+        "explanation": "LIMIT ? OFFSET ? cho phép nhảy tới page bất kỳ và đơn giản cho bảng nhỏ. Offset sâu có thể buộc DB đọc/bỏ qua nhiều row; khi row mới được chèn/xóa giữa các trang, client có thể thấy trùng hoặc bỏ sót. Luôn ORDER BY rõ và giới hạn limit.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Chỉ LIMIT/OFFSET không ORDER BY",
+        "explanation": "Thứ tự không bảo đảm, trang có thể dao động ngay cả khi dữ liệu không đổi."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "SQLite SELECT",
+      "url": "https://www.sqlite.org/lang_select.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "ORDER BY, LIMIT/OFFSET."
+    },
+    {
+      "title": "PostgreSQL LIMIT/OFFSET",
+      "url": "https://www.postgresql.org/docs/current/queries-limit.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Offset và thứ tự ổn định."
+    }
+  ],
+  "video": {
+    "videoId": "XHQ8QhslXS0",
+    "url": "https://www.youtube.com/watch?v=XHQ8QhslXS0",
+    "title": "Pagination Optimization: Keyset vs Offset",
+    "instructor": "ByteDistrict",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Trang task bằng keyset cursor",
+      "type": "implement",
+      "instructions": "Viết listTaskPage(db,lastId,limit). lastId là nonnegative safe integer (0 cho trang đầu), limit integer 1..100. Query SQLite SELECT id,title FROM tasks WHERE id>? ORDER BY id LIMIT ?; trả {items:[plain objects],nextCursor:id cuối hoặc null nếu ít hơn limit}. Test SQLite thật với gaps ID.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function listTaskPage(db,lastId,limit){\n  // Keyset id > lastId.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function listTaskPage(db,lastId,limit){if(!Number.isSafeInteger(lastId)||lastId<0||!Number.isSafeInteger(limit)||limit<1||limit>100)throw new RangeError(\"Invalid page\");const items=db.prepare(\"SELECT id,title FROM tasks WHERE id>? ORDER BY id LIMIT ?\").all(lastId,limit).map(({id,title})=>({id,title}));return {items,nextCursor:items.length===limit?items.at(-1).id:null};}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {listTaskPage}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE tasks(id INTEGER PRIMARY KEY,title TEXT);INSERT INTO tasks VALUES(1,'a'),(3,'b'),(7,'c')\");assert.deepEqual(listTaskPage(db,0,2),{items:[{id:1,title:\"a\"},{id:3,title:\"b\"}],nextCursor:3});db.close();"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {listTaskPage}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE tasks(id INTEGER PRIMARY KEY,title TEXT);INSERT INTO tasks VALUES(1,'a'),(3,'b'),(7,'c')\");assert.deepEqual(listTaskPage(db,0,2),{items:[{id:1,title:\"a\"},{id:3,title:\"b\"}],nextCursor:3});db.close();"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {listTaskPage}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE tasks(id INTEGER PRIMARY KEY,title TEXT);INSERT INTO tasks VALUES(1,'a'),(3,'b'),(7,'c')\");assert.deepEqual(listTaskPage(db,3,2),{items:[{id:7,title:\"c\"}],nextCursor:null});db.close();"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {listTaskPage}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE tasks(id INTEGER PRIMARY KEY,title TEXT)\");assert.throws(()=>listTaskPage(db,-1,10),RangeError);assert.throws(()=>listTaskPage(db,0,101),RangeError);db.close();"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "sqlite-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết listTaskPage(db,lastId,limit). lastId là nonnegative safe integer (0 cho trang đầu), limit integer 1..100. Query SQLite SELECT id,title FROM tasks WHERE id>? ORDER BY id LIMIT ?; trả {items:[plain objects],nextCursor:id cuối hoặc null nếu ít hơn limit}. Test SQLite thật với gaps ID."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Offset sâu có thể chậm vì sao?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tự tạo index"
+        },
+        {
+          "id": "b",
+          "text": "DB đi qua nhiều row rồi bỏ"
+        },
+        {
+          "id": "c",
+          "text": "Mất HTTP header"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ JSON"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "OFFSET lớn buộc bỏ qua nhiều row trước khi trả kết quả.",
+      "difficulty": "beginner",
+      "testedConcept": "Offset dễ bắt đầu"
+    },
+    {
+      "id": "q2",
+      "question": "Keyset id ASC dùng điều kiện nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "id > lastId"
+        },
+        {
+          "id": "b",
+          "text": "OFFSET lastId"
+        },
+        {
+          "id": "c",
+          "text": "id = lastId"
+        },
+        {
+          "id": "d",
+          "text": "id < 0"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Cursor lấy rows sau khóa cuối.",
+      "difficulty": "beginner",
+      "testedConcept": "Keyset dùng vị trí"
+    },
+    {
+      "id": "q3",
+      "question": "Sort createdAt trùng cần gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ LIMIT"
+        },
+        {
+          "id": "b",
+          "text": "Bỏ ORDER BY"
+        },
+        {
+          "id": "c",
+          "text": "Thêm random"
+        },
+        {
+          "id": "d",
+          "text": "Tie-breaker id"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Cặp key giữ thứ tự ổn định.",
+      "difficulty": "beginner",
+      "testedConcept": "Cursor API contract"
+    },
+    {
+      "id": "q4",
+      "question": "Keyset nhảy thẳng page 100 dễ không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ SQLite"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Không"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ Mongo"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Keyset theo cursor liên tiếp, không có vị trí tuyệt đối sẵn.",
+      "difficulty": "beginner",
+      "testedConcept": "Offset dễ bắt đầu"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Vì sao dùng `LIMIT 20 OFFSET 500000` trên bảng nhiều triệu dòng làm DB chậm đi nhanh chóng theo độ sâu trang?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì SQLite không hỗ trợ số lớn hơn 1000 trong `OFFSET`"
+        },
+        {
+          "id": "b",
+          "text": "Database vẫn phải đọc và đếm bỏ qua `500,020` dòng đầu tiên trước khi giữ 20 dòng cuối (`O(N)`), trong khi Keyset Cursor nhảy thẳng tới vị trí index (`O(log N)`)"
+        },
+        {
+          "id": "c",
+          "text": "Vì Express không trả được quá 20 JSON objects"
+        },
+        {
+          "id": "d",
+          "text": "Vì `OFFSET` khóa toàn bộ bảng khi đọc"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Keyset pagination dùng điều kiện `WHERE (created_at, id) < (?, ?)` tận dụng B-Tree index trực tiếp để không phải quét phần đã qua.",
+      "misconceptionNote": "Nếu cần nhảy trang tự do (admin dashboard ít trang) thì dùng `OFFSET` có giới hạn max; còn feed/scroll vô hạn/API lớn luôn ưu tiên Cursor.",
+      "difficulty": "intermediate",
+      "testedConcept": "OFFSET scan cost vs Keyset seek"
+    }
+  ],
+  "summary": [
+    "LIMIT ? OFFSET ? cho phép nhảy tới page bất kỳ và đơn giản cho bảng nhỏ.",
+    "Với ORDER BY id ASC, page sau dùng WHERE id > lastId ORDER BY id LIMIT ?.",
+    "Trả items và nextCursor từ row cuối, null khi hết."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

@@ -1,0 +1,263 @@
+{
+  "id": "sec-api-keys-hmac-service-auth",
+  "moduleId": "12-owasp-backend-security",
+  "order": 8,
+  "slug": "sec-api-keys-hmac-service-auth",
+  "title": "API Keys, Scopes & Machine-to-Machine HMAC Signing",
+  "description": "Thiết kế API key prefix + hashed storage cho tích hợp B2B.",
+  "prerequisites": [
+    "integrations-webhooks-hmac-idempotency"
+  ],
+  "importance": "P2",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng api key nhận diện client, không nhận diện người dùng trong Node.js.",
+    "Giải thích và áp dụng hmac request signing trong Node.js.",
+    "Giải thích và áp dụng phân quyền và vận hành trong Node.js."
+  ],
+  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "learnContent": {
+    "whyThisMatters": "Thiết kế API key prefix + hashed storage cho tích hợp B2B. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "API key nhận diện client, không nhận diện người dùng",
+        "content": "Service-to-service có thể dùng key ID để tìm secret, quyền/scope và trạng thái revoke. Không đặt key trong URL/log; gửi qua Authorization/header trên TLS. Hash key khi lưu nếu dùng bearer key; rotate và scope tối thiểu. API key tĩnh bị lộ có thể replay.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "HMAC request signing",
+        "content": "Client và server dùng secret chung ký canonical string gồm method, path, timestamp và raw body hash. Server tra secret theo key ID, kiểm timestamp window, nonce một lần nếu cần chống replay trong cửa sổ, so signature timing-safe. Canonicalization phải thống nhất byte/path/query; không tự áp mẫu lab cho provider có format khác.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Phân quyền và vận hành",
+        "content": "Sau xác thực key, kiểm scope/resource/tenant; signature đúng không tự cho admin. Rate limit per key, revoke/rotate secret, lưu audit metadata không log chữ ký/secret. Lab HMAC thật trên canonical string đơn giản với method+path+timestamp+body, không triển khai HTTP transport hay nonce store.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "HMAC-SHA256 cung cấp message authentication với shared secret. Timestamp chỉ chặn replay ngoài cửa sổ; trong cửa sổ cần nonce/idempotency key store nếu tác vụ nhạy cảm. HTTPS vẫn cần để bảo vệ confidentiality và chống replay trên đường truyền.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const canonical=`${method}\\n${path}\\n${timestamp}\\n${body}`;const sig=createHmac(\"sha256\",secret).update(canonical).digest(\"hex\");",
+        "explanation": "Service-to-service có thể dùng key ID để tìm secret, quyền/scope và trạng thái revoke. Không đặt key trong URL/log; gửi qua Authorization/header trên TLS. Hash key khi lưu nếu dùng bearer key; rotate và scope tối thiểu. API key tĩnh bị lộ có thể replay.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Xem HMAC hợp lệ là đủ để bỏ authorization",
+        "explanation": "Key vẫn cần scope/tenant/operation check."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "AWS Signature Version 4",
+      "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_sigv.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Ví dụ canonical request signing."
+    },
+    {
+      "title": "Node.js crypto HMAC",
+      "url": "https://nodejs.org/api/crypto.html#cryptocreatehmacalgorithm-key-options",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "HMAC API."
+    },
+    {
+      "title": "OWASP API Key Security",
+      "url": "https://owasp.org/www-project-api-security/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "API security context."
+    }
+  ],
+  "video": {
+    "videoId": "WmWwTMYcwDc",
+    "url": "https://www.youtube.com/watch?v=WmWwTMYcwDc",
+    "title": "How to Sign API Payloads Using HMAC-SHA256",
+    "instructor": "BEENUM LEARNING",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Sign/verify service request HMAC",
+      "type": "implement",
+      "instructions": "Export signRequest({method,path,timestamp,body},secret) trả hex HMAC-SHA256 của `METHOD\\n/path\\ntimestamp\\nbody`. method chỉ GET/POST, path bắt đầu / nhưng không //, timestamp nonnegative safe integer, body string, secret nonempty. Export verifyRequest(request,secret,signature,now) false khi timestamp lệch >300 seconds hoặc signature sai, timingSafeEqual. Lab không có nonce store.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import {createHmac,timingSafeEqual} from \"node:crypto\";\nexport function signRequest(request,secret){\n  // Canonical request và HMAC.\n}\nexport function verifyRequest(request,secret,signature,now){\n  // Timestamp + timing-safe compare.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import {createHmac,timingSafeEqual} from \"node:crypto\";\nexport function signRequest({method,path,timestamp,body},secret){if(![\"GET\",\"POST\"].includes(method)||typeof path!==\"string\"||!path.startsWith(\"/\")||path.startsWith(\"//\")||!Number.isSafeInteger(timestamp)||timestamp<0||typeof body!==\"string\"||typeof secret!==\"string\"||!secret)throw new TypeError(\"Invalid request\");return createHmac(\"sha256\",secret).update(`${method}\\n${path}\\n${timestamp}\\n${body}`).digest(\"hex\");}\nexport function verifyRequest(request,secret,signature,now){try{if(!Number.isSafeInteger(now)||Math.abs(now-request.timestamp)>300||typeof signature!==\"string\"||!/^[0-9a-f]{64}$/.test(signature))return false;const expected=Buffer.from(signRequest(request,secret),\"hex\"),actual=Buffer.from(signature,\"hex\");return actual.length===expected.length&&timingSafeEqual(actual,expected);}catch{return false;}}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {signRequest,verifyRequest}=await importEntry();const req={method:\"POST\",path:\"/jobs\",timestamp:100,body:\"{}\"};const sig=signRequest(req,\"secret\");assert.equal(verifyRequest(req,\"secret\",sig,200),true);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {signRequest,verifyRequest}=await importEntry();const req={method:\"POST\",path:\"/jobs\",timestamp:100,body:\"{}\"};const sig=signRequest(req,\"secret\");assert.equal(verifyRequest(req,\"secret\",sig,200),true);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {signRequest,verifyRequest}=await importEntry();const req={method:\"GET\",path:\"/x\",timestamp:100,body:\"\"};const sig=signRequest(req,\"k\");assert.equal(verifyRequest({...req,path:\"/y\"},\"k\",sig,100),false);assert.equal(verifyRequest(req,\"k\",sig,401),false);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {signRequest,verifyRequest}=await importEntry();assert.throws(()=>signRequest({method:\"DELETE\",path:\"/x\",timestamp:1,body:\"\"},\"k\"),TypeError);const req={method:\"GET\",path:\"/x\",timestamp:1,body:\"\"};assert.equal(verifyRequest(req,\"k\",\"bad\",1),false);assert.equal(verifyRequest(req,\"wrong\",signRequest(req,\"k\"),1),false);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Export signRequest({method,path,timestamp,body},secret) trả hex HMAC-SHA256 của `METHOD\\n/path\\ntimestamp\\nbody`. method chỉ GET/POST, path bắt đầu / nhưng không //, timestamp nonnegative safe integer, body string, secret nonempty. Export verifyRequest(request,secret,signature,now) false khi timestamp lệch >300 seconds hoặc signature sai, timingSafeEqual. Lab không có nonce store."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "API key đúng có tự cấp mọi quyền không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ localhost"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ GET"
+        },
+        {
+          "id": "d",
+          "text": "Không"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Vẫn phải kiểm scope/resource.",
+      "difficulty": "beginner",
+      "testedConcept": "API key nhận diện client, không nhận diện người dùng"
+    },
+    {
+      "id": "q2",
+      "question": "HMAC signing cần ký gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ status code"
+        },
+        {
+          "id": "b",
+          "text": "Chỉ username"
+        },
+        {
+          "id": "c",
+          "text": "Canonical request bytes"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ response"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Canonicalization phải thống nhất.",
+      "difficulty": "beginner",
+      "testedConcept": "HMAC request signing"
+    },
+    {
+      "id": "q3",
+      "question": "Timestamp một mình chặn replay trong 300 giây không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có"
+        },
+        {
+          "id": "b",
+          "text": "Không, cần nonce/idempotency cho tác vụ nhạy cảm"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ HTTPS"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ POST"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Request có thể phát lại trong cửa sổ.",
+      "difficulty": "beginner",
+      "testedConcept": "Phân quyền và vận hành"
+    },
+    {
+      "id": "q4",
+      "question": "Có cần TLS khi dùng HMAC không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có"
+        },
+        {
+          "id": "b",
+          "text": "Không"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ API public"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ mobile"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "HMAC không mã hóa dữ liệu.",
+      "difficulty": "beginner",
+      "testedConcept": "API key nhận diện client, không nhận diện người dùng"
+    }
+  ],
+  "summary": [
+    "Service-to-service có thể dùng key ID để tìm secret, quyền/scope và trạng thái revoke.",
+    "Client và server dùng secret chung ký canonical string gồm method, path, timestamp và raw body hash.",
+    "Sau xác thực key, kiểm scope/resource/tenant; signature đúng không tự cho admin."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

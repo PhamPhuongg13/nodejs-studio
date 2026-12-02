@@ -1,0 +1,97 @@
+# DECISIONS.md — Technical & Product Decisions Log
+
+## DEC-001: Runtime & Target Node.js LTS
+- **Date**: 2026-12-02
+- **Status**: ACCEPTED
+- **Context**: Local machine runs Node.js `v24.18.0` (Node 24 Krypton LTS). Official Node.js release schedule shows Node.js 26 (Lithium) entered Active LTS on Oct 28, 2026, while Node 24 remains supported LTS through Apr 2028.
+- **Decision**: Target Node.js 24+ (Active/Maintenance LTS compatible with Node 24 & Node 26). All code examples and platform server code must execute cleanly on the local `v24.18.0` runtime without requiring unavailable binaries.
+
+## DEC-002: Application Stack (Vite + React 19 + Express 5 + node:sqlite)
+- **Date**: 2026-12-02
+- **Status**: ACCEPTED
+- **Context**: Mac Apple M1 with 8GB RAM and 24GB free disk. Section 12 suggests React/Next.js, Express 5, Tailwind CSS, Monaco Editor, Resizable Panels, SQLite, Zustand, Vitest, Playwright, and allows Lead Engineer to pick a better technical option for local-first 8GB RAM constraints.
+- **Decision**: Use a lightweight TypeScript monorepo (`apps/web` + `apps/server` + `packages/shared`):
+  - **Frontend**: React 19 + TypeScript + Vite + Tailwind CSS v4 + `@monaco-editor/react` + `react-resizable-panels` + `lucide-react` + `zustand`.
+  - **Backend**: Express 5 (`express@^5`) + TypeScript (`tsx` in dev, compiled JS in prod) + built-in `node:sqlite` (`DatabaseSync` — zero native C++ addon builds on M1!) + Zod v4.
+  - **Testing**: `vitest` (unit/integration) + Playwright / browser automation (E2E & visual review).
+- **Rationale**: Uses ~3–4x less RAM than Next.js dev server + separate heavy ORM binaries, dogfoods Express 5 (which the curriculum teaches), and provides a real local Express backend for the isolated Code Execution Engine and SQLite persistence.
+
+## DEC-003: Code Execution Engine Isolation Strategy
+- **Date**: 2026-12-02
+- **Status**: ACCEPTED
+- **Context**: Docker is not installed on the local machine (`docker not found`). Section 14 strictly forbids `eval`, `vm` alone, or running learner code in the main server process, and requires CPU/time, memory, output, filesystem, and network limits.
+- **Decision**: Multi-layer OS/Node process sandbox per execution:
+  1. Ephemeral per-run workspace directory under `/tmp/nodejs-studio-runs/<uuid>` (cleaned up in `finally`).
+  2. Separate child `node` process (`spawn` with `shell: false`, `env` stripped to safe minimal vars, `cwd` set to temp run dir).
+  3. Node 24 Permission Model (`--permission --allow-fs-read=<runDir> --allow-fs-write=<runDir>` where appropriate per execution profile, plus `--max-old-space-size=128` heap cap, no `--allow-child-process`, no `--allow-worker` unless profile requires).
+  4. Strict wall-clock timeout (e.g. 5s default, `SIGKILL` process group), stdout/stderr byte cap (e.g. 64KB), and network-blocked preload guard for non-HTTP profiles (disabling `fetch`, `http`, `https`, `net`, `dgram`, `tls` unless profile is `http-sandbox` bound only to ephemeral loopback/in-process test harness).
+  5. Profile-driven execution (`pure-js`, `node-core`, `http-sandbox`, `express-sandbox`, `sqlite-lab`) so HTTP/Express/SQLite exercises run real Node/Express/SQLite tests against ephemeral resources without exposing host files, secrets, or external network.
+
+## DEC-004: Content-Driven Curriculum Storage
+- **Date**: 2026-12-02
+- **Status**: ACCEPTED
+- **Context**: Curriculum will span 20+ modules (200–250 planned lessons). Hardcoding into React components or loading one monolithic file would bloat memory and token usage.
+- **Decision**: Store `curriculum/CURRICULUM_INDEX.json` (lightweight module & lesson metadata, prerequisites, importance, order) plus per-module folders `curriculum/modules/<moduleId>/<lessonSlug>.json` validated strictly by a Zod schema script (`scripts/validate-curriculum.ts`). Server indexes and serves lessons on demand with in-memory caching.
+
+## DEC-005: Teach Runtime-Specific Event Loop and SQLite Status
+- **Date**: 2026-12-02
+- **Status**: ACCEPTED
+- **Context**: Node.js queue ordering differs between some CommonJS and top-level ES module contexts; `node:sqlite` stability changed during Node 24.
+- **Decision**: Curriculum must qualify `process.nextTick()` ordering by execution context and state that `node:sqlite` is Release Candidate (Stability 1.2) from Node.js 24.15+, rather than describing it as production-stable without qualification.
+
+## DEC-006: Isolate Browser QA Data
+- **Date**: 2026-12-02
+- **Status**: ACCEPTED
+- **Context**: The Chrome QA run used the repository's default SQLite database and wrote a draft, progress, and execution logs while validating the learner workflow.
+- **Decision**: Browser QA must set `DB_PATH` to a dedicated disposable database under `/private/tmp` before starting the server. Do not point interactive test runs at the learner's default `data/nodejs-studio.db`.
+
+## DEC-007: Desktop-First Scope (Product Owner Approved)
+- **Date**: 2026-12-02
+- **Status**: ACCEPTED
+- **Decision**: Preserve the desktop three-panel experience as primary for personal MacBook learning. Mobile optimization is optional backlog work and must be labeled `DEFERRED_BY_OWNER`, never PASS. Desktop UI/UX, independent security review, and final QA remain mandatory. Curriculum production may proceed while platform reviews are pending.
+
+## 2026-12-02 — Curriculum Batch 001
+Use MDN topic pages as primary reading sources and topic-specific YouTube videos with search-verified metadata. Keep P0/P1 importance aligned with the curriculum blueprint. Exercise reference solutions must pass embedded mandatory tests before counting a lesson as complete. The local tsx CLI cannot open its IPC pipe in this sandbox; run curriculum validation through `node --import tsx scripts/validate-curriculum.ts`.
+
+## 2026-12-02 — Batch 001 continuation
+Search-verified YouTube pages supply lesson-specific videos. When exact duration is unavailable, record `Chưa xác minh` rather than inventing a timestamp. Keep content and exercise tests available while metadata verification remains open.
+
+## DEC-008: Simplified personal learning workspace — 2026-12-02
+- **Status**: ACCEPTED (owner direction)
+- **Decision**: Reuse the single existing three-panel Learning Workspace and LessonSchema for all lessons. Produce lesson data directly in batches of 10–15; no content subagents, YouTube API, cloud database, authentication, paid services, or mobile release requirement. Store one accurate YouTube URL/ID and optional timestamps per lesson; unknown duration or publication metadata may remain explicitly unverified. Keep isolated local execution and persistent progress. Independent QA and security review remain release gates.
+
+## 2026-12-02 — Curriculum Batch 002
+Authored Module 00 lessons 12–13 and Module 01 lessons 1–8. Independent review prompted specific quiz explanations, concept-aligned exercises and stronger boundary tests; 30 mandatory runner tests pass. Reused the existing lesson schema and runner without UI or architecture changes. Official documentation and the existing verified playlist catalog supply sources. The reference site was unavailable to web retrieval and browser inspection was blocked by automatic approval review for possible exposure of unrelated private Chrome tabs; visual comparison is unverified.
+
+## 2026-12-02 — Continuous curriculum production
+Continue authoring directly in index order using the existing schema and sandbox runner. Module 01 is complete and Module 02 is in progress. No platform architecture change.
+
+Module 03 completed using built-in Node APIs and direct lesson data. Keep explicit qualification for CJS/ESM nextTick ordering and cancellation semantics.
+
+Module 04 uses the existing `http-sandbox` profile for HTTP semantics and route-core exercises. Network server binding is still an unresolved sandbox test constraint; do not claim full HTTP integration coverage. Keep optional video metadata explicitly unverified.
+
+Module 05 exercises use the existing `express-sandbox` profile and test real Express route registration plus handler behavior without opening a listening socket in this restricted environment. Final app-level integration tests remain pending.
+
+Module 06 Multer lesson tests the runnable upload policy object within the existing Express sandbox because Multer is not installed or allowlisted in the runner. The lesson states this boundary explicitly and describes applying the policy in a local integration lab; real multipart integration remains a final QA item.
+
+Module 07 tests use real `node:sqlite` in-memory execution for SQL. PostgreSQL `pg` is not installed and no server is available, so that lesson validates the parameterized query contract with a test double; live pg integration remains open for final QA. Avoid inventing a live database result.
+
+Module 08 uses version-pinned Prisma ORM 7 documentation because Prisma 8 is changing schema/CLI conventions; library behavior exercises use injected client contracts since Prisma, Drizzle, Mongoose, and MongoDB are not installed. No paid Atlas account or cloud DB is required. Live integrations remain final QA work.
+
+## 2026-12-02 — Module 09 complete
+- Range parsing, OpenAPI document construction and inventory transaction lab use the existing LessonSchema and runner. Inventory lab executes real SQLite and Zod; Range/OpenAPI lessons test real JS contract logic without claiming HTTP upload or deployment integration.
+
+## Update 2026-12-02
+Authentication labs use real Node crypto and SQLite. Scrypt test cost is explicitly educational, with OWASP production guidance linked; JWT HMAC verifier is explicitly narrow lab code, with JOSE library recommended for production.
+
+## Update 2026-12-02
+Auth lessons use narrowly scoped local labs for crypto, JWT, OAuth URL, and SQLite token lifecycle. They explicitly distinguish lab verification from provider integration, deployment, and production authentication.
+
+## Update 2026-12-02
+Realtime lessons use actual JS/SQLite logic in the current runner and explicitly say when no WebSocket/SSE/SMTP network integration was exercised. Stored notification replay is the durable path; fanout is transient.
+
+## Update 2026-12-02
+Security lessons use real sandbox logic but do not claim full network/production verification. Direct topic reading links replaced two documentation root URLs caught by curriculum validator.
+
+## Handoff update — 2026-12-02
+TypeScript lessons use real `.ts` entry files where appropriate. Node 24 sandbox executes type stripping for runtime mandatory tests; seven TypeScript reference solutions were also checked separately with strict `tsc --noEmit`. The tsconfig lesson is a configuration exercise and not a `.ts` source file.

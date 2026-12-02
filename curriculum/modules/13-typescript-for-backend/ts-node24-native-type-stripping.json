@@ -1,0 +1,284 @@
+{
+  "id": "ts-node24-native-type-stripping",
+  "moduleId": "13-typescript-for-backend",
+  "order": 1,
+  "slug": "ts-node24-native-type-stripping",
+  "title": "Why TypeScript cho Backend & Node 24 Native Type-Stripping",
+  "description": "Chạy trực tiếp file .ts trên Node 24 và giới hạn của erasable syntax.",
+  "prerequisites": [
+    "node-cjs-vs-esm-interop"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng node 24 chạy typescript erasable trực tiếp trong Node.js.",
+    "Giải thích và áp dụng runtime vẫn cần validation trong Node.js.",
+    "Giải thích và áp dụng module resolution thật trong Node.js."
+  ],
+  "importanceReason": "Type-stripping tích hợp trên Node 24 cho phép chạy TypeScript trực tiếp nhanh gọn nhưng đòi hỏi nắm rõ quy tắc erasable syntax.",
+  "learnContent": {
+    "whyThisMatters": "Chạy trực tiếp file .ts trên Node 24 và giới hạn của erasable syntax. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Node 24 chạy TypeScript erasable trực tiếp",
+        "content": "Node.js 24.12+ type stripping ổn định cho cú pháp TypeScript có thể xóa mà không sinh JS mới: annotations, type aliases, interfaces, import type. Node thay phần type bằng whitespace và chạy JS còn lại; không type-check. `node file.ts` chạy được với ESM/extension đúng. Với enum, parameter properties hoặc namespace runtime cần transform riêng; nên tránh khi dùng native stripping.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Runtime vẫn cần validation",
+        "content": "`type Task={title:string}` không kiểm dữ liệu từ JSON; TypeScript biến mất trước runtime. Dùng Zod/manual guard tại biên. Tách `import type` khỏi value import để Node không cố tìm export type ở runtime. Compiler `tsc --noEmit` vẫn cần trong CI để bắt lỗi type.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Module resolution thật",
+        "content": "ESM import relative phải ghi extension như `./task.ts` khi chạy trực tiếp Node và cấu hình TypeScript phù hợp (allowImportingTsExtensions/noEmit hoặc rewriteRelativeImportExtensions khi build). `tsconfig` không được Node đọc để thay path alias; package exports/import maps hoặc build tool cần xử lý. Lab chạy `.ts` thật bằng runner Node 24, không gọi tsc trong sandbox.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Node type stripping không đọc tsconfig và không transform decorator/JSX. Nền tảng runner dùng Node 24, nên `.ts` erasable được chạy trực tiếp. Mandatory tests chứng minh runtime behavior; static type quality cần `tsc` riêng, không được suy từ test runtime.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "typescript",
+        "code": "export type Task={title:string};export function titleOf(input:unknown):string{if(typeof input!==\"object\"||input===null)throw TypeError(\"task\");return String((input as Task).title);}",
+        "explanation": "Node.js 24.12+ type stripping ổn định cho cú pháp TypeScript có thể xóa mà không sinh JS mới: annotations, type aliases, interfaces, import type. Node thay phần type bằng whitespace và chạy JS còn lại; không type-check. `node file.ts` chạy được với ESM/extension đúng. Với enum, parameter properties hoặc namespace runtime cần transform riêng; nên tránh khi dùng native stripping.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Nghĩ type annotation bảo vệ JSON runtime",
+        "explanation": "Type bị xóa; validate unknown trước khi dùng."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js TypeScript Modules",
+      "url": "https://nodejs.org/api/typescript.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Native type stripping và giới hạn."
+    },
+    {
+      "title": "TypeScript erasableSyntaxOnly",
+      "url": "https://www.typescriptlang.org/tsconfig/erasableSyntaxOnly.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Compiler check cho cú pháp erasable."
+    }
+  ],
+  "video": {
+    "videoId": "28Mjeo0Esnw",
+    "url": "https://www.youtube.com/watch?v=28Mjeo0Esnw",
+    "title": "Node + TypeScript in 2025",
+    "instructor": "Syntax",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Type guard runtime trong file .ts thật",
+      "type": "implement",
+      "instructions": "Trong index.ts, export type Task={title:string;done:boolean} và parseTask(input:unknown):Task. Kiểm input là plain object không null/array, title string trim nonempty, done boolean (default false nếu undefined), reject field thừa; trả object mới. Node 24 chạy `.ts` qua type stripping; tests runtime không thay tsc.",
+      "entryFile": "index.ts",
+      "starterFiles": {
+        "index.ts": "export type Task={title:string;done:boolean};\nexport function parseTask(input:unknown):Task{\n  // Runtime validation vì type bị strip.\n}\n"
+      },
+      "referenceSolution": {
+        "index.ts": "export type Task={title:string;done:boolean};\nexport function parseTask(input:unknown):Task{if(!input||typeof input!==\"object\"||Array.isArray(input))throw new TypeError(\"Invalid task\");const value=input as Record<string,unknown>;if(Object.keys(value).some(k=>![\"title\",\"done\"].includes(k))||typeof value.title!==\"string\"||!value.title.trim()||value.done!==undefined&&typeof value.done!==\"boolean\")throw new TypeError(\"Invalid task\");return {title:value.title.trim(),done:value.done===undefined?false:value.done};}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {parseTask}=await importEntry();assert.deepEqual(parseTask({title:\" Node \"}),{title:\"Node\",done:false});"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {parseTask}=await importEntry();assert.deepEqual(parseTask({title:\" Node \"}),{title:\"Node\",done:false});"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {parseTask}=await importEntry();assert.deepEqual(parseTask({title:\"A\",done:true}),{title:\"A\",done:true});assert.throws(()=>parseTask({title:\" \"}),TypeError);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {parseTask}=await importEntry();assert.throws(()=>parseTask({title:\"A\",role:\"admin\"}),TypeError);assert.throws(()=>parseTask({title:\"A\",done:\"false\"}),TypeError);assert.throws(()=>parseTask(null),TypeError);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Trong index.ts, export type Task={title:string;done:boolean} và parseTask(input:unknown):Task. Kiểm input là plain object không null/array, title string trim nonempty, done boolean (default false nếu undefined), reject field thừa; trả object mới. Node 24 chạy `.ts` qua type stripping; tests runtime không thay tsc."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Node type stripping có type-check không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ .mts"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ với strict"
+        },
+        {
+          "id": "d",
+          "text": "Không"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Chạy runtime không thay tsc --noEmit.",
+      "difficulty": "beginner",
+      "testedConcept": "Node 24 chạy TypeScript erasable trực tiếp"
+    },
+    {
+      "id": "q2",
+      "question": "Cú pháp nào cần transform ngoài stripping?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "interface"
+        },
+        {
+          "id": "b",
+          "text": "type alias"
+        },
+        {
+          "id": "c",
+          "text": "enum runtime"
+        },
+        {
+          "id": "d",
+          "text": "import type"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Enum sinh JS runtime nên không chỉ xóa type.",
+      "difficulty": "beginner",
+      "testedConcept": "Runtime vẫn cần validation"
+    },
+    {
+      "id": "q3",
+      "question": "Node đọc tsconfig paths để resolve import không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có"
+        },
+        {
+          "id": "b",
+          "text": "Không"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ ESM"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ dev"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Native Node resolution độc lập tsconfig.",
+      "difficulty": "beginner",
+      "testedConcept": "Module resolution thật"
+    },
+    {
+      "id": "q4",
+      "question": "input từ JSON typed Task có tự an toàn không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ POST"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ SQLite"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Runtime cần validation.",
+      "difficulty": "beginner",
+      "testedConcept": "Node 24 chạy TypeScript erasable trực tiếp"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Cú pháp TypeScript nào sau đây KHÔNG tương thích với Node 24 native type-stripping (nếu không bật flag transform hoặc biên dịch `tsc`) vì nó sinh ra runtime code chứ không thể xóa sạch?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "`function add(a: number, b: number): number`"
+        },
+        {
+          "id": "b",
+          "text": "`interface User { id: number }`"
+        },
+        {
+          "id": "c",
+          "text": "`import type { Request } from \"express\"`"
+        },
+        {
+          "id": "d",
+          "text": "`enum Role { Admin, User }` và `constructor(private service: Service)` (parameter properties)"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Node 24 type stripping chỉ thay thế phần type thuần (erasable syntax) bằng khoảng trắng; `enum`, `namespace` và constructor parameter properties tạo mã JS thực nên bị từ chối.",
+      "misconceptionNote": "Bật `\"erasableSyntaxOnly\": true` trong `tsconfig.json` giúp `tsc` báo lỗi sớm nếu bạn vô tình viết cú pháp không strip được.",
+      "difficulty": "intermediate",
+      "testedConcept": "Erasable syntax vs runtime TS constructs"
+    }
+  ],
+  "summary": [
+    "Node.js 24.12+ type stripping ổn định cho cú pháp TypeScript có thể xóa mà không sinh JS mới: annotations, type aliases, interfaces, import type.",
+    "Node thay phần type bằng whitespace và chạy JS còn lại; không type-check.",
+    "`node file.ts` chạy được với ESM/extension đúng."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

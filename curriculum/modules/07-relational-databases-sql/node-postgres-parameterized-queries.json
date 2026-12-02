@@ -1,0 +1,284 @@
+{
+  "id": "node-postgres-parameterized-queries",
+  "moduleId": "07-relational-databases-sql",
+  "order": 10,
+  "slug": "node-postgres-parameterized-queries",
+  "title": "PostgreSQL với node-postgres (pg) & Parameterized Queries",
+  "description": "Kết nối PostgreSQL an toàn và chống SQL Injection bằng parameterized queries.",
+  "prerequisites": [
+    "db-connection-pooling-pattern"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng pg và pool trong Node.js.",
+    "Giải thích và áp dụng parameterized queries trong Node.js.",
+    "Giải thích và áp dụng kết quả và lỗi trong Node.js."
+  ],
+  "importanceReason": "Parameterized queries với `pg` là quy tắc sống còn để kết nối PostgreSQL an toàn và chặn đứng SQL Injection.",
+  "learnContent": {
+    "whyThisMatters": "Kết nối PostgreSQL an toàn và chống SQL Injection bằng parameterized queries. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "pg và Pool",
+        "content": "node-postgres cung cấp pg.Pool cho nhiều request. Với query độc lập dùng pool.query(text,values), nhận result.rows; với transaction phải checkout một client từ pool và dùng nó xuyên suốt BEGIN/COMMIT/ROLLBACK. Cấu hình connection string từ môi trường, không hard-code credential.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Parameterized queries",
+        "content": "PostgreSQL dùng $1,$2,... cho values. `pool.query(\"SELECT ... WHERE id=$1\",[id])` để input được gửi riêng khỏi SQL syntax, tránh injection qua value. Placeholder không dùng cho tên bảng/cột hoặc ORDER BY identifier; chọn identifier từ allowlist nếu cần dynamic SQL.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Kết quả và lỗi",
+        "content": "result.rows là array, rowCount cho số row ảnh hưởng theo command. Xử lý missing row riêng thay vì trả undefined không rõ. Không trả chi tiết SQL/credential cho client; log lỗi có request ID và redaction.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "pg có thể dùng prepared statement với name trên mỗi connection, nhưng gọi parameterized query không nhất thiết tạo named prepared statement. Pool tự mượn/trả client cho query độc lập. Bài tập kiểm tra lời gọi pg interface bằng test double vì sandbox không có PostgreSQL server; local lab cần integration test với DB thật trước release.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "import pg from \"pg\";const pool=new pg.Pool({connectionString:process.env.DATABASE_URL});const {rows}=await pool.query(\"SELECT id,email FROM users WHERE id=$1\",[userId]);",
+        "explanation": "node-postgres cung cấp pg.Pool cho nhiều request. Với query độc lập dùng pool.query(text,values), nhận result.rows; với transaction phải checkout một client từ pool và dùng nó xuyên suốt BEGIN/COMMIT/ROLLBACK. Cấu hình connection string từ môi trường, không hard-code credential.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Nối userId vào string SQL",
+        "explanation": "Input có thể đổi cú pháp query; dùng $1 với values array."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "node-postgres Queries",
+      "url": "https://node-postgres.com/features/queries",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Parameterized query và identifiers."
+    },
+    {
+      "title": "node-postgres Pooling",
+      "url": "https://node-postgres.com/features/pooling",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Pool lifecycle."
+    }
+  ],
+  "video": {
+    "videoId": "ufdHsFClAk0",
+    "url": "https://www.youtube.com/watch?v=ufdHsFClAk0",
+    "title": "Step by Step Javascript and Postgres Tutorial using node-postgres",
+    "instructor": "Hussein Nasser",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Repository tìm user với pg parameter",
+      "type": "implement",
+      "instructions": "Viết async findUserById(pool,id). Chỉ nhận positive safe integer, gọi pool.query(\"SELECT id, email FROM users WHERE id = $1\",[id]), trả plain row đầu hoặc null. Không nối id vào SQL. Bài tập chạy code thật với pool test double trong local-lab; không có PostgreSQL server trong sandbox.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export async function findUserById(pool,id){\n  // pg parameterized query.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export async function findUserById(pool,id){if(!Number.isSafeInteger(id)||id<=0)throw new RangeError(\"Invalid id\");const result=await pool.query(\"SELECT id, email FROM users WHERE id = $1\",[id]);const row=result.rows[0];return row?{id:row.id,email:row.email}:null;}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {findUserById}=await importEntry();let query;const pool={async query(...x){query=x;return {rows:[{id:2,email:\"a@example.com\"}]}}};assert.deepEqual(await findUserById(pool,2),{id:2,email:\"a@example.com\"});assert.deepEqual(query,[\"SELECT id, email FROM users WHERE id = $1\",[2]]);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {findUserById}=await importEntry();let query;const pool={async query(...x){query=x;return {rows:[{id:2,email:\"a@example.com\"}]}}};assert.deepEqual(await findUserById(pool,2),{id:2,email:\"a@example.com\"});assert.deepEqual(query,[\"SELECT id, email FROM users WHERE id = $1\",[2]]);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {findUserById}=await importEntry();let calls=0;const pool={async query(){calls++;return {rows:[]}}};assert.equal(await findUserById(pool,7),null);await assert.rejects(findUserById(pool,0),RangeError);assert.equal(calls,1);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {findUserById}=await importEntry();const pool={async query(sql,values){assert.ok(sql.includes(\"$1\"));assert.deepEqual(values,[3]);return {rows:[{id:3,email:\"b\"}]}}};assert.equal((await findUserById(pool,3)).id,3);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết async findUserById(pool,id). Chỉ nhận positive safe integer, gọi pool.query(\"SELECT id, email FROM users WHERE id = $1\",[id]), trả plain row đầu hoặc null. Không nối id vào SQL. Bài tập chạy code thật với pool test double trong local-lab; không có PostgreSQL server trong sandbox."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "pg dùng placeholder nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": ":name bắt buộc"
+        },
+        {
+          "id": "b",
+          "text": "? cho mọi dialect"
+        },
+        {
+          "id": "c",
+          "text": "$1, $2,..."
+        },
+        {
+          "id": "d",
+          "text": "%s"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "node-postgres gửi values riêng qua $n placeholders.",
+      "difficulty": "beginner",
+      "testedConcept": "pg và Pool"
+    },
+    {
+      "id": "q2",
+      "question": "Có bind tên bảng bằng $1 không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ SELECT"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ PostgreSQL 17"
+        },
+        {
+          "id": "d",
+          "text": "Không"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Parameters chỉ thay values, không thay identifiers.",
+      "difficulty": "beginner",
+      "testedConcept": "Parameterized queries"
+    },
+    {
+      "id": "q3",
+      "question": "Transaction dùng pool.query rời rạc được không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ read-only"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ một statement"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Transaction phải dùng cùng một client/connection.",
+      "difficulty": "beginner",
+      "testedConcept": "Kết quả và lỗi"
+    },
+    {
+      "id": "q4",
+      "question": "pool.query độc lập trả rows ở đâu?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "result.data"
+        },
+        {
+          "id": "b",
+          "text": "result.rows"
+        },
+        {
+          "id": "c",
+          "text": "req.body"
+        },
+        {
+          "id": "d",
+          "text": "result.items"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "pg result có rows array.",
+      "difficulty": "beginner",
+      "testedConcept": "pg và Pool"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Trong `node-postgres` (`pg`), khi người dùng truyền tên cột sort động từ URL (`?sortBy=...`), vì sao không thể truyền tên cột vào placeholder `$1`?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Placeholder `$1` chỉ đại diện cho giá trị literal (value), không đại diện cho SQL identifier (tên cột/bảng); phải dùng allowlist Map cứng ở server"
+        },
+        {
+          "id": "b",
+          "text": "Vì `$1` chỉ dùng được cho kiểu số nguyên"
+        },
+        {
+          "id": "c",
+          "text": "Vì Express 5 xóa `req.query.sortBy`"
+        },
+        {
+          "id": "d",
+          "text": "Vì `pg` tự escape tên cột trong template string"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Chỉ cho phép những key nằm trong bảng ánh xạ tĩnh (`SORT_MAP[sortBy] ?? \"created_at\"`) trước khi ghép tên cột vào câu SQL.",
+      "misconceptionNote": "Prepared statement không bảo vệ nếu bạn tự nối trực tiếp biến người dùng vào tên cột `ORDER BY` hoặc tên bảng.",
+      "difficulty": "intermediate",
+      "testedConcept": "Identifier allowlisting vs bind values"
+    }
+  ],
+  "summary": [
+    "Với query độc lập dùng pool.query(text,values), nhận result.rows; với transaction phải checkout một client từ pool và dùng nó xuyên suốt BEGIN/COMMIT/ROLLBACK.",
+    "Cấu hình connection string từ môi trường, không hard-code credential.",
+    "PostgreSQL dùng $1,$2,... cho values."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

@@ -1,0 +1,251 @@
+{
+  "id": "node-install-repl-watch-mode",
+  "moduleId": "01-web-node-runtime",
+  "order": 4,
+  "slug": "node-install-repl-watch-mode",
+  "title": "Cài đặt Node 24+ LTS, REPL & Native --watch Mode",
+  "description": "Sử dụng Node LTS, REPL và cờ node --watch tích hợp sẵn.",
+  "prerequisites": [
+    "node-what-is-nodejs-v8-libuv"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 20,
+  "objectives": [
+    "Giải thích cài bản lts và áp dụng vào tình huống backend.",
+    "Giải thích repl và chạy tệp và áp dụng vào tình huống backend.",
+    "Giải thích watch mode và áp dụng vào tình huống backend."
+  ],
+  "importanceReason": "Kiến thức quan trọng giúp viết và bảo trì ứng dụng Node.js đúng cách.",
+  "learnContent": {
+    "whyThisMatters": "Sử dụng Node LTS, REPL và cờ node --watch tích hợp sẵn. Bài này giúp tránh sai sót khi triển khai thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Cài bản LTS",
+        "content": "Cài Node từ nguồn chính thức hoặc version manager, rồi kiểm tra node --version và npm --version. Version manager giúp đổi phiên bản theo dự án.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "REPL và chạy tệp",
+        "content": "Gõ node để vào REPL thử biểu thức; .exit để thoát. Chạy script bằng node app.js. REPL hữu ích thử API nhỏ, không thay thế test có thể chạy lại.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Watch mode",
+        "content": "node --watch app.js tự khởi động lại khi tệp liên quan đổi. Đây là công cụ phát triển; production nên dùng process manager và deploy theo quy trình riêng.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Gõ node để vào REPL thử biểu thức; .exit để thoát. Chạy script bằng node app.js. REPL hữu ích thử API nhỏ, không thay thế test có thể chạy lại.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Cài bản LTS",
+        "language": "javascript",
+        "code": "// Trong terminal: node --version; node --watch app.js",
+        "explanation": "Cài Node từ nguồn chính thức hoặc version manager, rồi kiểm tra node --version và npm --version. Version manager giúp đổi phiên bản theo dự án.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Dùng watch mode làm giám sát production",
+        "explanation": "Watch mode chỉ phục vụ vòng lặp phát triển; không thay thế quản lý tiến trình production."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Tài liệu tham khảo chính",
+      "url": "https://nodejs.org/api/cli.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tài liệu trực tiếp cho API và khái niệm của bài học."
+    },
+    {
+      "title": "Download Node.js",
+      "url": "https://nodejs.org/en/download",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Trang cài đặt chính thức và lựa chọn LTS."
+    }
+  ],
+  "video": {
+    "videoId": "fu4cnZ9LbNQ",
+    "url": "https://www.youtube.com/watch?v=fu4cnZ9LbNQ",
+    "title": "Node.js Installation Step By Step in 2025",
+    "instructor": "Thapa Technical",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "hi",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video hướng dẫn cài Node; REPL và --watch được cập nhật bằng tài liệu Node chính thức."
+  },
+  "videoSelectionReason": "Video hướng dẫn cài Node; REPL và --watch được cập nhật bằng tài liệu Node chính thức.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Lập lệnh chạy Node khi phát triển",
+      "type": "implement",
+      "instructions": "Viết nodeCommand(script, watch=false): trả mảng đối số cho terminal. Với watch=true trả [\"node\",\"--watch\",script], ngược lại [\"node\",script]. Từ chối script rỗng hoặc không kết thúc .js/.mjs/.cjs.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function nodeCommand(script, watch=false) {\n  // Chuẩn bị lệnh node.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function nodeCommand(script, watch=false) {\n  if (typeof script!==\"string\" || !/\\.(?:mjs|cjs|js)$/.test(script)) throw new Error(\"Invalid script\");\n  return watch ? [\"node\",\"--watch\",script] : [\"node\",script];\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "watch-visible",
+          "name": "Chạy script thường",
+          "testCode": "const {nodeCommand}=await importEntry(); assert.deepEqual(nodeCommand(\"app.js\"),[\"node\",\"app.js\"]);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Chạy script thường",
+          "testCode": "const {nodeCommand}=await importEntry(); assert.deepEqual(nodeCommand(\"app.js\"),[\"node\",\"app.js\"]);"
+        },
+        {
+          "id": "watch-required",
+          "name": "Watch mode",
+          "testCode": "const {nodeCommand}=await importEntry(); assert.deepEqual(nodeCommand(\"server.mjs\",true),[\"node\",\"--watch\",\"server.mjs\"]); assert.throws(()=>nodeCommand(\"\"));"
+        }
+      ],
+      "hints": [
+        "Đọc kỹ kiểu đầu vào và đầu ra.",
+        "Thử ví dụ đầu tiên trước rồi xét trường hợp biên."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Xây đúng lệnh node script và node --watch script; không nhận tên tệp sai."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Lệnh kiểm tra Node đã cài?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "npm install node"
+        },
+        {
+          "id": "b",
+          "text": "node --version"
+        },
+        {
+          "id": "c",
+          "text": "node --watch"
+        },
+        {
+          "id": "d",
+          "text": "node repl"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "node --version in ra phiên bản runtime đang được gọi trong terminal.",
+      "difficulty": "beginner",
+      "testedConcept": "Cài bản LTS"
+    },
+    {
+      "id": "q2",
+      "question": "REPL dùng để?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Thử biểu thức tương tác"
+        },
+        {
+          "id": "b",
+          "text": "Quản lý production"
+        },
+        {
+          "id": "c",
+          "text": "Cài package"
+        },
+        {
+          "id": "d",
+          "text": "Mở HTTP port"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "REPL cho phép nhập và chạy biểu thức tương tác; test vẫn cần script có thể lặp lại.",
+      "difficulty": "beginner",
+      "testedConcept": "REPL và chạy tệp"
+    },
+    {
+      "id": "q3",
+      "question": "node --watch làm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Đổi phiên bản Node"
+        },
+        {
+          "id": "b",
+          "text": "Tạo test"
+        },
+        {
+          "id": "c",
+          "text": "Deploy server"
+        },
+        {
+          "id": "d",
+          "text": "Chạy lại khi tệp liên quan đổi"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "--watch khởi động lại tiến trình phát triển khi tệp liên quan thay đổi.",
+      "difficulty": "beginner",
+      "testedConcept": "Watch mode"
+    },
+    {
+      "id": "q4",
+      "question": "Vì sao dùng version manager?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tự sửa code"
+        },
+        {
+          "id": "b",
+          "text": "Thay package.json"
+        },
+        {
+          "id": "c",
+          "text": "Đổi Node theo dự án"
+        },
+        {
+          "id": "d",
+          "text": "Tạo DNS"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Version manager giúp mỗi dự án chọn bản Node phù hợp mà không thay manifest.",
+      "difficulty": "beginner",
+      "testedConcept": "Cài bản LTS"
+    }
+  ],
+  "summary": [
+    "Cài Node từ nguồn chính thức hoặc version manager, rồi kiểm tra node --version và npm --version.",
+    "Version manager giúp đổi phiên bản theo dự án.",
+    "Gõ node để vào REPL thử biểu thức; .exit để thoát."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

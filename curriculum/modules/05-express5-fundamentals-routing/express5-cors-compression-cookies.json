@@ -1,0 +1,264 @@
+{
+  "id": "express5-cors-compression-cookies",
+  "moduleId": "05-express5-fundamentals-routing",
+  "order": 9,
+  "slug": "express5-cors-compression-cookies",
+  "title": "Cấu hình CORS (cors), Compression & cookie-parser",
+  "description": "Tích hợp các middleware hạ tầng phổ biến cho API phục vụ SPA.",
+  "prerequisites": [
+    "express5-bootstrap-lifecycle",
+    "http-cors-deep-dive"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng cors middleware trong Node.js.",
+    "Giải thích và áp dụng compression trong Node.js.",
+    "Giải thích và áp dụng cookie-parser trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Tích hợp các middleware hạ tầng phổ biến cho API phục vụ SPA. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "CORS middleware",
+        "content": "Package cors đặt Access-Control-Allow-* và có thể trả lời preflight. Với cookie cross-origin, cấu hình allowlist origin cụ thể và credentials:true; wildcard không hợp lệ với credentials. CORS là chính sách browser, không thay thế auth.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Compression",
+        "content": "Middleware compression nén response có lợi với text/JSON đủ lớn, nhưng proxy/CDN có thể đã nén. Cân nhắc CPU, kích thước và dữ liệu nhạy cảm cạnh input attacker (rủi ro side channel) trước khi bật toàn cục. Không nén lại nội dung đã nén.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "cookie-parser",
+        "content": "cookie-parser chuyển Cookie header vào req.cookies; signed cookies xác nhận tính toàn vẹn khi có secret nhưng không mã hóa giá trị. Không lưu secret trực tiếp trong cookie thường; đặt HttpOnly, Secure, SameSite phù hợp và dùng session/auth logic riêng.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Middleware order quan trọng: CORS phải chạy trước route/preflight cần nó; cookie parser phải chạy trước handler đọc req.cookies. `cors` có thể chọn origin theo callback; chỉ trả true cho allowlist. Compression có thể chuyển response sang Content-Encoding và cần Vary: Accept-Encoding.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "app.use(cors({origin:[\"https://app.example.com\"],credentials:true}));app.use(cookieParser());",
+        "explanation": "Package cors đặt Access-Control-Allow-* và có thể trả lời preflight. Với cookie cross-origin, cấu hình allowlist origin cụ thể và credentials:true; wildcard không hợp lệ với credentials. CORS là chính sách browser, không thay thế auth.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Cho CORS * rồi credentials:true",
+        "explanation": "Browser sẽ từ chối credentialed response; dùng allowlist origin cụ thể."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Express CORS middleware",
+      "url": "https://expressjs.com/en/resources/middleware/cors/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Cấu hình origin/credentials."
+    },
+    {
+      "title": "Express Compression middleware",
+      "url": "https://expressjs.com/en/resources/middleware/compression/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Response compression."
+    },
+    {
+      "title": "Express Cookie Parser",
+      "url": "https://expressjs.com/en/resources/middleware/cookie-parser/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Đọc Cookie header."
+    }
+  ],
+  "video": {
+    "videoId": "woXBXJgGQvQ",
+    "url": "https://www.youtube.com/watch?v=woXBXJgGQvQ",
+    "title": "CORS express.js tutorial | Cross-Origin Resource Sharing in Node",
+    "instructor": "Jan Goebel",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Cấu hình CORS allowlist",
+      "type": "implement",
+      "instructions": "Viết corsOrigin(allowedOrigins) trả callback (origin, done) dùng được với option origin của cors. Nếu origin thiếu (non-browser client) cho phép bằng done(null,true); nếu origin trong allowlist cho phép; ngoài allowlist gọi done với Error(\"CORS denied\"). Không dùng wildcard khi credentials.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function corsOrigin(allowedOrigins){\n  // Trả callback kiểm tra allowlist.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function corsOrigin(allowedOrigins){const allowed=new Set(allowedOrigins);return (origin,done)=>{if(origin===undefined||allowed.has(origin))return done(null,true);return done(new Error(\"CORS denied\"));};}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {corsOrigin}=await importEntry();let result;corsOrigin([\"https://app.example\"])(\"https://app.example\",(err,ok)=>{result=[err,ok]});assert.deepEqual(result,[null,true]);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {corsOrigin}=await importEntry();let result;corsOrigin([\"https://app.example\"])(\"https://app.example\",(err,ok)=>{result=[err,ok]});assert.deepEqual(result,[null,true]);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {corsOrigin}=await importEntry();let result;corsOrigin([\"https://app.example\"])(\"https://bad.example\",(err,ok)=>{result=[err,ok]});assert.match(result[0].message,/CORS denied/);assert.equal(result[1],undefined);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {corsOrigin}=await importEntry();let result;corsOrigin([])(undefined,(err,ok)=>{result=[err,ok]});assert.deepEqual(result,[null,true]);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết corsOrigin(allowedOrigins) trả callback (origin, done) dùng được với option origin của cors. Nếu origin thiếu (non-browser client) cho phép bằng done(null,true); nếu origin trong allowlist cho phép; ngoài allowlist gọi done với Error(\"CORS denied\"). Không dùng wildcard khi credentials."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "CORS có thay auth không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ với HTTPS"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ với cookie"
+        },
+        {
+          "id": "d",
+          "text": "Không"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Client ngoài browser vẫn có thể gửi request; cần auth riêng.",
+      "difficulty": "intermediate",
+      "testedConcept": "CORS middleware"
+    },
+    {
+      "id": "q2",
+      "question": "Credentials:true đi với origin * được không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ GET"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Không"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ Node"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Browser yêu cầu origin cụ thể cho credentialed CORS.",
+      "difficulty": "intermediate",
+      "testedConcept": "Compression"
+    },
+    {
+      "id": "q3",
+      "question": "cookie-parser có mã hóa cookie không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có"
+        },
+        {
+          "id": "b",
+          "text": "Không"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ signed"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ Secure"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Parser chỉ đọc giá trị; signed cookie xác nhận toàn vẹn, không bảo mật nội dung.",
+      "difficulty": "intermediate",
+      "testedConcept": "cookie-parser"
+    },
+    {
+      "id": "q4",
+      "question": "Compression thường hữu ích với gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Text/JSON đủ lớn"
+        },
+        {
+          "id": "b",
+          "text": "JPEG đã nén"
+        },
+        {
+          "id": "c",
+          "text": "Mọi secret response"
+        },
+        {
+          "id": "d",
+          "text": "Body rỗng"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Text lặp có thể nén tốt; dữ liệu đã nén thường không được lợi.",
+      "difficulty": "intermediate",
+      "testedConcept": "CORS middleware"
+    }
+  ],
+  "summary": [
+    "Package cors đặt Access-Control-Allow-* và có thể trả lời preflight.",
+    "Với cookie cross-origin, cấu hình allowlist origin cụ thể và credentials:true; wildcard không hợp lệ với credentials.",
+    "CORS là chính sách browser, không thay thế auth."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

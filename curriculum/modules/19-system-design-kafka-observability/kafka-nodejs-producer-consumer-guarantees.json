@@ -1,0 +1,223 @@
+{
+  "id": "kafka-nodejs-producer-consumer-guarantees",
+  "moduleId": "19-system-design-kafka-observability",
+  "order": 7,
+  "slug": "kafka-nodejs-producer-consumer-guarantees",
+  "title": "Kafka trong Node.js (kafkajs) & Delivery Semantics (At-Least-Once)",
+  "description": "Xử lý offset commits, partition ordering, poison pills (DLQ) và consumer idempotency trong Node.js.",
+  "objectives": [
+    "Hiểu ba ngữ nghĩa truyền nhận: At-Most-Once, At-Least-Once và Exactly-Once Processing.",
+    "Phối hợp `acks`, Manual Offset Commit và Idempotent Consumer để không xử lý trùng khi crash.",
+    "Xử lý tin nhắn độc (Poison Pill) bằng Retry + Dead-Letter Topic thay vì kẹt Partition."
+  ],
+  "prerequisites": [
+    "kafka-architecture-topics-partitions",
+    "distributed-idempotent-workers-outbox"
+  ],
+  "importance": "P2",
+  "importanceReason": "Auto-commit mặc định khi chưa xử lý xong làm mất dữ liệu lúc crash; thiếu Idempotency làm cộng trùng tiền khi rebalance.",
+  "estimatedStudyMinutes": 35,
+  "learnContent": {
+    "whyThisMatters": "Trong hệ thống phân tán, mạng luôn có thể rớt đúng khoảnh khắc Consumer vừa ghi DB xong nhưng chưa kịp báo Commit Offset cho Kafka. Khi Consumer mới lên thay thế, Kafka sẽ gửi lại đúng message đó (At-Least-Once). Nếu Consumer không có cơ chế Idempotent, khách hàng sẽ bị gửi 2 email hoặc bị trừ tiền 2 lần.",
+    "sections": [
+      {
+        "id": "delivery-semantics",
+        "title": "1. At-Most-Once vs At-Least-Once vs Idempotent Consumer",
+        "calloutType": "concept",
+        "content": "- **At-Most-Once**: Commit offset TRƯỚC khi xử lý -> nếu crash sẽ mất tin vĩnh viễn.\n- **At-Least-Once (Chuẩn thực tế)**: Xử lý xong mới commit offset (`acks = 'all'` ở Producer + manual commit ở Consumer). Có thể giao lặp lại khi crash/rebalance.\n- **Effective Exactly-Once**: Kết hợp **At-Least-Once** + **Idempotent Consumer** (lưu `eventId` / `topic+partition+offset` vào bảng `processed_events` trong cùng DB Transaction nghiệp vụ!)."
+      },
+      {
+        "id": "poison-pill-dlq",
+        "title": "2. Poison Pill & Dead Letter Topic (DLT/DLQ)",
+        "calloutType": "note",
+        "content": "Nếu 1 message JSON lỗi định dạng gây throw exception liên tục và bạn không commit offset của nó, Consumer sẽ retry vô hạn và làm tắc đứng toàn bộ các message phía sau trên Partition đó (Head-of-Line Blocking). Giải pháp: sau `maxRetries` lần thất bại, đẩy message kèm lý do lỗi sang `<topic>.dlq` rồi mới commit offset để Partition đi tiếp."
+      },
+      {
+        "id": "kafkajs-graceful",
+        "title": "3. Thực hành với kafkajs trong Node.js",
+        "calloutType": "tip",
+        "content": "- Bật `idempotent: true` ở Producer để broker khử trùng khi producer retry mạng.\n- Khi nhận `SIGTERM`, gọi `await consumer.disconnect()` và `await producer.disconnect()` trước khi thoát để kích hoạt rebalance gọn gàng cho consumer khác."
+      }
+    ],
+    "underTheHood": "Khi thực thi nghiệp vụ + `INSERT INTO processed_events(event_id) VALUES (?) ON CONFLICT DO NOTHING` trong cùng một ACID DB transaction rồi mới gọi `commitOffsets`, ngay cả khi `commitOffsets` rớt mạng và Kafka gửi lại message, lần xử lý thứ 2 sẽ thấy `event_id` đã tồn tại và bỏ qua an toàn.",
+    "codeExamples": [
+      {
+        "id": "ex-idempotent-kafka-handler",
+        "title": "Mẫu Idempotent Consumer kết hợp Dead-Letter Topic",
+        "language": "javascript",
+        "code": "export async function handleKafkaMessage(msg, { processedIds, applyBusiness, sendToDlq }) {\n  if (processedIds.has(msg.eventId)) return 'DUPLICATE_SKIPPED';\n  try {\n    await applyBusiness(msg.payload);\n    processedIds.add(msg.eventId);\n    return 'COMMITTED';\n  } catch (err) {\n    await sendToDlq(msg, err.message);\n    return 'SENT_TO_DLQ_AND_COMMITTED';\n  }\n}\nconsole.log('Idempotent consumer pattern loaded');",
+        "explanation": "Bảo vệ khỏi xử lý lặp (rebalance/retry) và tránh kẹt Partition khi gặp poison pill.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Dùng `autoCommit: true` mặc định và xử lý bất đồng bộ lơ lửng không `await`",
+        "wrongCode": "eachMessage: async ({ message }) => { void processOrderAsync(message); } // commit ngay dù chưa xong!",
+        "rightCode": "eachMessage: async ({ message }) => { await processOrderIdempotently(message); } // chỉ commit sau khi hoàn tất",
+        "explanation": "Không `await` trước khi hàm `eachMessage` trả về khiến Kafka hiểu rằng message đã hoàn tất dù worker chưa xử lý hoặc sắp lỗi."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Apache Kafka Docs — Delivery Guarantees & Idempotence",
+      "url": "https://kafka.apache.org/documentation/#semantics",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Chuẩn mực về At-Least-Once, At-Most-Once và Exactly-Once semantics trong Kafka."
+    },
+    {
+      "title": "KafkaJS Docs — Consuming Messages & Committing Offsets",
+      "url": "https://kafka.js.org/docs/consuming",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Hướng dẫn dùng `eachMessage`, manual offsets và heartbeat trong Node.js."
+    }
+  ],
+  "video": {
+    "videoId": "217EO1KZfH4",
+    "url": "https://www.youtube.com/watch?v=217EO1KZfH4",
+    "title": "Learn Microservices and Kafka with an E-commerce Example",
+    "instructor": "Lama Dev",
+    "publishedAt": "2025-07-01",
+    "duration": "21:19",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Trình diễn kết nối KafkaJS Producer/Consumer thực tế cho luồng đơn hàng & thanh toán."
+  },
+  "videoSelectionReason": "Hướng dẫn thực chiến chạy KafkaJS Producer và Consumer trong dự án Node.js e-commerce.",
+  "codeExercises": [
+    {
+      "id": "ex-idempotent-consumer-dlq",
+      "title": "Xây dựng Kafka Consumer Loop với Dedup, Retry & DLQ",
+      "type": "implement",
+      "instructions": "Hoàn thiện `createResilientConsumer({ maxRetries = 2, handler, dlq })` trong `index.js`:\n- Duy trì tập `processedEventIds` (`Set`) và con trỏ `committedOffset` bắt đầu từ `-1` (hoặc lưu theo partition).\n- Phương thức `async processBatch(messages)` (mỗi message gồm `{ partition, offset, eventId, payload }`, sắp theo offset tăng dần):\n  - Nếu `processedEventIds.has(msg.eventId)`: bỏ qua `handler`, ghi nhận `stats.skippedDuplicates++`, vẫn cập nhật `committedOffset[msg.partition] = msg.offset`.\n  - Nếu chưa xử lý: thử gọi `await handler(msg)` tối đa `1 + maxRetries` lần.\n    - Nếu thành công: thêm `msg.eventId` vào `processedEventIds`, tăng `stats.processed++`, cập nhật `committedOffset`.\n    - Nếu hết retry vẫn lỗi: đẩy `{ ...msg, error: err.message }` vào `dlq` (mảng), tăng `stats.deadLettered++`, và vẫn cập nhật `committedOffset` để không làm kẹt partition!\n- Trả về `{ stats, committedOffsets }`.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function createResilientConsumer({ maxRetries = 2, handler, dlq = [] }) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function createResilientConsumer({ maxRetries = 2, handler, dlq = [] }) {\n  const processedEventIds = new Set();\n  const committedOffsets = {};\n  const stats = { processed: 0, skippedDuplicates: 0, deadLettered: 0 };\n\n  return {\n    async processBatch(messages) {\n      for (const msg of messages) {\n        if (processedEventIds.has(msg.eventId)) {\n          stats.skippedDuplicates += 1;\n          committedOffsets[msg.partition] = msg.offset;\n          continue;\n        }\n        let ok = false;\n        let lastErr = null;\n        for (let attempt = 0; attempt <= maxRetries; attempt++) {\n          try {\n            await handler(msg);\n            ok = true;\n            break;\n          } catch (err) {\n            lastErr = err;\n          }\n        }\n        if (ok) {\n          processedEventIds.add(msg.eventId);\n          stats.processed += 1;\n        } else {\n          dlq.push({ ...msg, error: lastErr?.message ?? 'Unknown error' });\n          stats.deadLettered += 1;\n        }\n        committedOffsets[msg.partition] = msg.offset;\n      }\n      return { stats: { ...stats }, committedOffsets: { ...committedOffsets } };\n    },\n  };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-dedup-and-retry-success",
+          "name": "Retry thành công lỗi tạm thời và bỏ qua duplicate eventId khi nhận lại",
+          "testCode": "const { createResilientConsumer } = await importEntry();\nlet tries = 0;\nlet applied = 0;\nconst dlq = [];\nconst c = createResilientConsumer({\n  maxRetries: 2,\n  dlq,\n  handler: async (m) => {\n    tries++;\n    if (m.eventId === 'e1' && tries === 1) throw new Error('transient');\n    applied++;\n  }\n});\nconst res = await c.processBatch([\n  { partition: 0, offset: 0, eventId: 'e1', payload: {} },\n  { partition: 0, offset: 1, eventId: 'e1', payload: {} }\n]);\nassert.equal(applied, 1);\nassert.equal(res.stats.processed, 1);\nassert.equal(res.stats.skippedDuplicates, 1);\nassert.equal(res.committedOffsets[0], 1);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-poison-pill-goes-to-dlq",
+          "name": "Message hỏng sau khi hết maxRetries được chuyển sang DLQ và offset vẫn tiến tiếp",
+          "testCode": "const { createResilientConsumer } = await importEntry();\nconst dlq = [];\nconst seen = [];\nconst c = createResilientConsumer({\n  maxRetries: 1,\n  dlq,\n  handler: async (m) => {\n    if (m.eventId === 'bad') throw new Error('bad schema');\n    seen.push(m.eventId);\n  }\n});\nconst res = await c.processBatch([\n  { partition: 0, offset: 10, eventId: 'bad', payload: null },\n  { partition: 0, offset: 11, eventId: 'good', payload: { ok: true } }\n]);\nassert.equal(dlq.length, 1);\nassert.equal(dlq[0].eventId, 'bad');\nassert.equal(dlq[0].error, 'bad schema');\nassert.deepEqual(seen, ['good']);\nassert.equal(res.stats.deadLettered, 1);\nassert.equal(res.committedOffsets[0], 11);"
+        }
+      ],
+      "hints": [
+        "Kiểm tra `processedEventIds.has(msg.eventId)` trước khi gọi `handler`.",
+        "Đẩy message lỗi vĩnh viễn vào `dlq` và cập nhật `committedOffsets[msg.partition]` để các message sau không bị tắc."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 3000,
+      "expectedBehavior": "At-Least-Once consumer với deduplication, retry giới hạn và DLQ."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Làm thế nào để đạt hành vi 'hiệu quả như Exactly-Once' (Effective Exactly-Once) trong ứng dụng Node.js đọc từ Kafka và ghi vào SQL DB?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không bao giờ retry khi lỗi mạng"
+        },
+        {
+          "id": "b",
+          "text": "Bật auto-commit offset mỗi 10ms"
+        },
+        {
+          "id": "c",
+          "text": "Đặt `acks = 0` ở Producer"
+        },
+        {
+          "id": "d",
+          "text": "Dùng At-Least-Once kết hợp lưu `eventId` vào bảng `processed_events` (UNIQUE KEY) trong cùng DB Transaction nghiệp vụ"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Lịch sử Kafka có thể gửi lại cùng 1 message sau crash; bảng deduplication nguyên tử trong DB đảm bảo nghiệp vụ chỉ tác động đúng 1 lần.",
+      "misconceptionNote": "Không nên dựa vào biến `Set` trong RAM nếu service có thể restart — hãy lưu khóa chống trùng vào DB hoặc Redis có TTL.",
+      "difficulty": "intermediate",
+      "testedConcept": "Idempotent consumer"
+    },
+    {
+      "id": "q2",
+      "question": "Mục đích chính của Dead-Letter Queue / Dead-Letter Topic (DLQ/DLT) trong Kafka Consumer là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tăng tốc độ nén JSON"
+        },
+        {
+          "id": "b",
+          "text": "Xóa sạch toàn bộ Topic cũ"
+        },
+        {
+          "id": "c",
+          "text": "Cách ly các poison-pill messages lỗi liên tục để điều tra riêng mà không làm nghẽn cả Partition"
+        },
+        {
+          "id": "d",
+          "text": "Thay thế schema validation ở API Gateway"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "DLQ giúp pipeline tiếp tục trôi thay vì kẹt mãi ở một message hỏng định dạng hoặc lỗi dữ liệu vĩnh viễn.",
+      "misconceptionNote": "Phải có cảnh báo (alerting) và quy trình kiểm tra/replay DLQ chứ không phải đẩy vào rồi quên luôn.",
+      "difficulty": "beginner",
+      "testedConcept": "Poison pill & DLQ"
+    },
+    {
+      "id": "q3",
+      "question": "Chuyện gì xảy ra nếu Consumer commit Offset TRƯỚC KHI xử lý nghiệp vụ và process bị kill giữa chừng?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Message được gửi lại gấp đôi"
+        },
+        {
+          "id": "b",
+          "text": "Mất dữ liệu (At-Most-Once): khi Consumer khởi động lại, Kafka bỏ qua message đó vì offset đã bị đánh dấu là đọc xong"
+        },
+        {
+          "id": "c",
+          "text": "Broker tự rollback SQL transaction"
+        },
+        {
+          "id": "d",
+          "text": "Không có ảnh hưởng gì"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Commit quá sớm biến hệ thống thành At-Most-Once; chỉ commit sau khi kết quả đã bền vững xuống DB hoặc DLQ.",
+      "misconceptionNote": "Luôn dùng manual/post-handler commit cho các nghiệp vụ không được phép mất dữ liệu.",
+      "difficulty": "beginner",
+      "testedConcept": "Offset commit timing"
+    }
+  ],
+  "summary": [
+    "Dùng At-Least-Once (`acks = 'all'`, commit offset sau khi xử lý xong) kết hợp bảng deduplication Idempotent trong DB.",
+    "Đẩy Poison Pill sang DLQ sau giới hạn retry để bảo vệ luồng xử lý chung của Partition."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

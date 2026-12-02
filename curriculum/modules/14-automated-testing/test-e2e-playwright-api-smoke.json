@@ -1,0 +1,221 @@
+{
+  "id": "test-e2e-playwright-api-smoke",
+  "moduleId": "14-automated-testing",
+  "order": 10,
+  "slug": "test-e2e-playwright-api-smoke",
+  "title": "E2E API & Smoke Testing với Playwright APIRequestContext",
+  "description": "Kiểm tra server chạy thật sau build bằng Playwright.",
+  "objectives": [
+    "Giải thích vai trò của E2E API & Smoke Testing với Playwright APIRequestContext trong chất lượng backend.",
+    "Áp dụng smoke test tại ranh giới đã build vào một trường hợp thực tế.",
+    "Viết và kiểm tra hành vi tạo app có endpoint smoke bằng assertion cụ thể.",
+    "Nhận diện lỗi thường gặp và chọn cách kiểm chứng phù hợp."
+  ],
+  "prerequisites": [
+    "test-supertest-express5-integration"
+  ],
+  "importance": "P2",
+  "importanceReason": "P2 vì sau build/deploy vẫn có thể lỗi env, startup hoặc route dù unit và integration xanh. Một smoke test qua APIRequestContext bắt hỏng đường sống còn với chi phí kiểm soát được.",
+  "estimatedStudyMinutes": 25,
+  "learnContent": {
+    "whyThisMatters": "P2 vì sau build/deploy vẫn có thể lỗi env, startup hoặc route dù unit và integration xanh. Một smoke test qua APIRequestContext bắt hỏng đường sống còn với chi phí kiểm soát được.",
+    "sections": [
+      {
+        "id": "concept-1",
+        "title": "Smoke test tại ranh giới đã build",
+        "content": "Playwright APIRequestContext gọi baseURL thật sau khi server khởi động; kiểm /health và một request tiêu biểu. Test cần môi trường test riêng, không chạm dữ liệu production.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "concept-2",
+        "title": "Không trộn mục tiêu",
+        "content": "Smoke xác nhận app sẵn sàng, không lặp toàn bộ matrix validation. Trace/log giúp tìm lỗi; cleanup dữ liệu tạo trong test.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "concept-3",
+        "title": "Cập nhật hiện đại (Node 24+ / Express 5)",
+        "content": "SandboxRunner không allowlist Playwright, nên exercise chạy Express thật với fetch loopback, cùng nguyên tắc kiểm HTTP sau listen và đóng server trong finally.",
+        "calloutType": "modern-update"
+      }
+    ],
+    "underTheHood": "Trong E2E API & Smoke Testing với Playwright APIRequestContext, phép thử chỉ đáng tin khi test tự dựng dữ liệu và quan sát kết quả thật. SandboxRunner chạy Node 24 với quyền giới hạn; bài tập dùng đúng local-lab để kiểm logic mà không phụ thuộc dịch vụ ngoài.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ: Tạo app có endpoint smoke",
+        "language": "javascript",
+        "code": "import express from \"express\";\nexport function healthState(ready) { return ready()?{statusCode:200,body:{status:\"ready\"}}:{statusCode:503,body:{status:\"unavailable\"}}; }\nexport function createApp({ready}) { const app=express(); app.get(\"/health/live\",(_req,res)=>res.status(200).json({status:\"alive\"})); app.get(\"/health/ready\",(_req,res)=>{const result=healthState(ready);return res.status(result.statusCode).json(result.body)}); return app; }",
+        "explanation": "Ví dụ thể hiện hành vi cần kiểm: Export healthState(ready) trả {statusCode, body}: 200 {status:\"ready\"} khi ready() true, 503 {status:\"unavailable\"} nếu false. Export createApp({ready}) với Express thật, GET /health/live luôn 200, /health/ready dùng healthState. Bài kiểm gọi healthState trực tiếp để không mở TCP port.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Nhầm phạm vi kiểm thử",
+        "explanation": "Smoke test chỉ kiểm process còn sống, trong khi route phụ thuộc DB trả 500; health/readiness phải phản ánh dependency quan trọng."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Playwright API testing",
+      "url": "https://playwright.dev/docs/api-testing",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Hướng dẫn chính thức về APIRequestContext và API smoke testing."
+    },
+    {
+      "title": "Express 5 Error Handling",
+      "url": "https://expressjs.com/en/guide/error-handling.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Cơ chế xử lý lỗi bất đồng bộ ở Express 5."
+    }
+  ],
+  "video": {
+    "videoId": "r5L1XRZaCR0",
+    "title": "Testing Express REST API With Jest & Supertest",
+    "instructor": "TomDoesTech",
+    "duration": "55:43",
+    "language": "en",
+    "url": "https://www.youtube.com/watch?v=r5L1XRZaCR0",
+    "publishedAt": "Chưa xác minh",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video Testing Express REST API With Jest & Supertest minh họa công cụ kiểm thử liên quan; phần E2E API & Smoke Testing với Playwright APIRequestContext được đối chiếu với tài liệu chính thức, nhất là điểm khác với Node 24 và Express 5."
+  },
+  "videoSelectionReason": "Video đã có metadata trong playlists-catalog.md; tài liệu chính thức bổ sung chi tiết hiện đại cho E2E API & Smoke Testing với Playwright APIRequestContext.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Tạo app có endpoint smoke",
+      "type": "implement",
+      "instructions": "Export healthState(ready) trả {statusCode, body}: 200 {status:\"ready\"} khi ready() true, 503 {status:\"unavailable\"} nếu false. Export createApp({ready}) với Express thật, GET /health/live luôn 200, /health/ready dùng healthState. Bài kiểm gọi healthState trực tiếp để không mở TCP port.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import express from \"express\";\nexport function healthState(ready) { return undefined; }\nexport function createApp({ready}) { return express(); }"
+      },
+      "referenceSolution": {
+        "index.js": "import express from \"express\";\nexport function healthState(ready) { return ready()?{statusCode:200,body:{status:\"ready\"}}:{statusCode:503,body:{status:\"unavailable\"}}; }\nexport function createApp({ready}) { const app=express(); app.get(\"/health/live\",(_req,res)=>res.status(200).json({status:\"alive\"})); app.get(\"/health/ready\",(_req,res)=>{const result=healthState(ready);return res.status(result.statusCode).json(result.body)}); return app; }"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Hành vi chính",
+          "testCode": "const {healthState,createApp}=await importEntry();assert.deepEqual(healthState(()=>true),{statusCode:200,body:{status:\"ready\"}});assert.equal(typeof createApp({ready:()=>true}),\"function\");"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Ranh giới và lỗi",
+          "testCode": "const {healthState}=await importEntry();assert.deepEqual(healthState(()=>false),{statusCode:503,body:{status:\"unavailable\"}});"
+        }
+      ],
+      "hints": [
+        "Xác định input, output và trạng thái lỗi của tạo app có endpoint smoke.",
+        "Kiểm nhánh lỗi và tài nguyên cần đóng trong finally."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 5000,
+      "expectedBehavior": "Export healthState(ready) trả {statusCode, body}: 200 {status:\"ready\"} khi ready() true, 503 {status:\"unavailable\"} nếu false. Export createApp({ready}) với Express thật, GET /health/live luôn 200, /health/ready dùng healthState. Bài kiểm gọi healthState trực tiếp để không mở TCP port."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Smoke API test nên chạy khi nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ trước compile"
+        },
+        {
+          "id": "b",
+          "text": "Sau khi app đã build và khởi động"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ trong unit test"
+        },
+        {
+          "id": "d",
+          "text": "Khi không có server"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Mục tiêu smoke là xác minh bản build vận hành qua HTTP thật.",
+      "difficulty": "beginner",
+      "testedConcept": "Smoke API test nên chạy khi nào?"
+    },
+    {
+      "id": "q2",
+      "question": "Readiness khác liveness ở điểm nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Readiness xét khả năng nhận traffic, liveness xét process sống"
+        },
+        {
+          "id": "b",
+          "text": "Hai cái luôn bằng nhau"
+        },
+        {
+          "id": "c",
+          "text": "Liveness kiểm schema DB"
+        },
+        {
+          "id": "d",
+          "text": "Readiness chỉ kiểm syntax"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Process còn sống có thể chưa sẵn sàng phục vụ request.",
+      "difficulty": "beginner",
+      "testedConcept": "Readiness khác liveness ở điểm nào?"
+    },
+    {
+      "id": "q3",
+      "question": "Khi readiness dependency hỏng nên trả gì?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "301"
+        },
+        {
+          "id": "b",
+          "text": "200"
+        },
+        {
+          "id": "c",
+          "text": "201"
+        },
+        {
+          "id": "d",
+          "text": "503"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "503 cho biết tạm thời không sẵn sàng nhận traffic.",
+      "difficulty": "intermediate",
+      "testedConcept": "Khi readiness dependency hỏng nên trả gì?"
+    }
+  ],
+  "summary": [
+    "Playwright APIRequestContext gọi baseURL thật sau khi server khởi động; kiểm /health và một request tiêu biểu.",
+    "Smoke xác nhận app sẵn sàng, không lặp toàn bộ matrix validation.",
+    "SandboxRunner không allowlist Playwright, nên exercise chạy Express thật với fetch loopback, cùng nguyên tắc kiểm HTTP sau listen và đóng server trong finally."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "express": "5",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

@@ -1,0 +1,264 @@
+{
+  "id": "middleware-request-logger-id",
+  "moduleId": "06-middleware-error-handling",
+  "order": 3,
+  "slug": "middleware-request-logger-id",
+  "title": "Custom Middleware: Request Timing & Correlation ID",
+  "description": "Gắn X-Request-Id và đo thời gian xử lý từng request.",
+  "prerequisites": [
+    "middleware-pipeline-next-flow",
+    "node-crypto-hashing-uuid"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng correlation id trong Node.js.",
+    "Giải thích và áp dụng đo thời gian trong Node.js.",
+    "Giải thích và áp dụng middleware có dependency injection trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Gắn X-Request-Id và đo thời gian xử lý từng request. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Correlation ID",
+        "content": "Mỗi request có ID duy nhất giúp nối log giữa middleware, service và response. Dùng randomUUID khi tự tạo; nếu nhận ID từ upstream proxy, kiểm tra độ dài/format và trust boundary trước khi dùng. Đưa X-Request-Id vào response để client báo lỗi dễ truy vết.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Đo thời gian",
+        "content": "Ghi mốc monotonic bằng performance.now khi request vào, nghe sự kiện finish trên res để biết response đã gửi. Có thể nghe close để nhận biết kết nối dừng sớm, tránh ghi hai lần. Log method, path, status, duration và ID; không log query/body/Authorization mặc định.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Middleware có dependency injection",
+        "content": "Truyền hàm tạo ID, clock, logger vào factory để test xác định. Gọi next sau khi gắn ID; logger phải không ném lỗi làm vỡ request. Với hệ thống nhiều dịch vụ, propagation ID cần quy ước nhất quán.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Date.now là wall clock có thể nhảy khi đồng bộ thời gian; performance.now phù hợp đo elapsed duration. res.finish xảy ra sau khi response được handed off cho hệ thống, không chứng minh client đã nhận đủ. Header response phải set trước khi gửi body.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "app.use((req,res,next)=>{const id=randomUUID();req.id=id;res.setHeader(\"X-Request-Id\",id);next()});",
+        "explanation": "Mỗi request có ID duy nhất giúp nối log giữa middleware, service và response. Dùng randomUUID khi tự tạo; nếu nhận ID từ upstream proxy, kiểm tra độ dài/format và trust boundary trước khi dùng. Đưa X-Request-Id vào response để client báo lỗi dễ truy vết.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Log Authorization và body toàn bộ",
+        "explanation": "Dễ lộ token hoặc dữ liệu cá nhân; chỉ log metadata cần thiết."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js Crypto",
+      "url": "https://nodejs.org/api/crypto.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "randomUUID."
+    },
+    {
+      "title": "Node.js Performance Hooks",
+      "url": "https://nodejs.org/api/perf_hooks.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Monotonic timer."
+    },
+    {
+      "title": "Express Using Middleware",
+      "url": "https://expressjs.com/en/guide/using-middleware/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Middleware custom."
+    }
+  ],
+  "video": {
+    "videoId": "MitTAqA9ZJk",
+    "url": "https://www.youtube.com/watch?v=MitTAqA9ZJk",
+    "title": "Mastering Custom Middleware & error handling in Express.js",
+    "instructor": "Knowledge Factory 22",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Gắn request ID và log duration",
+      "type": "implement",
+      "instructions": "Viết requestTrace(makeId,now,log) trả middleware. Khi vào: tạo ID, gán req.id, res.setHeader(\"X-Request-Id\",id), lưu start=now(), đăng ký res.once(\"finish\") để gọi log({id,method:req.method,path:req.path,status:res.statusCode,durationMs:now()-start}). Gọi next đúng một lần. Không log headers/body.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function requestTrace(makeId,now,log){\n  // Gắn ID và log khi finish.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function requestTrace(makeId,now,log){return (req,res,next)=>{const id=makeId();req.id=id;res.setHeader(\"X-Request-Id\",id);const start=now();res.once(\"finish\",()=>log({id,method:req.method,path:req.path,status:res.statusCode,durationMs:now()-start}));next();};}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {requestTrace}=await importEntry();const {EventEmitter}=await import(\"node:events\");const res=new EventEmitter();res.statusCode=200;let header;res.setHeader=(k,v)=>{header=[k,v]};let n=0;requestTrace(()=>\"id-1\",()=>10,()=>{} )({method:\"GET\",path:\"/\"},res,()=>n++);assert.deepEqual(header,[\"X-Request-Id\",\"id-1\"]);assert.equal(n,1);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {requestTrace}=await importEntry();const {EventEmitter}=await import(\"node:events\");const res=new EventEmitter();res.statusCode=200;let header;res.setHeader=(k,v)=>{header=[k,v]};let n=0;requestTrace(()=>\"id-1\",()=>10,()=>{} )({method:\"GET\",path:\"/\"},res,()=>n++);assert.deepEqual(header,[\"X-Request-Id\",\"id-1\"]);assert.equal(n,1);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {requestTrace}=await importEntry();const {EventEmitter}=await import(\"node:events\");const res=new EventEmitter();res.setHeader=()=>{};res.statusCode=201;let t=5,entry;const req={method:\"POST\",path:\"/tasks\"};requestTrace(()=>\"x\",()=>t,e=>entry=e)(req,res,()=>{});t=17;res.emit(\"finish\");assert.deepEqual(entry,{id:\"x\",method:\"POST\",path:\"/tasks\",status:201,durationMs:12});"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {requestTrace}=await importEntry();const {EventEmitter}=await import(\"node:events\");const res=new EventEmitter();res.setHeader=()=>{};let n=0;requestTrace(()=>\"x\",()=>0,()=>{} )({},res,()=>n++);assert.equal(n,1);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết requestTrace(makeId,now,log) trả middleware. Khi vào: tạo ID, gán req.id, res.setHeader(\"X-Request-Id\",id), lưu start=now(), đăng ký res.once(\"finish\") để gọi log({id,method:req.method,path:req.path,status:res.statusCode,durationMs:now()-start}). Gọi next đúng một lần. Không log headers/body."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Vì sao dùng performance.now cho duration?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Nó tự log"
+        },
+        {
+          "id": "b",
+          "text": "Nó là UTC"
+        },
+        {
+          "id": "c",
+          "text": "Monotonic elapsed time"
+        },
+        {
+          "id": "d",
+          "text": "Nó là UUID"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Monotonic clock phù hợp đo khoảng thời gian.",
+      "difficulty": "intermediate",
+      "testedConcept": "Correlation ID"
+    },
+    {
+      "id": "q2",
+      "question": "ID nên được set vào response khi nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Sau finish"
+        },
+        {
+          "id": "b",
+          "text": "Sau res.end"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ khi lỗi"
+        },
+        {
+          "id": "d",
+          "text": "Trước khi gửi headers"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Headers không thể đổi sau khi đã gửi.",
+      "difficulty": "intermediate",
+      "testedConcept": "Đo thời gian"
+    },
+    {
+      "id": "q3",
+      "question": "res.finish chứng minh client đã nhận đủ bytes không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ HTTPS"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ JSON"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "finish là mốc response handed off, không bảo đảm client nhận.",
+      "difficulty": "intermediate",
+      "testedConcept": "Middleware có dependency injection"
+    },
+    {
+      "id": "q4",
+      "question": "Nên log gì mặc định?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Toàn bộ Authorization"
+        },
+        {
+          "id": "b",
+          "text": "Method, path, status, duration, ID"
+        },
+        {
+          "id": "c",
+          "text": "Mọi body"
+        },
+        {
+          "id": "d",
+          "text": "Mọi cookie"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Metadata đủ truy vết mà giảm rò rỉ bí mật.",
+      "difficulty": "intermediate",
+      "testedConcept": "Correlation ID"
+    }
+  ],
+  "summary": [
+    "Mỗi request có ID duy nhất giúp nối log giữa middleware, service và response.",
+    "Ghi mốc monotonic bằng performance.",
+    "Truyền hàm tạo ID, clock, logger vào factory để test xác định."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

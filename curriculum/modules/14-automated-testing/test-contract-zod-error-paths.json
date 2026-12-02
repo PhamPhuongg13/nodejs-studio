@@ -1,0 +1,248 @@
+{
+  "id": "test-contract-zod-error-paths",
+  "moduleId": "14-automated-testing",
+  "order": 8,
+  "slug": "test-contract-zod-error-paths",
+  "title": "Contract Testing & Kiểm thử Edge Cases / Error Paths",
+  "description": "Kiểm chứng các nhánh lỗi 400/401/403/404/409 và concurrency.",
+  "objectives": [
+    "Giải thích vai trò của Contract Testing & Kiểm thử Edge Cases / Error Paths trong chất lượng backend.",
+    "Áp dụng contract là hành vi công khai vào một trường hợp thực tế.",
+    "Viết và kiểm tra hành vi map lỗi domain thành hợp đồng api bằng assertion cụ thể.",
+    "Nhận diện lỗi thường gặp và chọn cách kiểm chứng phù hợp."
+  ],
+  "prerequisites": [
+    "test-supertest-express5-integration"
+  ],
+  "importance": "P1",
+  "importanceReason": "P1 vì API có thể đúng ở happy path nhưng sai hợp đồng ở 400/401/403/404/409. Test các đường lỗi bảo vệ client và tránh lộ thông tin hoặc thao tác trái quyền.",
+  "estimatedStudyMinutes": 25,
+  "learnContent": {
+    "whyThisMatters": "P1 vì API có thể đúng ở happy path nhưng sai hợp đồng ở 400/401/403/404/409. Test các đường lỗi bảo vệ client và tránh lộ thông tin hoặc thao tác trái quyền.",
+    "sections": [
+      {
+        "id": "concept-1",
+        "title": "Contract là hành vi công khai",
+        "content": "Status, content type và body error shape phải nhất quán. Zod parse đầu vào nhưng không thay authorization hay conflict detection.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "concept-2",
+        "title": "Phân biệt các status",
+        "content": "400 dữ liệu sai; 401 chưa xác thực; 403 đã xác thực nhưng thiếu quyền; 404 tài nguyên không tồn tại; 409 xung đột trạng thái hoặc uniqueness. Không gom tất cả thành 500.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "concept-3",
+        "title": "Concurrency và dữ liệu",
+        "content": "Test hai request đụng cùng khóa duy nhất để chắc một thắng, một conflict. Constraint DB là hàng rào cuối, không chỉ check trước khi insert.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Trong Contract Testing & Kiểm thử Edge Cases / Error Paths, phép thử chỉ đáng tin khi test tự dựng dữ liệu và quan sát kết quả thật. SandboxRunner chạy Node 24 với quyền giới hạn; bài tập dùng đúng express-sandbox để kiểm logic mà không phụ thuộc dịch vụ ngoài.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ: Map lỗi domain thành hợp đồng API",
+        "language": "javascript",
+        "code": "const statuses={INVALID:400,UNAUTHENTICATED:401,FORBIDDEN:403,NOT_FOUND:404,CONFLICT:409};\nexport function mapError(error) {\n  const status=statuses[error?.code] ?? 500;\n  return {status,body:{error:status===500?\"Internal error\":error.code}};\n}",
+        "explanation": "Ví dụ thể hiện hành vi cần kiểm: Export mapError(error) trả {status,body:{error}}. error.code INVALID->400, UNAUTHENTICATED->401, FORBIDDEN->403, NOT_FOUND->404, CONFLICT->409; mã lạ trả 500 với \"Internal error\". Không lộ message gốc cho lỗi lạ.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Nhầm phạm vi kiểm thử",
+        "explanation": "Trả 404 khi người dùng đã xác thực nhưng không có quyền vào endpoint chung; đôi khi cần 403 để contract đúng (trừ chủ ý che sự tồn tại tài nguyên)."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Express 5 Error Handling",
+      "url": "https://expressjs.com/en/guide/error-handling.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Cơ chế xử lý lỗi bất đồng bộ ở Express 5."
+    },
+    {
+      "title": "Node.js Test Runner API",
+      "url": "https://nodejs.org/api/test.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tài liệu chính thức mô tả test, mock, coverage và vòng đời runner."
+    }
+  ],
+  "video": {
+    "videoId": "r5L1XRZaCR0",
+    "title": "Testing Express REST API With Jest & Supertest",
+    "instructor": "TomDoesTech",
+    "duration": "55:43",
+    "language": "en",
+    "url": "https://www.youtube.com/watch?v=r5L1XRZaCR0",
+    "publishedAt": "Chưa xác minh",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video Testing Express REST API With Jest & Supertest minh họa công cụ kiểm thử liên quan; phần Contract Testing & Kiểm thử Edge Cases / Error Paths được đối chiếu với tài liệu chính thức, nhất là điểm khác với Node 24 và Express 5."
+  },
+  "videoSelectionReason": "Video đã có metadata trong playlists-catalog.md; tài liệu chính thức bổ sung chi tiết hiện đại cho Contract Testing & Kiểm thử Edge Cases / Error Paths.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Map lỗi domain thành hợp đồng API",
+      "type": "implement",
+      "instructions": "Export mapError(error) trả {status,body:{error}}. error.code INVALID->400, UNAUTHENTICATED->401, FORBIDDEN->403, NOT_FOUND->404, CONFLICT->409; mã lạ trả 500 với \"Internal error\". Không lộ message gốc cho lỗi lạ.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function mapError(error) {\n  return undefined;\n}"
+      },
+      "referenceSolution": {
+        "index.js": "const statuses={INVALID:400,UNAUTHENTICATED:401,FORBIDDEN:403,NOT_FOUND:404,CONFLICT:409};\nexport function mapError(error) {\n  const status=statuses[error?.code] ?? 500;\n  return {status,body:{error:status===500?\"Internal error\":error.code}};\n}"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Hành vi chính",
+          "testCode": "const {mapError}=await importEntry();assert.deepEqual(mapError({code:\"INVALID\"}),{status:400,body:{error:\"INVALID\"}});assert.equal(mapError({code:\"CONFLICT\"}).status,409);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Ranh giới và lỗi",
+          "testCode": "const {mapError}=await importEntry();assert.equal(mapError({code:\"UNAUTHENTICATED\"}).status,401);assert.equal(mapError({code:\"FORBIDDEN\"}).status,403);assert.deepEqual(mapError({code:\"X\",message:\"secret\"}),{status:500,body:{error:\"Internal error\"}});"
+        }
+      ],
+      "hints": [
+        "Xác định input, output và trạng thái lỗi của map lỗi domain thành hợp đồng api.",
+        "Kiểm nhánh lỗi và tài nguyên cần đóng trong finally."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 5000,
+      "expectedBehavior": "Export mapError(error) trả {status,body:{error}}. error.code INVALID->400, UNAUTHENTICATED->401, FORBIDDEN->403, NOT_FOUND->404, CONFLICT->409; mã lạ trả 500 với \"Internal error\". Không lộ message gốc cho lỗi lạ."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Chưa có credentials nên trả gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "401"
+        },
+        {
+          "id": "b",
+          "text": "403"
+        },
+        {
+          "id": "c",
+          "text": "404"
+        },
+        {
+          "id": "d",
+          "text": "409"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "401 báo chưa xác thực; 403 dành cho người đã xác thực nhưng thiếu quyền.",
+      "difficulty": "beginner",
+      "testedConcept": "Chưa có credentials nên trả gì?"
+    },
+    {
+      "id": "q2",
+      "question": "Đã xác thực nhưng thiếu quyền?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "401"
+        },
+        {
+          "id": "b",
+          "text": "403"
+        },
+        {
+          "id": "c",
+          "text": "400"
+        },
+        {
+          "id": "d",
+          "text": "500"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "403 diễn đạt authorization failure.",
+      "difficulty": "beginner",
+      "testedConcept": "Đã xác thực nhưng thiếu quyền?"
+    },
+    {
+      "id": "q3",
+      "question": "Unique key trùng sau insert?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "404"
+        },
+        {
+          "id": "b",
+          "text": "201"
+        },
+        {
+          "id": "c",
+          "text": "409"
+        },
+        {
+          "id": "d",
+          "text": "204"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "409 báo conflict trạng thái; nên bảo đảm bằng DB constraint.",
+      "difficulty": "intermediate",
+      "testedConcept": "Unique key trùng sau insert?"
+    },
+    {
+      "id": "q4",
+      "question": "Lỗi không biết nguồn nên trả body gì?",
+      "type": "debugging",
+      "options": [
+        {
+          "id": "a",
+          "text": "Token người dùng"
+        },
+        {
+          "id": "b",
+          "text": "Toàn bộ stack"
+        },
+        {
+          "id": "c",
+          "text": "SQL query gốc"
+        },
+        {
+          "id": "d",
+          "text": "Thông báo chung, không lộ stack/message nội bộ"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "500 cần nội dung an toàn để tránh lộ dữ liệu nhạy cảm.",
+      "difficulty": "intermediate",
+      "testedConcept": "Lỗi không biết nguồn nên trả body gì?"
+    }
+  ],
+  "summary": [
+    "Status, content type và body error shape phải nhất quán.",
+    "400 dữ liệu sai; 401 chưa xác thực; 403 đã xác thực nhưng thiếu quyền; 404 tài nguyên không tồn tại; 409 xung đột trạng thái hoặc uniqueness.",
+    "Test hai request đụng cùng khóa duy nhất để chắc một thắng, một conflict."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "express": "5",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

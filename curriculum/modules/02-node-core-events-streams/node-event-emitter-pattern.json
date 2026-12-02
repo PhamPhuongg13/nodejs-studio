@@ -1,0 +1,276 @@
+{
+  "id": "node-event-emitter-pattern",
+  "moduleId": "02-node-core-events-streams",
+  "order": 1,
+  "slug": "node-event-emitter-pattern",
+  "title": "node:events, EventEmitter & Observer Pattern",
+  "description": "Hiểu nền tảng EventEmitter của HTTP servers/Streams và cách tránh listener leak.",
+  "prerequisites": [
+    "js-this-prototypes-classes",
+    "node-cjs-vs-esm-interop"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng phát và nhận sự kiện trong Node.js.",
+    "Giải thích và áp dụng lỗi và cleanup trong Node.js.",
+    "Giải thích và áp dụng observer pattern thực tế trong Node.js."
+  ],
+  "importanceReason": "EventEmitter là lõi kiến trúc của HTTP server, Stream và nhiều SDK Node.js nên nắm vững pattern này là bắt buộc để tránh memory leak và bug listener.",
+  "learnContent": {
+    "whyThisMatters": "Hiểu nền tảng EventEmitter của HTTP servers/Streams và cách tránh listener leak. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Phát và nhận sự kiện",
+        "content": "EventEmitter dùng on để đăng ký listener và emit để gọi các listener theo thứ tự đăng ký, đồng bộ tại thời điểm emit. Dùng once cho sự kiện chỉ cần xử lý một lần; off để tháo listener khi vòng đời kết thúc.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Lỗi và cleanup",
+        "content": "emit(\"error\", err) khi không có error listener sẽ ném lỗi. Listener giữ tham chiếu đến closure nên đăng ký lặp mà không tháo có thể làm tăng bộ nhớ; cảnh báo max listeners là dấu hiệu cần điều tra, không nên chỉ tăng giới hạn.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Observer pattern thực tế",
+        "content": "HTTP server và Node streams phát sự kiện trong vòng đời. Tách publisher và subscriber giúp mở rộng hành vi, nhưng luồng điều khiển phân tán hơn callback trực tiếp; đặt tên event và payload rõ ràng.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "EventEmitter gọi listener đồng bộ trong emit; nếu listener ném lỗi thường, exception đi ra khỏi emit. Async listener trả Promise mà không được xử lý có thể tạo unhandled rejection; dùng try/catch trong listener hoặc cơ chế captureRejections khi phù hợp. once tự tháo sau lần gọi đầu.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "import {EventEmitter} from \"node:events\";const bus=new EventEmitter();bus.once(\"ready\",id=>console.log(id));bus.emit(\"ready\",1);",
+        "explanation": "EventEmitter dùng on để đăng ký listener và emit để gọi các listener theo thứ tự đăng ký, đồng bộ tại thời điểm emit. Dùng once cho sự kiện chỉ cần xử lý một lần; off để tháo listener khi vòng đời kết thúc.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Đăng ký listener trong mỗi request rồi không tháo",
+        "explanation": "Listener tích lũy theo số request; đăng ký ở vòng đời phù hợp hoặc off sau khi dùng."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js Events",
+      "url": "https://nodejs.org/api/events.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Cơ chế on/once/emit/error và cleanup."
+    }
+  ],
+  "video": {
+    "videoId": "vw0rb1EnEvQ",
+    "url": "https://www.youtube.com/watch?v=vw0rb1EnEvQ",
+    "title": "Node.js Event Emitters: Practical Examples & Argument Handling Explained",
+    "instructor": "Thapa Technical",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "hi",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Event bus thông báo một lần",
+      "type": "implement",
+      "instructions": "Import EventEmitter từ node:events. Viết createReadyBus() trả {bus, subscribe}; subscribe(fn) đăng ký fn bằng once cho event ready và trả hàm unsubscribe dùng off. Người gọi sẽ emit(\"ready\", value).",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import {EventEmitter} from \"node:events\";\nexport function createReadyBus() {\n  // Tạo bus và subscribe một lần.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import {EventEmitter} from \"node:events\";\nexport function createReadyBus() {\n  const bus=new EventEmitter();\n  return {bus,subscribe(fn){bus.once(\"ready\",fn);return ()=>bus.off(\"ready\",fn);}};\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {createReadyBus}=await importEntry();const {bus,subscribe}=createReadyBus();let seen=[];subscribe(x=>seen.push(x));bus.emit(\"ready\",1);bus.emit(\"ready\",2);assert.deepEqual(seen,[1]);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {createReadyBus}=await importEntry();const {bus,subscribe}=createReadyBus();let seen=[];subscribe(x=>seen.push(x));bus.emit(\"ready\",1);bus.emit(\"ready\",2);assert.deepEqual(seen,[1]);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {createReadyBus}=await importEntry();const {bus,subscribe}=createReadyBus();let n=0;const off=subscribe(()=>n++);off();bus.emit(\"ready\");assert.equal(n,0);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {createReadyBus}=await importEntry();const {bus,subscribe}=createReadyBus();let n=0;subscribe(()=>n++);assert.equal(bus.listenerCount(\"ready\"),1);bus.emit(\"ready\");assert.equal(bus.listenerCount(\"ready\"),0);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Import EventEmitter từ node:events. Viết createReadyBus() trả {bus, subscribe}; subscribe(fn) đăng ký fn bằng once cho event ready và trả hàm unsubscribe dùng off. Người gọi sẽ emit(\"ready\", value)."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "emit gọi listener khi nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Đồng bộ trong lời gọi emit"
+        },
+        {
+          "id": "b",
+          "text": "Luôn microtask"
+        },
+        {
+          "id": "c",
+          "text": "Sau một giây"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ khi await"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "EventEmitter dispatch listener đồng bộ; async I/O có thể phát event ở thời điểm sau.",
+      "difficulty": "beginner",
+      "testedConcept": "Phát và nhận sự kiện"
+    },
+    {
+      "id": "q2",
+      "question": "once khác on thế nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chạy nhanh hơn"
+        },
+        {
+          "id": "b",
+          "text": "Tự tháo sau lần đầu"
+        },
+        {
+          "id": "c",
+          "text": "Bỏ payload"
+        },
+        {
+          "id": "d",
+          "text": "Không nhận error"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "once đăng ký listener sẽ được gỡ sau lần event đầu tiên.",
+      "difficulty": "beginner",
+      "testedConcept": "Lỗi và cleanup"
+    },
+    {
+      "id": "q3",
+      "question": "emit error không có listener sẽ ra sao?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tạo warning thôi"
+        },
+        {
+          "id": "b",
+          "text": "Bị bỏ qua"
+        },
+        {
+          "id": "c",
+          "text": "Ném lỗi"
+        },
+        {
+          "id": "d",
+          "text": "Tự retry"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "error event không có handler là trường hợp đặc biệt gây exception.",
+      "difficulty": "beginner",
+      "testedConcept": "Observer pattern thực tế"
+    },
+    {
+      "id": "q4",
+      "question": "Cảnh báo nhiều listener nên xử lý thế nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Đổi event name"
+        },
+        {
+          "id": "b",
+          "text": "Luôn tăng maxListeners"
+        },
+        {
+          "id": "c",
+          "text": "Tắt warning"
+        },
+        {
+          "id": "d",
+          "text": "Tìm vòng đời đăng ký và tháo"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Cảnh báo thường cho thấy listener tồn tại lâu ngoài ý muốn; tăng giới hạn không sửa rò rỉ.",
+      "difficulty": "beginner",
+      "testedConcept": "Phát và nhận sự kiện"
+    },
+    {
+      "id": "q5",
+      "question": "off dùng để làm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tháo listener cụ thể"
+        },
+        {
+          "id": "b",
+          "text": "Phát event"
+        },
+        {
+          "id": "c",
+          "text": "Đóng server"
+        },
+        {
+          "id": "d",
+          "text": "Đổi payload"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "off loại bỏ listener đã đăng ký để tránh gọi tiếp và giữ tham chiếu.",
+      "difficulty": "beginner",
+      "testedConcept": "Lỗi và cleanup"
+    }
+  ],
+  "summary": [
+    "EventEmitter dùng on để đăng ký listener và emit để gọi các listener theo thứ tự đăng ký, đồng bộ tại thời điểm emit.emit(\"error\", err) khi không có error listener sẽ ném lỗi.",
+    "HTTP server và Node streams phát sự kiện trong vòng đời."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

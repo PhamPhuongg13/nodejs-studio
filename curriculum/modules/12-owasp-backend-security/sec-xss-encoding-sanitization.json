@@ -1,0 +1,291 @@
+{
+  "id": "sec-xss-encoding-sanitization",
+  "moduleId": "12-owasp-backend-security",
+  "order": 5,
+  "slug": "sec-xss-encoding-sanitization",
+  "title": "XSS Prevention: Context-Aware Encoding & HTML Sanitization",
+  "description": "Phòng chống Stored/Reflected XSS bằng encoding và sanitization.",
+  "prerequisites": [
+    "sec-helmet-security-headers-csp"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng xss là dữ liệu biến thành mã trong Node.js.",
+    "Giải thích và áp dụng encode theo context trong Node.js.",
+    "Giải thích và áp dụng defense in depth trong Node.js."
+  ],
+  "importanceReason": "Backend trả nội dung người dùng thiếu encode/sanitize đúng ngữ cảnh có thể biến hệ thống thành bệ phóng tấn công chiếm phiên toàn bộ người dùng.",
+  "learnContent": {
+    "whyThisMatters": "Phòng chống Stored/Reflected XSS bằng encoding và sanitization. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "XSS là dữ liệu biến thành mã",
+        "content": "Stored XSS lưu payload rồi render cho nhiều user; reflected XSS phản chiếu request; DOM XSS do client đưa dữ liệu vào sink như innerHTML. Backend trả JSON vẫn có thể là nguồn dữ liệu để frontend render nguy hiểm. Ranh giới quan trọng là output context: HTML text, attribute, URL, JS, CSS cần cách xử lý khác nhau.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Encode theo context",
+        "content": "HTML text dùng textContent/template auto-escape; HTML attribute phải quoted và encode đúng; URL cần validate protocol và encode. Không đặt untrusted data vào script/style/event handler; generic HTML escape không đủ cho JavaScript context. Nếu cho phép rich HTML, dùng sanitizer duy trì allowlist tag/attribute/URL và thư viện được cập nhật.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Defense in depth",
+        "content": "CSP giảm khả năng thực thi payload nhưng không thay output encoding. HttpOnly cản đọc cookie trực tiếp, không ngăn XSS gửi request với phiên hiện tại. Test payload `<img onerror=...>`, quotes và javascript: URL, nhưng không dựa vào một payload duy nhất. Lab encode HTML text và kiểm URL HTTPS; không mô phỏng browser execution.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Escape `&` trước để không double-interpret các entity mới. `textContent` tự tạo text node, không parse HTML. Attribute href cần URL scheme validation trước HTML encoding; javascript: vẫn nguy hiểm dù dấu quote được escape.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const label=escapeHtml(user.name);const safeHref=new URL(rawUrl);if(safeHref.protocol!==\"https:\")throw Error(\"URL\");",
+        "explanation": "Stored XSS lưu payload rồi render cho nhiều user; reflected XSS phản chiếu request; DOM XSS do client đưa dữ liệu vào sink như innerHTML. Backend trả JSON vẫn có thể là nguồn dữ liệu để frontend render nguy hiểm. Ranh giới quan trọng là output context: HTML text, attribute, URL, JS, CSS cần cách xử lý khác nhau.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Chỉ HTML escape href mà không kiểm scheme",
+        "explanation": "`javascript:` vẫn có thể thực thi khi click; validate HTTPS/HTTP allowlist."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "OWASP XSS Prevention",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Contextual encoding."
+    },
+    {
+      "title": "MDN XSS",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/XSS",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Stored/reflected/DOM XSS."
+    },
+    {
+      "title": "MDN textContent",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Node/textContent",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Text node safe sink."
+    }
+  ],
+  "video": {
+    "videoId": "uVEMmtjeB1w",
+    "url": "https://www.youtube.com/watch?v=uVEMmtjeB1w",
+    "title": "XSS Explained — How Hackers Inject Code Into Your Website",
+    "instructor": "GyanByte",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Render link HTML từ text và URL an toàn",
+      "type": "implement",
+      "instructions": "Export safeLink(label,url). label string, url phải parse thành HTTPS URL; reject newline/control trong URL hoặc protocol khác. Escape label và href cho HTML (& < > \" '). Trả `<a href=\"...\">...</a>`. Đây là HTML text/quoted attribute cụ thể, không phải sanitizer đa context.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function safeLink(label,url){\n  // Validate URL rồi encode đúng context.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "const esc=s=>s.replace(/[&<>\"']/g,c=>({\"&\":\"&amp;\",\"<\":\"&lt;\",\">\":\"&gt;\",\"\\\"\":\"&quot;\",\"'\":\"&#39;\"})[c]);\nexport function safeLink(label,url){if(typeof label!==\"string\"||typeof url!==\"string\"||/[\\u0000-\\u001f\\u007f]/.test(url))throw new TypeError(\"Invalid link\");let parsed;try{parsed=new URL(url);}catch{throw new TypeError(\"Invalid URL\");}if(parsed.protocol!==\"https:\")throw new TypeError(\"Invalid URL\");return `<a href=\"${esc(parsed.toString())}\">${esc(label)}</a>`;}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {safeLink}=await importEntry();assert.equal(safeLink(\"<Hi>\",\"https://example.com/?a=1&b=2\"),\"<a href=\\\"https://example.com/?a=1&amp;b=2\\\">&lt;Hi&gt;</a>\");"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {safeLink}=await importEntry();assert.equal(safeLink(\"<Hi>\",\"https://example.com/?a=1&b=2\"),\"<a href=\\\"https://example.com/?a=1&amp;b=2\\\">&lt;Hi&gt;</a>\");"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {safeLink}=await importEntry();const x=safeLink(\"O'Neil & <admin>\",\"https://example.com/\");assert.ok(x.includes(\"O&#39;Neil &amp; &lt;admin&gt;\"));assert.ok(!x.includes(\"<admin>\"));"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {safeLink}=await importEntry();assert.throws(()=>safeLink(\"x\",\"javascript:alert(1)\"),TypeError);assert.throws(()=>safeLink(\"x\",\"http://example.com\"),TypeError);assert.throws(()=>safeLink(\"x\",\"https://example.com/\\n<script>\"),TypeError);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Export safeLink(label,url). label string, url phải parse thành HTTPS URL; reject newline/control trong URL hoặc protocol khác. Escape label và href cho HTML (& < > \" '). Trả `<a href=\"...\">...</a>`. Đây là HTML text/quoted attribute cụ thể, không phải sanitizer đa context."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Backend JSON có thể dẫn tới XSS ở đâu?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không bao giờ"
+        },
+        {
+          "id": "b",
+          "text": "Chỉ SQL"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ SMTP"
+        },
+        {
+          "id": "d",
+          "text": "Frontend render bằng innerHTML"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Data có thể thành HTML/JS qua sink nguy hiểm.",
+      "difficulty": "beginner",
+      "testedConcept": "XSS là dữ liệu biến thành mã"
+    },
+    {
+      "id": "q2",
+      "question": "HTML escape có đủ cho href javascript: không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ Chrome"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Không"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ CSP"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "URL scheme cần validate.",
+      "difficulty": "beginner",
+      "testedConcept": "Encode theo context"
+    },
+    {
+      "id": "q3",
+      "question": "CSP có thay output encoding không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có"
+        },
+        {
+          "id": "b",
+          "text": "Không"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ với nonce"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ API JSON"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "CSP là defense in depth.",
+      "difficulty": "beginner",
+      "testedConcept": "Defense in depth"
+    },
+    {
+      "id": "q4",
+      "question": "textContent có parse HTML không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ SVG"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ iframe"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "textContent tạo text node.",
+      "difficulty": "beginner",
+      "testedConcept": "XSS là dữ liệu biến thành mã"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Vì sao hàm `escapeHtml()` (chuyển `<` thành `&lt;`) KHÔNG đủ để bảo vệ một thẻ `<a href=\"{{userWebsite}}\">` nếu `userWebsite` do người dùng nhập?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì `href` không bị ảnh hưởng bởi XSS"
+        },
+        {
+          "id": "b",
+          "text": "Vì trình duyệt tự bỏ `&lt;` khi render thẻ `<a>`"
+        },
+        {
+          "id": "c",
+          "text": "Vì CSS không hỗ trợ thẻ `<a>`"
+        },
+        {
+          "id": "d",
+          "text": "Vì chuỗi `\"javascript:fetch(...)\"` không hề chứa dấu `<` hay `>` nên lọt qua `escapeHtml()`, nhưng vẫn thực thi mã độc khi nạn nhân bấm vào link!"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Với URL đưa vào `href`/`src`, luôn parse qua `new URL()` và chỉ chấp nhận protocol nằm trong allowlist `[\"https:\", \"http:\"]`.",
+      "misconceptionNote": "Chống XSS luôn phụ thuộc ngữ cảnh (HTML body vs attribute vs URL scheme vs JS inline).",
+      "difficulty": "intermediate",
+      "testedConcept": "URL scheme validation vs HTML escaping"
+    }
+  ],
+  "summary": [
+    "Stored XSS lưu payload rồi render cho nhiều user; reflected XSS phản chiếu request; DOM XSS do client đưa dữ liệu vào sink như innerHTML.",
+    "HTML text dùng textContent/template auto-escape; HTML attribute phải quoted và encode đúng; URL cần validate protocol và encode.",
+    "CSP giảm khả năng thực thi payload nhưng không thay output encoding."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

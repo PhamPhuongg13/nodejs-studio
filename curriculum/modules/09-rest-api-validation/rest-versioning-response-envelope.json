@@ -1,0 +1,257 @@
+{
+  "id": "rest-versioning-response-envelope",
+  "moduleId": "09-rest-api-validation",
+  "order": 3,
+  "slug": "rest-versioning-response-envelope",
+  "title": "API Versioning (/api/v1) & Response/Error Envelope chuẩn",
+  "description": "Thiết kế API versioning và JSON response/error contract nhất quán.",
+  "prerequisites": [
+    "rest-resource-modeling-naming",
+    "error-operational-vs-programmer"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng version contract trong Node.js.",
+    "Giải thích và áp dụng json success/error nhất quán trong Node.js.",
+    "Giải thích và áp dụng không over-envelope trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Thiết kế API versioning và JSON response/error contract nhất quán. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Version contract",
+        "content": "/api/v1 là cách đơn giản để client gắn với hợp đồng major version. Không tăng version cho mọi thay đổi nhỏ; chỉ khi breaking change như đổi field/semantics. Duy trì deprecation window và tài liệu rõ cho client chuyển. Một API cá nhân nhỏ có thể chưa cần nhiều version nhưng nên có hợp đồng ổn định.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "JSON success/error nhất quán",
+        "content": "Success item có thể là {data:{...}}, list có {data:[...],page:{...}}; error là {error:{code,message,requestId}}. Status HTTP vẫn là nguồn sự thật (404/409/500), không trả 200 cho mọi lỗi. Không nhét stack, SQL hoặc secret vào error body.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Không over-envelope",
+        "content": "Giữ schema vừa đủ: code máy đọc được, message cho người, metadata khi cần. Không lặp status trong nhiều tầng nếu client đã có HTTP status. Document error codes ổn định và kiểm backward compatibility khi thay API.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Version prefix là một lựa chọn thiết kế, không phải yêu cầu của REST. Cache key tự tách theo URL; nếu version bằng header cần Vary phù hợp. Error code ổn định hơn message có thể dịch ngôn ngữ. Request ID giúp nối client report với log server.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "res.status(404).json({error:{code:\"TASK_NOT_FOUND\",message:\"Task not found\",requestId:req.id}});",
+        "explanation": "/api/v1 là cách đơn giản để client gắn với hợp đồng major version. Không tăng version cho mọi thay đổi nhỏ; chỉ khi breaking change như đổi field/semantics. Duy trì deprecation window và tài liệu rõ cho client chuyển. Một API cá nhân nhỏ có thể chưa cần nhiều version nhưng nên có hợp đồng ổn định.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Trả 200 cho lỗi vì body có error",
+        "explanation": "Client, cache và monitoring dựa vào HTTP status; dùng status đúng."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "MDN HTTP Status",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Status semantics."
+    },
+    {
+      "title": "Google API Versioning discussion",
+      "url": "https://cloud.google.com/blog/products/api-management/api-design-which-version-of-versioning-is-right-for-you",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Khi nào cần version và lựa chọn."
+    }
+  ],
+  "video": {
+    "videoId": "8HhDoapLmn8",
+    "url": "https://www.youtube.com/watch?v=8HhDoapLmn8",
+    "title": "API Design Best Practices: Versioning, Idempotency & Pagination",
+    "instructor": "𝗦𝘁𝗮𝗿𝗖𝗼𝗱𝗲 𝗞𝗵",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Tạo response envelope ổn định",
+      "type": "implement",
+      "instructions": "Viết success(data,meta) trả {data} và thêm meta nếu được truyền; viết failure(code,message,requestId) trả {error:{code,message,requestId}}. Các string phải không rỗng; không có stack. Không gắn HTTP status vào body vì caller đặt bằng res.status.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function success(data,meta){\n  // data và optional meta.\n}\nexport function failure(code,message,requestId){\n  // error contract.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function success(data,meta){return meta===undefined?{data}:{data,meta};}\nexport function failure(code,message,requestId){for(const x of [code,message,requestId])if(typeof x!==\"string\"||!x.trim())throw new TypeError(\"Invalid error field\");return {error:{code,message,requestId}};}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {success,failure}=await importEntry();assert.deepEqual(success({id:1}),{data:{id:1}});assert.deepEqual(failure(\"NOT_FOUND\",\"Missing\",\"req-1\"),{error:{code:\"NOT_FOUND\",message:\"Missing\",requestId:\"req-1\"}});"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {success,failure}=await importEntry();assert.deepEqual(success({id:1}),{data:{id:1}});assert.deepEqual(failure(\"NOT_FOUND\",\"Missing\",\"req-1\"),{error:{code:\"NOT_FOUND\",message:\"Missing\",requestId:\"req-1\"}});"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {success}=await importEntry();assert.deepEqual(success([1,2],{nextCursor:\"x\"}),{data:[1,2],meta:{nextCursor:\"x\"}});"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {failure}=await importEntry();assert.throws(()=>failure(\"\",\"x\",\"id\"),TypeError);const x=failure(\"X\",\"x\",\"id\");assert.equal(x.error.stack,undefined);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết success(data,meta) trả {data} và thêm meta nếu được truyền; viết failure(code,message,requestId) trả {error:{code,message,requestId}}. Các string phải không rỗng; không có stack. Không gắn HTTP status vào body vì caller đặt bằng res.status."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Breaking change thường cần gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không thông báo"
+        },
+        {
+          "id": "b",
+          "text": "Chỉ đổi màu"
+        },
+        {
+          "id": "c",
+          "text": "Luôn status 200"
+        },
+        {
+          "id": "d",
+          "text": "Version contract mới hoặc migration rõ"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Client cần thời gian/chỉ dẫn để chuyển hợp đồng.",
+      "difficulty": "intermediate",
+      "testedConcept": "Version contract"
+    },
+    {
+      "id": "q2",
+      "question": "Error body nên có gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Password"
+        },
+        {
+          "id": "b",
+          "text": "SQL stack"
+        },
+        {
+          "id": "c",
+          "text": "Code, message, requestId"
+        },
+        {
+          "id": "d",
+          "text": "Toàn bộ headers"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Thông tin công khai đủ xử lý và truy vết.",
+      "difficulty": "intermediate",
+      "testedConcept": "JSON success/error nhất quán"
+    },
+    {
+      "id": "q3",
+      "question": "HTTP status khi lỗi nên là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Luôn 200"
+        },
+        {
+          "id": "b",
+          "text": "4xx/5xx phù hợp"
+        },
+        {
+          "id": "c",
+          "text": "Luôn 302"
+        },
+        {
+          "id": "d",
+          "text": "Luôn 201"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Status cho client/cache/monitoring biết kết quả thật.",
+      "difficulty": "intermediate",
+      "testedConcept": "Không over-envelope"
+    },
+    {
+      "id": "q4",
+      "question": "Version trong URL là bắt buộc của REST không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ Express"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ JSON"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Đó là một chiến lược versioning tùy ngữ cảnh.",
+      "difficulty": "intermediate",
+      "testedConcept": "Version contract"
+    }
+  ],
+  "summary": [
+    "/api/v1 là cách đơn giản để client gắn với hợp đồng major version.",
+    "Success item có thể là {data:{.",
+    "Giữ schema vừa đủ: code máy đọc được, message cho người, metadata khi cần."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

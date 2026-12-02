@@ -1,0 +1,264 @@
+{
+  "id": "integrations-graphql-vs-rest-overview",
+  "moduleId": "11-realtime-integrations",
+  "order": 8,
+  "slug": "integrations-graphql-vs-rest-overview",
+  "title": "GraphQL vs REST vs tRPC: Khi nào dùng và N+1 với DataLoader",
+  "description": "So sánh mô hình API và cách DataLoader giải quyết N+1 trong GraphQL.",
+  "prerequisites": [
+    "rest-resource-modeling-naming",
+    "db-n-plus-one-optimization"
+  ],
+  "importance": "P3",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng rest resource, graphql field selection trong Node.js.",
+    "Giải thích và áp dụng graphql có rủi ro riêng trong Node.js.",
+    "Giải thích và áp dụng chọn theo workflow trong Node.js."
+  ],
+  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "learnContent": {
+    "whyThisMatters": "So sánh mô hình API và cách DataLoader giải quyết N+1 trong GraphQL. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "REST resource, GraphQL field selection",
+        "content": "REST thường nhiều endpoint đại diện resource, dùng HTTP semantics và cache dễ hiểu. GraphQL thường một endpoint với schema và client chọn fields/nested relationships; giảm overfetching nhưng query tùy ý tăng chi phí và complexity. Không có lựa chọn luôn đúng; app nhỏ có REST rõ ràng thường dễ hơn.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "GraphQL có rủi ro riêng",
+        "content": "Resolver từng field có thể gây N+1 DB queries; dùng batch loader. Depth/complexity limits, pagination và auth từng field/resource là bắt buộc. Không dựa vào việc chỉ có một endpoint để cho phép mọi query; introspection và persisted queries là lựa chọn vận hành có điều kiện.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Chọn theo workflow",
+        "content": "Nếu UI có nhiều view cần tập field khác nhau và schema ổn định, GraphQL đáng cân nhắc. Nếu API CRUD đơn giản, HTTP cache, file upload hoặc public integration theo resource, REST dễ vận hành. Bài lab tính overfetch/underfetch từ field requirements; không tuyên bố chạy GraphQL server.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "GraphQL POST thường trả 200 cả khi `errors` có giá trị nên client phải đọc body. Mutation không tự idempotent. REST có thể cũng cung cấp sparse fieldsets; GraphQL có thể cache nhưng cần chiến lược khác. N+1 là do resolver/data access, không do ngôn ngữ query đơn thuần.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const selected=[\"id\",\"title\"];const overfetch=restFields.filter(f=>!selected.includes(f));",
+        "explanation": "REST thường nhiều endpoint đại diện resource, dùng HTTP semantics và cache dễ hiểu. GraphQL thường một endpoint với schema và client chọn fields/nested relationships; giảm overfetching nhưng query tùy ý tăng chi phí và complexity. Không có lựa chọn luôn đúng; app nhỏ có REST rõ ràng thường dễ hơn.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Chọn GraphQL chỉ để tránh viết nhiều endpoints",
+        "explanation": "Chi phí schema/resolver/auth/complexity có thể lớn hơn lợi ích trong app nhỏ."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "GraphQL Learn",
+      "url": "https://graphql.org/learn/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Schema, queries và resolvers."
+    },
+    {
+      "title": "GraphQL Security",
+      "url": "https://graphql.org/learn/security/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Query complexity và auth."
+    },
+    {
+      "title": "MDN REST",
+      "url": "https://developer.mozilla.org/en-US/docs/Glossary/REST",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "REST overview."
+    }
+  ],
+  "video": {
+    "videoId": "2wz19HOyu1w",
+    "url": "https://www.youtube.com/watch?v=2wz19HOyu1w",
+    "title": "GraphQL vs REST: What’s the Difference and When Should You Use Each?",
+    "instructor": "Postman",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Đo overfetch từ field requirements",
+      "type": "implement",
+      "instructions": "Export compareFields(restFields,neededFields). Hai array nonempty strings, không duplicate; neededFields phải thuộc tập có thể lấy từ resource. Trả {overfetch: fields REST không cần,selected: neededFields theo thứ tự input,ratio: overfetch.length/restFields.length}. Bài tập cho thấy một trade-off, không là toàn bộ tiêu chí chọn GraphQL.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function compareFields(restFields,neededFields){\n  // Validate và tính fields dư.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function compareFields(restFields,neededFields){const valid=a=>Array.isArray(a)&&a.every(x=>typeof x===\"string\"&&x.length>0)&&new Set(a).size===a.length;if(!valid(restFields)||!valid(neededFields)||restFields.length===0||neededFields.some(x=>!restFields.includes(x)))throw new TypeError(\"Invalid fields\");const wanted=new Set(neededFields),overfetch=restFields.filter(x=>!wanted.has(x));return {overfetch,selected:[...neededFields],ratio:overfetch.length/restFields.length};}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {compareFields}=await importEntry();assert.deepEqual(compareFields([\"id\",\"title\",\"body\"],[\"id\",\"title\"]),{overfetch:[\"body\"],selected:[\"id\",\"title\"],ratio:1/3});"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {compareFields}=await importEntry();assert.deepEqual(compareFields([\"id\",\"title\",\"body\"],[\"id\",\"title\"]),{overfetch:[\"body\"],selected:[\"id\",\"title\"],ratio:1/3});"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {compareFields}=await importEntry();assert.deepEqual(compareFields([\"id\",\"title\"],[\"id\",\"title\"]),{overfetch:[],selected:[\"id\",\"title\"],ratio:0});assert.deepEqual(compareFields([\"a\",\"b\",\"c\"],[\"c\"]),{overfetch:[\"a\",\"b\"],selected:[\"c\"],ratio:2/3});"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {compareFields}=await importEntry();assert.throws(()=>compareFields([\"id\",\"id\"],[\"id\"]),TypeError);assert.throws(()=>compareFields([\"id\"],[\"missing\"]),TypeError);assert.throws(()=>compareFields([],[]),TypeError);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Export compareFields(restFields,neededFields). Hai array nonempty strings, không duplicate; neededFields phải thuộc tập có thể lấy từ resource. Trả {overfetch: fields REST không cần,selected: neededFields theo thứ tự input,ratio: overfetch.length/restFields.length}. Bài tập cho thấy một trade-off, không là toàn bộ tiêu chí chọn GraphQL."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "GraphQL cho client chọn gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Socket room"
+        },
+        {
+          "id": "b",
+          "text": "SQL trực tiếp"
+        },
+        {
+          "id": "c",
+          "text": "Server secret"
+        },
+        {
+          "id": "d",
+          "text": "Fields trong schema"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Client query field selection.",
+      "difficulty": "beginner",
+      "testedConcept": "REST resource, GraphQL field selection"
+    },
+    {
+      "id": "q2",
+      "question": "N+1 trong GraphQL thường do đâu?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "HTTP status"
+        },
+        {
+          "id": "b",
+          "text": "JWT"
+        },
+        {
+          "id": "c",
+          "text": "Resolver data access mỗi item"
+        },
+        {
+          "id": "d",
+          "text": "Cookie flag"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Batch data loading giải quyết nhiều query lặp.",
+      "difficulty": "beginner",
+      "testedConcept": "GraphQL có rủi ro riêng"
+    },
+    {
+      "id": "q3",
+      "question": "GraphQL mutation tự idempotent không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có"
+        },
+        {
+          "id": "b",
+          "text": "Không"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ POST"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ cache"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Side effect cần idempotency thiết kế riêng.",
+      "difficulty": "beginner",
+      "testedConcept": "Chọn theo workflow"
+    },
+    {
+      "id": "q4",
+      "question": "REST CRUD nhỏ có thể là lựa chọn tốt không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có"
+        },
+        {
+          "id": "b",
+          "text": "Không"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ SQLite"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ mobile"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Đơn giản và HTTP semantics là lợi thế.",
+      "difficulty": "beginner",
+      "testedConcept": "REST resource, GraphQL field selection"
+    }
+  ],
+  "summary": [
+    "REST thường nhiều endpoint đại diện resource, dùng HTTP semantics và cache dễ hiểu.",
+    "Resolver từng field có thể gây N+1 DB queries; dùng batch loader.",
+    "Nếu UI có nhiều view cần tập field khác nhau và schema ổn định, GraphQL đáng cân nhắc."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

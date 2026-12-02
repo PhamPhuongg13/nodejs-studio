@@ -1,0 +1,256 @@
+{
+  "id": "rest-openapi-swagger-contracts",
+  "moduleId": "09-rest-api-validation",
+  "order": 9,
+  "slug": "rest-openapi-swagger-contracts",
+  "title": "Tài liệu hóa API với OpenAPI 3.1 / Swagger",
+  "description": "Tạo và kiểm thử hợp đồng API chuẩn OpenAPI 3.1.",
+  "prerequisites": [
+    "rest-versioning-response-envelope",
+    "zod-v4-schema-validation"
+  ],
+  "importance": "P2",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng openapi là hợp đồng máy đọc được trong Node.js.",
+    "Giải thích và áp dụng mô tả response chính xác trong Node.js.",
+    "Giải thích và áp dụng giữ spec và code đồng bộ trong Node.js."
+  ],
+  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "learnContent": {
+    "whyThisMatters": "Tạo và kiểm thử hợp đồng API chuẩn OpenAPI 3.1. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "OpenAPI là hợp đồng máy đọc được",
+        "content": "OpenAPI 3.1 mô tả endpoint, method, tham số, requestBody, response, schema và security. Swagger là họ công cụ dùng hợp đồng đó để hiển thị và thử API. Tài liệu mô tả hành vi kỳ vọng; chỉ viết YAML không khiến server validate hay bảo vệ request.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Mô tả response chính xác",
+        "content": "GET /tasks nên khai báo 200 với application/json và array items; POST /tasks khai báo requestBody required, 201 trả đối tượng mới, 400 cho body sai. JSON Schema trong components/schemas cho phép tái sử dụng bằng $ref, nhưng cần kiểm mapping field, nullability và error shape theo implementation thực.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Giữ spec và code đồng bộ",
+        "content": "Có thể sinh spec từ schema/route hoặc viết contract trước và kiểm bằng contract tests. Version spec rõ, review breaking changes, và không đưa secrets trong examples. Nếu API yêu cầu Bearer auth, khai báo securitySchemes và security ở operation; spec không tự thực thi auth.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "OpenAPI 3.1 dựa trên JSON Schema 2020-12 ở các vị trí Schema Object. Ở đây tạo document JS bình thường rồi kiểm cấu trúc cần thiết; test này chứng minh tài liệu có shape chính, chưa thay validator đầy đủ của OpenAPI hay contract tests HTTP.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const spec={openapi:\"3.1.0\",info:{title:\"Tasks API\",version:\"1.0.0\"},paths:{\"/tasks\":{get:{responses:{\"200\":{description:\"Danh sách task\"}}}}}};",
+        "explanation": "OpenAPI 3.1 mô tả endpoint, method, tham số, requestBody, response, schema và security. Swagger là họ công cụ dùng hợp đồng đó để hiển thị và thử API. Tài liệu mô tả hành vi kỳ vọng; chỉ viết YAML không khiến server validate hay bảo vệ request.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Nghĩ Swagger UI là kiểm soát truy cập",
+        "explanation": "Spec/GUI chỉ mô tả, server vẫn phải xác thực và phân quyền."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "OpenAPI Specification 3.1.1",
+      "url": "https://spec.openapis.org/oas/v3.1.1.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Cấu trúc document và operations."
+    },
+    {
+      "title": "Swagger OpenAPI Guide",
+      "url": "https://swagger.io/docs/specification/v3_0/about/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Mối quan hệ OpenAPI và Swagger tooling."
+    }
+  ],
+  "video": {
+    "videoId": "0hx17FfzrKM",
+    "url": "https://www.youtube.com/watch?v=0hx17FfzrKM",
+    "title": "How to design & test APIs with OpenAPI & Swagger",
+    "instructor": "SmartBear",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Tạo OpenAPI contract cho Tasks API",
+      "type": "implement",
+      "instructions": "Export createTasksSpec() trả object OpenAPI 3.1.0, info title Tasks API/version 1.0.0. paths[\"/tasks\"].get responses 200 có content application/json schema type array, items $ref tới #/components/schemas/Task. POST requestBody required với application/json schema $ref tới TaskInput; responses 201 có description. components.schemas.Task có type object, required id/title; TaskInput có required title. Không cần cài swagger package.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function createTasksSpec(){\n  return {\n    openapi:\"3.1.0\",\n    // Hoàn thiện contract.\n  };\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function createTasksSpec(){const ref=name=>({$ref:`#/components/schemas/${name}`});return {openapi:\"3.1.0\",info:{title:\"Tasks API\",version:\"1.0.0\"},paths:{\"/tasks\":{get:{summary:\"List tasks\",responses:{\"200\":{description:\"Danh sách task\",content:{\"application/json\":{schema:{type:\"array\",items:ref(\"Task\")}}}}}},post:{summary:\"Create task\",requestBody:{required:true,content:{\"application/json\":{schema:ref(\"TaskInput\")}}},responses:{\"201\":{description:\"Đã tạo task\",content:{\"application/json\":{schema:ref(\"Task\")}}},\"400\":{description:\"Body không hợp lệ\"}}}}},components:{schemas:{Task:{type:\"object\",required:[\"id\",\"title\"],properties:{id:{type:\"integer\"},title:{type:\"string\"}}},TaskInput:{type:\"object\",required:[\"title\"],properties:{title:{type:\"string\",minLength:1}}}}}};}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {createTasksSpec}=await importEntry();const s=createTasksSpec();assert.equal(s.openapi,\"3.1.0\");assert.equal(s.paths[\"/tasks\"].get.responses[\"200\"].content[\"application/json\"].schema.type,\"array\");"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {createTasksSpec}=await importEntry();const s=createTasksSpec();assert.equal(s.openapi,\"3.1.0\");assert.equal(s.paths[\"/tasks\"].get.responses[\"200\"].content[\"application/json\"].schema.type,\"array\");"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {createTasksSpec}=await importEntry();const s=createTasksSpec();assert.equal(s.info.title,\"Tasks API\");assert.equal(s.info.version,\"1.0.0\");assert.equal(s.paths[\"/tasks\"].post.requestBody.required,true);assert.equal(s.paths[\"/tasks\"].post.responses[\"201\"].content[\"application/json\"].schema.$ref,\"#/components/schemas/Task\");"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {createTasksSpec}=await importEntry();const s=createTasksSpec();assert.equal(s.paths[\"/tasks\"].get.responses[\"200\"].content[\"application/json\"].schema.items.$ref,\"#/components/schemas/Task\");assert.equal(s.paths[\"/tasks\"].post.requestBody.content[\"application/json\"].schema.$ref,\"#/components/schemas/TaskInput\");assert.deepEqual([...s.components.schemas.Task.required].sort(),[\"id\",\"title\"]);assert.ok(s.components.schemas.TaskInput.required.includes(\"title\"));"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Export createTasksSpec() trả object OpenAPI 3.1.0, info title Tasks API/version 1.0.0. paths[\"/tasks\"].get responses 200 có content application/json schema type array, items $ref tới #/components/schemas/Task. POST requestBody required với application/json schema $ref tới TaskInput; responses 201 có description. components.schemas.Task có type object, required id/title; TaskInput có required title. Không cần cài swagger package."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "OpenAPI tự validate request ở server không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ Swagger UI"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ GET"
+        },
+        {
+          "id": "d",
+          "text": "Không"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Spec mô tả contract; middleware/server phải thực thi validation.",
+      "difficulty": "beginner",
+      "testedConcept": "OpenAPI là hợp đồng máy đọc được"
+    },
+    {
+      "id": "q2",
+      "question": "Schema dùng lại trong OpenAPI bằng gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "import"
+        },
+        {
+          "id": "b",
+          "text": "eval"
+        },
+        {
+          "id": "c",
+          "text": "$ref"
+        },
+        {
+          "id": "d",
+          "text": "SQL JOIN"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "$ref trỏ tới components/schemas.",
+      "difficulty": "beginner",
+      "testedConcept": "Mô tả response chính xác"
+    },
+    {
+      "id": "q3",
+      "question": "POST tạo resource thường trả status nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "304"
+        },
+        {
+          "id": "b",
+          "text": "201"
+        },
+        {
+          "id": "c",
+          "text": "204"
+        },
+        {
+          "id": "d",
+          "text": "101"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "201 Created diễn tả resource được tạo.",
+      "difficulty": "beginner",
+      "testedConcept": "Giữ spec và code đồng bộ"
+    },
+    {
+      "id": "q4",
+      "question": "Bearer scheme trong spec có tự bảo vệ route không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ POST"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ local"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Server vẫn cần middleware xác thực/phân quyền.",
+      "difficulty": "beginner",
+      "testedConcept": "OpenAPI là hợp đồng máy đọc được"
+    }
+  ],
+  "summary": [
+    "GET /tasks nên khai báo 200 với application/json và array items; POST /tasks khai báo requestBody required, 201 trả đối tượng mới, 400 cho body sai.",
+    "Có thể sinh spec từ schema/route hoặc viết contract trước và kiểm bằng contract tests."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

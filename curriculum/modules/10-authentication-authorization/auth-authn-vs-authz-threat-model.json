@@ -1,0 +1,291 @@
+{
+  "id": "auth-authn-vs-authz-threat-model",
+  "moduleId": "10-authentication-authorization",
+  "order": 1,
+  "slug": "auth-authn-vs-authz-threat-model",
+  "title": "Authentication vs Authorization & Threat Modeling cơ bản",
+  "description": "Phân biệt 401 vs 403 và các bề mặt tấn công hệ thống xác thực.",
+  "prerequisites": [
+    "rest-zod-validation-sqlite"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng xác thực và phân quyền là hai câu hỏi trong Node.js.",
+    "Giải thích và áp dụng đặt trust boundary tại mỗi request trong Node.js.",
+    "Giải thích và áp dụng threat model ngắn gọn trong Node.js."
+  ],
+  "importanceReason": "Phân biệt rạch ròi 401 Unauthorized và 403 Forbidden cùng threat model giúp đóng đúng cửa trước các kiểu tấn công xác thực.",
+  "learnContent": {
+    "whyThisMatters": "Phân biệt 401 vs 403 và các bề mặt tấn công hệ thống xác thực. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Xác thực và phân quyền là hai câu hỏi",
+        "content": "Authentication xác định ai đang gọi; authorization quyết định người đó được làm gì với resource cụ thể. 401 khi chưa có hoặc token/phiên không hợp lệ; 403 khi đã xác thực nhưng không có quyền. Sau login vẫn phải kiểm quyền ở từng thao tác, đặc biệt ownerId/tenantId do server xác định.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Đặt trust boundary tại mỗi request",
+        "content": "Cookie/token là bằng chứng cần xác minh, không phải quyền tuyệt đối. Middleware đọc identity đã xác thực, controller kiểm role và resource ownership. IDOR/BOLA xảy ra khi /tasks/:id chỉ tra ID mà không giới hạn owner. Ẩn button ở frontend không bảo vệ API.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Threat model ngắn gọn",
+        "content": "Liệt kê tài sản (account, token, dữ liệu), entry points (login, reset, API), attacker (khách lạ, user cùng hệ), đường tấn công (credential stuffing, replay, CSRF, broken object authorization) và control/test tương ứng. Không log token, rate limit login, rotate phiên sau login và kiểm authorization bằng test user A đọc resource B.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "401 response thường có WWW-Authenticate khi dùng HTTP authentication scheme; trong API cookie/session, nhiều ứng dụng vẫn dùng 401 cho thiếu đăng nhập. Trả 404 thay 403 để không lộ resource là chính sách có chủ đích, nhưng phải áp dụng nhất quán; service luôn kiểm owner dù chọn status nào.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "function canReadTask(user,task){return !!user && (user.role===\"admin\"||task.ownerId===user.id);}",
+        "explanation": "Authentication xác định ai đang gọi; authorization quyết định người đó được làm gì với resource cụ thể. 401 khi chưa có hoặc token/phiên không hợp lệ; 403 khi đã xác thực nhưng không có quyền. Sau login vẫn phải kiểm quyền ở từng thao tác, đặc biệt ownerId/tenantId do server xác định.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Chỉ xác thực rồi SELECT theo id",
+        "explanation": "Người dùng A có thể đoán ID task của B; thêm owner scope/authorization trên từng resource."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "OWASP API1 Broken Object Level Authorization",
+      "url": "https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "BOLA/IDOR và kiểm quyền object."
+    },
+    {
+      "title": "MDN HTTP status 401",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/401",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Ý nghĩa 401."
+    },
+    {
+      "title": "MDN HTTP status 403",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/403",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Ý nghĩa 403."
+    }
+  ],
+  "video": {
+    "videoId": "fUWkVxCv4IQ",
+    "url": "https://www.youtube.com/watch?v=fUWkVxCv4IQ",
+    "title": "How to Authorize User Roles and Permissions | Node.js & Express Authorization Tutorial",
+    "instructor": "Dave Gray",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Middleware kiểm owner và role",
+      "type": "implement",
+      "instructions": "Export authorizeTask(user,task,action). Nếu user null/thiếu id, trả {allowed:false,status:401}; task null trả status 404; action chỉ read/write, sai ném TypeError; admin được cả hai; owner được read/write; user khác trả 403. Không lấy owner từ client; hàm nhận task từ DB phía server.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function authorizeTask(user,task,action){\n  // Xác thực, kiểm action và owner/admin.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function authorizeTask(user,task,action){if(![\"read\",\"write\"].includes(action))throw new TypeError(\"Invalid action\");if(!user||!Number.isSafeInteger(user.id)||user.id<=0)return {allowed:false,status:401};if(!task)return {allowed:false,status:404};if(user.role===\"admin\"||task.ownerId===user.id)return {allowed:true,status:200};return {allowed:false,status:403};}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {authorizeTask}=await importEntry();assert.deepEqual(authorizeTask({id:1,role:\"user\"},{ownerId:1},\"read\"),{allowed:true,status:200});assert.deepEqual(authorizeTask(null,{ownerId:1},\"read\"),{allowed:false,status:401});"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {authorizeTask}=await importEntry();assert.deepEqual(authorizeTask({id:1,role:\"user\"},{ownerId:1},\"read\"),{allowed:true,status:200});assert.deepEqual(authorizeTask(null,{ownerId:1},\"read\"),{allowed:false,status:401});"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {authorizeTask}=await importEntry();assert.deepEqual(authorizeTask({id:2,role:\"user\"},{ownerId:1},\"write\"),{allowed:false,status:403});assert.deepEqual(authorizeTask({id:2,role:\"admin\"},{ownerId:1},\"write\"),{allowed:true,status:200});"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {authorizeTask}=await importEntry();assert.deepEqual(authorizeTask({id:1},null,\"read\"),{allowed:false,status:404});assert.throws(()=>authorizeTask({id:1},{ownerId:1},\"delete\"),TypeError);assert.deepEqual(authorizeTask({id:0},{ownerId:0},\"read\"),{allowed:false,status:401});"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Export authorizeTask(user,task,action). Nếu user null/thiếu id, trả {allowed:false,status:401}; task null trả status 404; action chỉ read/write, sai ném TypeError; admin được cả hai; owner được read/write; user khác trả 403. Không lấy owner từ client; hàm nhận task từ DB phía server."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "401 thường chỉ điều gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Resource đã xóa"
+        },
+        {
+          "id": "b",
+          "text": "Đã xác thực nhưng thiếu quyền"
+        },
+        {
+          "id": "c",
+          "text": "Chưa xác thực hợp lệ"
+        },
+        {
+          "id": "d",
+          "text": "Server quá tải"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "401 dùng khi thiếu hoặc sai credentials.",
+      "difficulty": "beginner",
+      "testedConcept": "Xác thực và phân quyền là hai câu hỏi"
+    },
+    {
+      "id": "q2",
+      "question": "403 thường chỉ điều gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Sai JSON"
+        },
+        {
+          "id": "b",
+          "text": "Chưa gửi cookie"
+        },
+        {
+          "id": "c",
+          "text": "Tạo thành công"
+        },
+        {
+          "id": "d",
+          "text": "Đã xác thực nhưng bị từ chối quyền"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "403 là access forbidden.",
+      "difficulty": "beginner",
+      "testedConcept": "Đặt trust boundary tại mỗi request"
+    },
+    {
+      "id": "q3",
+      "question": "BOLA xảy ra khi nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tra object theo ID mà bỏ kiểm owner"
+        },
+        {
+          "id": "b",
+          "text": "Dùng HTTPS"
+        },
+        {
+          "id": "c",
+          "text": "Bind SQL params"
+        },
+        {
+          "id": "d",
+          "text": "Hash mật khẩu"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Mỗi object cần authorization.",
+      "difficulty": "beginner",
+      "testedConcept": "Threat model ngắn gọn"
+    },
+    {
+      "id": "q4",
+      "question": "UI ẩn nút sửa có bảo vệ API không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có"
+        },
+        {
+          "id": "b",
+          "text": "Không"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ Chrome"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ GET"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Client có thể gọi API trực tiếp.",
+      "difficulty": "beginner",
+      "testedConcept": "Xác thực và phân quyền là hai câu hỏi"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Một API trả HTTP `401 Unauthorized` khi nào và `403 Forbidden` khi nào cho chuẩn xác?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "`401` khi thiếu/sai/hết hạn thông tin xác thực (chưa biết bạn là ai); `403` khi đã xác thực hợp lệ nhưng không có quyền thao tác tài nguyên đó"
+        },
+        {
+          "id": "b",
+          "text": "Luôn trả `404` cho cả hai trường hợp"
+        },
+        {
+          "id": "c",
+          "text": "`401` là sai URL còn `403` là lỗi server SQL"
+        },
+        {
+          "id": "d",
+          "text": "Ngược lại: `403` là chưa đăng nhập, `401` là thiếu quyền admin"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Client dựa vào `401` để kích hoạt luồng refresh token hoặc đẩy ra trang Login, còn `403` để thông báo không đủ quyền.",
+      "misconceptionNote": "Trong vài trường hợp chống dò ID bí mật (chống enumeration), có thể chủ đích trả `404` cho resource private của người khác, nhưng nội bộ auth model phải tách rạch ròi 401 vs 403.",
+      "difficulty": "intermediate",
+      "testedConcept": "HTTP 401 vs 403 semantics"
+    }
+  ],
+  "summary": [
+    "Authentication xác định ai đang gọi; authorization quyết định người đó được làm gì với resource cụ thể.",
+    "Cookie/token là bằng chứng cần xác minh, không phải quyền tuyệt đối.",
+    "Liệt kê tài sản (account, token, dữ liệu), entry points (login, reset, API), attacker (khách lạ, user cùng hệ), đường tấn công (credential stuffing, replay, CSRF, broken object authorization) và control/test tương ứng."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

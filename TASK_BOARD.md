@@ -1,0 +1,16 @@
+# TASK_BOARD.md — Node.js Studio Task Board
+
+| Task ID | Owner | Description | Dependencies | Deliverables | Acceptance Criteria | Status | Evidence |
+|---|---|---|---|---|---|---|---|
+| `T-001` | AGY | Inspect workspace, Node, Git, Codex CLI, RAM | - | Env verification | Node 24.18, Git repo, tools verified | `DONE` | Verified in Phase 0 |
+| `T-002` | AGY | Create governance & architecture docs | `T-001` | Governance docs | Coordination and architecture docs present | `DONE` | Workspace root docs |
+| `T-003` | Agent A | Research Hỏi Dân IT, Thapa Technical 2025, supplemental catalog & official docs | `T-002` | Verified playlist catalog, `oembed-verified.json` | 171/171 unique video IDs + 316/316 reading URLs live | `DONE` | `verify-all-lessons.ts --check-urls`: `badVideosCount: 0`, `badUrlsCount: 0` |
+| `T-004` | Agent C | Compare design options and lock design system | `T-002` | `DESIGN_SYSTEM.md` | Crisp Slate Studio Light + Obsidian Dark tokens | `DONE` | Contrast & UI/UX verified |
+| `T-005` | Agent A/B | Build Curriculum Blueprint Modules 00–20 and validator | `T-003` | Index + validator | 21 modules, 218 lessons, acyclic DAG, P0–P3 balance | `DONE` | `validate:curriculum`: `218 / 218 PASSED` |
+| `T-006` | Agent D | Build Express 5 + Vite + `node:sqlite` app and schema | `T-002`, `T-004` | Monorepo app + SEC-002/SEC-003 hardening | Typecheck, build, DB & API tests pass | `DONE` | `vitest run`: `24/24` pass |
+| `T-007` | Agent D | Implement isolated code runner (`SEC-001` closed) | `T-006` | Runner + security tests | Blocks host fs/env/net/non-allowlisted packages; limits enforced | `DONE` | `tests/sandbox-runner.test.ts`: `9/9` pass |
+| `T-008` | Agent C + D | Build 3-pane IDE, Monaco, Video/Quiz, Dashboard, `RichInline` | `T-004`, `T-006` | Interactive UI | Light/Dark, Desktop 1440/1280, Mobile `UIUX-01..03` & `BUG-006` resolved | `DONE` | Browser E2E 0 errors + 5 screenshots |
+| `T-009` | Agent B | Author 5 Vertical Slice lessons | `T-003`, `T-005` | Initial Vertical Slice | Schema & sandbox tests pass | `DONE` | Included in 218/218 verified suite |
+| `T-010` | Agent E + F | Vertical Slice & intermediate QA checkpoints | `T-007`, `T-008`, `T-009` | Intermediate reports | Superseded by final 218/218 gate | `DONE` | Archived into final QA gate |
+| `T-011` | AGY / Codex | Author full Modules 00–20 curriculum (218 lessons), sync index & remediate audit items | `T-005` | 218 lesson JSONs (`00`–`20`), Capstone 1–8 | 218/218 schema valid, 803/803 sandbox tests pass, 947 balanced quizzes | `DONE` | `verify-all-lessons.ts`: `failedExercises: 0` |
+| `T-012` | Agent E + F | Final Independent Curriculum Audit & Release QA Gate | `T-011` | `QA_REPORT.md`, `BUG_REPORT.md`, `QUALITY_SCORECARD.json` | Score >= 90/100, >= 90% Curriculum & UI/UX, 0 Hard Failures | `DONE` | **Agent F: `APPROVED` (`91/100` pre-minor-cleanup)**; **Agent E: `APPROVED` (`96.0/100`, 0 Hard Failures)** |

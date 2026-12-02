@@ -1,0 +1,261 @@
+{
+  "id": "mongoose-schemas-models-hooks",
+  "moduleId": "08-orms-nosql-mongodb",
+  "order": 8,
+  "slug": "mongoose-schemas-models-hooks",
+  "title": "Mongoose: Schemas, Models, Validation & Middleware Hooks",
+  "description": "Áp đặt schema và pre/post middleware hooks cho MongoDB.",
+  "prerequisites": [
+    "mongodb-crud-aggregation-basics"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng schema và model trong Node.js.",
+    "Giải thích và áp dụng validation và cập nhật trong Node.js.",
+    "Giải thích và áp dụng hooks có mục đích hẹp trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Áp đặt schema và pre/post middleware hooks cho MongoDB. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Schema và Model",
+        "content": "Mongoose Schema mô tả fields, defaults, validators và middleware; Model cung cấp các thao tác collection. Mongoose validation bổ sung cho app nhưng DB có thể vẫn nhận dữ liệu từ writer khác, nên không coi schema JS là ràng buộc DB duy nhất.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Validation và cập nhật",
+        "content": "required/minlength/enum áp trên document validation. Một số update operations không chạy mọi validator/hook giống save(); dùng runValidators và hiểu context khi cần. Unique là index, không phải validator đồng bộ; bắt duplicate key error.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Hooks có mục đích hẹp",
+        "content": "pre(\"save\") có thể normalize field, nhưng không làm I/O chậm hoặc gửi response HTTP từ hook. Đăng ký hook trước khi compile model, tránh arrow function nếu cần this document. Bài tập viết normalize hook function và đăng ký trên schema-compatible object; Mongoose/MongoDB integration chưa có trong runner.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Mongoose đăng ký validation như một pre-save hook; thứ tự hook và thao tác (save vs updateOne/findOneAndUpdate) ảnh hưởng hành vi. Hook có thể async và lỗi được propagate. Nếu dùng this trong hook cần function thường, không dùng arrow lexical this.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const userSchema=new Schema({email:{type:String,required:true,lowercase:true}});userSchema.pre(\"save\",function(){this.email=this.email.trim().toLowerCase()});",
+        "explanation": "Mongoose Schema mô tả fields, defaults, validators và middleware; Model cung cấp các thao tác collection. Mongoose validation bổ sung cho app nhưng DB có thể vẫn nhận dữ liệu từ writer khác, nên không coi schema JS là ràng buộc DB duy nhất.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Dùng arrow function cho pre save cần this",
+        "explanation": "Arrow giữ lexical this, không trỏ document; dùng function thường."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Mongoose Schemas",
+      "url": "https://mongoosejs.com/docs/guide.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Schema và Model."
+    },
+    {
+      "title": "Mongoose Validation",
+      "url": "https://mongoosejs.com/docs/validation.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Validation semantics."
+    },
+    {
+      "title": "Mongoose Middleware",
+      "url": "https://mongoosejs.com/docs/middleware.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "pre/post hooks."
+    }
+  ],
+  "video": {
+    "videoId": "kJgl8j4Fwfw",
+    "url": "https://www.youtube.com/watch?v=kJgl8j4Fwfw",
+    "title": "Mongoose Built-in Validators | Schema Constraints and Data Transformers in Express",
+    "instructor": "procademy",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Đăng ký pre-save hook chuẩn hóa email",
+      "type": "implement",
+      "instructions": "Viết registerEmailHook(schema) gọi schema.pre(\"save\", function(){...}) để trim/lowercase this.email khi là string; nếu thiếu/non-string ném TypeError. Trả schema. Không dùng arrow callback vì cần this document. Test dùng schema double ghi nhận hook và chạy trên document thật; local lab cần Mongoose/MongoDB.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function registerEmailHook(schema){\n  // pre(\"save\", function(){...}).\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function registerEmailHook(schema){schema.pre(\"save\",function(){if(typeof this.email!==\"string\")throw new TypeError(\"Invalid email\");this.email=this.email.trim().toLowerCase();});return schema;}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {registerEmailHook}=await importEntry();let hook;const schema={pre(event,fn){assert.equal(event,\"save\");hook=fn}};assert.equal(registerEmailHook(schema),schema);const doc={email:\" A@EXAMPLE.COM \"};hook.call(doc);assert.equal(doc.email,\"a@example.com\");"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {registerEmailHook}=await importEntry();let hook;const schema={pre(event,fn){assert.equal(event,\"save\");hook=fn}};assert.equal(registerEmailHook(schema),schema);const doc={email:\" A@EXAMPLE.COM \"};hook.call(doc);assert.equal(doc.email,\"a@example.com\");"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {registerEmailHook}=await importEntry();let hook;registerEmailHook({pre(_event,fn){hook=fn}});assert.throws(()=>hook.call({email:null}),TypeError);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {registerEmailHook}=await importEntry();let hook;registerEmailHook({pre(_event,fn){hook=fn}});const doc={email:\" x@y.z \"};hook.call(doc);assert.equal(doc.email,\"x@y.z\");"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết registerEmailHook(schema) gọi schema.pre(\"save\", function(){...}) để trim/lowercase this.email khi là string; nếu thiếu/non-string ném TypeError. Trả schema. Không dùng arrow callback vì cần this document. Test dùng schema double ghi nhận hook và chạy trên document thật; local lab cần Mongoose/MongoDB."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Mongoose unique là gì chủ yếu?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Pre-save validator"
+        },
+        {
+          "id": "b",
+          "text": "Index, không phải validator đồng bộ"
+        },
+        {
+          "id": "c",
+          "text": "Cookie"
+        },
+        {
+          "id": "d",
+          "text": "Query parser"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Unique constraint được DB index thực thi.",
+      "difficulty": "intermediate",
+      "testedConcept": "Schema và Model"
+    },
+    {
+      "id": "q2",
+      "question": "Hook cần this document nên dùng hàm nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "function thường"
+        },
+        {
+          "id": "b",
+          "text": "Arrow function"
+        },
+        {
+          "id": "c",
+          "text": "JSON string"
+        },
+        {
+          "id": "d",
+          "text": "Generator bắt buộc"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Function thường nhận this theo Mongoose hook context.",
+      "difficulty": "intermediate",
+      "testedConcept": "Validation và cập nhật"
+    },
+    {
+      "id": "q3",
+      "question": "Mọi update có chạy save hooks không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ Atlas"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ với lean"
+        },
+        {
+          "id": "d",
+          "text": "Không"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "save và query update có middleware/validation semantics khác.",
+      "difficulty": "intermediate",
+      "testedConcept": "Hooks có mục đích hẹp"
+    },
+    {
+      "id": "q4",
+      "question": "Mongoose Schema thay DB validation hoàn toàn không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ một collection"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Không"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ local"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Writer khác có thể bỏ qua Mongoose; DB/schema validation vẫn cần cân nhắc.",
+      "difficulty": "intermediate",
+      "testedConcept": "Schema và Model"
+    }
+  ],
+  "summary": [
+    "Mongoose Schema mô tả fields, defaults, validators và middleware; Model cung cấp các thao tác collection.required/minlength/enum áp trên document validation.pre(\"save\") có thể normalize field, nhưng không làm I/O chậm hoặc gửi response HTTP từ hook."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

@@ -1,0 +1,222 @@
+{
+  "id": "sysdesign-saga-eventual-consistency",
+  "moduleId": "19-system-design-kafka-observability",
+  "order": 8,
+  "slug": "sysdesign-saga-eventual-consistency",
+  "title": "Distributed Transactions: Saga Pattern (Choreography vs Orchestration)",
+  "description": "Điều phối giao dịch xuyên nhiều services bằng chuỗi bước cục bộ và hành động bù trừ (Compensating Transactions).",
+  "objectives": [
+    "Hiểu tại sao Two-Phase Commit (2PC) khó dùng ở quy mô microservices hiện đại.",
+    "Triển khai Saga Pattern với hành động tiến (Forward) và hành động bù trừ (Compensating Transaction) chạy theo chiều ngược lại khi thất bại.",
+    "So sánh Choreography Saga (event-driven) với Orchestration Saga (điều phối tập trung)."
+  ],
+  "prerequisites": [
+    "kafka-nodejs-producer-consumer-guarantees"
+  ],
+  "importance": "P3",
+  "importanceReason": "Khi dữ liệu nằm ở nhiều service tách biệt (Order, Payment, Inventory), Saga là mẫu kiến trúc tiêu chuẩn để giữ dữ liệu nhất quán cuối cùng (eventual consistency).",
+  "estimatedStudyMinutes": 35,
+  "learnContent": {
+    "whyThisMatters": "Khi Order Service, Inventory Service và Payment Service mỗi bên có database riêng, bạn không thể mở một câu `BEGIN ... COMMIT` bao trùm cả 3 database. Nếu trừ kho xong, thu tiền xong mà bước xuất vé thất bại, bạn phải có cơ chế tự động hoàn tiền và trả lại tồn kho một cách an toàn.",
+    "sections": [
+      {
+        "id": "saga-core-idea",
+        "title": "1. Bản chất của Saga: Local Transactions + Compensating Actions",
+        "calloutType": "concept",
+        "content": "Một **Saga** là chuỗi các local transactions `T1 -> T2 -> T3`. Nếu `T3` thất bại, hệ thống không 'rollback' ma thuật được `T1, T2` đã commit, mà phải chạy các **Compensating Transactions** theo chiều ngược lại `C2 -> C1` (ví dụ: Hoàn tiền -> Hủy giữ kho -> Đánh dấu đơn `FAILED`)."
+      },
+      {
+        "id": "choreography-vs-orchestration",
+        "title": "2. Choreography vs Orchestration",
+        "calloutType": "concept",
+        "content": "- **Choreography (Vũ đạo phân tán)**: Mỗi service nghe event của bước trước rồi tự phát event cho bước sau. Đơn giản khi chỉ có 2–3 bước, nhưng rất khó theo dõi khi lên 5–7 bước (dễ rối vòng lặp event).\n- **Orchestration (Nhạc trưởng tập trung)**: Một **Saga Orchestrator** nắm state machine toàn quy trình, ra lệnh cho từng service và tự gọi `Compensate` ngược lại khi có bước fail. Dễ quan sát, dễ debug và tránh phụ thuộc vòng."
+      },
+      {
+        "id": "saga-pitfalls",
+        "title": "3. Lưu ý sống còn: Idempotency & Semantic Lock",
+        "calloutType": "note",
+        "content": "- Cả Forward step (`reserveInventory`) lẫn Compensate step (`releaseInventory`) đều phải **idempotent** (nếu mạng chập chờn gửi lệnh hoàn tiền 2 lần, chỉ hoàn tiền đúng 1 lần!).\n- Không có mức cô lập Isolation tự động giữa các bước Saga -> nên dùng trạng thái trung gian như `PENDING` / `RESERVED` (Semantic Lock) thay vì `CONFIRMED` trước khi Saga xong."
+      }
+    ],
+    "underTheHood": "Trong Saga Orchestrator, mỗi bước nên lưu vết trạng thái (`saga_executions` + `step_log`) xuống storage bền vững trước khi phát lệnh tiếp theo; nhờ vậy nếu Orchestrator crash giữa bước `T2`, khi khởi động lại nó biết chính xác cần tiếp tục `T3` hay bù trừ từ `C2`.",
+    "codeExamples": [
+      {
+        "id": "ex-saga-steps",
+        "title": "Mô hình 1 bước trong Orchestration Saga",
+        "language": "javascript",
+        "code": "export function makeOrderSteps(state) {\n  return [\n    {\n      name: 'reserveStock',\n      execute: async () => { state.stock -= 1; },\n      compensate: async () => { state.stock += 1; },\n    },\n    {\n      name: 'chargePayment',\n      execute: async () => { state.charged = true; },\n      compensate: async () => { state.charged = false; },\n    },\n  ];\n}\nconsole.log('Saga steps definition ready');",
+        "explanation": "Mỗi bước tiến luôn đi cặp với bước bù trừ nghịch đảo tương ứng.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Quên rằng Compensating Transaction cũng có thể thất bại tạm thời",
+        "wrongCode": "// try { compensate() } catch (e) { /* nuốt lỗi luôn! */ }",
+        "rightCode": "// Compensate step phải được retry (với idempotency key) cho tới khi hoàn tất hoặc đẩy vào alert/manual reconciliation",
+        "explanation": "Bù trừ là đường lui an toàn cuối cùng (pivot/backward recovery), nên không được phép âm thầm bỏ qua lỗi."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Microservices.io — Pattern: Saga",
+      "url": "https://microservices.io/patterns/data/saga.html",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tài liệu chuẩn mực của Chris Richardson định nghĩa Choreography và Orchestration Saga."
+    },
+    {
+      "title": "Microsoft Azure Architecture — Saga Distributed Transactions Pattern",
+      "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/saga",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Phân tích chi tiết pivot transaction, compensable transaction và retryable transaction."
+    }
+  ],
+  "video": {
+    "videoId": "217EO1KZfH4",
+    "url": "https://www.youtube.com/watch?v=217EO1KZfH4",
+    "title": "Learn Microservices and Kafka with an E-commerce Example",
+    "instructor": "Lama Dev",
+    "publishedAt": "2025-07-01",
+    "duration": "21:19",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Trình diễn quy trình phân tán Order -> Payment -> Email qua các event bất đồng bộ."
+  },
+  "videoSelectionReason": "Minh họa chuỗi giao dịch nhiều bước giữa các service e-commerce tách rời qua event broker.",
+  "codeExercises": [
+    {
+      "id": "ex-saga-orchestrator",
+      "title": "Xây dựng Saga Orchestrator với Reverse Compensation",
+      "type": "implement",
+      "instructions": "Hoàn thiện `async runSaga(steps, context)` trong `index.js`:\n- `steps` là mảng các object `{ name, execute(ctx), compensate(ctx) }`.\n- Chạy tuần tự từng bước `await step.execute(context)` và lưu lại danh sách bước đã chạy thành công (`completed`).\n- Nếu tất cả bước thành công: trả về `{ status: 'COMPLETED', completedSteps: [...], compensatedSteps: [] }`.\n- Nếu một bước `i` ném lỗi `err`: \n  - Chạy ngược lại `await completed[j].compensate(context)` từ bước thành công gần nhất về `0` (trước bước lỗi).\n  - Ghi lại tên các bước đã bù trừ vào `compensatedSteps` đúng thứ tự bù trừ ngược.\n  - Trả về `{ status: 'COMPENSATED', failedStep: steps[i].name, error: err.message, completedSteps, compensatedSteps }` (không ném lỗi ra ngoài nếu compensate hoàn tất; nếu chính hàm `compensate` ném lỗi, ném `Error('COMPENSATION_FAILED: ...')`).",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export async function runSaga(steps, context = {}) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export async function runSaga(steps, context = {}) {\n  const completed = [];\n  const completedNames = [];\n\n  for (const step of steps) {\n    try {\n      await step.execute(context);\n      completed.push(step);\n      completedNames.push(step.name);\n    } catch (err) {\n      const compensatedSteps = [];\n      for (let j = completed.length - 1; j >= 0; j--) {\n        const prev = completed[j];\n        try {\n          if (typeof prev.compensate === 'function') {\n            await prev.compensate(context);\n          }\n          compensatedSteps.push(prev.name);\n        } catch (compErr) {\n          throw new Error(`COMPENSATION_FAILED: ${prev.name}: ${compErr.message}`);\n        }\n      }\n      return {\n        status: 'COMPENSATED',\n        failedStep: step.name,\n        error: err.message,\n        completedSteps: completedNames,\n        compensatedSteps,\n      };\n    }\n  }\n\n  return {\n    status: 'COMPLETED',\n    completedSteps: completedNames,\n    compensatedSteps: [],\n  };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-saga-complete-and-reverse-compensate",
+          "name": "Chạy đủ khi thành công và bù trừ đúng thứ tự ngược khi bước 3 thất bại",
+          "testCode": "const { runSaga } = await importEntry();\nconst log = [];\nconst res = await runSaga([\n  { name: 'createOrder', execute: async () => log.push('+order'), compensate: async () => log.push('-order') },\n  { name: 'reserveStock', execute: async () => log.push('+stock'), compensate: async () => log.push('-stock') },\n  { name: 'chargeCard', execute: async () => { throw new Error('Card declined'); }, compensate: async () => log.push('-card') }\n]);\nassert.equal(res.status, 'COMPENSATED');\nassert.equal(res.failedStep, 'chargeCard');\nassert.deepEqual(res.compensatedSteps, ['reserveStock', 'createOrder']);\nassert.deepEqual(log, ['+order', '+stock', '-stock', '-order']);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-saga-success-and-comp-error",
+          "name": "Trả COMPLETED khi xuôi hết và báo COMPENSATION_FAILED nếu bước bù trừ bị lỗi",
+          "testCode": "const { runSaga } = await importEntry();\nconst ok = await runSaga([{ name: 's1', execute: async (c) => { c.done = true; }, compensate: async () => {} }], {});\nassert.equal(ok.status, 'COMPLETED');\nawait assert.rejects(() => runSaga([\n  { name: 's1', execute: async () => {}, compensate: async () => { throw new Error('bank timeout'); } },\n  { name: 's2', execute: async () => { throw new Error('boom'); }, compensate: async () => {} }\n]), /COMPENSATION_FAILED: s1/);"
+        }
+      ],
+      "hints": [
+        "Lưu từng bước đã chạy xong vào mảng `completed` để duyệt ngược `for (let j = completed.length - 1; j >= 0; j--)`. ",
+        "Bước nào chính nó ném lỗi (`steps[i]`) thì KHÔNG chạy `compensate` của chính bước đó (chỉ bù trừ `0 .. i-1`)."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 3000,
+      "expectedBehavior": "Thực thi Saga tuần tự và hoàn tác ngược chiều khi có lỗi."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Trong Saga Pattern, Compensating Transaction có nghĩa là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tắt logging khi có lỗi"
+        },
+        {
+          "id": "b",
+          "text": "Câu lệnh `ROLLBACK` của SQLite trên 1 bảng"
+        },
+        {
+          "id": "c",
+          "text": "Khởi động lại toàn bộ container"
+        },
+        {
+          "id": "d",
+          "text": "Một hành động nghiệp vụ mới làm đảo ngược tác dụng về mặt ngữ nghĩa của bước đã commit trước đó (VD: hoàn tiền thay vì rollback SQL)"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Vì mỗi local transaction đã commit độc lập, bạn phải ghi nhận một thao tác bù trừ mới (refund, release stock) để đưa trạng thái tổng thể về hợp lệ.",
+      "misconceptionNote": "Thao tác bù trừ để lại dấu vết lịch sử kiểm toán (audit trail) chứ không xóa sạch bản ghi cũ.",
+      "difficulty": "beginner",
+      "testedConcept": "Compensating transaction"
+    },
+    {
+      "id": "q2",
+      "question": "Khi nào Orchestration Saga thường tốt hơn Choreography Saga?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Khi mọi thứ chạy trong 1 hàm đồng bộ duy nhất"
+        },
+        {
+          "id": "b",
+          "text": "Khi bạn không có bất kỳ database nào"
+        },
+        {
+          "id": "c",
+          "text": "Khi quy trình có nhiều bước phức tạp (4+ bước) cần nhìn rõ trạng thái tổng thể và tránh phụ thuộc vòng giữa các service"
+        },
+        {
+          "id": "d",
+          "text": "Khi muốn giấu log lỗi"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Orchestrator tập trung logic điều phối ở một nơi giúp dễ theo dõi, retry và test luồng bù trừ phức tạp.",
+      "misconceptionNote": "Tránh biến Orchestrator thành 'God Service' ôm luôn logic tính tiền/kho — nó chỉ nên điều phối trình tự bước.",
+      "difficulty": "intermediate",
+      "testedConcept": "Orchestration vs Choreography"
+    },
+    {
+      "id": "q3",
+      "question": "Tại sao các bước bù trừ (compensate) trong Saga bắt buộc phải có tính Idempotent?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để làm tăng dung lượng JSON"
+        },
+        {
+          "id": "b",
+          "text": "Vì Orchestrator hoặc message broker có thể retry bước bù trừ nhiều lần nếu gặp lỗi mạng timeout"
+        },
+        {
+          "id": "c",
+          "text": "Để trình duyệt cache được lệnh POST"
+        },
+        {
+          "id": "d",
+          "text": "Vì TypeScript yêu cầu"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Nếu lệnh 'cộng trả lại 1 sản phẩm vào kho' bị retry 2 lần mà không có idempotency key, kho hàng sẽ bị cộng dư sai lệch vĩnh viễn.",
+      "misconceptionNote": "Luôn gắn `sagaId + stepName` làm khóa chống trùng cho cả forward lẫn compensate.",
+      "difficulty": "intermediate",
+      "testedConcept": "Idempotent compensation"
+    }
+  ],
+  "summary": [
+    "Saga thay thế 2PC bằng chuỗi local transactions đi kèm compensating transactions chạy ngược chiều khi lỗi.",
+    "Orchestration dễ kiểm soát luồng nhiều bước; mọi hành động tiến và bù trừ đều phải idempotent."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

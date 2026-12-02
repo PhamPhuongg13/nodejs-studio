@@ -1,0 +1,281 @@
+{
+  "id": "http-status-codes-idempotency",
+  "moduleId": "04-native-http-networking",
+  "order": 2,
+  "slug": "http-status-codes-idempotency",
+  "title": "HTTP Status Codes (2xx–5xx) & Idempotency",
+  "description": "Chọn đúng status code và hiểu tính chất idempotent của HTTP methods.",
+  "prerequisites": [
+    "http-methods-anatomy-transaction"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng status code là kết quả trong Node.js.",
+    "Giải thích và áp dụng idempotency trong Node.js.",
+    "Giải thích và áp dụng lỗi và retry trong Node.js."
+  ],
+  "importanceReason": "Chọn đúng HTTP status code và nắm tính idempotency giúp client, proxy và retry logic phối hợp tin cậy mà không tạo trùng giao dịch.",
+  "learnContent": {
+    "whyThisMatters": "Chọn đúng status code và hiểu tính chất idempotent của HTTP methods. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Status code là kết quả",
+        "content": "2xx thành công, 3xx chuyển hướng, 4xx lỗi phía request/client, 5xx lỗi server. Chọn status cụ thể để client xử lý: 200 trả nội dung, 201 tạo resource, 204 thành công không body, 404 không tìm thấy.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Idempotency",
+        "content": "Lặp cùng PUT/DELETE theo ngữ nghĩa phải có cùng tác động mong muốn lên trạng thái, dù response lần hai có thể khác. POST thường không idempotent. Idempotency giúp retry an toàn hơn khi mất response.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Lỗi và retry",
+        "content": "400 cho dữ liệu không hợp lệ, 401 khi cần xác thực, 403 khi bị từ chối, 409 khi xung đột trạng thái, 429 khi bị giới hạn tốc độ, 500 cho lỗi server không mong đợi. Không trả 200 cho mọi lỗi rồi nhét error trong body.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Status code nằm trong response start line và được truyền trước body. HTTP cache và client có thể dùng status/method để quyết định retry hoặc lưu kết quả; dùng sai status làm client hành xử sai dù JSON body có mô tả đúng.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "res.writeHead(201,{\"content-type\":\"application/json\"});res.end(JSON.stringify({id:\"new\"}));",
+        "explanation": "2xx thành công, 3xx chuyển hướng, 4xx lỗi phía request/client, 5xx lỗi server. Chọn status cụ thể để client xử lý: 200 trả nội dung, 201 tạo resource, 204 thành công không body, 404 không tìm thấy.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Trả 200 cho lỗi validation",
+        "explanation": "Client sẽ hiểu request thành công; dùng 400 hoặc 422 theo hợp đồng API."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "MDN HTTP Status",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Mã 2xx–5xx và ý nghĩa."
+    },
+    {
+      "title": "MDN HTTP Methods",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Thuộc tính idempotent của method."
+    }
+  ],
+  "video": {
+    "videoId": "lSv62PyYFqM",
+    "url": "https://www.youtube.com/watch?v=lSv62PyYFqM",
+    "title": "Status Code",
+    "instructor": "Hỏi Dân IT",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "vi",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Chọn status code cho kết quả API",
+      "type": "implement",
+      "instructions": "Viết statusFor(outcome) với các giá trị created→201, deleted→204, invalid→400, missing→404, conflict→409, unexpected→500. Ném RangeError cho outcome không biết.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function statusFor(outcome) {\n  // Ánh xạ kết quả sang status.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function statusFor(outcome) {\n  const codes={created:201,deleted:204,invalid:400,missing:404,conflict:409,unexpected:500};\n  if(!Object.hasOwn(codes,outcome))throw new RangeError(\"Unknown outcome\");\n  return codes[outcome];\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {statusFor}=await importEntry();assert.equal(statusFor(\"created\"),201);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {statusFor}=await importEntry();assert.equal(statusFor(\"created\"),201);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {statusFor}=await importEntry();assert.equal(statusFor(\"deleted\"),204);assert.equal(statusFor(\"conflict\"),409);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {statusFor}=await importEntry();assert.throws(()=>statusFor(\"ok\"),RangeError);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "http-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết statusFor(outcome) với các giá trị created→201, deleted→204, invalid→400, missing→404, conflict→409, unexpected→500. Ném RangeError cho outcome không biết."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "201 nghĩa gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Server lỗi"
+        },
+        {
+          "id": "b",
+          "text": "Không body"
+        },
+        {
+          "id": "c",
+          "text": "Không tìm thấy"
+        },
+        {
+          "id": "d",
+          "text": "Resource được tạo"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "201 Created phù hợp khi request tạo resource thành công.",
+      "difficulty": "beginner",
+      "testedConcept": "Status code là kết quả"
+    },
+    {
+      "id": "q2",
+      "question": "204 có body response không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ text"
+        },
+        {
+          "id": "b",
+          "text": "Luôn JSON"
+        },
+        {
+          "id": "c",
+          "text": "Không"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ HTML"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "204 No Content báo thành công nhưng không có response body.",
+      "difficulty": "beginner",
+      "testedConcept": "Idempotency"
+    },
+    {
+      "id": "q3",
+      "question": "Lặp PUT có idempotent theo ngữ nghĩa không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ với JSON"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ HTTPS"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "PUT nhằm đặt resource vào trạng thái mong muốn; lặp lại không tăng side effect dự kiến.",
+      "difficulty": "beginner",
+      "testedConcept": "Lỗi và retry"
+    },
+    {
+      "id": "q4",
+      "question": "POST luôn idempotent không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ nếu status 201"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ nếu body rỗng"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "POST thường tạo thao tác mới; retry cần idempotency key khi có side effect.",
+      "difficulty": "beginner",
+      "testedConcept": "Status code là kết quả"
+    },
+    {
+      "id": "q5",
+      "question": "429 diễn tả gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Server sập"
+        },
+        {
+          "id": "b",
+          "text": "Không xác thực"
+        },
+        {
+          "id": "c",
+          "text": "Không tìm thấy"
+        },
+        {
+          "id": "d",
+          "text": "Quá giới hạn tốc độ"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "429 Too Many Requests báo client gửi quá nhiều request theo chính sách giới hạn.",
+      "difficulty": "beginner",
+      "testedConcept": "Idempotency"
+    }
+  ],
+  "summary": [
+    "2xx thành công, 3xx chuyển hướng, 4xx lỗi phía request/client, 5xx lỗi server.Lặp cùng PUT/DELETE theo ngữ nghĩa phải có cùng tác động mong muốn lên trạng thái, dù response lần hai có thể khác.400 cho dữ liệu không hợp lệ, 401 khi cần xác thực, 403 khi bị từ chối, 409 khi xung đột trạng thái, 429 khi bị giới hạn tốc độ, 500 cho lỗi server không mong đợi."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

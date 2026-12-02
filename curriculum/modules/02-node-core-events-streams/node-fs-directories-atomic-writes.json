@@ -1,0 +1,222 @@
+{
+  "id": "node-fs-directories-atomic-writes",
+  "moduleId": "02-node-core-events-streams",
+  "order": 5,
+  "slug": "node-fs-directories-atomic-writes",
+  "title": "Thao tác Thư mục, stat/readdir & Atomic File Writes",
+  "description": "Ghi file an toàn theo mô hình write-temp-then-rename.",
+  "prerequisites": [
+    "node-fs-promises-crud"
+  ],
+  "importance": "P2",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng thư mục và metadata trong Node.js.",
+    "Giải thích và áp dụng ghi temp rồi rename trong Node.js.",
+    "Giải thích và áp dụng lỗi và cleanup trong Node.js."
+  ],
+  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "learnContent": {
+    "whyThisMatters": "Ghi file an toàn theo mô hình write-temp-then-rename. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Thư mục và metadata",
+        "content": "mkdir(path,{recursive:true}) tạo cây thư mục; readdir liệt kê entry; stat cho biết thông tin file hoặc thư mục. lstat không đi theo symlink, quan trọng khi kiểm tra một đường dẫn do người dùng kiểm soát.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Ghi temp rồi rename",
+        "content": "Để tránh người đọc thấy tệp mới ghi dở, ghi vào tệp tạm cùng thư mục rồi rename sang đích sau khi write hoàn tất. Rename thường atomic trên cùng filesystem, nhưng không tự bảo đảm dữ liệu đã bền sau mất điện.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Lỗi và cleanup",
+        "content": "Dọn tệp tạm khi write/rename lỗi. Dùng tên tạm duy nhất để tránh hai writer giẫm nhau; không giả định rename thay thế đích giống nhau trên mọi hệ điều hành.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Atomic rename đổi tên entry trong filesystem như một bước; để bảo đảm durability mạnh hơn cần fsync dữ liệu và thư mục theo hệ điều hành. Bài này dạy mẫu tránh partial-read cục bộ, không hứa transaction hay chống mọi tình huống crash.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "import {writeFile,rename} from \"node:fs/promises\";await writeFile(\"state.tmp\",\"ready\");await rename(\"state.tmp\",\"state.txt\");",
+        "explanation": "mkdir(path,{recursive:true}) tạo cây thư mục; readdir liệt kê entry; stat cho biết thông tin file hoặc thư mục. lstat không đi theo symlink, quan trọng khi kiểm tra một đường dẫn do người dùng kiểm soát.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Gọi writeFile trực tiếp lên tệp đang được đọc",
+        "explanation": "Reader có thể nhìn thấy dữ liệu chưa hoàn tất; dùng tệp tạm và rename cùng thư mục."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js File system",
+      "url": "https://nodejs.org/api/fs.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "mkdir, readdir, stat, rename và writeFile."
+    }
+  ],
+  "video": {
+    "videoId": "JPoAHqTkcIs",
+    "url": "https://www.youtube.com/watch?v=JPoAHqTkcIs",
+    "title": "FS Module with Async/Await",
+    "instructor": "Thapa Technical",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "hi",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Ghi tệp qua temp file",
+      "type": "implement",
+      "instructions": "Import writeFile, rename, unlink từ node:fs/promises. Viết async replaceText(path,text): ghi `${path}.tmp` bằng utf8 rồi rename sang path; nếu lỗi, thử unlink temp (bỏ qua lỗi cleanup) rồi ném lại lỗi gốc. Bài tập giả định một writer và cùng filesystem.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import {writeFile,rename,unlink} from \"node:fs/promises\";\nexport async function replaceText(path,text) {\n  // Ghi temp rồi rename.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import {writeFile,rename,unlink} from \"node:fs/promises\";\nexport async function replaceText(path,text) {\n  const temp=path+\".tmp\";\n  try {await writeFile(temp,text,\"utf8\");await rename(temp,path);} catch(err){try{await unlink(temp)}catch{};throw err;}\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const fs=await import(\"node:fs/promises\");const {replaceText}=await importEntry();await replaceText(\"state.txt\",\"ready\");assert.equal(await fs.readFile(\"state.txt\",\"utf8\"),\"ready\");"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const fs=await import(\"node:fs/promises\");const {replaceText}=await importEntry();await replaceText(\"state.txt\",\"ready\");assert.equal(await fs.readFile(\"state.txt\",\"utf8\"),\"ready\");"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const fs=await import(\"node:fs/promises\");const {replaceText}=await importEntry();await fs.writeFile(\"old.txt\",\"old\");await replaceText(\"old.txt\",\"new\");assert.equal(await fs.readFile(\"old.txt\",\"utf8\"),\"new\");await assert.rejects(fs.access(\"old.txt.tmp\"));"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {replaceText}=await importEntry();await assert.rejects(replaceText(\"missing-dir/file.txt\",\"x\"),{code:\"ENOENT\"});"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Import writeFile, rename, unlink từ node:fs/promises. Viết async replaceText(path,text): ghi `${path}.tmp` bằng utf8 rồi rename sang path; nếu lỗi, thử unlink temp (bỏ qua lỗi cleanup) rồi ném lại lỗi gốc. Bài tập giả định một writer và cùng filesystem."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "mkdir recursive làm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tạo cả thư mục cha cần thiết"
+        },
+        {
+          "id": "b",
+          "text": "Chỉ tạo file"
+        },
+        {
+          "id": "c",
+          "text": "Xóa thư mục"
+        },
+        {
+          "id": "d",
+          "text": "Đọc metadata"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "recursive cho phép tạo các phần cha chưa tồn tại.",
+      "difficulty": "beginner",
+      "testedConcept": "Thư mục và metadata"
+    },
+    {
+      "id": "q2",
+      "question": "stat và lstat khác nhau ở symlink thế nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "stat không đi theo"
+        },
+        {
+          "id": "b",
+          "text": "lstat không đi theo symlink"
+        },
+        {
+          "id": "c",
+          "text": "Giống hệt mọi lúc"
+        },
+        {
+          "id": "d",
+          "text": "Cả hai xóa link"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "lstat mô tả chính symbolic link; stat thường theo đến mục tiêu.",
+      "difficulty": "beginner",
+      "testedConcept": "Ghi temp rồi rename"
+    },
+    {
+      "id": "q3",
+      "question": "Vì sao temp file cùng thư mục?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để tránh UTF-8"
+        },
+        {
+          "id": "b",
+          "text": "Để nén"
+        },
+        {
+          "id": "c",
+          "text": "Rename cùng filesystem thuận lợi cho atomicity"
+        },
+        {
+          "id": "d",
+          "text": "Để đổi extension"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Rename trên cùng filesystem thường cho người đọc thấy tệp cũ hoặc mới, không thấy tệp ghi dở.",
+      "difficulty": "beginner",
+      "testedConcept": "Lỗi và cleanup"
+    }
+  ],
+  "summary": [
+    "Để tránh người đọc thấy tệp mới ghi dở, ghi vào tệp tạm cùng thư mục rồi rename sang đích sau khi write hoàn tất.",
+    "Rename thường atomic trên cùng filesystem, nhưng không tự bảo đảm dữ liệu đã bền sau mất điện.",
+    "Dọn tệp tạm khi write/rename lỗi."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

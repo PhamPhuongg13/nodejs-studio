@@ -1,0 +1,257 @@
+{
+  "id": "auth-signed-cookies-middleware",
+  "moduleId": "10-authentication-authorization",
+  "order": 4,
+  "slug": "auth-signed-cookies-middleware",
+  "title": "Signed Cookies & Session Store với Express Middleware",
+  "description": "Chống giả mạo cookie bằng HMAC signature và session store.",
+  "prerequisites": [
+    "auth-stateful-sessions-cookie-flags",
+    "express5-cors-compression-cookies"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng ký không phải mã hóa trong Node.js.",
+    "Giải thích và áp dụng secret và rotation trong Node.js.",
+    "Giải thích và áp dụng middleware theo thứ tự trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Chống giả mạo cookie bằng HMAC signature và session store. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Ký không phải mã hóa",
+        "content": "Signed cookie gắn MAC để phát hiện sửa nội dung; client vẫn đọc được value. Không đặt mật khẩu, quyền bí mật hoặc token dài trong cookie chỉ vì đã ký. cookie-parser(secret) phân loại giá trị hợp lệ vào req.signedCookies; giá trị bị sửa không nên được dùng làm identity.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Secret và rotation",
+        "content": "Dùng secret dài/ngẫu nhiên từ môi trường, không commit. Một số middleware cho phép mảng secrets để verify key cũ và ký bằng key mới. Chữ ký chỉ chứng minh value do server ký, không bảo đảm còn hiệu lực: vẫn cần expiry và, với session ID, tra server store/revocation.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Middleware theo thứ tự",
+        "content": "Gắn cookie parser trước route cần đọc req.signedCookies. Khi set cookie, dùng signed:true cùng httpOnly/secure/sameSite phù hợp; kiểm undefined/false khi đọc. Dùng session middleware khi cần quản lý vòng đời phiên, đừng tự xây một auth system đầy đủ từ signed cookie.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "HMAC với timingSafeEqual là cơ chế minh họa tính toàn vẹn. Production nên dùng middleware đã được kiểm thử vì encoding, delimiter, key rotation và cookie serialization có nhiều cạnh. Signed cookie không chống CSRF hay replay tự động.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "app.use(cookieParser(secret));app.get(\"/me\",(req,res)=>{const sid=req.signedCookies.session;/* tra session store */});",
+        "explanation": "Signed cookie gắn MAC để phát hiện sửa nội dung; client vẫn đọc được value. Không đặt mật khẩu, quyền bí mật hoặc token dài trong cookie chỉ vì đã ký. cookie-parser(secret) phân loại giá trị hợp lệ vào req.signedCookies; giá trị bị sửa không nên được dùng làm identity.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Tin cookie chỉ vì có chữ ký hợp lệ",
+        "explanation": "Value có thể là phiên đã hết hạn hoặc bị thu hồi; phải tra store/expiry."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Express cookie-parser",
+      "url": "https://expressjs.com/en/resources/middleware/cookie-parser/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "signedCookies và secret rotation."
+    },
+    {
+      "title": "Node.js HMAC",
+      "url": "https://nodejs.org/api/crypto.html#cryptocreatehmacalgorithm-key-options",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "HMAC API."
+    }
+  ],
+  "video": {
+    "videoId": "325TH1ZjioI",
+    "url": "https://www.youtube.com/watch?v=325TH1ZjioI",
+    "title": "ExpressJS & NodeJS Cookie Tutorial (Signed Cookie section)",
+    "instructor": "YOOBABA",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "hi",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Kiểm tra giá trị signed cookie bằng HMAC",
+      "type": "implement",
+      "instructions": "Export signValue(value,secret) và verifyValue(token,secret). Chỉ nhận nonempty strings; signValue tạo token base64url(value UTF-8) + \".\" + HMAC-SHA256 hex trên phần base64url. verifyValue trả plaintext khi MAC hợp lệ, false khi token sai/tamper; dùng timingSafeEqual và kiểm length. Đây là lab HMAC, không thay cookie-parser/session middleware production.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import {createHmac,timingSafeEqual} from \"node:crypto\";\nexport function signValue(value,secret){\n  // HMAC.\n}\nexport function verifyValue(token,secret){\n  // Kiểm chữ ký trước khi decode value.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import {createHmac,timingSafeEqual} from \"node:crypto\";\nconst mac=(data,secret)=>createHmac(\"sha256\",secret).update(data).digest(\"hex\");\nexport function signValue(value,secret){if(typeof value!==\"string\"||!value||typeof secret!==\"string\"||!secret)throw new TypeError(\"Invalid input\");const data=Buffer.from(value,\"utf8\").toString(\"base64url\");return `${data}.${mac(data,secret)}`;}\nexport function verifyValue(token,secret){if(typeof token!==\"string\"||typeof secret!==\"string\"||!secret)return false;const m=/^([A-Za-z0-9_-]+)\\.([0-9a-f]{64})$/.exec(token);if(!m)return false;const a=Buffer.from(m[2],\"hex\"),b=Buffer.from(mac(m[1],secret),\"hex\");if(a.length!==b.length||!timingSafeEqual(a,b))return false;return Buffer.from(m[1],\"base64url\").toString(\"utf8\");}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {signValue,verifyValue}=await importEntry();const t=signValue(\"sid-123\",\"secret-key\");assert.equal(verifyValue(t,\"secret-key\"),\"sid-123\");"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {signValue,verifyValue}=await importEntry();const t=signValue(\"sid-123\",\"secret-key\");assert.equal(verifyValue(t,\"secret-key\"),\"sid-123\");"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {signValue,verifyValue}=await importEntry();const t=signValue(\"user=1\",\"k\");assert.equal(verifyValue(t,\"wrong\"),false);assert.equal(verifyValue(t.slice(0,-1)+(t.at(-1)===\"a\"?\"b\":\"a\"),\"k\"),false);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {signValue,verifyValue}=await importEntry();assert.throws(()=>signValue(\"\",\"k\"),TypeError);assert.equal(verifyValue(\"bad\",\"k\"),false);assert.equal(verifyValue(\"abc.\"+\"0\".repeat(64),\"k\"),false);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Export signValue(value,secret) và verifyValue(token,secret). Chỉ nhận nonempty strings; signValue tạo token base64url(value UTF-8) + \".\" + HMAC-SHA256 hex trên phần base64url. verifyValue trả plaintext khi MAC hợp lệ, false khi token sai/tamper; dùng timingSafeEqual và kiểm length. Đây là lab HMAC, không thay cookie-parser/session middleware production."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Signed cookie che giấu value không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có"
+        },
+        {
+          "id": "b",
+          "text": "Không"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ trên HTTPS"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ với SHA-256"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "MAC bảo vệ toàn vẹn, không mã hóa.",
+      "difficulty": "intermediate",
+      "testedConcept": "Ký không phải mã hóa"
+    },
+    {
+      "id": "q2",
+      "question": "req.signedCookies do middleware nào cung cấp?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "cookie-parser với secret"
+        },
+        {
+          "id": "b",
+          "text": "express.json"
+        },
+        {
+          "id": "c",
+          "text": "Multer"
+        },
+        {
+          "id": "d",
+          "text": "Helmet"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "cookie-parser verify signature và tách signedCookies.",
+      "difficulty": "intermediate",
+      "testedConcept": "Secret và rotation"
+    },
+    {
+      "id": "q3",
+      "question": "MAC hợp lệ có chứng minh phiên chưa bị thu hồi không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ localhost"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ admin"
+        },
+        {
+          "id": "d",
+          "text": "Không"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Cần store/expiry/revocation riêng.",
+      "difficulty": "intermediate",
+      "testedConcept": "Middleware theo thứ tự"
+    },
+    {
+      "id": "q4",
+      "question": "Nên lưu secret ở đâu?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Trong frontend"
+        },
+        {
+          "id": "b",
+          "text": "Trong repo"
+        },
+        {
+          "id": "c",
+          "text": "Môi trường/secrets manager"
+        },
+        {
+          "id": "d",
+          "text": "Trong URL"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Secret phải được bảo vệ phía server.",
+      "difficulty": "intermediate",
+      "testedConcept": "Ký không phải mã hóa"
+    }
+  ],
+  "summary": [
+    "Signed cookie gắn MAC để phát hiện sửa nội dung; client vẫn đọc được value.",
+    "Không đặt mật khẩu, quyền bí mật hoặc token dài trong cookie chỉ vì đã ký. cookie-parser(secret) phân loại giá trị hợp lệ vào req.signedCookies; giá trị bị sửa không nên được dùng làm identity.",
+    "Dùng secret dài/ngẫu nhiên từ môi trường, không commit."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

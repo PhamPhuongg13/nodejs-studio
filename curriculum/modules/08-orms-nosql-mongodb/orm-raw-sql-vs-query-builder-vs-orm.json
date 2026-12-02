@@ -1,0 +1,257 @@
+{
+  "id": "orm-raw-sql-vs-query-builder-vs-orm",
+  "moduleId": "08-orms-nosql-mongodb",
+  "order": 1,
+  "slug": "orm-raw-sql-vs-query-builder-vs-orm",
+  "title": "Raw SQL vs Query Builder vs ORM: Trade-offs Thực tế",
+  "description": "Đánh giá trade-off hiệu năng, độ kiểm soát SQL và type-safety.",
+  "prerequisites": [
+    "node-postgres-parameterized-queries",
+    "db-migrations-seeders-workflow"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng ba mức trừu tượng trong Node.js.",
+    "Giải thích và áp dụng chọn theo vấn đề trong Node.js.",
+    "Giải thích và áp dụng giữ service độc lập trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Đánh giá trade-off hiệu năng, độ kiểm soát SQL và type-safety. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Ba mức trừu tượng",
+        "content": "Raw SQL cho kiểm soát query/plan đầy đủ nhưng tự quản mapping; query builder ghép SQL bằng API có type support tùy thư viện; ORM ánh xạ model/relation và quản lý nhiều thao tác thường gặp. Không mức nào tự bảo đảm query nhanh hay an toàn nếu ghép raw string từ input.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Chọn theo vấn đề",
+        "content": "CRUD thông thường và migration có thể tiện với ORM; reporting/CTE/window hoặc tối ưu plan có thể cần SQL rõ. Query builder giúp giữ gần SQL và type safety. Đọc SQL được sinh, chạy EXPLAIN và đo latency khi quyết định, không dựa vào khẩu hiệu “ORM chậm”.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Giữ service độc lập",
+        "content": "Định nghĩa repository contract theo nghiệp vụ: findById, insert, listForUser. Service nhận repo qua constructor/factory, test được bằng in-memory fake. Có thể thay adapter raw SQL/ORM mà không đưa Prisma hay Drizzle vào controller.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "ORM có thể phát sinh N+1 nếu lazy/eager loading sai, và raw SQL có thể an toàn khi parameterized. Abstraction cost là độ khó quan sát và tối ưu query, không phải hằng số hiệu năng. Migration history phải đi cùng cách truy cập dữ liệu đã chọn.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "function makeTaskService(repo){return {async rename(id,title){const task=await repo.findById(id);if(!task)throw Error(\"Not found\");return repo.updateTitle(id,title)}}}",
+        "explanation": "Raw SQL cho kiểm soát query/plan đầy đủ nhưng tự quản mapping; query builder ghép SQL bằng API có type support tùy thư viện; ORM ánh xạ model/relation và quản lý nhiều thao tác thường gặp. Không mức nào tự bảo đảm query nhanh hay an toàn nếu ghép raw string từ input.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Chọn ORM rồi bỏ đọc query plan",
+        "explanation": "ORM vẫn gửi SQL thật; cần quan sát khi endpoint chậm."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Prisma Data Guide comparison",
+      "url": "https://www.prisma.io/dataguide/types/relational/comparing-sql-query-builders-and-orms",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Trade-offs giữa SQL, builder và ORM."
+    },
+    {
+      "title": "SQLite Query Planner",
+      "url": "https://www.sqlite.org/queryplanner.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "SQL plan nền tảng."
+    }
+  ],
+  "video": {
+    "videoId": "Q7KH9bouXIE",
+    "url": "https://www.youtube.com/watch?v=Q7KH9bouXIE",
+    "title": "Should you use raw SQL or ORM?",
+    "instructor": "Atomic Code",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Service dùng repository contract",
+      "type": "implement",
+      "instructions": "Viết makeTaskService(repo) trả async rename(id,title): id phải positive safe integer, title string trim 1..100; gọi repo.findById(id), nếu null ném Error(\"Not found\"), rồi trả await repo.updateTitle(id,cleanTitle). Không import adapter cụ thể. Test dùng repo fake để xác nhận contract và thứ tự; cả hai method là thao tác thật của service.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function makeTaskService(repo){\n  // Service không biết raw SQL hay ORM.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function makeTaskService(repo){return {async rename(id,title){if(!Number.isSafeInteger(id)||id<=0||typeof title!==\"string\"||!title.trim()||title.trim().length>100)throw new TypeError(\"Invalid input\");const existing=await repo.findById(id);if(!existing)throw new Error(\"Not found\");return repo.updateTitle(id,title.trim());}};}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {makeTaskService}=await importEntry();const calls=[];const repo={async findById(id){calls.push([\"find\",id]);return {id}},async updateTitle(id,title){calls.push([\"update\",id,title]);return {id,title}}};assert.deepEqual(await makeTaskService(repo).rename(1,\" Node \"),{id:1,title:\"Node\"});assert.deepEqual(calls,[[\"find\",1],[\"update\",1,\"Node\"]]);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {makeTaskService}=await importEntry();const calls=[];const repo={async findById(id){calls.push([\"find\",id]);return {id}},async updateTitle(id,title){calls.push([\"update\",id,title]);return {id,title}}};assert.deepEqual(await makeTaskService(repo).rename(1,\" Node \"),{id:1,title:\"Node\"});assert.deepEqual(calls,[[\"find\",1],[\"update\",1,\"Node\"]]);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {makeTaskService}=await importEntry();let update=0;const s=makeTaskService({async findById(){return null},async updateTitle(){update++}});await assert.rejects(s.rename(1,\"x\"),/Not found/);assert.equal(update,0);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {makeTaskService}=await importEntry();let find=0;const s=makeTaskService({async findById(){find++}});await assert.rejects(s.rename(0,\"x\"),TypeError);await assert.rejects(s.rename(1,\" \"),TypeError);assert.equal(find,0);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "sqlite-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết makeTaskService(repo) trả async rename(id,title): id phải positive safe integer, title string trim 1..100; gọi repo.findById(id), nếu null ném Error(\"Not found\"), rồi trả await repo.updateTitle(id,cleanTitle). Không import adapter cụ thể. Test dùng repo fake để xác nhận contract và thứ tự; cả hai method là thao tác thật của service."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "ORM có tự tránh N+1 không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ Drizzle"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ Prisma"
+        },
+        {
+          "id": "d",
+          "text": "Không"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Relation loading sai vẫn có thể gửi nhiều query.",
+      "difficulty": "intermediate",
+      "testedConcept": "Ba mức trừu tượng"
+    },
+    {
+      "id": "q2",
+      "question": "Raw SQL parameterized có an toàn với value không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ SQLite"
+        },
+        {
+          "id": "b",
+          "text": "Không bao giờ"
+        },
+        {
+          "id": "c",
+          "text": "Có khi bind đúng"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ local"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Bind tách dữ liệu khỏi cú pháp SQL.",
+      "difficulty": "intermediate",
+      "testedConcept": "Chọn theo vấn đề"
+    },
+    {
+      "id": "q3",
+      "question": "Service nên phụ thuộc gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Prisma Client bắt buộc"
+        },
+        {
+          "id": "b",
+          "text": "Repository contract"
+        },
+        {
+          "id": "c",
+          "text": "HTTP req/res"
+        },
+        {
+          "id": "d",
+          "text": "Migration CLI"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Contract cho phép đổi adapter và test service.",
+      "difficulty": "intermediate",
+      "testedConcept": "Giữ service độc lập"
+    },
+    {
+      "id": "q4",
+      "question": "Đánh giá query chậm bằng gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "SQL sinh ra, EXPLAIN và đo"
+        },
+        {
+          "id": "b",
+          "text": "Tên ORM"
+        },
+        {
+          "id": "c",
+          "text": "Số file"
+        },
+        {
+          "id": "d",
+          "text": "Màu dashboard"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Hiệu năng dựa vào plan và workload thực tế.",
+      "difficulty": "intermediate",
+      "testedConcept": "Ba mức trừu tượng"
+    }
+  ],
+  "summary": [
+    "Raw SQL cho kiểm soát query/plan đầy đủ nhưng tự quản mapping; query builder ghép SQL bằng API có type support tùy thư viện; ORM ánh xạ model/relation và quản lý nhiều thao tác thường gặp.",
+    "CRUD thông thường và migration có thể tiện với ORM; reporting/CTE/window hoặc tối ưu plan có thể cần SQL rõ.",
+    "Định nghĩa repository contract theo nghiệp vụ: findById, insert, listForUser."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

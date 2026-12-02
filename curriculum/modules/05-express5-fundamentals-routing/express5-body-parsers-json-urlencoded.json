@@ -1,0 +1,283 @@
+{
+  "id": "express5-body-parsers-json-urlencoded",
+  "moduleId": "05-express5-fundamentals-routing",
+  "order": 5,
+  "slug": "express5-body-parsers-json-urlencoded",
+  "title": "Built-in Body Parsers: express.json() & express.urlencoded()",
+  "description": "Parse JSON/Form body kèm giới hạn limit chống payload lớn.",
+  "prerequisites": [
+    "express5-req-res-helpers",
+    "http-body-streaming-payload-limits"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng parser theo media type trong Node.js.",
+    "Giải thích và áp dụng giới hạn và lỗi trong Node.js.",
+    "Giải thích và áp dụng validate sau parse trong Node.js."
+  ],
+  "importanceReason": "Giới hạn payload body parser ngay cửa ngõ HTTP là tuyến phòng thủ bắt buộc chống DoS cạn RAM.",
+  "learnContent": {
+    "whyThisMatters": "Parse JSON/Form body kèm giới hạn limit chống payload lớn. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Parser theo media type",
+        "content": "express.json() đọc request có JSON Content-Type và tạo req.body; express.urlencoded() xử lý form application/x-www-form-urlencoded. Nếu parser không áp dụng, req.body có thể undefined. Đăng ký parser trước route cần dùng nó.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Giới hạn và lỗi",
+        "content": "Đặt limit như \"64kb\" dựa trên dữ liệu nghiệp vụ. JSON lỗi cú pháp cần response 400; vượt hạn mức là 413; media type sai có thể là 415 theo hợp đồng. Parser chỉ đọc/giải mã, không chứng minh shape hay độ tin cậy.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Validate sau parse",
+        "content": "Kiểm tra req.body có object đúng shape, field type và độ dài trước khi tạo resource. Tránh destructuring req.body khi chưa đảm bảo tồn tại. Với upload multipart dùng middleware parser riêng có size/part limits, không dùng express.json.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Body parser là middleware trong pipeline; nó tiêu thụ request stream trước handler. Đặt nhiều parser trùng hoặc parser không giới hạn có thể tạo lỗi, tăng CPU/RAM. `extended` của urlencoded điều khiển cách parse cấu trúc form lồng nhau; chọn rõ theo API contract.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "app.use(express.json({limit:\"64kb\"}));app.use(express.urlencoded({extended:false,limit:\"16kb\"}));app.post(\"/tasks\",(req,res)=>res.status(201).json({title:req.body.title}));",
+        "explanation": "express.json() đọc request có JSON Content-Type và tạo req.body; express.urlencoded() xử lý form application/x-www-form-urlencoded. Nếu parser không áp dụng, req.body có thể undefined. Đăng ký parser trước route cần dùng nó.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Cho rằng parse JSON là validation",
+        "explanation": "Parser chỉ biến bytes thành JavaScript value; cần validate kiểu và ràng buộc nghiệp vụ."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Express 5 API",
+      "url": "https://expressjs.com/en/5x/api/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "express.json và express.urlencoded."
+    },
+    {
+      "title": "Express Using Middleware",
+      "url": "https://expressjs.com/en/guide/using-middleware/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Thứ tự parser trước route."
+    }
+  ],
+  "video": {
+    "videoId": "ha_leEpnT30",
+    "url": "https://www.youtube.com/watch?v=ha_leEpnT30",
+    "title": "All the Express.js You Need — Explained in 24 Minutes",
+    "instructor": "Coding2GO",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Cấu hình parser và validate task",
+      "type": "implement",
+      "instructions": "Import express. Viết createTaskApp() tạo app, đăng ký express.json({limit:\"64kb\"}) trước POST /tasks. Handler chỉ nhận req.body.title là string đã trim từ 1 đến 100 ký tự; sai trả 400 JSON {error:\"Invalid title\"}, đúng trả 201 JSON {title}. Không listen.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import express from \"express\";\nexport function createTaskApp(){\n  // Parser trước route.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import express from \"express\";\nexport function createTaskApp(){const app=express();app.use(express.json({limit:\"64kb\"}));app.post(\"/tasks\",(req,res)=>{const title=typeof req.body?.title===\"string\"?req.body.title.trim():\"\";if(!title||title.length>100)return res.status(400).json({error:\"Invalid title\"});return res.status(201).json({title});});return app;}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {createTaskApp}=await importEntry();const app=createTaskApp();assert.equal(app.router.stack.length,2);assert.equal(app.router.stack[1].route.path,\"/tasks\");"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {createTaskApp}=await importEntry();const app=createTaskApp();assert.equal(app.router.stack.length,2);assert.equal(app.router.stack[1].route.path,\"/tasks\");"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {createTaskApp}=await importEntry();const app=createTaskApp();let status,body;const res={status(n){status=n;return this},json(v){body=v}};app.router.stack[1].route.stack[0].handle({body:{title:\"  Node  \"}},res);assert.equal(status,201);assert.deepEqual(body,{title:\"Node\"});"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {createTaskApp}=await importEntry();const app=createTaskApp();let status,body;const res={status(n){status=n;return this},json(v){body=v}};app.router.stack[1].route.stack[0].handle({body:{}},res);assert.equal(status,400);assert.deepEqual(body,{error:\"Invalid title\"});"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Import express. Viết createTaskApp() tạo app, đăng ký express.json({limit:\"64kb\"}) trước POST /tasks. Handler chỉ nhận req.body.title là string đã trim từ 1 đến 100 ký tự; sai trả 400 JSON {error:\"Invalid title\"}, đúng trả 201 JSON {title}. Không listen."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "express.json() xử lý Content-Type nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "image/png"
+        },
+        {
+          "id": "b",
+          "text": "multipart/form-data"
+        },
+        {
+          "id": "c",
+          "text": "text/html"
+        },
+        {
+          "id": "d",
+          "text": "application/json"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "JSON parser chỉ áp dụng cho media type JSON phù hợp.",
+      "difficulty": "beginner",
+      "testedConcept": "Parser theo media type"
+    },
+    {
+      "id": "q2",
+      "question": "Parser nên đăng ký trước hay sau route?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không quan trọng"
+        },
+        {
+          "id": "b",
+          "text": "Sau"
+        },
+        {
+          "id": "c",
+          "text": "Trước"
+        },
+        {
+          "id": "d",
+          "text": "Trong res.json"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Route cần req.body đã được parser tạo.",
+      "difficulty": "beginner",
+      "testedConcept": "Giới hạn và lỗi"
+    },
+    {
+      "id": "q3",
+      "question": "Payload vượt limit nên báo gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "201"
+        },
+        {
+          "id": "b",
+          "text": "413"
+        },
+        {
+          "id": "c",
+          "text": "304"
+        },
+        {
+          "id": "d",
+          "text": "502"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "413 Payload Too Large báo body vượt hạn mức.",
+      "difficulty": "beginner",
+      "testedConcept": "Validate sau parse"
+    },
+    {
+      "id": "q4",
+      "question": "req.body đã parse có đáng tin không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ với HTTPS"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ khi nhỏ"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Client vẫn kiểm soát nội dung; cần validation riêng.",
+      "difficulty": "beginner",
+      "testedConcept": "Parser theo media type"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Vì sao luôn nên truyền `{ limit: \"100kb\" }` (hoặc ngưỡng phù hợp) vào `express.json()` cho REST API thông thường?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để bỏ qua lỗi `SyntaxError` khi JSON hỏng"
+        },
+        {
+          "id": "b",
+          "text": "Để tăng kích thước file upload tối đa lên 10GB"
+        },
+        {
+          "id": "c",
+          "text": "Để cho phép parser đọc luôn form multipart file nhị phân"
+        },
+        {
+          "id": "d",
+          "text": "Để ngắt sớm payload JSON quá lớn bằng `413 Payload Too Large`, bảo vệ RAM khỏi DoS/memory spike"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Giới hạn dung lượng body ở cửa ngõ HTTP ngăn hacker gửi JSON hàng trăm MB làm nghẽn JSON.parse và cạn bộ nhớ.",
+      "misconceptionNote": "`express.json()` chỉ dùng cho text JSON; upload file nhị phân cần streaming parser chuyên dụng như Multer/Busboy.",
+      "difficulty": "intermediate",
+      "testedConcept": "JSON body size limit DoS defense"
+    }
+  ],
+  "summary": [
+    "Đặt limit như \"64kb\" dựa trên dữ liệu nghiệp vụ."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

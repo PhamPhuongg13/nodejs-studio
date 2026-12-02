@@ -1,0 +1,291 @@
+{
+  "id": "ts-zod-infer-e2e-safety",
+  "moduleId": "13-typescript-for-backend",
+  "order": 6,
+  "slug": "ts-zod-infer-e2e-safety",
+  "title": "End-to-End Type Safety: Zod v4 Schemas + z.infer<typeof S>",
+  "description": "Đồng bộ runtime validation và TypeScript types từ một schema duy nhất.",
+  "prerequisites": [
+    "ts-typing-express5-handlers",
+    "zod-v4-schema-validation"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng một schema cho runtime và static trong Node.js.",
+    "Giải thích và áp dụng end-to-end không có nghĩa client đáng tin trong Node.js.",
+    "Giải thích và áp dụng lỗi cần shape ổn định trong Node.js."
+  ],
+  "importanceReason": "Kết hợp Zod v4 với `z.infer` tạo nguồn chân lý duy nhất cho cả kiểm tra runtime lẫn static type, triệt tiêu sai lệch giữa code và dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Đồng bộ runtime validation và TypeScript types từ một schema duy nhất. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Một schema cho runtime và static",
+        "content": "Zod v4 schema định nghĩa payload; z.infer<typeof schema> lấy output type để controller không viết interface trùng. `safeParse` kiểm unknown và trả `result.data` đã trim/coerce/default. `z.input` và `z.output` khác nhau khi transform/coerce; dùng đúng phía form và service.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "End-to-end không có nghĩa client đáng tin",
+        "content": "Có thể share schema giữa frontend/backend để UX và types đồng nhất, nhưng backend luôn parse request lại. Authorization không được suy từ schema: user có thể gửi ownerId/role nếu schema vô tình nhận. Strict object hoặc allowlist fields, validate param/query riêng.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Lỗi cần shape ổn định",
+        "content": "Map Zod issues thành field/path/message phù hợp API, không trả stack, không log PII. Schema versioning và test với optional/default/null/empty string. Bài lab `.ts` import Zod thực, infer output type và parse input; runtime tests chạy package thật.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "`z.infer` thường alias `z.output`; với transform, input/output khác. Type-level inference biến mất khi Node strip, Zod runtime vẫn chạy. `safeParseAsync` cần cho async refinements. Schema nên được tạo một lần ngoài handler.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const schema=z.object({title:z.string().trim().min(1)}).strict();type TaskInput=z.infer<typeof schema>;const parsed=schema.safeParse(req.body);",
+        "explanation": "Zod v4 schema định nghĩa payload; z.infer<typeof schema> lấy output type để controller không viết interface trùng. `safeParse` kiểm unknown và trả `result.data` đã trim/coerce/default. `z.input` và `z.output` khác nhau khi transform/coerce; dùng đúng phía form và service.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Dùng req.body sau safeParse thành công",
+        "explanation": "Dùng result.data vì đã transform/strip/default."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Zod Basics",
+      "url": "https://zod.dev/basics",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "safeParse và infer."
+    },
+    {
+      "title": "Zod API",
+      "url": "https://zod.dev/api",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Object strict và transforms."
+    },
+    {
+      "title": "TypeScript type inference",
+      "url": "https://www.typescriptlang.org/docs/handbook/type-inference.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Inference concepts."
+    }
+  ],
+  "video": {
+    "videoId": "ZPa9I_pvRU0",
+    "url": "https://www.youtube.com/watch?v=ZPa9I_pvRU0",
+    "title": "Stop Writing Types AND Validation (Use Zod)",
+    "instructor": "Austin Davis",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Zod v4 schema và inferred type",
+      "type": "implement",
+      "instructions": "Trong index.ts import z từ zod. Export taskInputSchema = z.object({title:z.string().trim().min(1).max(100),done:z.boolean().default(false)}).strict(), type TaskInput=z.infer<typeof taskInputSchema>, và parseTaskInput(input:unknown):TaskInput dùng safeParse, lỗi ném TypeError(\"Invalid task\"), thành công trả data. Tests chạy Zod thật.",
+      "entryFile": "index.ts",
+      "starterFiles": {
+        "index.ts": "import {z} from \"zod\";\nexport const taskInputSchema=/* TODO */;\nexport type TaskInput=z.infer<typeof taskInputSchema>;\nexport function parseTaskInput(input:unknown):TaskInput{\n  // safeParse và result.data.\n}\n"
+      },
+      "referenceSolution": {
+        "index.ts": "import {z} from \"zod\";\nexport const taskInputSchema=z.object({title:z.string().trim().min(1).max(100),done:z.boolean().default(false)}).strict();\nexport type TaskInput=z.infer<typeof taskInputSchema>;\nexport function parseTaskInput(input:unknown):TaskInput{const r=taskInputSchema.safeParse(input);if(!r.success)throw new TypeError(\"Invalid task\");return r.data;}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {parseTaskInput}=await importEntry();assert.deepEqual(parseTaskInput({title:\"  Learn  \"}),{title:\"Learn\",done:false});"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {parseTaskInput}=await importEntry();assert.deepEqual(parseTaskInput({title:\"  Learn  \"}),{title:\"Learn\",done:false});"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {parseTaskInput}=await importEntry();assert.deepEqual(parseTaskInput({title:\"A\",done:true}),{title:\"A\",done:true});assert.throws(()=>parseTaskInput({title:\" \"}),TypeError);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {parseTaskInput}=await importEntry();assert.throws(()=>parseTaskInput({title:\"A\",role:\"admin\"}),TypeError);assert.throws(()=>parseTaskInput({title:\"A\",done:\"false\"}),TypeError);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Trong index.ts import z từ zod. Export taskInputSchema = z.object({title:z.string().trim().min(1).max(100),done:z.boolean().default(false)}).strict(), type TaskInput=z.infer<typeof taskInputSchema>, và parseTaskInput(input:unknown):TaskInput dùng safeParse, lỗi ném TypeError(\"Invalid task\"), thành công trả data. Tests chạy Zod thật."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "z.infer lấy kiểu gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Runtime data tự động"
+        },
+        {
+          "id": "b",
+          "text": "Output type của schema"
+        },
+        {
+          "id": "c",
+          "text": "SQL table"
+        },
+        {
+          "id": "d",
+          "text": "HTTP status"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "z.infer là type-level output.",
+      "difficulty": "beginner",
+      "testedConcept": "Một schema cho runtime và static"
+    },
+    {
+      "id": "q2",
+      "question": "Transform/coerce có thể làm input/output khác nhau không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có"
+        },
+        {
+          "id": "b",
+          "text": "Không"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ Express"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ JSON"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Dùng z.input/z.output phù hợp.",
+      "difficulty": "beginner",
+      "testedConcept": "End-to-end không có nghĩa client đáng tin"
+    },
+    {
+      "id": "q3",
+      "question": "Share schema lên client có bỏ backend parse không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ same origin"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ HTTPS"
+        },
+        {
+          "id": "d",
+          "text": "Không"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Client không đáng tin.",
+      "difficulty": "beginner",
+      "testedConcept": "Lỗi cần shape ổn định"
+    },
+    {
+      "id": "q4",
+      "question": "Sau safeParse thành công dùng gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "error.issues"
+        },
+        {
+          "id": "b",
+          "text": "req.body gốc"
+        },
+        {
+          "id": "c",
+          "text": "result.data"
+        },
+        {
+          "id": "d",
+          "text": "JSON.stringify"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "data đã được transform/default.",
+      "difficulty": "beginner",
+      "testedConcept": "Một schema cho runtime và static"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Vì sao nói `z.infer<typeof CreateOrderSchema>` là \"Single Source of Truth\" cho DTO trong backend TypeScript?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì `z.infer` tự sinh file SQL migration"
+        },
+        {
+          "id": "b",
+          "text": "Một thay đổi ở Zod schema tự động cập nhật cả quy tắc kiểm tra runtime lẫn TypeScript interface tĩnh, không bao giờ lệch giữa validate và type"
+        },
+        {
+          "id": "c",
+          "text": "Vì `z.infer` chạy lại ở trình duyệt ngay cả khi không import Zod"
+        },
+        {
+          "id": "d",
+          "text": "Vì Zod thay thế hoàn toàn nhu cầu viết `tsconfig.json`"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Tránh viết tay một `interface CreateOrderDto` riêng rồi lại viết lại cùng các trường đó trong Zod schema (dễ quên cập nhật 1 trong 2 nơi).",
+      "misconceptionNote": "Nhớ tách `Input` vs `Output` type (`z.input` vs `z.output`/`z.infer`) khi schema có `.default()` hoặc `.transform()`.",
+      "difficulty": "intermediate",
+      "testedConcept": "z.infer single source of truth"
+    }
+  ],
+  "summary": [
+    "Zod v4 schema định nghĩa payload; z.Có thể share schema giữa frontend/backend để UX và types đồng nhất, nhưng backend luôn parse request lại.",
+    "Map Zod issues thành field/path/message phù hợp API, không trả stack, không log PII."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

@@ -1,0 +1,273 @@
+{
+  "id": "capstone-automated-test-suite",
+  "moduleId": "20-capstone-project",
+  "order": 6,
+  "slug": "capstone-automated-test-suite",
+  "title": "Capstone 6: Full Automated Test Suite (Unit + Integration Harness)",
+  "description": "Xây dựng bộ kiểm thử tự động độc lập cho Capstone: Database cô lập cho từng test case, fixture factories và assertion toàn diện (Happy Path + Edge/Auth Failures).",
+  "objectives": [
+    "Thiết kế Isolated DB Test Harness (mỗi test case chạy trên SQLite `:memory:` hoặc temp file sạch sẽ riêng, teardown dọn tài nguyên chuẩn).",
+    "Viết test phủ cả đường đi thành công (Happy Path) lẫn lỗi bảo mật (`401/403 IDOR`, thiếu tồn kho, sai chữ ký webhook).",
+    "Đo lường kết quả test có cấu trúc (`passed`, `failed`, `durationMs`, `failures`) thay vì test phụ thuộc trạng thái lẫn nhau."
+  ],
+  "prerequisites": [
+    "capstone-async-jobs-sse-webhooks",
+    "test-full-api-suite-lab"
+  ],
+  "importance": "P0",
+  "importanceReason": "Capstone không có bộ test tự động cô lập thì mọi lần sửa bảo mật hay tối ưu SQL phía sau đều tiềm ẩn hồi quy (regression).",
+  "estimatedStudyMinutes": 60,
+  "learnContent": {
+    "whyThisMatters": "Một lỗi cực hay gặp khi làm dự án cuối khóa là các bài test chạy chung một file database duy nhất: Test B phụ thuộc vào user mà Test A vừa tạo! Khi chạy riêng lẻ Test B hoặc chạy song song trong CI, cả bộ test nổ tung ngẫu nhiên (flaky tests). Vì vậy ta phải xây Test Harness cấp DB sạch độc lập cho từng test case.",
+    "sections": [
+      {
+        "id": "isolated-test-db",
+        "title": "1. Test Isolation: Không bao giờ chia sẻ Mutable State giữa các Test",
+        "calloutType": "concept",
+        "content": "Mỗi test case nên nhận một bối cảnh mới tinh từ hàm `setupTestApp()` (tạo SQLite `:memory:` hoặc temp file + chạy migrations + seed dữ liệu tối thiểu cho đúng test đó) và luôn chạy `db.close()` trong `finally` / `afterEach`."
+      },
+      {
+        "id": "test-pyramid-capstone",
+        "title": "2. Ma trận Test bắt buộc cho Backend Capstone",
+        "calloutType": "tip",
+        "content": "- **Domain Unit Tests**: Tính tiền nguyên cents, state transitions.\n- **Integration Tests với Real SQLite**: Đăng ký/đăng nhập, Refresh reuse detection, trừ kho atomic rollback, pagination boundary.\n- **Security Regression Tests**: User A đọc đơn User B -> `403`, thiếu/hết hạn token -> `401`, webhook sai HMAC -> reject."
+      }
+    ],
+    "underTheHood": "Khi tạo kết nối `:memory:` mới cho từng test trên `node:sqlite`, toàn bộ quá trình tạo bảng + chèn seed + chạy query chỉ tốn dưới `1–2ms` trên RAM, nhanh hơn hàng chục lần so với việc reset server Docker Postgres bên ngoài mà vẫn kiểm tra thật câu lệnh SQL và constraint!",
+    "codeExamples": [
+      {
+        "id": "ex-isolated-db-context",
+        "title": "Pattern setup/teardown DB cô lập trong async test",
+        "language": "javascript",
+        "code": "import { DatabaseSync } from 'node:sqlite';\nexport async function withTestDb(schemaSql, fn) {\n  const db = new DatabaseSync(':memory:');\n  db.exec('PRAGMA foreign_keys = ON;');\n  db.exec(schemaSql);\n  try {\n    return await fn(db);\n  } finally {\n    db.close();\n  }\n}\nconsole.log('withTestDb helper ready');",
+        "explanation": "Đảm bảo không bao giờ rò rỉ file descriptor hoặc state chéo giữa các test.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Viết test phụ thuộc thứ tự chạy hoặc chia sẻ biến toàn cục bị thay đổi",
+        "wrongCode": "let createdId; it('creates', () => { createdId = 1; }); it('reads', () => read(createdId));",
+        "rightCode": "it('reads existing order', async () => withTestDb(SCHEMA, async (db) => { const id = seedOrder(db); ... }));",
+        "explanation": "Mỗi test case phải tự tạo đủ dữ kiện của riêng mình để chạy đúng trong mọi thứ tự."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js Official Docs — Test Runner (`node:test`) & Assertions",
+      "url": "https://nodejs.org/api/test.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Runner kiểm thử tích hợp sẵn trong Node.js 24 không cần cấu hình nặng."
+    },
+    {
+      "title": "Vitest Official Docs — Test Isolation & Lifecycle Hooks",
+      "url": "https://vitest.dev/guide/testing-types",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tham khảo tổ chức test cô lập và kiểm tra kiểu cho TypeScript backend."
+    }
+  ],
+  "video": {
+    "videoId": "r5L1XRZaCR0",
+    "url": "https://www.youtube.com/watch?v=r5L1XRZaCR0",
+    "title": "Testing Express REST API With Integration Tests",
+    "instructor": "TomDoesTech",
+    "publishedAt": "2024-02-01",
+    "duration": "55:43",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Trình bày cách viết bộ Integration Tests đầy đủ bao phủ cả happy path và error paths."
+  },
+  "videoSelectionReason": "Minh họa toàn diện quy trình viết Automated Test Suite chuyên nghiệp cho Backend API.",
+  "codeExercises": [
+    {
+      "id": "ex-capstone-isolated-test-runner",
+      "title": "Xây dựng Mini Isolated SQLite Test Runner & Fixture Factory",
+      "type": "implement",
+      "instructions": "Hoàn thiện `runIsolatedSuite(schemaSql, testCases)` trong `index.js`:\n- `testCases`: mảng `{ name, fn(db) }`.\n- Với MỖI `testCase` độc lập:\n  1) Khởi tạo một `new DatabaseSync(':memory:')` hoàn toàn mới.\n  2) Bật `PRAGMA foreign_keys = ON;` và thực thi `schemaSql`.\n  3) Chạy `await testCase.fn(db)`.\n  4) Nếu thành công: tăng `passed++`; nếu ném lỗi: tăng `failed++` và thêm `{ name: testCase.name, error: err.message }` vào `failures`.\n  5) Luôn gọi `db.close()` trong `finally` dù test pass hay fail!\n- Trả về `{ total: testCases.length, passed, failed, failures }`.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import { DatabaseSync } from 'node:sqlite';\n\nexport async function runIsolatedSuite(schemaSql, testCases) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import { DatabaseSync } from 'node:sqlite';\n\nexport async function runIsolatedSuite(schemaSql, testCases) {\n  let passed = 0;\n  let failed = 0;\n  const failures = [];\n\n  for (const tc of testCases) {\n    const db = new DatabaseSync(':memory:');\n    try {\n      db.exec('PRAGMA foreign_keys = ON;');\n      db.exec(schemaSql);\n      await tc.fn(db);\n      passed += 1;\n    } catch (err) {\n      failed += 1;\n      failures.push({ name: tc.name, error: err?.message ?? String(err) });\n    } finally {\n      db.close();\n    }\n  }\n\n  return { total: testCases.length, passed, failed, failures };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-isolated-db-per-test",
+          "name": "Mỗi test nhận SQLite DB sạch độc lập và không rò rỉ dòng giữa Test 1 và Test 2",
+          "testCode": "const { runIsolatedSuite } = await importEntry();\nconst schema = 'CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT NOT NULL);';\nconst report = await runIsolatedSuite(schema, [\n  { name: 'inserts one note', fn: async (db) => { db.prepare('INSERT INTO notes (body) VALUES (?)').run('hello'); } },\n  { name: 'starts clean on second test', fn: async (db) => {\n    const count = db.prepare('SELECT COUNT(*) AS c FROM notes').get().c;\n    if (count !== 0) throw new Error('Leaked row: ' + count);\n  } }\n]);\nassert.equal(report.total, 2);\nassert.equal(report.passed, 2);\nassert.equal(report.failed, 0);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-captures-failures-and-closes-db",
+          "name": "Ghi nhận test thất bại đúng tên/lỗi, vẫn chạy các test sau và bật foreign_keys",
+          "testCode": "const { runIsolatedSuite } = await importEntry();\nconst schema = 'CREATE TABLE users (id INTEGER PRIMARY KEY); CREATE TABLE orders (id INTEGER PRIMARY KEY, user_id INTEGER REFERENCES users(id));';\nconst report = await runIsolatedSuite(schema, [\n  { name: 'fk violation throws', fn: async (db) => { db.prepare('INSERT INTO orders (user_id) VALUES (999)').run(); } },\n  { name: 'healthy test still runs', fn: async (db) => { db.prepare('INSERT INTO users (id) VALUES (1)').run(); } }\n]);\nassert.equal(report.total, 2);\nassert.equal(report.passed, 1);\nassert.equal(report.failed, 1);\nassert.equal(report.failures[0].name, 'fk violation throws');"
+        }
+      ],
+      "hints": [
+        "Đặt `db.close()` trong khối `finally` của vòng lặp từng test case.",
+        "Nhớ chạy `PRAGMA foreign_keys = ON;` trước `schemaSql` trên mỗi kết nối mới."
+      ],
+      "executionProfile": "sqlite-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Chạy suite test với SQLite DB cô lập và tổng hợp báo cáo pass/fail chính xác."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Tại sao việc các test case dùng chung một dữ liệu DB cố định lại nguy hiểm?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Làm TypeScript biên dịch chậm hơn"
+        },
+        {
+          "id": "b",
+          "text": "Gây test phụ thuộc thứ tự (order-dependent) và flaky tests khi test này xóa/sửa dữ liệu mà test kia cần"
+        },
+        {
+          "id": "c",
+          "text": "Làm SQLite không đọc được file JSON"
+        },
+        {
+          "id": "d",
+          "text": "Khiến trình duyệt không bật được Dark Mode"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Tính cô lập (Test Isolation) đảm bảo kết quả của Test B hoàn toàn bất biến bất kể Test A chạy trước, chạy sau hay bị tắt.",
+      "misconceptionNote": "Chỉ chia sẻ read-only schema/helpers; tuyệt đối không chia sẻ mutable database state giữa các test.",
+      "difficulty": "beginner",
+      "testedConcept": "Test isolation"
+    },
+    {
+      "id": "q2",
+      "question": "Với API phân quyền nhạy cảm như `GET /orders/:id`, lỗi phổ biến nhất khiến test coverage '100% pass' nhưng vẫn lọt lỗ hổng bảo mật là gì?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ viết Happy Path test (chủ sở hữu tự xem đơn) mà quên Negative Test (user B đọc đơn user A phải nhận HTTP 403)"
+        },
+        {
+          "id": "b",
+          "text": "Dùng Vitest thay vì Jest"
+        },
+        {
+          "id": "c",
+          "text": "Đặt tên file test là `.test.ts`"
+        },
+        {
+          "id": "d",
+          "text": "Kiểm tra status code 200"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Security tests bắt buộc kiểm tra các nhánh từ chối (`401`, `403`, `400`, `404`), không chỉ kiểm tra đường đi thành công.",
+      "misconceptionNote": "Mọi endpoint bảo vệ bằng RBAC hoặc ownership nên có ít nhất 1 test kiểm tra user khác quyền bị chặn.",
+      "difficulty": "intermediate",
+      "testedConcept": "Negative & authorization test cases"
+    },
+    {
+      "id": "q3",
+      "question": "Đặt `db.close()` trong khối `finally` khi viết Test Harness giải quyết vấn đề gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tự tạo file Dockerfile"
+        },
+        {
+          "id": "b",
+          "text": "Tự động sửa bug trong code ứng dụng"
+        },
+        {
+          "id": "c",
+          "text": "Bỏ qua lỗi assertion để test luôn xanh"
+        },
+        {
+          "id": "d",
+          "text": "Đảm bảo file descriptor và handle DB luôn được giải phóng kể cả khi assertion ném lỗi, tránh rò rỉ RAM/treo tiến trình"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Teardown trong `finally` / `afterEach` giúp test suite thoát sạch nhanh chóng mà không rò rỉ handles.",
+      "misconceptionNote": "Áp dụng tương tự cho HTTP test servers (`server.close()`) và Redis/BullMQ clients.",
+      "difficulty": "beginner",
+      "testedConcept": "Resource cleanup in tests"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Ngoài unit test các hàm thuần, tại sao Capstone bắt buộc phải chạy Integration Test đi qua cả lớp Express Router + Middleware + `node:sqlite` thật?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì unit test không chạy được với Node.js 24"
+        },
+        {
+          "id": "b",
+          "text": "Vì nhiều lỗi chỉ xuất hiện ở điểm nối giữa các tầng: sai đường dẫn Express, quên `express.json()`, sai status code Error Handler hoặc vi phạm SQLite `FOREIGN KEY`/`CHECK`"
+        },
+        {
+          "id": "c",
+          "text": "Để thay thế hoàn toàn TypeScript strict"
+        },
+        {
+          "id": "d",
+          "text": "Vì Vitest chỉ hỗ trợ Integration test"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Test tích hợp kiểm chứng hợp đồng thật giữa HTTP, validation, logic nghiệp vụ và SQL constraints.",
+      "misconceptionNote": "Mock hết DB và Express trong mọi test khiến bộ test xanh rì nhưng ứng dụng nổ ngay khi chạy thật.",
+      "difficulty": "intermediate",
+      "testedConcept": "Integration tests catching wiring bugs"
+    },
+    {
+      "id": "q-extra-2",
+      "question": "Trong test tự động cho API đặt hàng, vì sao nên kiểm thử cả tình huống thiếu hàng trên sản phẩm thứ 2 trong đơn có 2 sản phẩm?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để chứng minh cơ chế Transaction Rollback hoạt động thật: tồn kho của sản phẩm 1 không bị trừ oan và bảng `orders` không tạo đơn mồ côi"
+        },
+        {
+          "id": "b",
+          "text": "Để tăng thời gian chạy suite lên 10 giây"
+        },
+        {
+          "id": "c",
+          "text": "Để kiểm tra tốc độ mạng"
+        },
+        {
+          "id": "d",
+          "text": "Để test CSS của giao diện giỏ hàng"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Kiểm thử rollback đa bước xác nhận tính toàn vẹn nguyên tử (Atomicity) của database transaction.",
+      "misconceptionNote": "Nếu chỉ test đơn hàng 1 sản phẩm thiếu hàng, bạn sẽ không phát hiện ra lỗi quên `BEGIN/ROLLBACK` làm sản phẩm đầu bị trừ mất tồn kho.",
+      "difficulty": "intermediate",
+      "testedConcept": "Multi-item transaction rollback test"
+    }
+  ],
+  "summary": [
+    "- **Domain Unit Tests**: Tính tiền nguyên cents, state transitions. - **Integration Tests với Real SQLite**: Đăng ký/đăng nhập, Refresh reuse detection, trừ kho atomic rollback, pagination boundary. - **Security Regression Tests**: User A đọc đơn User B -> `403`, thiếu/hết hạn token -> `401`, webhook sai HMAC -> reject."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS",
+    "Vitest": "4.x"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

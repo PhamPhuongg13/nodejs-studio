@@ -1,0 +1,254 @@
+{
+  "id": "sysdesign-cap-consistency-throughput",
+  "moduleId": "19-system-design-kafka-observability",
+  "order": 1,
+  "slug": "sysdesign-cap-consistency-throughput",
+  "title": "System Design Fundamentals: CAP, Consistency & Latency vs Throughput",
+  "description": "Đánh đổi Consistency, Availability, Latency và Throughput trong hệ thống phân tán.",
+  "objectives": [
+    "Phân biệt chính xác CP vs AP theo định lý CAP (và PACELC) khi xảy ra chia cắt mạng (Network Partition).",
+    "Hiểu các mô hình nhất quán: Strong Consistency, Read-Your-Own-Writes và Eventual Consistency.",
+    "Phân biệt Latency (độ trễ p50/p95/p99) với Throughput (RPS) và áp dụng Little's Law để tính concurrency cần thiết."
+  ],
+  "prerequisites": [
+    "redis-caching-patterns-invalidation",
+    "perf-latency-percentiles-load-testing"
+  ],
+  "importance": "P1",
+  "importanceReason": "Hiểu đúng đánh đổi CAP, Consistency và Latency/Throughput là nền tảng để chọn đúng database, cache và giao thức cho mọi kiến trúc backend quy mô lớn.",
+  "estimatedStudyMinutes": 30,
+  "learnContent": {
+    "whyThisMatters": "Khi mở rộng hệ thống ra nhiều server hoặc nhiều vùng (multi-region), mạng luôn có xác suất đứt quãng (Partition). Bạn không thể đồng thời vừa đảm bảo mọi node luôn đọc được dữ liệu mới nhất (Consistency) vừa đảm bảo mọi node đều trả lời thành công (Availability). Hiểu đúng sự đánh đổi này giúp bạn thiết kế thanh toán (chọn CP) khác với bảng tin/lượt xem (chọn AP).",
+    "sections": [
+      {
+        "id": "cap-and-pacelc",
+        "title": "1. Định lý CAP và mô hình PACELC trong thực tế",
+        "calloutType": "concept",
+        "content": "- **P (Partition Tolerance)**: Mạng giữa các node luôn có thể bị đứt gãy hoặc mất gói tin — đây là thực tế vật lý không thể bỏ qua.\n- **Khi có Partition**: Bạn buộc chọn **CP** (từ chối ghi/đọc ở node bị cô lập để bảo toàn tính đúng đắn — ví dụ trừ tiền ví, đặt chỗ) hoặc **AP** (cho phép trả dữ liệu hơi cũ nhưng dịch vụ vẫn chạy — ví dụ giỏ hàng, feed mạng xã hội).\n- **PACELC**: Mở rộng thêm trạng thái bình thường (**Else**): ngay cả khi mạng không đứt, hệ thống vẫn phải đánh đổi giữa **Latency (L)** (trả lời nhanh từ 1 node) và **Consistency (C)** (chờ quorum/replicas xác nhận xong mới trả lời)."
+      },
+      {
+        "id": "consistency-levels",
+        "title": "2. Các cấp độ nhất quán thường gặp ở Backend",
+        "calloutType": "concept",
+        "content": "- **Strong / Linearizable Consistency**: Mọi lệnh đọc sau khi ghi thành công đều thấy giá trị mới nhất.\n- **Read-Your-Own-Writes (Session Consistency)**: User vừa cập nhật hồ sơ thì chính user đó đọc lại phải thấy ngay (thường ghim đọc vào Primary DB trong vài giây sau khi ghi), còn người khác thấy trễ vài trăm ms vẫn chấp nhận được.\n- **Eventual Consistency**: Các replica đồng bộ bất đồng bộ; nếu ngừng ghi đủ lâu, tất cả sẽ hội tụ về cùng giá trị."
+      },
+      {
+        "id": "latency-vs-throughput",
+        "title": "3. Latency vs Throughput & Little's Law",
+        "calloutType": "tip",
+        "content": "- **Latency** đo thời gian 1 request (ms). **Throughput** đo số request xử lý mỗi giây (RPS).\n- Theo **Little's Law**: `L = λ × W` (Số request đang xử lý đồng thời = RPS × Latency trung bình tính bằng giây). Nếu API tốn `200ms` (0.2s) và cần chịu `5,000 RPS`, hệ thống phải xử lý song song ít nhất `5000 × 0.2 = 1,000` in-flight requests."
+      }
+    ],
+    "underTheHood": "Trong hệ thống quorum (`N` bản sao, ghi cần `W` node xác nhận, đọc cần `R` node trả lời), nếu `W + R > N` thì tập node đọc và tập node ghi chắc chắn giao nhau ở ít nhất 1 node có phiên bản mới nhất — đây là cơ chế nền tảng giúp các hệ thống phân tán cân bằng giữa độ trễ và tính nhất quán.",
+    "codeExamples": [
+      {
+        "id": "ex-quorum-calculator",
+        "title": "Mô phỏng điều kiện Quorum W + R > N và Little's Law",
+        "language": "javascript",
+        "code": "export function hasQuorumOverlap(n, w, r) {\n  return w + r > n;\n}\nexport function requiredConcurrency(rps, avgLatencyMs) {\n  return Math.ceil(rps * (avgLatencyMs / 1000));\n}\nconsole.log('N=3, W=2, R=2 -> overlap:', hasQuorumOverlap(3, 2, 2));\nconsole.log('5000 RPS @ 200ms -> in-flight:', requiredConcurrency(5000, 200));",
+        "explanation": "Giúp ước lượng nhanh cấu hình replica và kích thước connection pool / concurrency dựa trên SLA thực tế.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Nhầm rằng Event Loop đơn luồng của Node.js không thể đạt Throughput cao",
+        "wrongCode": "// Nghĩ rằng 10ms DB query => tối đa 100 RPS trên 1 process",
+        "rightCode": "// DB I/O là non-blocking: trong lúc chờ 10ms DB, Event Loop vẫn phục vụ hàng nghìn request khác",
+        "explanation": "Giới hạn thực sự của I/O-bound API nằm ở concurrency của DB connection pool và dung lượng mạng/RAM chứ không phải `1 / latency`."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Martin Kleppmann — A Critique of the CAP Theorem & Distributed Consistency",
+      "url": "https://martin.kleppmann.com/2015/05/11/please-stop-calling-databases-cp-or-ap.html",
+      "kind": "additional",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Phân tích chuẩn mực giúp hiểu đúng giới hạn và ngữ cảnh áp dụng CAP trong thiết kế hệ thống thực tế."
+    },
+    {
+      "title": "AWS Builders' Library — Timeouts, retries, and backoff with jitter",
+      "url": "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Liên hệ trực tiếp giữa latency đuôi (tail latency), partition và tính ổn định của hệ thống phân tán."
+    }
+  ],
+  "video": {
+    "videoId": "BHqjEjzAicA",
+    "url": "https://www.youtube.com/watch?v=BHqjEjzAicA",
+    "title": "CAP Theorem Simplified",
+    "instructor": "ByteByteGo",
+    "publishedAt": "2023-03-01",
+    "duration": "5:33",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Giải thích trực quan định lý CAP và các kịch bản CP vs AP chỉ trong 5 phút."
+  },
+  "videoSelectionReason": "Video ngắn gọn, trực quan của ByteByteGo minh họa chính xác CP vs AP khi xảy ra network partition.",
+  "codeExercises": [
+    {
+      "id": "ex-cap-quorum-littles-law",
+      "title": "Xây dựng bộ kiểm tra Quorum & Capacity Estimator",
+      "type": "implement",
+      "instructions": "Hoàn thiện `evaluateClusterConfig({ nodes, writeQuorum, readQuorum, targetRps, avgLatencyMs })` trong `index.js`:\n- Validate số nguyên dương hợp lệ cho các tham số (`writeQuorum <= nodes`, `readQuorum <= nodes`, `nodes >= 1`, `targetRps > 0`, `avgLatencyMs > 0`). Nếu không hợp lệ, ném `Error('Invalid cluster config')`.\n- `strongQuorum`: `writeQuorum + readQuorum > nodes`.\n- `toleratedWriteFailures`: số node tối đa được phép chết mà vẫn ghi được (`nodes - writeQuorum`).\n- `toleratedReadFailures`: `nodes - readQuorum`.\n- `estimatedConcurrency`: `Math.ceil(targetRps * (avgLatencyMs / 1000))`.\n- `recommendedMode`: `'CP'` nếu `strongQuorum` là `true`, ngược lại `'AP_EVENTUAL'`.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function evaluateClusterConfig(cfg) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function evaluateClusterConfig(cfg) {\n  const { nodes, writeQuorum, readQuorum, targetRps, avgLatencyMs } = cfg ?? {};\n  if (\n    !Number.isInteger(nodes) || nodes < 1 ||\n    !Number.isInteger(writeQuorum) || writeQuorum < 1 || writeQuorum > nodes ||\n    !Number.isInteger(readQuorum) || readQuorum < 1 || readQuorum > nodes ||\n    typeof targetRps !== 'number' || targetRps <= 0 ||\n    typeof avgLatencyMs !== 'number' || avgLatencyMs <= 0\n  ) {\n    throw new Error('Invalid cluster config');\n  }\n  const strongQuorum = writeQuorum + readQuorum > nodes;\n  return {\n    strongQuorum,\n    toleratedWriteFailures: nodes - writeQuorum,\n    toleratedReadFailures: nodes - readQuorum,\n    estimatedConcurrency: Math.ceil(targetRps * (avgLatencyMs / 1000)),\n    recommendedMode: strongQuorum ? 'CP' : 'AP_EVENTUAL',\n  };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-quorum-cp-and-concurrency",
+          "name": "Tính đúng CP quorum (N=3, W=2, R=2) và concurrency theo Little's Law",
+          "testCode": "const { evaluateClusterConfig } = await importEntry();\nconst res = evaluateClusterConfig({ nodes: 3, writeQuorum: 2, readQuorum: 2, targetRps: 2500, avgLatencyMs: 120 });\nassert.deepEqual(res, {\n  strongQuorum: true,\n  toleratedWriteFailures: 1,\n  toleratedReadFailures: 1,\n  estimatedConcurrency: 300,\n  recommendedMode: 'CP'\n});"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-ap-eventual-and-validation",
+          "name": "Nhận diện AP_EVENTUAL khi W+R <= N và ném lỗi khi input vượt quá N",
+          "testCode": "const { evaluateClusterConfig } = await importEntry();\nconst ap = evaluateClusterConfig({ nodes: 5, writeQuorum: 1, readQuorum: 2, targetRps: 1000, avgLatencyMs: 50 });\nassert.equal(ap.strongQuorum, false);\nassert.equal(ap.recommendedMode, 'AP_EVENTUAL');\nassert.equal(ap.toleratedWriteFailures, 4);\nassert.throws(() => evaluateClusterConfig({ nodes: 3, writeQuorum: 4, readQuorum: 2, targetRps: 100, avgLatencyMs: 10 }), /Invalid cluster config/);"
+        }
+      ],
+      "hints": [
+        "Điều kiện giao nhau giữa tập đọc và tập ghi là `writeQuorum + readQuorum > nodes`.",
+        "Đổi `avgLatencyMs` sang giây (`avgLatencyMs / 1000`) trước khi nhân `targetRps`."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 3000,
+      "expectedBehavior": "Đánh giá tính chất Quorum CP/AP và tính toán concurrency cần thiết."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Khi xảy ra chia cắt mạng (Network Partition) giữa hai trung tâm dữ liệu trong hệ thống ví điện tử, lựa chọn nào an toàn hơn?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chuyển toàn bộ DB sang JSON file"
+        },
+        {
+          "id": "b",
+          "text": "Chọn AP: cho phép cả hai bên cùng trừ tiền độc lập rồi đồng bộ sau"
+        },
+        {
+          "id": "c",
+          "text": "Tắt TLS để truyền gói tin nhanh hơn"
+        },
+        {
+          "id": "d",
+          "text": "Chọn CP: từ chối giao dịch ở phân vùng không đạt đa số (quorum) để tránh trừ tiền trùng hoặc số dư âm"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Với dữ liệu tài chính/tồn kho, tính nhất quán và toàn vẹn (CP) quan trọng hơn việc cố gắng phục vụ mọi node bị cô lập.",
+      "misconceptionNote": "Không thể có cả Strong Consistency lẫn 100% Availability khi mạng đang bị chia cắt.",
+      "difficulty": "beginner",
+      "testedConcept": "CP vs AP selection"
+    },
+    {
+      "id": "q2",
+      "question": "Nếu một API có độ trễ trung bình 50ms và lưu lượng 4,000 RPS, theo Little's Law số request xử lý đồng thời trung bình là bao nhiêu?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "4,000 requests đồng thời"
+        },
+        {
+          "id": "b",
+          "text": "80 requests đồng thời"
+        },
+        {
+          "id": "c",
+          "text": "200 requests đồng thời"
+        },
+        {
+          "id": "d",
+          "text": "20 requests đồng thời"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "L = λ × W = 4000 × 0.05s = 200 in-flight requests.",
+      "misconceptionNote": "Luôn quy đổi độ trễ từ ms sang giây khi nhân với RPS.",
+      "difficulty": "beginner",
+      "testedConcept": "Little's Law"
+    },
+    {
+      "id": "q3",
+      "question": "Mẫu Read-Your-Own-Writes giúp giải quyết vấn đề gì khi dùng Read Replicas?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Loại bỏ hoàn toàn nhu cầu index bảng"
+        },
+        {
+          "id": "b",
+          "text": "Tránh việc người dùng vừa lưu xong dữ liệu (ghi vào Primary) nhưng F5 lại đọc trúng Replica chưa kịp đồng bộ nên thấy dữ liệu cũ"
+        },
+        {
+          "id": "c",
+          "text": "Biến mọi database thành AP"
+        },
+        {
+          "id": "d",
+          "text": "Tự động nén ảnh upload"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Trong cửa sổ vài giây sau khi user ghi, hệ thống định tuyến request đọc của chính user đó về Primary để đảm bảo trải nghiệm nhất quán.",
+      "misconceptionNote": "Eventual consistency không có nghĩa là chấp nhận UI hiển thị sai ngay sau thao tác vừa lưu của chính người dùng.",
+      "difficulty": "intermediate",
+      "testedConcept": "Read-Your-Own-Writes"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Theo mô hình PACELC, ngay cả khi mạng hoàn toàn bình thường không bị đứt (Else), một hệ thống phân tán vẫn phải đánh đổi giữa cặp thuộc tính nào?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Giữa RAM và SSD"
+        },
+        {
+          "id": "b",
+          "text": "Giữa TypeScript và JavaScript"
+        },
+        {
+          "id": "c",
+          "text": "Giữa HTTP/2 và DNS"
+        },
+        {
+          "id": "d",
+          "text": "Giữa Latency (L — phản hồi nhanh từ 1 node) và Consistency (C — chờ đồng bộ/quorum nhiều node)"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "PACELC mở rộng CAP: **P**artition -> **A**vailability vs **C**onsistency; **E**lse (bình thường) -> **L**atency vs **C**onsistency.",
+      "misconceptionNote": "Dù mạng ổn định, đòi hỏi Strong Consistency trên nhiều node ở xa nhau về địa lý vẫn phải trả giá bằng Latency mạng.",
+      "difficulty": "intermediate",
+      "testedConcept": "PACELC Latency vs Consistency"
+    }
+  ],
+  "summary": [
+    "Trong mạng phân tán luôn có xác suất Partition (P), nên kiến trúc sư phải chọn CP (ưu tiên đúng dữ liệu) hoặc AP (ưu tiên sẵn sàng).",
+    "Áp dụng Little's Law (`RPS × latency_s`) để tính dung lượng concurrency và kích thước pool chính xác."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS"
+  },
+  "deprecatedNotes": [
+    "Tránh thiết kế dịch vụ stateful gắn trạng thái phiên vào RAM một process nếu muốn cân bằng tải ngang."
+  ],
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

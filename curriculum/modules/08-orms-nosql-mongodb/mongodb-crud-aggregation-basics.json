@@ -1,0 +1,256 @@
+{
+  "id": "mongodb-crud-aggregation-basics",
+  "moduleId": "08-orms-nosql-mongodb",
+  "order": 7,
+  "slug": "mongodb-crud-aggregation-basics",
+  "title": "MongoDB CRUD & Aggregation Pipeline cơ bản",
+  "description": "Thao tác document và aggregation stages $match, $group, $project.",
+  "prerequisites": [
+    "nosql-mongodb-principles"
+  ],
+  "importance": "P2",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng crud document trong Node.js.",
+    "Giải thích và áp dụng aggregation pipeline trong Node.js.",
+    "Giải thích và áp dụng đầu vào và tài nguyên trong Node.js."
+  ],
+  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "learnContent": {
+    "whyThisMatters": "Thao tác document và aggregation stages $match, $group, $project. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "CRUD document",
+        "content": "insertOne thêm document; find/findOne lọc; updateOne dùng operators như $set để đổi field; deleteOne xóa. Luôn đặt filter đủ hẹp và kiểm matchedCount/deletedCount; không để filter {} từ request xóa toàn bộ collection.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Aggregation pipeline",
+        "content": "Pipeline là array stages chạy theo thứ tự: $match lọc sớm, $group tổng hợp theo key, $project chọn/đổi shape. `$match` trước `$group` có thể giảm dữ liệu xử lý và tận dụng index khi phù hợp. `$sum` cần hiểu field thiếu/null và kiểu dữ liệu.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Đầu vào và tài nguyên",
+        "content": "Không truyền operator object tùy ý từ user vào filter vì NoSQL injection; tạo filter từ field allowlist và validate kiểu. Giới hạn result size/time, tạo index cho pattern tìm kiếm, kiểm plan khi query chậm. Bài tập xây pipeline rồi chạy qua collection contract test double; MongoDB server không có trong sandbox.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Aggregation chạy phía database, không phải Array.map trên mọi document ở Node. $group đổi số row, $project định hình output. `collection.aggregate(pipeline).toArray()` lấy toàn bộ kết quả vào RAM; phân trang hoặc cursor khi dữ liệu lớn.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const rows=await collection.aggregate([{$match:{status:\"paid\"}},{$group:{_id:\"$customerId\",total:{$sum:\"$amount\"}}}]).toArray();",
+        "explanation": "insertOne thêm document; find/findOne lọc; updateOne dùng operators như $set để đổi field; deleteOne xóa. Luôn đặt filter đủ hẹp và kiểm matchedCount/deletedCount; không để filter {} từ request xóa toàn bộ collection.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Đưa req.query thẳng vào Mongo filter",
+        "explanation": "Client có thể đưa operators không mong muốn; dựng filter rõ từ schema hợp lệ."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "MongoDB CRUD",
+      "url": "https://www.mongodb.com/docs/manual/crud/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Các thao tác document."
+    },
+    {
+      "title": "MongoDB Aggregation",
+      "url": "https://www.mongodb.com/docs/manual/aggregation/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Pipeline stages và execution."
+    }
+  ],
+  "video": {
+    "videoId": "UrU8uXBZkSE",
+    "url": "https://www.youtube.com/watch?v=UrU8uXBZkSE",
+    "title": "How to Build Your First Aggregation Pipeline Sequence in MongoDB",
+    "instructor": "MongoDB",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Tổng doanh thu theo customer",
+      "type": "implement",
+      "instructions": "Viết async revenueByCustomer(collection,status). Chỉ cho status \"paid\" hoặc \"refunded\"; gọi collection.aggregate với pipeline $match:{status}, $group:{_id:\"$customerId\",total:{$sum:\"$amount\"}}, $project:{_id:0,customerId:\"$_id\",total:1}; trả await cursor.toArray(). Không nhận filter object tự do. Test kiểm pipeline với collection double.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export async function revenueByCustomer(collection,status){\n  // Match, group, project.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export async function revenueByCustomer(collection,status){if(status!==\"paid\"&&status!==\"refunded\")throw new RangeError(\"Invalid status\");const pipeline=[{$match:{status}},{$group:{_id:\"$customerId\",total:{$sum:\"$amount\"}}},{$project:{_id:0,customerId:\"$_id\",total:1}}];return collection.aggregate(pipeline).toArray();}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {revenueByCustomer}=await importEntry();let pipeline;const collection={aggregate(x){pipeline=x;return {async toArray(){return [{customerId:\"u1\",total:20}]}}}};assert.deepEqual(await revenueByCustomer(collection,\"paid\"),[{customerId:\"u1\",total:20}]);assert.deepEqual(pipeline[0],{$match:{status:\"paid\"}});"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {revenueByCustomer}=await importEntry();let pipeline;const collection={aggregate(x){pipeline=x;return {async toArray(){return [{customerId:\"u1\",total:20}]}}}};assert.deepEqual(await revenueByCustomer(collection,\"paid\"),[{customerId:\"u1\",total:20}]);assert.deepEqual(pipeline[0],{$match:{status:\"paid\"}});"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {revenueByCustomer}=await importEntry();let p;const c={aggregate(x){p=x;return {toArray:async()=>[]}}};await revenueByCustomer(c,\"refunded\");assert.deepEqual(p[1],{$group:{_id:\"$customerId\",total:{$sum:\"$amount\"}}});assert.deepEqual(p[2],{$project:{_id:0,customerId:\"$_id\",total:1}});"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {revenueByCustomer}=await importEntry();let calls=0;const c={aggregate(){calls++}};await assert.rejects(revenueByCustomer(c,{$ne:null}),RangeError);assert.equal(calls,0);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết async revenueByCustomer(collection,status). Chỉ cho status \"paid\" hoặc \"refunded\"; gọi collection.aggregate với pipeline $match:{status}, $group:{_id:\"$customerId\",total:{$sum:\"$amount\"}}, $project:{_id:0,customerId:\"$_id\",total:1}; trả await cursor.toArray(). Không nhận filter object tự do. Test kiểm pipeline với collection double."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Pipeline stage nào lọc documents?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "$setCookie"
+        },
+        {
+          "id": "b",
+          "text": "$group"
+        },
+        {
+          "id": "c",
+          "text": "$project"
+        },
+        {
+          "id": "d",
+          "text": "$match"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "$match chọn documents theo điều kiện.",
+      "difficulty": "beginner",
+      "testedConcept": "CRUD document"
+    },
+    {
+      "id": "q2",
+      "question": "Stage nào cộng amount theo customer?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "$match"
+        },
+        {
+          "id": "b",
+          "text": "$project"
+        },
+        {
+          "id": "c",
+          "text": "$group"
+        },
+        {
+          "id": "d",
+          "text": "$limit"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "$group gom key và dùng $sum.",
+      "difficulty": "beginner",
+      "testedConcept": "Aggregation pipeline"
+    },
+    {
+      "id": "q3",
+      "question": "Vì sao không đưa filter object tùy ý từ user?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì JSON không hỗ trợ object"
+        },
+        {
+          "id": "b",
+          "text": "Có thể cho operators không mong muốn"
+        },
+        {
+          "id": "c",
+          "text": "Vì Mongo không có index"
+        },
+        {
+          "id": "d",
+          "text": "Vì luôn syntax error"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Operator injection có thể mở rộng điều kiện truy vấn.",
+      "difficulty": "beginner",
+      "testedConcept": "Đầu vào và tài nguyên"
+    },
+    {
+      "id": "q4",
+      "question": "toArray với kết quả rất lớn có nguy cơ gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tốn RAM"
+        },
+        {
+          "id": "b",
+          "text": "Tự nén"
+        },
+        {
+          "id": "c",
+          "text": "Tự index"
+        },
+        {
+          "id": "d",
+          "text": "Tự rollback"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "toArray gom toàn bộ kết quả vào bộ nhớ.",
+      "difficulty": "beginner",
+      "testedConcept": "CRUD document"
+    }
+  ],
+  "summary": [
+    "Luôn đặt filter đủ hẹp và kiểm matchedCount/deletedCount; không để filter {} từ request xóa toàn bộ collection.",
+    "Pipeline là array stages chạy theo thứ tự: $match lọc sớm, $group tổng hợp theo key, $project chọn/đổi shape.",
+    "`$match` trước `$group` có thể giảm dữ liệu xử lý và tận dụng index khi phù hợp."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

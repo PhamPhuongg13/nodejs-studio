@@ -1,0 +1,239 @@
+{
+  "id": "arch-clean-hexagonal-ports-adapters",
+  "moduleId": "18-clean-architecture-solid-nestjs",
+  "order": 2,
+  "slug": "arch-clean-hexagonal-ports-adapters",
+  "title": "Clean Architecture & Hexagonal (Ports & Adapters)",
+  "description": "Tổ chức Domain Entities, UseCases, Ports (Interfaces) và Infrastructure Adapters theo Dependency Rule hướng vào trong.",
+  "objectives": [
+    "Hiểu Dependency Rule trong Clean Architecture: vòng ngoài phụ thuộc vào vòng trong, tuyệt đối không ngược lại.",
+    "Phân biệt Driving (Primary) Adapters (HTTP/CLI/Queue) và Driven (Secondary) Adapters (SQLite/Postgres/Mailer).",
+    "Giữ Domain & Application UseCases hoàn toàn sạch bóng `express`, `req/res` và SQL."
+  ],
+  "prerequisites": [
+    "arch-solid-principles-ts"
+  ],
+  "importance": "P1",
+  "importanceReason": "Hexagonal / Clean Architecture bảo vệ logic nghiệp vụ lõi của công ty khỏi bị mục nát theo vòng đời của Express/ORM hay sự phình to của hệ thống.",
+  "estimatedStudyMinutes": 35,
+  "learnContent": {
+    "whyThisMatters": "Framework đến rồi đi, database có thể đổi từ SQLite/MongoDB sang PostgreSQL, giao tiếp có thể thêm từ REST sang CLI hoặc BullMQ Worker. Nếu business logic nằm gọn trong các UseCase thuần giao tiếp qua Ports, việc thêm một Queue Consumer gọi lại cùng UseCase đó chỉ tốn vài dòng Adapter.",
+    "sections": [
+      {
+        "id": "dependency-rule",
+        "title": "1. Dependency Rule & 4 Vòng của Clean Architecture",
+        "calloutType": "concept",
+        "content": "1. **Domain Layer (Trong cùng)**: Entities & Business rules thuần túy (`Order`, `Money`, domain exceptions). Zero external imports.\n2. **Application Layer**: UseCases (`CreateOrderUseCase`) và **Ports** (`OrderRepositoryPort`, `PaymentGatewayPort`).\n3. **Interface Adapters**: Express Controllers (chuyển HTTP -> DTO đầu vào UseCase), SQLite/Drizzle Repositories (`implements OrderRepositoryPort`).\n4. **Frameworks & Drivers (Ngoài cùng)**: Express 5 server, `node:sqlite`, Redis client.\n\n**Luật bất biến**: Vòng trong KHÔNG BAO GIỜ `import` vòng ngoài!"
+      }
+    ],
+    "underTheHood": "Trong Hexagonal Architecture (Alistair Cockburn), Port là interface nằm ở Application core, còn Adapter là bản cài đặt cụ thể ở biên ngoài: Express Controller là Driving Adapter (gọi vào UseCase), còn SQLite Repository là Driven Adapter (được UseCase gọi thông qua Port).",
+    "codeExamples": [
+      {
+        "id": "ex-ports-boundary",
+        "title": "Ranh giới Port ở Application Layer",
+        "language": "typescript",
+        "code": "export interface ClockPort { now(): Date }\nexport function isExpired(expiresAt: Date, clock: ClockPort): boolean {\n  return clock.now().getTime() >= expiresAt.getTime();\n}\nconsole.log(isExpired(new Date(0), { now: () => new Date(1000) }));",
+        "explanation": "Ngay cả `Date.now()` cũng có thể trừu tượng hóa thành `ClockPort` để test thời gian hết hạn cực dễ.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Import `Request` / `Response` của Express vào trong UseCase",
+        "wrongCode": "export async function registerUserUseCase(req, res) { ... }",
+        "rightCode": "export async function registerUserUseCase(input: { email: string; password: string }) { ... }",
+        "explanation": "Gắn `req`/`res` vào UseCase khiến không thể tái sử dụng UseCase cho CLI, Queue Worker hay gRPC."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Clean Coder Blog: The Clean Architecture",
+      "url": "https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Bài viết gốc về Dependency Rule, Entities, UseCases và Interface Adapters."
+    },
+    {
+      "title": "Alistair Cockburn: Hexagonal Architecture (Ports and Adapters)",
+      "url": "https://alistair.cockburn.us/hexagonal-architecture/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tài liệu gốc định nghĩa Primary/Secondary Ports và Adapters."
+    }
+  ],
+  "video": {
+    "videoId": "f7Su4KoqSio",
+    "url": "https://www.youtube.com/watch?v=f7Su4KoqSio",
+    "title": "Clean Architecture in TypeScript",
+    "instructor": "Donny Roufs",
+    "publishedAt": "2023-06-01",
+    "duration": "58:19",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Hướng dẫn chi tiết xây dựng Domain, UseCases, Ports và Adapters bằng TypeScript."
+  },
+  "videoSelectionReason": "Trình bày đầy đủ Clean Architecture trong TypeScript với ranh giới phụ thuộc rõ ràng.",
+  "codeExercises": [
+    {
+      "id": "ex-hexagonal-transfer-usecase",
+      "title": "Cài đặt UseCase Chuyển Tiền theo Hexagonal Ports & Adapters",
+      "type": "implement",
+      "instructions": "Hoàn thiện `createTransferUseCase({ accountRepo, auditPort })` và `createInMemoryAccountAdapter(initial)` trong `index.ts`:\n- `Account`: `{ id: string; balance: number }`.\n- `createTransferUseCase` hoàn toàn KHÔNG biết DB là gì, chỉ gọi `accountRepo.findById(id)`, `accountRepo.saveMany(accounts)` và `auditPort.record({ fromId, toId, amount })`.\n- Quy tắc `transfer({ fromId, toId, amount })`: `amount > 0` và `fromId !== toId` (sai ném `Error('Invalid transfer')`), tìm cả 2 tài khoản (thiếu ném `Error('Account not found')`), kiểm tra `from.balance >= amount` (thiếu ném `Error('Insufficient funds')`), trừ tiền `from`, cộng tiền `to`, gọi `saveMany([from, to])` và `auditPort.record(...)`, trả về `{ fromBalance, toBalance }`.",
+      "entryFile": "index.ts",
+      "starterFiles": {
+        "index.ts": "export interface Account { id: string; balance: number }\nexport interface AccountRepoPort {\n  findById(id: string): Promise<Account | null>;\n  saveMany(accounts: Account[]): Promise<void>;\n}\nexport interface AuditPort {\n  record(entry: { fromId: string; toId: string; amount: number }): Promise<void>;\n}\n\nexport function createTransferUseCase(ports: { accountRepo: AccountRepoPort; auditPort: AuditPort }) {\n  throw new Error('Not implemented yet');\n}\n\nexport function createInMemoryAccountAdapter(initial: Account[]): AccountRepoPort {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.ts": "export interface Account { id: string; balance: number }\nexport interface AccountRepoPort {\n  findById(id: string): Promise<Account | null>;\n  saveMany(accounts: Account[]): Promise<void>;\n}\nexport interface AuditPort {\n  record(entry: { fromId: string; toId: string; amount: number }): Promise<void>;\n}\n\nexport function createTransferUseCase(ports: { accountRepo: AccountRepoPort; auditPort: AuditPort }) {\n  return {\n    async transfer(cmd: { fromId: string; toId: string; amount: number }) {\n      if (!cmd || cmd.fromId === cmd.toId || typeof cmd.amount !== 'number' || !Number.isFinite(cmd.amount) || cmd.amount <= 0) {\n        throw new Error('Invalid transfer');\n      }\n      const from = await ports.accountRepo.findById(cmd.fromId);\n      const to = await ports.accountRepo.findById(cmd.toId);\n      if (!from || !to) {\n        throw new Error('Account not found');\n      }\n      if (from.balance < cmd.amount) {\n        throw new Error('Insufficient funds');\n      }\n      const nextFrom: Account = { id: from.id, balance: from.balance - cmd.amount };\n      const nextTo: Account = { id: to.id, balance: to.balance + cmd.amount };\n      await ports.accountRepo.saveMany([nextFrom, nextTo]);\n      await ports.auditPort.record({ fromId: cmd.fromId, toId: cmd.toId, amount: cmd.amount });\n      return { fromBalance: nextFrom.balance, toBalance: nextTo.balance };\n    },\n  };\n}\n\nexport function createInMemoryAccountAdapter(initial: Account[]): AccountRepoPort {\n  const store = new Map<string, Account>();\n  for (const a of initial) store.set(a.id, { ...a });\n  return {\n    async findById(id: string) {\n      const acc = store.get(id);\n      return acc ? { ...acc } : null;\n    },\n    async saveMany(accounts: Account[]) {\n      for (const acc of accounts) store.set(acc.id, { ...acc });\n    },\n  };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-hexagonal-transfer",
+          "name": "Transfer UseCase chạy độc lập qua In-Memory Adapter và ghi audit",
+          "testCode": "const { createTransferUseCase, createInMemoryAccountAdapter } = await importEntry();\nconst repo = createInMemoryAccountAdapter([{ id: 'a', balance: 500 }, { id: 'b', balance: 100 }]);\nconst audits = [];\nconst uc = createTransferUseCase({ accountRepo: repo, auditPort: { record: async (e) => { audits.push(e); } } });\nconst res = await uc.transfer({ fromId: 'a', toId: 'b', amount: 150 });\nassert.deepEqual(res, { fromBalance: 350, toBalance: 250 });\nassert.equal((await repo.findById('a')).balance, 350);\nassert.equal(audits.length, 1);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-domain-invariants",
+          "name": "Kiểm tra số dư thiếu, tài khoản không tồn tại và tự chuyển cho chính mình",
+          "testCode": "const { createTransferUseCase, createInMemoryAccountAdapter } = await importEntry();\nconst repo = createInMemoryAccountAdapter([{ id: 'a', balance: 50 }, { id: 'b', balance: 100 }]);\nconst uc = createTransferUseCase({ accountRepo: repo, auditPort: { record: async () => {} } });\nawait assert.rejects(() => uc.transfer({ fromId: 'a', toId: 'b', amount: 80 }), /Insufficient funds/);\nawait assert.rejects(() => uc.transfer({ fromId: 'a', toId: 'a', amount: 10 }), /Invalid transfer/);\nawait assert.rejects(() => uc.transfer({ fromId: 'a', toId: 'missing', amount: 10 }), /Account not found/);\nassert.equal((await repo.findById('a')).balance, 50);"
+        }
+      ],
+      "hints": [
+        "Trả bản sao (`{ ...acc }`) trong `InMemoryAccountAdapter` để tránh caller vô tình mutate state bên trong store nếu chưa gọi `saveMany`!",
+        "Kiểm tra toàn bộ domain invariants trước khi gọi `saveMany`."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Tách rời UseCase và Ports khỏi Adapter theo đúng Hexagonal Dependency Rule."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Theo Dependency Rule của Clean Architecture, chiều phụ thuộc (import) đúng giữa các tầng là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Domain Entities import trực tiếp Express và Prisma"
+        },
+        {
+          "id": "b",
+          "text": "Từ ngoài vào trong: Frameworks/Adapters (Express, SQLite) -> UseCases & Ports -> Domain Entities"
+        },
+        {
+          "id": "c",
+          "text": "UseCases import Express `req`/`res`"
+        },
+        {
+          "id": "d",
+          "text": "Hai chiều import vòng tròn lẫn nhau"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Vòng trong chứa quy tắc nghiệp vụ bền vững nhất nên không được biết sự tồn tại của tầng hạ tầng bên ngoài.",
+      "misconceptionNote": "Dù lúc chạy (runtime) UseCase gọi vào Repository Adapter, tại thời điểm biên dịch (compile-time) UseCase chỉ import Port interface của chính tầng mình.",
+      "difficulty": "beginner",
+      "testedConcept": "Clean Architecture Dependency Rule"
+    },
+    {
+      "id": "q2",
+      "question": "Trong Hexagonal Architecture, Express HTTP Router và BullMQ Worker Consumer đóng vai trò gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Driving (Primary) Adapters — tiếp nhận kích hoạt từ bên ngoài và gọi vào Application UseCase"
+        },
+        {
+          "id": "b",
+          "text": "Domain Entities"
+        },
+        {
+          "id": "c",
+          "text": "Driven (Secondary) Ports"
+        },
+        {
+          "id": "d",
+          "text": "SQL Migrations"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Driving adapters điều khiển ứng dụng bằng cách chuyển sự kiện HTTP/CLI/Queue thành lời gọi UseCase.",
+      "misconceptionNote": "Driven adapters (SQLite Repo, Nodemailer, Stripe Client) là phần được ứng dụng gọi ra bên ngoài.",
+      "difficulty": "intermediate",
+      "testedConcept": "Driving vs Driven Adapters"
+    },
+    {
+      "id": "q3",
+      "question": "Vì sao không nên tách mọi CRUD 20 dòng đơn giản thành 6 lớp Clean Architecture phức tạp ngay từ ngày đầu?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì Express 5 chỉ hỗ trợ 1 file"
+        },
+        {
+          "id": "b",
+          "text": "Vì TypeScript không biên dịch được quá 5 thư mục"
+        },
+        {
+          "id": "c",
+          "text": "Vì Clean Architecture cấm dùng SQL"
+        },
+        {
+          "id": "d",
+          "text": "Vì kiến trúc phải cân xứng với độ phức tạp nghiệp vụ; module CRUD đơn giản chỉ cần Route -> Service -> Repo gọn nhẹ, còn lõi nghiệp vụ phức tạp mới cần Clean/Hexagonal đầy đủ"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Over-engineering các CRUD đơn giản tạo boilerplate thừa; hãy áp dụng Clean Architecture nơi nghiệp vụ thực sự biến động và cần test sâu.",
+      "misconceptionNote": "Kiến trúc tốt là cân bằng giữa khả năng bảo trì và độ đơn giản, không phải máy móc nhân bản thư mục.",
+      "difficulty": "intermediate",
+      "testedConcept": "Pragmatic Clean Architecture"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Điều gì xảy ra với tính linh hoạt của nghiệp vụ nếu `OrderUseCase` tự gọi `new DatabaseSync(\"prod.db\")` ở đầu file thay vì nhận `OrderRepository` (Port) qua tham số constructor/factory?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "SQLite tự động chuyển sang in-memory khi chạy `vitest`"
+        },
+        {
+          "id": "b",
+          "text": "UseCase bị trói chặt vào SQLite file đĩa thật: muốn unit test bằng in-memory fake hoặc chuyển sang PostgreSQL đều phải sửa mã nguồn nghiệp vụ"
+        },
+        {
+          "id": "c",
+          "text": "Clean Architecture khuyến khích UseCase import trực tiếp driver DB"
+        },
+        {
+          "id": "d",
+          "text": "Express 5 sẽ báo lỗi compile"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Dependency Inversion Principle: UseCase định nghĩa Port interface và nhận Driven Adapter từ bên ngoài (Composition Root).",
+      "misconceptionNote": "Nhận interface qua tham số chỉ tốn 1 dòng nhưng cho phép hoán đổi hạ tầng tự do.",
+      "difficulty": "intermediate",
+      "testedConcept": "Dependency Inversion in Hexagonal Architecture"
+    }
+  ],
+  "summary": [
+    "Dependency Rule: Mọi mũi tên phụ thuộc hướng vào trong Domain/UseCases.",
+    "Ports định nghĩa hợp đồng ở Application core; Driving/Driven Adapters cài đặt chi tiết ở biên ngoài."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS",
+    "TypeScript": "5.9.x"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

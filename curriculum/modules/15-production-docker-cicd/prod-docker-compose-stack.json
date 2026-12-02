@@ -1,0 +1,257 @@
+{
+  "id": "prod-docker-compose-stack",
+  "moduleId": "15-production-docker-cicd",
+  "order": 6,
+  "slug": "prod-docker-compose-stack",
+  "title": "Docker Compose: Orchestrate Node API + PostgreSQL + Redis cục bộ",
+  "description": "Khởi chạy stack multi-container local với healthchecks và volumes.",
+  "prerequisites": [
+    "prod-docker-multistage-nonroot"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích compose mô tả stack trong bối cảnh backend production.",
+    "Áp dụng startup và dữ liệu vào một tình huống thực tế.",
+    "Viết và kiểm thử thực hành: docker compose: orchestrate node api + postgresql + redis cục bộ trong SandboxRunner."
+  ],
+  "importanceReason": "P1: stack API, PostgreSQL và Redis cần service discovery, healthcheck và volume để dev/test không phụ thuộc môi trường máy cá nhân.",
+  "learnContent": {
+    "whyThisMatters": "API có thể chạy ổn trên máy tác giả nhưng fail trong container vì trỏ database về localhost hoặc DB chưa sẵn sàng.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Compose mô tả stack",
+        "content": "compose.yaml khai báo services, networks và volumes. Tên service là hostname trong network mặc định, ví dụ postgres:5432; localhost trong API container trỏ về chính API container.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Startup và dữ liệu",
+        "content": "depends_on với condition: service_healthy đợi healthcheck, nhưng ứng dụng vẫn phải retry kết nối khi dependency mất sau startup. Named volume giữ dữ liệu PostgreSQL qua lần thay container. Không gắn volume cho node_modules từ host tùy tiện.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Cập nhật hiện đại (Node 24+ / Express 5)",
+        "content": "Compose dùng lệnh docker compose; trường version kiểu cũ không cần thiết. Sandbox không có Docker daemon nên bài tập viết kiểm tra cấu hình service graph để bắt hostname localhost và dependency thiếu.",
+        "calloutType": "modern-update"
+      }
+    ],
+    "underTheHood": "DNS nội bộ Compose ánh xạ tên service đến container; cổng container dùng để kết nối giữa services, ports chỉ xuất cổng ra host.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Mẫu áp dụng",
+        "language": "javascript",
+        "code": "const config={api:{dbHost:\"postgres\",dependsOn:[\"postgres\"]},postgres:{}};",
+        "explanation": "depends_on với condition: service_healthy đợi healthcheck, nhưng ứng dụng vẫn phải retry kết nối khi dependency mất sau startup. Named volume giữ dữ liệu PostgreSQL qua lần thay container. Không gắn volume cho node_modules từ host tùy tiện.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Sai lầm thường gặp",
+        "explanation": "Dùng localhost làm DB_HOST trong API container: nó không trỏ tới PostgreSQL service."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Docker Compose Quickstart",
+      "url": "https://docs.docker.com/compose/gettingstarted/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Ví dụ chính thức về services, healthcheck và volume."
+    }
+  ],
+  "video": {
+    "videoId": "9zUHg7xjIqQ",
+    "url": "https://www.youtube.com/watch?v=9zUHg7xjIqQ",
+    "title": "Learn Docker - DevOps with Node.js & Express",
+    "instructor": "freeCodeCamp.org",
+    "publishedAt": "2026-12-02 catalog verification; publication date not recorded",
+    "duration": "4:38:00",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video đã được ghi trong catalog và minh họa chủ đề docker; phần cập nhật dùng tài liệu chính thức."
+  },
+  "videoSelectionReason": "Catalog xác nhận metadata của video; bài học bổ sung thực hành Node 24+/Express 5 bằng tài liệu chính thức.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Thực hành: Docker Compose: Orchestrate Node API + PostgreSQL + Redis cục bộ",
+      "type": "implement",
+      "instructions": "Viết validateStack(stack) nhận object {services:{api:{dbHost,dependsOn},postgres:{healthcheck,volume},redis:{healthcheck}}}. Trả array lỗi; yêu cầu cả ba service, api trỏ postgres, phụ thuộc postgres và redis, postgres có healthcheck và volume, redis có healthcheck.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function validateStack(stack){ throw new Error(\"Implement validateStack\"); }\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function validateStack(stack){ const s=stack?.services??{}; const errors=[]; for(const name of ['api','postgres','redis']) if(!s[name]) errors.push('missing '+name); if(s.api){ if(s.api.dbHost!=='postgres') errors.push('api dbHost must be postgres'); for(const name of ['postgres','redis']) if(!s.api.dependsOn?.includes(name)) errors.push('api missing dependency '+name); } if(s.postgres){ if(!s.postgres.healthcheck) errors.push('postgres needs healthcheck'); if(!s.postgres.volume) errors.push('postgres needs volume'); } if(s.redis&&!s.redis.healthcheck) errors.push('redis needs healthcheck'); return errors; }\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Luồng đúng",
+          "testCode": "const {validateStack}=await importEntry(); const stack={services:{api:{dbHost:'postgres',dependsOn:['postgres','redis']},postgres:{healthcheck:true,volume:'pgdata'},redis:{healthcheck:true}}}; assert.deepEqual(validateStack(stack),[]);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Trường hợp biên 1",
+          "testCode": "const {validateStack}=await importEntry(); const errors=validateStack({services:{api:{dbHost:'localhost',dependsOn:[]},postgres:{},redis:{}}}); assert.ok(errors.includes('api dbHost must be postgres')); assert.ok(errors.includes('postgres needs volume'));"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Trường hợp biên 2",
+          "testCode": "const {validateStack}=await importEntry(); const errors=validateStack({services:{}}); assert.equal(errors.length,3);"
+        }
+      ],
+      "hints": [
+        "Xác định contract và các trạng thái đầu vào trước khi code.",
+        "Kiểm lỗi hoặc trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 6000,
+      "expectedBehavior": "Viết validateStack(stack) nhận object {services:{api:{dbHost,dependsOn},postgres:{healthcheck,volume},redis:{healthcheck}}}. Trả array lỗi; yêu cầu cả ba service, api trỏ postgres, phụ thuộc postgres và redis, postgres có healthcheck và volume, redis có healthcheck."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "API container kết nối DB bằng hostname nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "127.0.0.1"
+        },
+        {
+          "id": "b",
+          "text": "localhost"
+        },
+        {
+          "id": "c",
+          "text": "Tên service postgres"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "localhost trong API trỏ chính API, DNS Compose phân giải postgres.",
+      "misconceptionNote": "Đáp án khác nhầm vai trò hoặc thời điểm áp dụng của cơ chế này.",
+      "difficulty": "beginner",
+      "testedConcept": "service DNS"
+    },
+    {
+      "id": "q2",
+      "question": "depends_on service_healthy đảm bảo điều gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tự migration"
+        },
+        {
+          "id": "b",
+          "text": "DB không bao giờ ngắt"
+        },
+        {
+          "id": "c",
+          "text": "Đợi healthcheck thành công lúc startup"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Sau startup DB vẫn có thể lỗi nên cần retry.",
+      "misconceptionNote": "Đáp án khác nhầm vai trò hoặc thời điểm áp dụng của cơ chế này.",
+      "difficulty": "intermediate",
+      "testedConcept": "startup ordering"
+    },
+    {
+      "id": "q3",
+      "question": "Named volume giữ gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Image layer"
+        },
+        {
+          "id": "b",
+          "text": "Dữ liệu qua lần thay container"
+        },
+        {
+          "id": "c",
+          "text": "Secret của Actions"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Volume độc lập với writable layer container.",
+      "misconceptionNote": "Đáp án khác nhầm vai trò hoặc thời điểm áp dụng của cơ chế này.",
+      "difficulty": "beginner",
+      "testedConcept": "persistent volume"
+    },
+    {
+      "id": "q4",
+      "question": "ports trong Compose phục vụ gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Thay DNS service"
+        },
+        {
+          "id": "b",
+          "text": "Kết nối nội bộ bắt buộc"
+        },
+        {
+          "id": "c",
+          "text": "Xuất cổng ra host"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Services có thể nói chuyện qua network/cổng container mà không publish host port.",
+      "misconceptionNote": "Đáp án khác nhầm vai trò hoặc thời điểm áp dụng của cơ chế này.",
+      "difficulty": "intermediate",
+      "testedConcept": "port mapping"
+    },
+    {
+      "id": "q5",
+      "question": "Lệnh Compose hiện đại là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "docker-compose bắt buộc"
+        },
+        {
+          "id": "b",
+          "text": "docker compose"
+        },
+        {
+          "id": "c",
+          "text": "npm compose"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Compose plugin dùng docker compose.",
+      "misconceptionNote": "Đáp án khác nhầm vai trò hoặc thời điểm áp dụng của cơ chế này.",
+      "difficulty": "beginner",
+      "testedConcept": "Compose CLI"
+    }
+  ],
+  "summary": [
+    "Tên service là hostname trong network mặc định, ví dụ postgres:5432; localhost trong API container trỏ về chính API container.",
+    "Named volume giữ dữ liệu PostgreSQL qua lần thay container.",
+    "Không gắn volume cho node_modules từ host tùy tiện."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "express": "5",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

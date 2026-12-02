@@ -1,0 +1,273 @@
+{
+  "id": "js-esm-modules-basics",
+  "moduleId": "00-js-backend-foundations",
+  "order": 12,
+  "slug": "js-esm-modules-basics",
+  "title": "ES Modules (import/export) & Dynamic Imports",
+  "description": "Tổ chức codebase hiện đại với ESM static imports và dynamic imports.",
+  "prerequisites": [
+    "js-execution-context-hoisting"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 20,
+  "objectives": [
+    "Giải thích module là ranh giới mã và áp dụng vào tình huống backend.",
+    "Giải thích live binding và đường dẫn và áp dụng vào tình huống backend.",
+    "Giải thích tác dụng phụ và cấu trúc và áp dụng vào tình huống backend."
+  ],
+  "importanceReason": "Nền tảng bắt buộc để hiểu và xây dựng backend Node.js an toàn.",
+  "learnContent": {
+    "whyThisMatters": "Tổ chức codebase hiện đại với ESM static imports và dynamic imports. Đây là nền tảng cần nắm vững trước các module sau.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Module là ranh giới mã",
+        "content": "ES module cho phép chia chương trình thành tệp có export/import tường minh. Named export phù hợp nhiều hàm; default export chỉ có một mỗi module. Import được phân tích trước khi chạy nên lỗi đường dẫn thường lộ sớm.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Live binding và đường dẫn",
+        "content": "Named import là live binding tới export, không phải bản sao. Trong Node, relative import ESM cần phần mở rộng tệp như ./math.js; tên gói được resolve qua package exports.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Tác dụng phụ và cấu trúc",
+        "content": "Code ở top level của module chạy một lần khi module được nạp. Tránh side effect bất ngờ; tách logic thuần để dễ test. Node hỗ trợ .mjs hoặc package.json có type: module.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Node dựng module graph từ các import tĩnh, resolve đường dẫn, liên kết các export rồi mới đánh giá code. Vì các binding liên kết trước giai đoạn chạy, vòng phụ thuộc có thể tồn tại nhưng đọc binding trước lúc khởi tạo vẫn gây lỗi. Dynamic import() trả Promise và hữu ích khi chỉ cần nạp module theo điều kiện.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Module là ranh giới mã",
+        "language": "javascript",
+        "code": "export const tax = 0.1; export function total(x) { return x * (1 + tax); }",
+        "explanation": "ES module cho phép chia chương trình thành tệp có export/import tường minh. Named export phù hợp nhiều hàm; default export chỉ có một mỗi module. Import được phân tích trước khi chạy nên lỗi đường dẫn thường lộ sớm.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Thiếu đuôi tệp trong relative import",
+        "explanation": "Node ESM thường yêu cầu import ./math.js, không tự đoán .js như một số bundler."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Tài liệu tham khảo chính",
+      "url": "https://nodejs.org/api/esm.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tài liệu trực tiếp cho API và khái niệm của bài học."
+    }
+  ],
+  "video": {
+    "videoId": "lY8lz_Pzm78",
+    "url": "https://www.youtube.com/watch?v=lY8lz_Pzm78",
+    "title": "ESModules in Node.js",
+    "instructor": "Thapa Technical",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "hi",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video theo đúng chủ đề; dùng tài liệu đọc để cập nhật hành vi Node.js hiện đại."
+  },
+  "videoSelectionReason": "Video theo đúng chủ đề; tài liệu đọc là nguồn cho chi tiết kỹ thuật hiện đại.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Named export và import giữa hai module",
+      "type": "implement",
+      "instructions": "Tạo named export normalizeName trong names.js và import nó vào index.js để export normalizeUser(raw) trả {name} đã trim và lowercase. Dùng relative import có phần mở rộng .js.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import { normalizeName } from \"./names.js\";\nexport function normalizeUser(raw) {\n  // Trả object có name đã chuẩn hóa.\n}\n",
+        "names.js": "export function normalizeName(value) {\n  // Trim và lowercase.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import { normalizeName } from \"./names.js\";\nexport function normalizeUser(raw) {\n  return { name: normalizeName(raw) };\n}\n",
+        "names.js": "export function normalizeName(value) {\n  return value.trim().toLowerCase();\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "esm-visible",
+          "name": "Import named export",
+          "testCode": "const {normalizeUser}=await importEntry(); assert.deepEqual(normalizeUser(\" Ada \"),{name:\"ada\"});"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Import named export",
+          "testCode": "const {normalizeUser}=await importEntry(); assert.deepEqual(normalizeUser(\" Ada \"),{name:\"ada\"});"
+        },
+        {
+          "id": "esm-required",
+          "name": "Export của module phụ",
+          "testCode": "const {normalizeUser}=await importEntry(); assert.deepEqual(normalizeUser(\" NODE \"),{name:\"node\"});"
+        }
+      ],
+      "hints": [
+        "Đọc kỹ kiểu đầu vào và đầu ra.",
+        "Thử ví dụ đầu tiên trước rồi xét trường hợp biên."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Hai tệp ESM liên kết qua named export/import; normalizeUser trả {name} đã chuẩn hóa."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Named import của ESM có đặc điểm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Live binding"
+        },
+        {
+          "id": "b",
+          "text": "Bản sao cố định"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ dùng với default"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ chạy trong browser"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Named import theo dõi giá trị export hiện tại (live binding), không tạo bản sao độc lập.",
+      "difficulty": "intermediate",
+      "testedConcept": "Module là ranh giới mã"
+    },
+    {
+      "id": "q2",
+      "question": "Relative import ESM trong Node thường cần gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Dấu @"
+        },
+        {
+          "id": "b",
+          "text": "Phần mở rộng tệp"
+        },
+        {
+          "id": "c",
+          "text": "Tên package"
+        },
+        {
+          "id": "d",
+          "text": "Không cần đường dẫn"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Node ESM yêu cầu đường dẫn relative ghi rõ phần mở rộng; bundler có thể che đi quy tắc này.",
+      "difficulty": "intermediate",
+      "testedConcept": "Live binding và đường dẫn"
+    },
+    {
+      "id": "q3",
+      "question": "Module top-level chạy khi nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ khi chạy test"
+        },
+        {
+          "id": "b",
+          "text": "Mỗi lần gọi hàm export"
+        },
+        {
+          "id": "c",
+          "text": "Khi module được nạp lần đầu"
+        },
+        {
+          "id": "d",
+          "text": "Không bao giờ"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Top-level của một module chạy khi nó được nạp; các lần import sau dùng module đã cache.",
+      "difficulty": "intermediate",
+      "testedConcept": "Tác dụng phụ và cấu trúc"
+    },
+    {
+      "id": "q4",
+      "question": "Để bật ESM cho .js trong package, dùng gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "require: false"
+        },
+        {
+          "id": "b",
+          "text": "module: true"
+        },
+        {
+          "id": "c",
+          "text": "esm: on"
+        },
+        {
+          "id": "d",
+          "text": "type: module"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "type: module khiến tệp .js trong package được xử lý như ESM.",
+      "difficulty": "intermediate",
+      "testedConcept": "Module là ranh giới mã"
+    },
+    {
+      "id": "q5",
+      "question": "Named export nên import bằng cú pháp nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "import { fn } from \"./m.js\""
+        },
+        {
+          "id": "b",
+          "text": "require default"
+        },
+        {
+          "id": "c",
+          "text": "import * as default"
+        },
+        {
+          "id": "d",
+          "text": "load fn"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Dấu ngoặc nhọn chọn named export; default export dùng cú pháp import không ngoặc.",
+      "difficulty": "intermediate",
+      "testedConcept": "Live binding và đường dẫn"
+    }
+  ],
+  "summary": [
+    "ES module cho phép chia chương trình thành tệp có export/import tường minh.",
+    "Named import là live binding tới export, không phải bản sao.",
+    "Code ở top level của module chạy một lần khi module được nạp."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

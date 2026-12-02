@@ -1,0 +1,271 @@
+{
+  "id": "node-what-is-nodejs-v8-libuv",
+  "moduleId": "01-web-node-runtime",
+  "order": 3,
+  "slug": "node-what-is-nodejs-v8-libuv",
+  "title": "Node.js là gì? Kiến trúc V8, libuv & Server vs Browser",
+  "description": "Phân biệt môi trường Node.js với browser và vai trò V8 + libuv.",
+  "prerequisites": [
+    "js-event-loop-promises",
+    "web-client-server-dns-http"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích node.js là runtime và áp dụng vào tình huống backend.",
+    "Giải thích v8 và libuv và áp dụng vào tình huống backend.",
+    "Giải thích phù hợp và giới hạn và áp dụng vào tình huống backend."
+  ],
+  "importanceReason": "Nền tảng bắt buộc để hiểu và xây dựng backend Node.js an toàn.",
+  "learnContent": {
+    "whyThisMatters": "Phân biệt môi trường Node.js với browser và vai trò V8 + libuv. Đây là nền tảng cần nắm vững trước các module sau.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Node.js là runtime",
+        "content": "Node.js chạy JavaScript ngoài browser, cung cấp API cho file, process và network. V8 thực thi JS; Node nối V8 với API hệ điều hành và hệ sinh thái module.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "V8 và libuv",
+        "content": "V8 biên dịch và chạy JavaScript. libuv hỗ trợ event loop và một số I/O, đồng thời dùng worker pool cho một số tác vụ như file system và crypto. Không phải mọi tác vụ đều chạy trong worker pool.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Phù hợp và giới hạn",
+        "content": "Node xử lý nhiều I/O đồng thời tốt nhờ nonblocking APIs; tác vụ CPU nặng trên main thread vẫn chặn event loop. Chia nhỏ việc CPU hoặc dùng worker threads khi cần.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Node tích hợp V8 với các binding native. JavaScript callback chạy trên main thread; nhiều network I/O được hệ điều hành thông báo qua event loop, trong khi một số tác vụ như fs và crypto dùng libuv worker pool. Promise giúp điều phối kết quả nhưng không biến code CPU đồng bộ thành nonblocking. Đo tải thực tế trước khi chọn worker threads.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Node.js là runtime",
+        "language": "javascript",
+        "code": "import { versions } from 'node:process'; console.log(versions.node, versions.v8);",
+        "explanation": "Node.js chạy JavaScript ngoài browser, cung cấp API cho file, process và network. V8 thực thi JS; Node nối V8 với API hệ điều hành và hệ sinh thái module.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Node là framework web",
+        "explanation": "Node là runtime; Express là framework xây trên Node."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Tài liệu tham khảo chính",
+      "url": "https://nodejs.org/learn/getting-started/introduction-to-nodejs",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tài liệu trực tiếp cho API và khái niệm của bài học."
+    }
+  ],
+  "video": {
+    "videoId": "QOfROjXytok",
+    "url": "https://www.youtube.com/watch?v=QOfROjXytok",
+    "title": "How Node.js Works: V8 Engine, Event Loop, and Worker Threads",
+    "instructor": "Thapa Technical",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "hi",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video theo đúng chủ đề; dùng tài liệu đọc để cập nhật hành vi Node.js hiện đại."
+  },
+  "videoSelectionReason": "Video theo đúng chủ đề; tài liệu đọc là nguồn cho chi tiết kỹ thuật hiện đại.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Nhận diện runtime từ process.versions",
+      "type": "implement",
+      "instructions": "Import process từ node:process. Viết runtimeInfo() trả {nodeMajor, v8} lấy từ process.versions hiện tại, thay vì hard-code số phiên bản.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import process from \"node:process\";\nexport function runtimeInfo() {\n  // Đọc process.versions.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import process from \"node:process\";\nexport function runtimeInfo() {\n  return {nodeMajor:Number(process.versions.node.split(\".\")[0]),v8:process.versions.v8};\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "runtime-visible",
+          "name": "Phiên bản Node hiện tại",
+          "testCode": "const {runtimeInfo}=await importEntry(); assert.equal(runtimeInfo().nodeMajor,Number(process.versions.node.split(\".\")[0]));"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Phiên bản Node hiện tại",
+          "testCode": "const {runtimeInfo}=await importEntry(); assert.equal(runtimeInfo().nodeMajor,Number(process.versions.node.split(\".\")[0]));"
+        },
+        {
+          "id": "runtime-required",
+          "name": "V8 của runtime hiện tại",
+          "testCode": "const {runtimeInfo}=await importEntry(); assert.equal(runtimeInfo().v8,process.versions.v8);"
+        }
+      ],
+      "hints": [
+        "Đọc kỹ kiểu đầu vào và đầu ra.",
+        "Thử ví dụ đầu tiên trước rồi xét trường hợp biên."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Đọc đúng phiên bản Node và V8 từ runtime hiện tại."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "V8 phụ trách gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Quản lý npm"
+        },
+        {
+          "id": "b",
+          "text": "Lưu dữ liệu SQLite"
+        },
+        {
+          "id": "c",
+          "text": "Phục vụ DNS"
+        },
+        {
+          "id": "d",
+          "text": "Thực thi JavaScript"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "V8 biên dịch và thực thi JavaScript; nó không phải package manager.",
+      "difficulty": "intermediate",
+      "testedConcept": "Node.js là runtime"
+    },
+    {
+      "id": "q2",
+      "question": "libuv liên quan gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "JSON schema"
+        },
+        {
+          "id": "b",
+          "text": "CSS layout"
+        },
+        {
+          "id": "c",
+          "text": "Event loop và một số I/O"
+        },
+        {
+          "id": "d",
+          "text": "HTTP status"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "libuv cung cấp event loop và hỗ trợ nhiều loại I/O cho Node.",
+      "difficulty": "intermediate",
+      "testedConcept": "V8 và libuv"
+    },
+    {
+      "id": "q3",
+      "question": "CPU nặng trên main thread gây gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tăng throughput tự động"
+        },
+        {
+          "id": "b",
+          "text": "Chặn event loop"
+        },
+        {
+          "id": "c",
+          "text": "Tắt DNS"
+        },
+        {
+          "id": "d",
+          "text": "Tạo worker tự động"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "JavaScript CPU nặng trên main thread giữ event loop bận, làm các request khác chậm.",
+      "difficulty": "intermediate",
+      "testedConcept": "Phù hợp và giới hạn"
+    },
+    {
+      "id": "q4",
+      "question": "Node.js là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "JavaScript runtime"
+        },
+        {
+          "id": "b",
+          "text": "Browser"
+        },
+        {
+          "id": "c",
+          "text": "Web framework"
+        },
+        {
+          "id": "d",
+          "text": "Database"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Node là runtime ngoài browser; Express mới là framework web.",
+      "difficulty": "intermediate",
+      "testedConcept": "Node.js là runtime"
+    },
+    {
+      "id": "q5",
+      "question": "Mọi I/O có chạy trong libuv worker pool không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ fetch"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ HTTP"
+        },
+        {
+          "id": "d",
+          "text": "Không"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Một số việc dùng worker pool, còn nhiều network I/O dùng cơ chế sự kiện của hệ điều hành.",
+      "difficulty": "intermediate",
+      "testedConcept": "V8 và libuv"
+    }
+  ],
+  "summary": [
+    "Node.V8 biên dịch và chạy JavaScript.",
+    "Node xử lý nhiều I/O đồng thời tốt nhờ nonblocking APIs; tác vụ CPU nặng trên main thread vẫn chặn event loop."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

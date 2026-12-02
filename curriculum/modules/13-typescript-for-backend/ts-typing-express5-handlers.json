@@ -1,0 +1,291 @@
+{
+  "id": "ts-typing-express5-handlers",
+  "moduleId": "13-typescript-for-backend",
+  "order": 5,
+  "slug": "ts-typing-express5-handlers",
+  "title": "Typing Express 5: Request, Response, Locals & Augmentations",
+  "description": "Khai báo type cho req.user, req.params, req.body và error handlers.",
+  "prerequisites": [
+    "ts-generics-utility-types",
+    "express5-async-error-middleware"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng request có nhiều nguồn input trong Node.js.",
+    "Giải thích và áp dụng middleware chia sẻ identity trong Node.js.",
+    "Giải thích và áp dụng tách handler cho test trong Node.js."
+  ],
+  "importanceReason": "Định kiểu chặt cho Request/Response/Locals của Express 5 tránh việc lạm dụng `any` làm mất toàn bộ giá trị bảo vệ của TypeScript.",
+  "learnContent": {
+    "whyThisMatters": "Khai báo type cho req.user, req.params, req.body và error handlers. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Request có nhiều nguồn input",
+        "content": "Express Request generics mô tả params, res body, req body, query, nhưng không biến URL/body thành dữ liệu hợp lệ. `req.params.id` là string, cần parse positive integer; body từ network vẫn phải qua runtime schema. Response type giúp controller trả đúng shape, không thay output allowlist và authorization.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Middleware chia sẻ identity",
+        "content": "Auth middleware đặt user đã verify vào req hoặc res.locals; khai báo type augmentation hoặc typed locals thay `as any` lặp. Không tin `req.body.userId`. Express 5 tự chuyển rejected Promise của async handler vào error middleware; xử lý domain error thành status và không trả stack.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Tách handler cho test",
+        "content": "Factory nhận repository hoặc db cho phép test route logic với fake req/res mà không bind port. Test id sai 400, không thấy 404, đúng trả DTO. Bài lab `.ts` export typed Express handler function, test direct invocation với response stub; network HTTP integration nằm ở bài testing sau.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Express 5 typings có Request<P,ResBody,ReqBody,ReqQuery,Locals> và Response<ResBody,Locals>. TS type không validate runtime; `Number(\"1x\")` NaN, Number(\"\")=0, nên parse bằng regex rồi safe integer. Handler async rejected Promise được Express 5 bắt khi route thật, nhưng direct test cần await.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "import type {Request,Response} from \"express\";type Params={id:string};async function handler(req:Request<Params>,res:Response){/* parse id */}",
+        "explanation": "Express Request generics mô tả params, res body, req body, query, nhưng không biến URL/body thành dữ liệu hợp lệ. `req.params.id` là string, cần parse positive integer; body từ network vẫn phải qua runtime schema. Response type giúp controller trả đúng shape, không thay output allowlist và authorization.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Dùng `req.params.id as number`",
+        "explanation": "Cast không chuyển string thành number; parse/validate."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Express 5 Error Handling",
+      "url": "https://expressjs.com/en/guide/error-handling.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Async errors."
+    },
+    {
+      "title": "Express Request Type Definitions",
+      "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/blob/master/types/express-serve-static-core/index.d.ts",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Request/Response generics."
+    },
+    {
+      "title": "TypeScript Narrowing",
+      "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Runtime parsing and narrowing."
+    }
+  ],
+  "video": {
+    "videoId": "bYgphDEWwvs",
+    "url": "https://www.youtube.com/watch?v=bYgphDEWwvs",
+    "title": "TypeScript in Express – TypeScript Tutorial",
+    "instructor": "freeCodeCamp.org",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Typed Express task GET handler",
+      "type": "implement",
+      "instructions": "Trong index.ts import type Request,Response từ express. Export makeGetTask(getTask:(id:number)=>{id:number;title:string;internalNote?:string}|undefined) trả async handler(req:Request<{id:string}>,res:Response). id chỉ chữ số positive safe integer, sai status(400).json({error:\"Invalid id\"}); không thấy 404; thấy trả {id,title} không lộ internalNote. Tests gọi handler trực tiếp với stub res, không bind HTTP server.",
+      "entryFile": "index.ts",
+      "starterFiles": {
+        "index.ts": "import type {Request,Response} from \"express\";\nexport function makeGetTask(getTask:(id:number)=>{id:number;title:string;internalNote?:string}|undefined){\n  return async (req:Request<{id:string}>,res:Response)=>{\n    // Parse id và map DTO.\n  };\n}\n"
+      },
+      "referenceSolution": {
+        "index.ts": "import type {Request,Response} from \"express\";\nexport function makeGetTask(getTask:(id:number)=>{id:number;title:string;internalNote?:string}|undefined){return async (req:Request<{id:string}>,res:Response)=>{const raw=req.params.id;if(!/^[0-9]+$/.test(raw)||!Number.isSafeInteger(Number(raw))||Number(raw)<=0)return res.status(400).json({error:\"Invalid id\"});const task=getTask(Number(raw));if(!task)return res.status(404).json({error:\"Not found\"});return res.status(200).json({id:task.id,title:task.title});};}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {makeGetTask}=await importEntry();const out={};const res={status(n){out.status=n;return this},json(x){out.body=x;return this}};await makeGetTask(id=>({id,title:\"A\",internalNote:\"secret\"}))({params:{id:\"1\"}},res);assert.deepEqual(out,{status:200,body:{id:1,title:\"A\"}});"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {makeGetTask}=await importEntry();const out={};const res={status(n){out.status=n;return this},json(x){out.body=x;return this}};await makeGetTask(id=>({id,title:\"A\",internalNote:\"secret\"}))({params:{id:\"1\"}},res);assert.deepEqual(out,{status:200,body:{id:1,title:\"A\"}});"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {makeGetTask}=await importEntry();const out={};const res={status(n){out.status=n;return this},json(x){out.body=x;return this}};await makeGetTask(()=>{throw Error(\"should not query\")})({params:{id:\"1x\"}},res);assert.equal(out.status,400);assert.deepEqual(out.body,{error:\"Invalid id\"});"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {makeGetTask}=await importEntry();const out={};const res={status(n){out.status=n;return this},json(x){out.body=x;return this}};await makeGetTask(()=>undefined)({params:{id:\"42\"}},res);assert.deepEqual(out,{status:404,body:{error:\"Not found\"}});"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Trong index.ts import type Request,Response từ express. Export makeGetTask(getTask:(id:number)=>{id:number;title:string;internalNote?:string}|undefined) trả async handler(req:Request<{id:string}>,res:Response). id chỉ chữ số positive safe integer, sai status(400).json({error:\"Invalid id\"}); không thấy 404; thấy trả {id,title} không lộ internalNote. Tests gọi handler trực tiếp với stub res, không bind HTTP server."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "req.params.id runtime type là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "bigint"
+        },
+        {
+          "id": "b",
+          "text": "number"
+        },
+        {
+          "id": "c",
+          "text": "string"
+        },
+        {
+          "id": "d",
+          "text": "boolean"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "URL path param là string.",
+      "difficulty": "beginner",
+      "testedConcept": "Request có nhiều nguồn input"
+    },
+    {
+      "id": "q2",
+      "question": "Request generic tự validate body không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ strict"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ Express 5"
+        },
+        {
+          "id": "d",
+          "text": "Không"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "TypeScript bị xóa ở runtime.",
+      "difficulty": "beginner",
+      "testedConcept": "Middleware chia sẻ identity"
+    },
+    {
+      "id": "q3",
+      "question": "Express 5 xử lý rejected Promise handler ra sao?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chuyển tới error middleware"
+        },
+        {
+          "id": "b",
+          "text": "Bỏ qua"
+        },
+        {
+          "id": "c",
+          "text": "Tự trả 200"
+        },
+        {
+          "id": "d",
+          "text": "Restart process"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Express 5 nhận async errors.",
+      "difficulty": "beginner",
+      "testedConcept": "Tách handler cho test"
+    },
+    {
+      "id": "q4",
+      "question": "DTO output nên làm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Trả DB row nguyên"
+        },
+        {
+          "id": "b",
+          "text": "Map field được phép"
+        },
+        {
+          "id": "c",
+          "text": "Cast Omit là đủ"
+        },
+        {
+          "id": "d",
+          "text": "Log secret"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Runtime mapping tránh lộ internal fields.",
+      "difficulty": "beginner",
+      "testedConcept": "Request có nhiều nguồn input"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Trong TypeScript + Express 5, vì sao ép kiểu `const id = req.params.id as unknown as number` là sai?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Express luôn đưa path param lên dưới dạng `string` lúc runtime; ép kiểu `as number` chỉ lừa compiler còn thực tế biến vẫn là `string` khiến `id + 1` thành `\"51\"`!"
+        },
+        {
+          "id": "b",
+          "text": "Vì `req.params.id` đã là `number` sẵn rồi"
+        },
+        {
+          "id": "c",
+          "text": "Vì Express 5 cấm route có tham số `:id`"
+        },
+        {
+          "id": "d",
+          "text": "Vì `as number` làm crash V8 engine"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Phải dùng parser/validator thực (`Number(req.params.id)` + `Number.isInteger()` hoặc `z.coerce.number().int().positive()`).",
+      "misconceptionNote": "Type assertion (`as`) không thực hiện bất kỳ chuyển đổi dữ liệu runtime nào.",
+      "difficulty": "intermediate",
+      "testedConcept": "Runtime param parsing vs TS cast"
+    }
+  ],
+  "summary": [
+    "Express Request generics mô tả params, res body, req body, query, nhưng không biến URL/body thành dữ liệu hợp lệ.",
+    "Auth middleware đặt user đã verify vào req hoặc res.Factory nhận repository hoặc db cho phép test route logic với fake req/res mà không bind port."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

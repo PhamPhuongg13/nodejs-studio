@@ -1,0 +1,256 @@
+{
+  "id": "middleware-404-method-not-allowed",
+  "moduleId": "06-middleware-error-handling",
+  "order": 7,
+  "slug": "middleware-404-method-not-allowed",
+  "title": "Xử lý 404 Not Found & 405 Method Not Allowed đúng chuẩn JSON",
+  "description": "Đảm bảo API luôn trả JSON chuẩn khi sai route hoặc sai method.",
+  "prerequisites": [
+    "express5-async-error-middleware"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 20,
+  "objectives": [
+    "Giải thích và áp dụng 404 là path không khớp trong Node.js.",
+    "Giải thích và áp dụng 405 là method không được hỗ trợ trong Node.js.",
+    "Giải thích và áp dụng head/options và thứ tự trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Đảm bảo API luôn trả JSON chuẩn khi sai route hoặc sai method. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "404 là path không khớp",
+        "content": "Sau tất cả routes, middleware cuối trả JSON 404 cho path không biết. Nếu không thêm, Express có thể trả HTML mặc định, không hợp API JSON. Không đặt fallback trước route hợp lệ.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "405 là method không được hỗ trợ",
+        "content": "Nếu path resource được biết nhưng method không được hỗ trợ, trả 405 và header Allow liệt kê method được phép. Express không tự đảm bảo 405 cho mọi route; viết explicit handler hoặc route registry cho API cần chuẩn này. Phân biệt với 404 để client biết đổi method hay URL.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "HEAD/OPTIONS và thứ tự",
+        "content": "Express có thể xử lý HEAD dựa trên GET và OPTIONS tự động trong một số trường hợp; kiểm tra hành vi thực tế trước khi tuyên bố danh sách Allow. Đừng dùng wildcard route cũ của Express 4; 404 middleware app.use sau routes không cần path wildcard.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "405 là response theo resource, không thể suy ra an toàn chỉ từ một handler hiện tại nếu nhiều routers chồng nhau. Bài tập dùng explicit route metadata cho /tasks; trong app lớn giữ registry hoặc API spec và test request method matrix.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "app.get(\"/tasks\",listTasks);app.post(\"/tasks\",createTask);app.all(\"/tasks\",(_req,res)=>res.set(\"Allow\",\"GET, POST\").status(405).json({error:\"Method not allowed\"}));app.use((_req,res)=>res.status(404).json({error:\"Not found\"}));",
+        "explanation": "Sau tất cả routes, middleware cuối trả JSON 404 cho path không biết. Nếu không thêm, Express có thể trả HTML mặc định, không hợp API JSON. Không đặt fallback trước route hợp lệ.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Trả 404 cho method sai trên path đã biết",
+        "explanation": "Client không biết resource tồn tại; 405 và Allow biểu đạt hợp đồng rõ hơn."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "MDN 405 Method Not Allowed",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/405",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Status và Allow header."
+    },
+    {
+      "title": "Express Routing",
+      "url": "https://expressjs.com/en/guide/routing/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Route order và fallback."
+    }
+  ],
+  "video": {
+    "videoId": "DyqVqaf1KnA",
+    "url": "https://www.youtube.com/watch?v=DyqVqaf1KnA",
+    "title": "Error Handling in Express",
+    "instructor": "Jan Goebel",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Tạo 405 và 404 JSON handlers",
+      "type": "implement",
+      "instructions": "Viết methodNotAllowed(allowedMethods) trả Express handler đặt Allow từ danh sách và gửi 405 JSON {error:\"Method not allowed\"}; viết notFound(_req,res) gửi 404 JSON {error:\"Not found\"}. Danh sách method phải không rỗng và chỉ chứa uppercase method token; kiểm tra trước khi tạo handler.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function methodNotAllowed(allowedMethods){\n  // Đặt Allow và trả 405.\n}\nexport function notFound(req,res){\n  // Trả 404 JSON.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function methodNotAllowed(allowedMethods){if(!Array.isArray(allowedMethods)||!allowedMethods.length||!allowedMethods.every(x=>typeof x===\"string\"&&/^[A-Z]+$/.test(x)))throw new TypeError(\"Invalid methods\");const allow=[...new Set(allowedMethods)].join(\", \");return (_req,res)=>res.set(\"Allow\",allow).status(405).json({error:\"Method not allowed\"});}\nexport function notFound(_req,res){return res.status(404).json({error:\"Not found\"});}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {methodNotAllowed}=await importEntry();const calls=[];const res={set(...x){calls.push(x);return this},status(n){calls.push(n);return this},json(x){calls.push(x)}};methodNotAllowed([\"GET\",\"POST\"])({},res);assert.deepEqual(calls,[[\"Allow\",\"GET, POST\"],405,{error:\"Method not allowed\"}]);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {methodNotAllowed}=await importEntry();const calls=[];const res={set(...x){calls.push(x);return this},status(n){calls.push(n);return this},json(x){calls.push(x)}};methodNotAllowed([\"GET\",\"POST\"])({},res);assert.deepEqual(calls,[[\"Allow\",\"GET, POST\"],405,{error:\"Method not allowed\"}]);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {notFound}=await importEntry();const calls=[];const res={status(n){calls.push(n);return this},json(x){calls.push(x)}};notFound({},res);assert.deepEqual(calls,[404,{error:\"Not found\"}]);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {methodNotAllowed}=await importEntry();assert.throws(()=>methodNotAllowed([]),TypeError);assert.throws(()=>methodNotAllowed([\"get\"]),TypeError);const calls=[];const res={set(k,v){calls.push(v);return this},status(){return this},json(){}};methodNotAllowed([\"GET\",\"GET\"])({},res);assert.deepEqual(calls,[\"GET\"]);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết methodNotAllowed(allowedMethods) trả Express handler đặt Allow từ danh sách và gửi 405 JSON {error:\"Method not allowed\"}; viết notFound(_req,res) gửi 404 JSON {error:\"Not found\"}. Danh sách method phải không rỗng và chỉ chứa uppercase method token; kiểm tra trước khi tạo handler."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "404 nghĩa gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Method sai trên path biết"
+        },
+        {
+          "id": "b",
+          "text": "Resource/path không tìm thấy"
+        },
+        {
+          "id": "c",
+          "text": "Server crash"
+        },
+        {
+          "id": "d",
+          "text": "Tạo xong"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "404 dùng khi target không tồn tại.",
+      "difficulty": "intermediate",
+      "testedConcept": "404 là path không khớp"
+    },
+    {
+      "id": "q2",
+      "question": "405 nên kèm header gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Allow"
+        },
+        {
+          "id": "b",
+          "text": "Set-Cookie"
+        },
+        {
+          "id": "c",
+          "text": "ETag"
+        },
+        {
+          "id": "d",
+          "text": "Origin"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Allow chỉ ra method resource hỗ trợ.",
+      "difficulty": "intermediate",
+      "testedConcept": "405 là method không được hỗ trợ"
+    },
+    {
+      "id": "q3",
+      "question": "Express tự trả JSON 404 đúng schema API không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ Node 24"
+        },
+        {
+          "id": "b",
+          "text": "Có luôn"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ với POST"
+        },
+        {
+          "id": "d",
+          "text": "Không mặc định"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Cần fallback JSON handler để giữ hợp đồng API.",
+      "difficulty": "intermediate",
+      "testedConcept": "HEAD/OPTIONS và thứ tự"
+    },
+    {
+      "id": "q4",
+      "question": "404 fallback nên đặt đâu?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Trước parser luôn"
+        },
+        {
+          "id": "b",
+          "text": "Trước routes"
+        },
+        {
+          "id": "c",
+          "text": "Sau routes"
+        },
+        {
+          "id": "d",
+          "text": "Trong static asset"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Fallback sớm sẽ chặn route hợp lệ.",
+      "difficulty": "intermediate",
+      "testedConcept": "404 là path không khớp"
+    }
+  ],
+  "summary": [
+    "Sau tất cả routes, middleware cuối trả JSON 404 cho path không biết.",
+    "Nếu path resource được biết nhưng method không được hỗ trợ, trả 405 và header Allow liệt kê method được phép.",
+    "Express có thể xử lý HEAD dựa trên GET và OPTIONS tự động trong một số trường hợp; kiểm tra hành vi thực tế trước khi tuyên bố danh sách Allow."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

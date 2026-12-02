@@ -1,0 +1,284 @@
+{
+  "id": "http-methods-anatomy-transaction",
+  "moduleId": "04-native-http-networking",
+  "order": 1,
+  "slug": "http-methods-anatomy-transaction",
+  "title": "Anatomy of an HTTP Transaction & HTTP Methods",
+  "description": "Hiểu request/response streams và ngữ nghĩa chuẩn các HTTP methods.",
+  "prerequisites": [
+    "web-client-server-dns-http",
+    "node-streams-fundamentals"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng request và response là hai chiều trong Node.js.",
+    "Giải thích và áp dụng ngữ nghĩa method trong Node.js.",
+    "Giải thích và áp dụng body và stream trong Node.js."
+  ],
+  "importanceReason": "Hiểu sâu request/response stream và ngữ nghĩa từng HTTP method là nền tảng thiết kế mọi REST API chuẩn xác.",
+  "learnContent": {
+    "whyThisMatters": "Hiểu request/response streams và ngữ nghĩa chuẩn các HTTP methods. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Request và response là hai chiều",
+        "content": "Client gửi request gồm method, target URL, headers và có thể body. Server đọc IncomingMessage dạng stream rồi gửi ServerResponse với status, headers và body. Một TCP kết nối có thể phục vụ nhiều request tùy phiên bản HTTP.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Ngữ nghĩa method",
+        "content": "GET đọc resource và phải an toàn về side effect theo hợp đồng HTTP; HEAD giống GET nhưng không gửi body response; POST thường tạo hoặc thực hiện hành động; PUT thay thế trạng thái, PATCH sửa một phần, DELETE xóa.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Body và stream",
+        "content": "Không giả định request body luôn có hoặc luôn JSON. Đọc theo stream, giới hạn byte, kiểm tra Content-Type rồi parse; response có thể stream dữ liệu thay vì gom vào RAM. Method name không tự bảo vệ endpoint: server phải thực thi đúng ngữ nghĩa.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Trong node:http, request là IncomingMessage (Readable) và response là ServerResponse (Writable). Headers được gửi trước body; sau khi end không thể ghi tiếp. Nếu request body không được tiêu thụ hoặc hủy phù hợp, kết nối có thể bị giữ tài nguyên.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "import {createServer} from \"node:http\";const server=createServer((req,res)=>{res.writeHead(200,{\"content-type\":\"text/plain\"});res.end(req.method)});",
+        "explanation": "Client gửi request gồm method, target URL, headers và có thể body. Server đọc IncomingMessage dạng stream rồi gửi ServerResponse với status, headers và body. Một TCP kết nối có thể phục vụ nhiều request tùy phiên bản HTTP.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Dùng GET để thay đổi dữ liệu",
+        "explanation": "GET có thể bị cache, prefetch hoặc crawler gọi; side effect nên dùng method phù hợp."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js Anatomy of HTTP Transaction",
+      "url": "https://nodejs.org/learn/http/anatomy-of-an-http-transaction",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Request/response stream trong node:http."
+    },
+    {
+      "title": "MDN HTTP Methods",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Ngữ nghĩa các method."
+    }
+  ],
+  "video": {
+    "videoId": "FsLW4v9Jk5A",
+    "url": "https://www.youtube.com/watch?v=FsLW4v9Jk5A",
+    "title": "Creating a Web Server in Node.js (HTTP Module)",
+    "instructor": "Thapa Technical",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "hi",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Phân loại method theo HTTP semantics",
+      "type": "implement",
+      "instructions": "Viết methodInfo(method) nhận string method và trả {safe,idempotent} cho GET/HEAD (true,true), PUT/DELETE (false,true), POST/PATCH (false,false). Ném RangeError với method khác. Đây là ngữ nghĩa chuẩn, không phải bảo đảm implementation tuân thủ.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function methodInfo(method) {\n  // Ánh xạ method chuẩn.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function methodInfo(method) {\n  const map={GET:[true,true],HEAD:[true,true],PUT:[false,true],DELETE:[false,true],POST:[false,false],PATCH:[false,false]};\n  const pair=map[method];if(!pair)throw new RangeError(\"Unsupported method\");\n  return {safe:pair[0],idempotent:pair[1]};\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {methodInfo}=await importEntry();assert.deepEqual(methodInfo(\"GET\"),{safe:true,idempotent:true});"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {methodInfo}=await importEntry();assert.deepEqual(methodInfo(\"GET\"),{safe:true,idempotent:true});"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {methodInfo}=await importEntry();assert.deepEqual(methodInfo(\"PUT\"),{safe:false,idempotent:true});assert.deepEqual(methodInfo(\"POST\"),{safe:false,idempotent:false});"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {methodInfo}=await importEntry();assert.throws(()=>methodInfo(\"TRACE\"),RangeError);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "http-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết methodInfo(method) nhận string method và trả {safe,idempotent} cho GET/HEAD (true,true), PUT/DELETE (false,true), POST/PATCH (false,false). Ném RangeError với method khác. Đây là ngữ nghĩa chuẩn, không phải bảo đảm implementation tuân thủ."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "IncomingMessage là loại stream gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Writable"
+        },
+        {
+          "id": "b",
+          "text": "Readable"
+        },
+        {
+          "id": "c",
+          "text": "Transform"
+        },
+        {
+          "id": "d",
+          "text": "Duplex mặc định"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Request body được đọc dần từ IncomingMessage, một Readable stream.",
+      "difficulty": "beginner",
+      "testedConcept": "Request và response là hai chiều"
+    },
+    {
+      "id": "q2",
+      "question": "ServerResponse là loại stream gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Writable"
+        },
+        {
+          "id": "b",
+          "text": "Readable"
+        },
+        {
+          "id": "c",
+          "text": "FileHandle"
+        },
+        {
+          "id": "d",
+          "text": "Promise"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Server ghi status, headers và body vào ServerResponse.",
+      "difficulty": "beginner",
+      "testedConcept": "Ngữ nghĩa method"
+    },
+    {
+      "id": "q3",
+      "question": "GET theo chuẩn nên có tính gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không cache"
+        },
+        {
+          "id": "b",
+          "text": "Luôn tạo mới"
+        },
+        {
+          "id": "c",
+          "text": "Luôn có body"
+        },
+        {
+          "id": "d",
+          "text": "Safe"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "GET được định nghĩa là safe: gọi nó không nên thay đổi trạng thái theo ý nghĩa request.",
+      "difficulty": "beginner",
+      "testedConcept": "Body và stream"
+    },
+    {
+      "id": "q4",
+      "question": "PUT thường dùng để?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Gửi email"
+        },
+        {
+          "id": "b",
+          "text": "Chỉ đọc"
+        },
+        {
+          "id": "c",
+          "text": "Thay thế trạng thái resource"
+        },
+        {
+          "id": "d",
+          "text": "Nâng cấp TLS"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "PUT biểu đạt tạo/thay thế trạng thái tại target URI.",
+      "difficulty": "beginner",
+      "testedConcept": "Request và response là hai chiều"
+    },
+    {
+      "id": "q5",
+      "question": "HEAD khác GET ở response gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không có status"
+        },
+        {
+          "id": "b",
+          "text": "Không có body"
+        },
+        {
+          "id": "c",
+          "text": "Không có headers"
+        },
+        {
+          "id": "d",
+          "text": "Luôn 404"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "HEAD trả metadata như GET nhưng không gửi body representation.",
+      "difficulty": "beginner",
+      "testedConcept": "Ngữ nghĩa method"
+    }
+  ],
+  "summary": [
+    "Client gửi request gồm method, target URL, headers và có thể body.",
+    "GET đọc resource và phải an toàn về side effect theo hợp đồng HTTP; HEAD giống GET nhưng không gửi body response; POST thường tạo hoặc thực hiện hành động; PUT thay thế trạng thái, PATCH sửa một phần, DELETE xóa.",
+    "Không giả định request body luôn có hoặc luôn JSON."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

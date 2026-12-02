@@ -1,0 +1,256 @@
+{
+  "id": "drizzle-migrations-relations",
+  "moduleId": "08-orms-nosql-mongodb",
+  "order": 5,
+  "slug": "drizzle-migrations-relations",
+  "title": "Drizzle Kit Migrations & Relational Queries",
+  "description": "Quản lý schema migrations với drizzle-kit và truy vấn quan hệ.",
+  "prerequisites": [
+    "drizzle-schema-sql-queries"
+  ],
+  "importance": "P2",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng drizzle kit migration trong Node.js.",
+    "Giải thích và áp dụng relations và foreign keys trong Node.js.",
+    "Giải thích và áp dụng thay schema an toàn trong Node.js."
+  ],
+  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "learnContent": {
+    "whyThisMatters": "Quản lý schema migrations với drizzle-kit và truy vấn quan hệ. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Drizzle Kit migration",
+        "content": "Khi sửa schema, Drizzle Kit generate migration SQL rồi áp qua migrate; review SQL và commit cùng code. `push` đồng bộ trực tiếp tiện thử nghiệm nhưng không thay lịch sử migration cho deploy có kiểm soát. Cấu hình dialect và schema path phải khớp môi trường.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Relations và foreign keys",
+        "content": "Relation helpers cho phép truy vấn dữ liệu liên quan bằng API typed; foreign key constraint ở DB là một cơ chế khác, cần khai báo/enforce để giữ toàn vẹn. Đừng nghĩ relation metadata tự tạo mọi FK. Chọn include/with có chủ ý để tránh overfetch hoặc N+1.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Thay schema an toàn",
+        "content": "Thêm cột không null cho bảng có dữ liệu cần default/backfill hoặc nhiều bước. Migration có thể thất bại nửa chừng tùy DB/DDL transaction support; chạy trên bản sao/backup, theo dõi version đã áp dụng. Bài code thực hành migration nguyên tử trên SQLite để thấy invariant; Drizzle Kit CLI không có trong runner.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Drizzle Kit tạo SQL từ diff schema; migration file là artifact review được. Application phải dùng schema code tương ứng version DB, vì deploy app trước migration hoặc ngược lại có thể lỗi. Expand/contract giúp hai version cùng chạy trong giai đoạn chuyển đổi.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "// drizzle.config.ts trỏ schema và dialect; sau khi sửa schema:\n// npx drizzle-kit generate\n// npx drizzle-kit migrate",
+        "explanation": "Khi sửa schema, Drizzle Kit generate migration SQL rồi áp qua migrate; review SQL và commit cùng code. `push` đồng bộ trực tiếp tiện thử nghiệm nhưng không thay lịch sử migration cho deploy có kiểm soát. Cấu hình dialect và schema path phải khớp môi trường.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Chạy push thẳng vào production không review",
+        "explanation": "Schema đổi ngoài migration history và khó rollback/kiểm soát deploy."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Drizzle Migrations",
+      "url": "https://orm.drizzle.team/docs/migrations",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Generate và migrate workflows."
+    },
+    {
+      "title": "Drizzle Relations",
+      "url": "https://orm.drizzle.team/docs/relations",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Relation metadata và query."
+    }
+  ],
+  "video": {
+    "videoId": "Qo-RXkSwOtc",
+    "url": "https://www.youtube.com/watch?v=Qo-RXkSwOtc",
+    "title": "Drizzle ORM First impressions - migrations, relations, queries!",
+    "instructor": "Marius Espejo",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Áp migration thêm cột an toàn trên SQLite",
+      "type": "implement",
+      "instructions": "Viết migrateTaskStatus(db): tạo schema_migrations nếu chưa có; nếu version 2 chưa chạy, trong transaction ALTER TABLE tasks ADD COLUMN status TEXT NOT NULL DEFAULT \"open\" CHECK(status IN (\"open\",\"done\")), ghi version 2 rồi COMMIT; rollback nếu lỗi. Gọi lặp lại không thêm cột lần hai. Đây là SQL migration core; Drizzle Kit sẽ tạo/quản lý file migration tương ứng trong local lab.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function migrateTaskStatus(db){\n  // Version 2 và transaction.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function migrateTaskStatus(db){db.exec(\"CREATE TABLE IF NOT EXISTS schema_migrations(version INTEGER PRIMARY KEY)\");if(db.prepare(\"SELECT 1 FROM schema_migrations WHERE version=2\").get())return;db.exec(\"BEGIN\");try{db.exec(\"ALTER TABLE tasks ADD COLUMN status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','done'));INSERT INTO schema_migrations(version) VALUES(2)\");db.exec(\"COMMIT\")}catch(e){db.exec(\"ROLLBACK\");throw e}}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {migrateTaskStatus}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE tasks(id INTEGER PRIMARY KEY,title TEXT);INSERT INTO tasks VALUES(1,'x')\");migrateTaskStatus(db);assert.equal(db.prepare(\"SELECT status FROM tasks WHERE id=1\").get().status,\"open\");db.close();"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {migrateTaskStatus}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE tasks(id INTEGER PRIMARY KEY,title TEXT);INSERT INTO tasks VALUES(1,'x')\");migrateTaskStatus(db);assert.equal(db.prepare(\"SELECT status FROM tasks WHERE id=1\").get().status,\"open\");db.close();"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {migrateTaskStatus}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE tasks(id INTEGER PRIMARY KEY,title TEXT)\");migrateTaskStatus(db);migrateTaskStatus(db);assert.equal(db.prepare(\"SELECT count(*) AS n FROM schema_migrations WHERE version=2\").get().n,1);db.close();"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {migrateTaskStatus}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE tasks(id INTEGER PRIMARY KEY,title TEXT)\");migrateTaskStatus(db);assert.throws(()=>db.exec(\"INSERT INTO tasks(id,title,status) VALUES(1,'x','bad')\"));db.close();"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết migrateTaskStatus(db): tạo schema_migrations nếu chưa có; nếu version 2 chưa chạy, trong transaction ALTER TABLE tasks ADD COLUMN status TEXT NOT NULL DEFAULT \"open\" CHECK(status IN (\"open\",\"done\")), ghi version 2 rồi COMMIT; rollback nếu lỗi. Gọi lặp lại không thêm cột lần hai. Đây là SQL migration core; Drizzle Kit sẽ tạo/quản lý file migration tương ứng trong local lab."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Drizzle Kit generate tạo gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Video"
+        },
+        {
+          "id": "b",
+          "text": "HTTP route"
+        },
+        {
+          "id": "c",
+          "text": "Cookie"
+        },
+        {
+          "id": "d",
+          "text": "Migration SQL từ schema"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Generate tạo file migration có thể review.",
+      "difficulty": "beginner",
+      "testedConcept": "Drizzle Kit migration"
+    },
+    {
+      "id": "q2",
+      "question": "Relation metadata tự bảo đảm FK DB không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ SQLite"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Không"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ Postgres"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Cần ràng buộc database riêng để enforce toàn vẹn.",
+      "difficulty": "beginner",
+      "testedConcept": "Relations và foreign keys"
+    },
+    {
+      "id": "q3",
+      "question": "Vì sao review migration SQL?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để đổi màu UI"
+        },
+        {
+          "id": "b",
+          "text": "Phát hiện thay đổi phá dữ liệu"
+        },
+        {
+          "id": "c",
+          "text": "Để tạo index tự động luôn"
+        },
+        {
+          "id": "d",
+          "text": "Để bật CORS"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Generated SQL có thể drop/alter dữ liệu ngoài ý muốn.",
+      "difficulty": "beginner",
+      "testedConcept": "Thay schema an toàn"
+    },
+    {
+      "id": "q4",
+      "question": "Expand/contract giúp gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chuyển schema qua nhiều deploy tương thích"
+        },
+        {
+          "id": "b",
+          "text": "Tăng pool"
+        },
+        {
+          "id": "c",
+          "text": "Bỏ backup"
+        },
+        {
+          "id": "d",
+          "text": "Tự tạo relation"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Giai đoạn tương thích cho phép app và DB nâng cấp an toàn.",
+      "difficulty": "beginner",
+      "testedConcept": "Drizzle Kit migration"
+    }
+  ],
+  "summary": [
+    "Khi sửa schema, Drizzle Kit generate migration SQL rồi áp qua migrate; review SQL và commit cùng code.",
+    "Relation helpers cho phép truy vấn dữ liệu liên quan bằng API typed; foreign key constraint ở DB là một cơ chế khác, cần khai báo/enforce để giữ toàn vẹn.",
+    "Thêm cột không null cho bảng có dữ liệu cần default/backfill hoặc nhiều bước."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

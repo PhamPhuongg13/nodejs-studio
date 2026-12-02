@@ -1,0 +1,291 @@
+{
+  "id": "sec-helmet-security-headers-csp",
+  "moduleId": "12-owasp-backend-security",
+  "order": 2,
+  "slug": "sec-helmet-security-headers-csp",
+  "title": "HTTP Security Headers với Helmet & Content-Security-Policy",
+  "description": "Thiết lập các security headers chuẩn chống clickjacking, sniffing và XSS.",
+  "prerequisites": [
+    "sec-owasp-top10-api-overview",
+    "express5-cors-compression-cookies"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng headers thêm lớp bảo vệ browser trong Node.js.",
+    "Giải thích và áp dụng csp nên có chính sách cụ thể trong Node.js.",
+    "Giải thích và áp dụng hsts và reverse proxy trong Node.js."
+  ],
+  "importanceReason": "Thiết lập đúng security headers bằng Helmet chặn ngay phần lớn tấn công clickjacking, MIME sniffing và script injection trên trình duyệt.",
+  "learnContent": {
+    "whyThisMatters": "Thiết lập các security headers chuẩn chống clickjacking, sniffing và XSS. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Headers thêm lớp bảo vệ browser",
+        "content": "Helmet thiết lập nhiều HTTP security headers cho Express, như X-Content-Type-Options: nosniff, Referrer-Policy, Content-Security-Policy và HSTS tùy cấu hình. CSP giảm tác động của một số XSS bằng giới hạn nguồn script/style; không thay output encoding, input validation hay authorization. API JSON thuần ít cần CSP trên JSON response, nhưng UI học tập cần CSP phù hợp.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "CSP nên có chính sách cụ thể",
+        "content": "default-src 'self', script-src 'self', object-src 'none', base-uri 'self', frame-ancestors 'none' là điểm đầu cho trang không nhúng/không inline. Nếu cần YouTube iframe, thêm frame-src https://www.youtube.com hoặc youtube-nocookie.com theo app thực; không mở script-src * chỉ để hết lỗi. Nonce/hash cho inline script khi cần, tránh unsafe-inline.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "HSTS và reverse proxy",
+        "content": "HSTS chỉ bật khi site HTTPS ổn định; max-age và includeSubDomains phải xét toàn bộ domains. Helmet không tự bật TLS và không làm API chống CSRF. Với Express, app.disable(\"x-powered-by\") giảm fingerprint. Lab tạo policy header deterministic; package Helmet chưa cài trong repo, nên không giả sử middleware chạy.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "CSP directive là danh sách nguồn cho từng loại tài nguyên; frame-src điều khiển iframe mà trang tải, frame-ancestors điều khiển ai được nhúng trang của bạn. Cần kiểm thực tế bằng browser console/report-only trước khi enforce, nhất là editor/video embeds.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "app.use(helmet({contentSecurityPolicy:{directives:{defaultSrc:[\"'self'\"],frameSrc:[\"'self'\",\"https://www.youtube.com\"]}}}));",
+        "explanation": "Helmet thiết lập nhiều HTTP security headers cho Express, như X-Content-Type-Options: nosniff, Referrer-Policy, Content-Security-Policy và HSTS tùy cấu hình. CSP giảm tác động của một số XSS bằng giới hạn nguồn script/style; không thay output encoding, input validation hay authorization. API JSON thuần ít cần CSP trên JSON response, nhưng UI học tập cần CSP phù hợp.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Tắt CSP hoàn toàn khi YouTube iframe bị chặn",
+        "explanation": "Chỉ mở frame-src tới origin cần thiết và test các panel khác."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Helmet documentation",
+      "url": "https://github.com/helmetjs/helmet/blob/main/README.md",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Headers và CSP config."
+    },
+    {
+      "title": "MDN CSP",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Directive và enforcement."
+    },
+    {
+      "title": "OWASP Secure Headers",
+      "url": "https://owasp.org/www-project-secure-headers/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Khuyến nghị header."
+    }
+  ],
+  "video": {
+    "videoId": "Tm9wk72VGAQ",
+    "url": "https://www.youtube.com/watch?v=Tm9wk72VGAQ",
+    "title": "Setting HTTP Security Headers using Helmet",
+    "instructor": "procademy",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Tạo CSP cho trang có YouTube iframe",
+      "type": "implement",
+      "instructions": "Export securityHeaders({embedYouTube=false}={}). Validate boolean. Trả object có \"X-Content-Type-Options\":\"nosniff\", \"Referrer-Policy\":\"strict-origin-when-cross-origin\", \"Content-Security-Policy\" gồm default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; frame-src 'self' và thêm https://www.youtube.com khi embedYouTube=true. Không thêm unsafe-inline hay wildcard.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function securityHeaders({embedYouTube=false}={}){\n  // CSP theo nhu cầu iframe.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function securityHeaders({embedYouTube=false}={}){if(typeof embedYouTube!==\"boolean\")throw new TypeError(\"Invalid option\");const frame=embedYouTube?\"'self' https://www.youtube.com\":\"'self'\";return {\"X-Content-Type-Options\":\"nosniff\",\"Referrer-Policy\":\"strict-origin-when-cross-origin\",\"Content-Security-Policy\":`default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; frame-src ${frame}`};}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {securityHeaders}=await importEntry();const h=securityHeaders({embedYouTube:true});assert.ok(h[\"Content-Security-Policy\"].includes(\"frame-src 'self' https://www.youtube.com\"));assert.equal(h[\"X-Content-Type-Options\"],\"nosniff\");"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {securityHeaders}=await importEntry();const h=securityHeaders({embedYouTube:true});assert.ok(h[\"Content-Security-Policy\"].includes(\"frame-src 'self' https://www.youtube.com\"));assert.equal(h[\"X-Content-Type-Options\"],\"nosniff\");"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {securityHeaders}=await importEntry();const h=securityHeaders();assert.ok(h[\"Content-Security-Policy\"].includes(\"object-src 'none'\"));assert.ok(!h[\"Content-Security-Policy\"].includes(\"youtube.com\"));assert.ok(!h[\"Content-Security-Policy\"].includes(\"unsafe-inline\"));"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {securityHeaders}=await importEntry();assert.throws(()=>securityHeaders({embedYouTube:\"yes\"}),TypeError);const c=securityHeaders({embedYouTube:true})[\"Content-Security-Policy\"];assert.ok(c.includes(\"frame-ancestors 'none'\"));assert.ok(!c.includes(\"script-src *\"));"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Export securityHeaders({embedYouTube=false}={}). Validate boolean. Trả object có \"X-Content-Type-Options\":\"nosniff\", \"Referrer-Policy\":\"strict-origin-when-cross-origin\", \"Content-Security-Policy\" gồm default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; frame-src 'self' và thêm https://www.youtube.com khi embedYouTube=true. Không thêm unsafe-inline hay wildcard."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "CSP frame-src điều khiển gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Cookie expiry"
+        },
+        {
+          "id": "b",
+          "text": "Ai nhúng trang của bạn"
+        },
+        {
+          "id": "c",
+          "text": "SQL query"
+        },
+        {
+          "id": "d",
+          "text": "Nguồn iframe trang tải"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "frame-src hạn chế frame nguồn bên ngoài.",
+      "difficulty": "beginner",
+      "testedConcept": "Headers thêm lớp bảo vệ browser"
+    },
+    {
+      "id": "q2",
+      "question": "frame-ancestors điều khiển gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Script inline"
+        },
+        {
+          "id": "b",
+          "text": "Nguồn video tải"
+        },
+        {
+          "id": "c",
+          "text": "Ai được nhúng trang của bạn"
+        },
+        {
+          "id": "d",
+          "text": "HTTP method"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Directive chống clickjacking bằng giới hạn ancestors.",
+      "difficulty": "beginner",
+      "testedConcept": "CSP nên có chính sách cụ thể"
+    },
+    {
+      "id": "q3",
+      "question": "Helmet có thay output encoding không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có"
+        },
+        {
+          "id": "b",
+          "text": "Không"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ với CSP"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ Express 5"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "CSP là defense in depth.",
+      "difficulty": "beginner",
+      "testedConcept": "HSTS và reverse proxy"
+    },
+    {
+      "id": "q4",
+      "question": "HSTS nên bật khi nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Khi HTTPS ổn định và đã xét domains"
+        },
+        {
+          "id": "b",
+          "text": "Trên HTTP local mọi lúc"
+        },
+        {
+          "id": "c",
+          "text": "Để sửa SQLi"
+        },
+        {
+          "id": "d",
+          "text": "Để gửi email"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "HSTS ép HTTPS cho các lần truy cập sau.",
+      "difficulty": "beginner",
+      "testedConcept": "Headers thêm lớp bảo vệ browser"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Header `X-Content-Type-Options: nosniff` ngăn chặn kiểu tấn công nào trên trình duyệt?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Mã hóa cookie trong localStorage"
+        },
+        {
+          "id": "b",
+          "text": "Ngăn SQL Injection trong Postgres"
+        },
+        {
+          "id": "c",
+          "text": "Ngăn brute-force password"
+        },
+        {
+          "id": "d",
+          "text": "Ngăn trình duyệt tự ý \"đoán\" (MIME sniffing) một file upload (ví dụ ảnh giả mạo chứa `<script>`) thành HTML/JavaScript để thực thi"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "`nosniff` buộc trình duyệt tuân thủ đúng `Content-Type` do server khai báo, đóng lỗ hổng XSS qua file upload tĩnh.",
+      "misconceptionNote": "Vẫn phải kiểm tra magic bytes, đổi tên file và serve user upload từ domain cô lập hoặc với `Content-Disposition: attachment`.",
+      "difficulty": "intermediate",
+      "testedConcept": "MIME sniffing defense with nosniff"
+    }
+  ],
+  "summary": [
+    "Helmet thiết lập nhiều HTTP security headers cho Express, như X-Content-Type-Options: nosniff, Referrer-Policy, Content-Security-Policy và HSTS tùy cấu hình.default-src 'self', script-src 'self', object-src 'none', base-uri 'self', frame-ancestors 'none' là điểm đầu cho trang không nhúng/không inline.",
+    "HSTS chỉ bật khi site HTTPS ổn định; max-age và includeSubDomains phải xét toàn bộ domains."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

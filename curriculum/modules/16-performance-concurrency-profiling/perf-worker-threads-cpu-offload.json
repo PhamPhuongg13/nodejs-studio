@@ -1,0 +1,251 @@
+{
+  "id": "perf-worker-threads-cpu-offload",
+  "moduleId": "16-performance-concurrency-profiling",
+  "order": 4,
+  "slug": "perf-worker-threads-cpu-offload",
+  "title": "node:worker_threads cho Tác vụ CPU-Bound & MessagePort",
+  "description": "Đẩy tác vụ CPU-bound nặng ra khỏi main Event Loop sang node:worker_threads và giao tiếp qua MessagePort.",
+  "objectives": [
+    "Phân biệt khi nào nên dùng Event Loop (I/O-bound) vs `node:worker_threads` (CPU-bound).",
+    "Hiểu cách `Worker`, `parentPort`, `workerData` và `MessageChannel`/`MessagePort` hoạt động.",
+    "Biết chi phí khởi tạo V8 isolate của Worker và chi phí Structured Clone khi gửi dữ liệu."
+  ],
+  "prerequisites": [
+    "async-event-loop-starvation"
+  ],
+  "importance": "P1",
+  "importanceReason": "Các tác vụ CPU-bound (resize ảnh, sinh PDF, tính toán phức tạp, băm nặng không async) nếu chạy trên main thread sẽ làm treo toàn bộ các request HTTP khác; `worker_threads` giải quyết tận gốc bài toán này trong cùng một process.",
+  "estimatedStudyMinutes": 30,
+  "learnContent": {
+    "whyThisMatters": "Node.js không hề 'chỉ có một luồng' cho mọi việc: I/O được libuv xử lý bất đồng bộ, nhưng JavaScript của bạn mặc định chỉ chạy trên 1 main thread. Khi endpoint `/reports/export` tính toán mất 800ms CPU, toàn bộ người dùng gọi `/login` phải chờ 800ms. `node:worker_threads` tạo các V8 isolates độc lập trong cùng process để chạy song song CPU thực thụ.",
+    "sections": [
+      {
+        "id": "worker-threads-vs-io",
+        "title": "1. Khi nào dùng worker_threads? (Không dùng cho Network/File I/O!)",
+        "calloutType": "concept",
+        "content": "- **KHÔNG dùng `worker_threads` cho HTTP calls hoặc đọc/ghi file thông thường**: Node.js built-in async I/O (libuv) đã chạy song song hiệu quả hơn nhiều và không tốn RAM tạo V8 isolate.\n- **CHỈ dùng `worker_threads` cho tác vụ CPU-bound thuần JS/WASM**: parse CSV/XML hàng trăm MB, xử lý ảnh/âm thanh, thuật toán đồ thị, mã hóa/ký đồng bộ nặng."
+      },
+      {
+        "id": "message-port-communication",
+        "title": "2. Giao tiếp qua MessagePort / MessageChannel & Structured Clone",
+        "calloutType": "tip",
+        "content": "Mỗi Worker có V8 heap và Event Loop riêng, không chia sẻ biến JS trực tiếp. Dữ liệu gửi qua `port.postMessage(data)` được sao chép bằng **Structured Clone Algorithm** (hoặc chuyển quyền sở hữu zero-copy qua Transferables).\n\n`MessageChannel` tạo cặp `port1`/`port2` liên kết hai chiều chuẩn Web/Node. Trong bài tập sandbox an toàn hôm nay (nơi `--allow-worker` bị tắt để bảo mật), ta thực hành trực tiếp giao thức `MessageChannel` / `MessagePort` để thiết kế hợp đồng request-response RPC với timeout và error propagation y hệt giao tiếp với Worker thật!"
+      },
+      {
+        "id": "modern-update-node24",
+        "title": "Cập nhật hiện đại (Node 24+): Dùng Worker Pool thay vì spawn Worker mỗi request",
+        "calloutType": "modern-update",
+        "content": "Khởi tạo `new Worker(...)` tốn ~20–50ms và vài chục MB RAM cho mỗi V8 isolate. Trong production Node 24+, luôn tái sử dụng một **Worker Pool** (ví dụ `piscina` hoặc tự viết với số lượng worker bằng `os.availableParallelism()`) thay vì tạo mới và hủy Worker cho từng request."
+      }
+    ],
+    "underTheHood": "`node:worker_threads` chia sẻ cùng PID với main process nhưng mỗi Worker có `v8::Isolate` và `uv_loop_t` riêng. Nếu Worker gặp `uncaughtException` không bắt, chỉ Worker đó thoát với event `'error'`/`'exit'` chứ không kéo sập main thread nếu bạn xử lý sự kiện đúng.",
+    "codeExamples": [
+      {
+        "id": "ex-worker-is-main-thread",
+        "title": "Mẫu chuẩn Worker Thread đa dụng trong Node.js",
+        "language": "javascript",
+        "code": "import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';\nif (isMainThread) {\n  // Main thread: new Worker(new URL(import.meta.url), { workerData: { n: 40 } })\n} else {\n  parentPort.postMessage(workerData.n * 2);\n}",
+        "explanation": "Kiểm tra `isMainThread` giúp cùng một file vừa điều phối ở main thread vừa thực thi logic nặng trong worker (lưu ý trong sandbox bảo mật, worker_threads bị chặn; hãy chạy mẫu này ở terminal local).",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Spawn new Worker() bên trong mỗi HTTP request",
+        "wrongCode": "app.post('/hash', (req, res) => { const w = new Worker('./hash.js'); /* tạo 1000 workers nếu có 1000 req! -> OOM */ });",
+        "rightCode": "// Khởi tạo Worker Pool kích thước cố định (ví dụ os.availableParallelism()) lúc boot server và đẩy task vào hàng đợi.",
+        "explanation": "Tạo quá nhiều V8 isolates đồng thời làm cạn sạch RAM trên máy 8GB và context-switch CPU chậm hơn chạy tuần tự."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js API Reference: Worker Threads (node:worker_threads)",
+      "url": "https://nodejs.org/api/worker_threads.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Đặc tả chính thức Worker, parentPort, workerData, MessageChannel và Transferable."
+    },
+    {
+      "title": "Node.js Official Learn: Don't Block the Event Loop",
+      "url": "https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Phân tích chiến lược partitioning và offloading CPU-bound tasks sang worker pool."
+    }
+  ],
+  "video": {
+    "videoId": "Vej327jN8WI",
+    "url": "https://www.youtube.com/watch?v=Vej327jN8WI",
+    "title": "Worker Threads in Node.js: The Secret to High-Performance Backends 🔥",
+    "instructor": "ByteMonk",
+    "publishedAt": "2024-03-01",
+    "duration": "7:52",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Trình bày súc tích vai trò của Worker Threads để offload CPU-bound tasks trong backend Node.js."
+  },
+  "videoSelectionReason": "Giải thích trực quan lý do cần Worker Threads khi gặp CPU-bound workloads; bài học kết hợp thực hành giao thức MessagePort RPC.",
+  "codeExercises": [
+    {
+      "id": "ex-messageport-worker-rpc",
+      "title": "Xây dựng Worker MessagePort RPC Bridge (Request/Response & Timeout)",
+      "type": "implement",
+      "instructions": "Trong môi trường `SandboxRunner` (nơi spawn worker OS bị khóa để bảo mật), giao thức giao tiếp với Worker vẫn dùng chuẩn **`MessageChannel` / `MessagePort`** của Node 24!\nHoàn thiện `createPortWorkerBridge(workerHandler)` trong `index.js`:\n- Tạo `const { port1, port2 } = new MessageChannel()` (`port1` ở phía Main, `port2` ở phía Worker).\n- Gắn listener trên `port2`: mỗi message `{ id, payload }` nhận được sẽ chạy `Promise.resolve().then(() => workerHandler(payload))`, rồi gửi trả `{ id, ok: true, result }` hoặc `{ id, ok: false, error: err.message }` về `port2.postMessage(...)`.\n- Trả về object `{ runTask(payload, timeoutMs = 1000), close() }`:\n  - `runTask` tạo `id` duy nhất, lưu Promise resolver vào `pending` Map, đặt timer timeout (nếu quá `timeoutMs` xóa khỏi pending và reject `new Error('Worker task timed out')`), rồi gửi `{ id, payload }` qua `port1.postMessage(...)`.\n  - Khi `port1` nhận phản hồi `{ id, ok, result, error }`, dọn timer, xóa khỏi `pending`, và resolve `result` hoặc reject `new Error(error)`.\n  - `close()`: reject mọi pending tasks với `new Error('Worker bridge closed')`, xóa timers và đóng `port1.close()`, `port2.close()`.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function createPortWorkerBridge(workerHandler) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function createPortWorkerBridge(workerHandler) {\n  if (typeof workerHandler !== 'function') {\n    throw new TypeError('workerHandler must be a function');\n  }\n  const { port1, port2 } = new MessageChannel();\n  const pending = new Map();\n  let nextId = 1;\n  let closed = false;\n\n  port2.on('message', async (msg) => {\n    try {\n      const result = await workerHandler(msg.payload);\n      if (!closed) {\n        port2.postMessage({ id: msg.id, ok: true, result });\n      }\n    } catch (err) {\n      if (!closed) {\n        const message = err instanceof Error ? err.message : String(err);\n        port2.postMessage({ id: msg.id, ok: false, error: message });\n      }\n    }\n  });\n\n  port1.on('message', (reply) => {\n    const entry = pending.get(reply.id);\n    if (!entry) return;\n    pending.delete(reply.id);\n    clearTimeout(entry.timer);\n    if (reply.ok) {\n      entry.resolve(reply.result);\n    } else {\n      entry.reject(new Error(reply.error));\n    }\n  });\n\n  return {\n    runTask(payload, timeoutMs = 1000) {\n      if (closed) {\n        return Promise.reject(new Error('Worker bridge closed'));\n      }\n      const id = nextId++;\n      return new Promise((resolve, reject) => {\n        const timer = setTimeout(() => {\n          pending.delete(id);\n          reject(new Error('Worker task timed out'));\n        }, timeoutMs);\n        pending.set(id, { resolve, reject, timer });\n        port1.postMessage({ id, payload });\n      });\n    },\n    close() {\n      if (closed) return;\n      closed = true;\n      for (const [id, entry] of pending.entries()) {\n        clearTimeout(entry.timer);\n        entry.reject(new Error('Worker bridge closed'));\n        pending.delete(id);\n      }\n      port1.close();\n      port2.close();\n    },\n  };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-rpc-roundtrip",
+          "name": "Gửi và nhận kết quả qua MessageChannel với correlation id chính xác",
+          "testCode": "const { createPortWorkerBridge } = await importEntry();\nconst bridge = createPortWorkerBridge((n) => n * n);\ntry {\n  const [a, b] = await Promise.all([bridge.runTask(5), bridge.runTask(9)]);\n  assert.equal(a, 25);\n  assert.equal(b, 81);\n} finally { bridge.close(); }"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-error-and-timeout",
+          "name": "Chuyển tiếp lỗi worker và xử lý timeout + close sạch sẽ",
+          "testCode": "const { createPortWorkerBridge } = await importEntry();\nconst bridge = createPortWorkerBridge(async (x) => {\n  if (x === 'boom') throw new Error('CPU_CRASH');\n  await new Promise(r => setTimeout(r, 80));\n  return 'slow';\n});\ntry {\n  await assert.rejects(() => bridge.runTask('boom', 500), /CPU_CRASH/);\n  await assert.rejects(() => bridge.runTask('wait', 20), /timed out/);\n} finally { bridge.close(); }\nawait assert.rejects(() => bridge.runTask('after'), /closed/);"
+        }
+      ],
+      "hints": [
+        "Gắn `id` tăng dần cho mỗi message để ghép đúng phản hồi khi nhiều task chạy song song.",
+        "Luôn gọi `clearTimeout` trong cả nhánh reply thành công, lỗi và `close()`."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Xây dựng kênh RPC hai chiều qua MessageChannel với correlation ID, timeout và close cleanup."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Trường hợp nào sau đây NÊN dùng `node:worker_threads`?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Nén hoặc xử lý ảnh / phân tích dữ liệu CPU-bound nặng trên mảng lớn"
+        },
+        {
+          "id": "b",
+          "text": "Gọi 20 API bên ngoài song song qua fetch()"
+        },
+        {
+          "id": "c",
+          "text": "Truy vấn SQL đơn giản từ PostgreSQL"
+        },
+        {
+          "id": "d",
+          "text": "Trả về JSON tĩnh cho route /health"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "I/O mạng và DB đã bất đồng bộ sẵn qua libuv/OS kernel; chỉ tác vụ ngốn CPU JS/WASM mới cần offload sang Worker Threads.",
+      "misconceptionNote": "Đẩy I/O mạng sang worker threads không giúp nhanh hơn mà còn tốn thêm chi phí serializing qua MessagePort.",
+      "difficulty": "beginner",
+      "testedConcept": "CPU-bound vs I/O-bound"
+    },
+    {
+      "id": "q2",
+      "question": "Cơ chế mặc định khi gọi `port.postMessage(largeObject)` giữa main thread và worker thread là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chia sẻ cùng một con trỏ heap JS trực tiếp"
+        },
+        {
+          "id": "b",
+          "text": "Structured Clone Algorithm (sao chép dữ liệu, trừ khi truyền Transferable hoặc SharedArrayBuffer)"
+        },
+        {
+          "id": "c",
+          "text": "Ghi xuống file tạm trên ổ đĩa"
+        },
+        {
+          "id": "d",
+          "text": "Mã hóa AES-256 trước khi gửi"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Mỗi Worker có V8 heap riêng nên `postMessage` mặc định clone dữ liệu (không truyền được function hay closure).",
+      "misconceptionNote": "Clone object hàng chục MB liên tục qua `postMessage` cũng gây tốn CPU; với binary buffer nên dùng Transferable.",
+      "difficulty": "intermediate",
+      "testedConcept": "Structured Clone"
+    },
+    {
+      "id": "q3",
+      "question": "Tại sao cần dùng Worker Pool kích thước cố định thay vì `new Worker()` cho mỗi request HTTP?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì Worker Pool tự động kết nối Redis"
+        },
+        {
+          "id": "b",
+          "text": "Vì Node.js chỉ cho phép tối đa 1 Worker cùng lúc"
+        },
+        {
+          "id": "c",
+          "text": "Vì mỗi Worker khởi tạo mất thời gian (~20-50ms) và chiếm vài chục MB RAM cho V8 isolate riêng; spawn tự do sẽ gây OOM khi traffic tăng"
+        },
+        {
+          "id": "d",
+          "text": "Vì `new Worker()` chỉ chạy được trên Windows"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Giữ sẵn `N` worker (thường ~ `os.availableParallelism()`) và xếp hàng đợi task giúp kiểm soát RAM và tận dụng tối ưu CPU cores.",
+      "misconceptionNote": "Không nên tạo quá nhiều worker vượt xa số core CPU vật lý cho tác vụ CPU-bound.",
+      "difficulty": "intermediate",
+      "testedConcept": "Worker Pool sizing"
+    },
+    {
+      "id": "q4",
+      "question": "Hàm nào trong `node:os` (Node 19.4+ / 24+) trả về số luồng CPU khả dụng có tính đến giới hạn cgroups của container?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "os.hostname()"
+        },
+        {
+          "id": "b",
+          "text": "os.totalmem()"
+        },
+        {
+          "id": "c",
+          "text": "os.uptime()"
+        },
+        {
+          "id": "d",
+          "text": "os.availableParallelism()"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "`os.availableParallelism()` chính xác hơn `os.cpus().length` trong môi trường Docker/container bị giới hạn CPU quota.",
+      "misconceptionNote": "`os.cpus()` có thể trả về tổng số core của host vật lý thay vì giới hạn CPU của container.",
+      "difficulty": "intermediate",
+      "testedConcept": "os.availableParallelism"
+    }
+  ],
+  "summary": [
+    "Dùng `worker_threads` cho CPU-bound, giữ I/O-bound trên Event Loop chính.",
+    "Luôn tái sử dụng Worker Pool (theo `os.availableParallelism()`) và giao tiếp qua MessagePort kèm timeout."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS",
+    "node:worker_threads": "Built-in"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

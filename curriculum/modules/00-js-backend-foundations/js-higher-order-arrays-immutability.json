@@ -1,0 +1,344 @@
+{
+  "id": "js-higher-order-arrays-immutability",
+  "moduleId": "00-js-backend-foundations",
+  "order": 5,
+  "slug": "js-higher-order-arrays-immutability",
+  "title": "Higher-Order Functions, Array Methods & Immutability",
+  "description": "Biến đổi dữ liệu API bất biến để tránh race condition khi xử lý shared state.",
+  "objectives": [
+    "JavaScript cho phép truyền function như argument hoặc trả function từ function khác. Hàm nhận/trả function là higher-order function (HOF). Callback của `map`, `filter`, `reduce` chạy đồng bộ cho từng phần tử; chúng không tự chờ Promise.",
+    "`map` biến đổi mỗi phần tử thành mảng mới; `filter` giữ phần tử thỏa predicate; `reduce` gộp thành một giá trị và nên có initial value để chạy được với mảng rỗng. Đừng dùng `map` chỉ để tạo side effect; dùng `forEach` hoặc vòng lặp khi không cần kết quả.",
+    "`map` và `filter` trả mảng mới nhưng không clone sâu object bên trong. Để đổi một field, tạo object mới bằng `{ ...item, field: next }`. Tránh `sort`, `reverse`, `push` trực tiếp trên dữ liệu dùng chung; dùng `toSorted` hoặc bản sao trước khi sort.",
+    "Chuỗi `filter().map()` dễ đọc khi dữ liệu vừa phải; mỗi bước tạo mảng trung gian. Với tập rất lớn hoặc đường nóng, một vòng lặp có thể giảm cấp phát. `array.map(async fn)` trả mảng Promise; dùng `Promise.all` khi muốn chờ tất cả, thuộc bài bất đồng bộ sau."
+  ],
+  "prerequisites": [
+    "js-closures-factories"
+  ],
+  "importance": "P0",
+  "importanceReason": "Nền tảng bắt buộc để viết và gỡ lỗi JavaScript backend; hiểu sai sẽ gây lỗi hành vi khó thấy trong nhiều module tiếp theo.",
+  "estimatedStudyMinutes": 25,
+  "learnContent": {
+    "whyThisMatters": "Backend thường lọc và chuyển dữ liệu database thành DTO. HOF giúp diễn đạt pipeline rõ ràng; giữ dữ liệu đầu vào bất biến tránh hiệu ứng phụ giữa các phần code cùng dùng object.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Hàm là giá trị và higher-order function",
+        "content": "JavaScript cho phép truyền function như argument hoặc trả function từ function khác. Hàm nhận/trả function là higher-order function (HOF). Callback của `map`, `filter`, `reduce` chạy đồng bộ cho từng phần tử; chúng không tự chờ Promise.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "map, filter, reduce đúng mục đích",
+        "content": "`map` biến đổi mỗi phần tử thành mảng mới; `filter` giữ phần tử thỏa predicate; `reduce` gộp thành một giá trị và nên có initial value để chạy được với mảng rỗng. Đừng dùng `map` chỉ để tạo side effect; dùng `forEach` hoặc vòng lặp khi không cần kết quả.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Immutability ở biên API",
+        "content": "`map` và `filter` trả mảng mới nhưng không clone sâu object bên trong. Để đổi một field, tạo object mới bằng `{ ...item, field: next }`. Tránh `sort`, `reverse`, `push` trực tiếp trên dữ liệu dùng chung; dùng `toSorted` hoặc bản sao trước khi sort.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-4",
+        "title": "Hiệu năng và async caveat",
+        "content": "Chuỗi `filter().map()` dễ đọc khi dữ liệu vừa phải; mỗi bước tạo mảng trung gian. Với tập rất lớn hoặc đường nóng, một vòng lặp có thể giảm cấp phát. `array.map(async fn)` trả mảng Promise; dùng `Promise.all` khi muốn chờ tất cả, thuộc bài bất đồng bộ sau.",
+        "calloutType": "tip"
+      }
+    ],
+    "underTheHood": "JavaScript cho phép truyền function như argument hoặc trả function từ function khác. Hàm nhận/trả function là higher-order function (HOF). Callback của `map`, `filter`, `reduce` chạy đồng bộ cho từng phần tử; chúng không tự chờ Promise.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Pipeline không mutate",
+        "language": "javascript",
+        "code": "const view = users.filter(u => u.active).map(u => ({id:u.id,name:u.name}));",
+        "explanation": "filter/map tạo mảng mới và object mới cho DTO.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Dùng map nhưng không trả giá trị",
+        "wrongCode": "const ids = users.map(u => { u.id; });",
+        "rightCode": "const ids = users.map(u => u.id);",
+        "explanation": "Callback có block mà thiếu return tạo mảng undefined."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Array.prototype.map",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/map",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Định nghĩa map và mảng kết quả."
+    },
+    {
+      "title": "Array.prototype.filter",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/filter",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Định nghĩa filter và predicate."
+    },
+    {
+      "title": "Array.prototype.reduce",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Initial value và trường hợp mảng rỗng."
+    }
+  ],
+  "video": {
+    "videoId": "HkWxvB1RJq0",
+    "url": "https://www.youtube.com/watch?v=HkWxvB1RJq0",
+    "title": "Higher-Order Functions ft. Functional Programming | Namaste JavaScript Ep.18",
+    "instructor": "Akshay Saini",
+    "publishedAt": "2021-06-08",
+    "duration": "23:25",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "Video giải thích HOF và map; bài học bổ sung filter, reduce và bất biến cho dữ liệu API."
+  },
+  "videoSelectionReason": "Video giải thích HOF và map; bài học bổ sung filter, reduce và bất biến cho dữ liệu API.",
+  "codeExercises": [
+    {
+      "id": "ex-active-summary",
+      "title": "Biến đổi danh sách user bất biến",
+      "type": "implement",
+      "instructions": "Cài đặt `activeSummaries(users)` dùng filter và map để trả các object `{id, label}` cho user `active === true`, label là tên viết hoa. Không sửa mảng hoặc object đầu vào.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function activeSummaries(users) {\n  // Lọc active rồi tạo object mới cho từng user.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function activeSummaries(users) {\n  return users.filter(user => user.active === true).map(user => ({ id: user.id, label: user.name.toUpperCase() }));\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "ex-active-summary-visible-1",
+          "name": "Lọc và biến đổi",
+          "testCode": "const { activeSummaries } = await importEntry();\nassert.deepEqual(activeSummaries([{id:1,name:'An',active:true},{id:2,name:'Bình',active:false}]),[{id:1,label:'AN'}]);"
+        },
+        {
+          "id": "ex-active-summary-visible-2",
+          "name": "Không mutate đầu vào",
+          "testCode": "const { activeSummaries } = await importEntry();\nconst u=Object.freeze({id:1,name:'Lan',active:true}); const a=Object.freeze([u]); assert.deepEqual(activeSummaries(a),[{id:1,label:'LAN'}]); assert.equal(u.name,'Lan');"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "ex-active-summary-required-1",
+          "name": "Lọc và biến đổi",
+          "testCode": "const { activeSummaries } = await importEntry();\nassert.deepEqual(activeSummaries([{id:1,name:'An',active:true},{id:2,name:'Bình',active:false}]),[{id:1,label:'AN'}]);"
+        },
+        {
+          "id": "ex-active-summary-required-2",
+          "name": "Không mutate đầu vào",
+          "testCode": "const { activeSummaries } = await importEntry();\nconst u=Object.freeze({id:1,name:'Lan',active:true}); const a=Object.freeze([u]); assert.deepEqual(activeSummaries(a),[{id:1,label:'LAN'}]); assert.equal(u.name,'Lan');"
+        }
+      ],
+      "hints": [
+        "Filter trước, map sau.",
+        "Trong map trả object literal mới bằng ngoặc đơn."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Cài đặt `activeSummaries(users)` dùng filter và map để trả các object `{id, label}` cho user `active === true`, label là tên viết hoa. Không sửa mảng hoặc object đầu vào."
+    },
+    {
+      "id": "ex-total",
+      "title": "Tổng giá trị đơn hàng",
+      "type": "implement",
+      "instructions": "Cài đặt `totalPaid(orders)` dùng `filter` và `reduce` để cộng `amount` của order có `status === \"paid\"`; mảng rỗng trả 0.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function totalPaid(orders) {\n  // Chỉ cộng đơn đã thanh toán.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function totalPaid(orders) {\n  return orders.filter(order => order.status === 'paid').reduce((sum, order) => sum + order.amount, 0);\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "ex-total-visible-1",
+          "name": "Tổng đơn paid",
+          "testCode": "const { totalPaid } = await importEntry();\nassert.equal(totalPaid([{status:'paid',amount:7},{status:'pending',amount:30},{status:'paid',amount:5}]),12);"
+        },
+        {
+          "id": "ex-total-visible-2",
+          "name": "Mảng rỗng trả 0",
+          "testCode": "const { totalPaid } = await importEntry();\nassert.equal(totalPaid([]),0); assert.equal(totalPaid([{status:'pending',amount:5}]),0);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "ex-total-required-1",
+          "name": "Tổng đơn paid",
+          "testCode": "const { totalPaid } = await importEntry();\nassert.equal(totalPaid([{status:'paid',amount:7},{status:'pending',amount:30},{status:'paid',amount:5}]),12);"
+        },
+        {
+          "id": "ex-total-required-2",
+          "name": "Mảng rỗng trả 0",
+          "testCode": "const { totalPaid } = await importEntry();\nassert.equal(totalPaid([]),0); assert.equal(totalPaid([{status:'pending',amount:5}]),0);"
+        }
+      ],
+      "hints": [
+        "Lọc các order paid.",
+        "Truyền 0 làm initial value cho reduce."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Cài đặt `totalPaid(orders)` dùng `filter` và `reduce` để cộng `amount` của order có `status === \"paid\"`; mảng rỗng trả 0."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "`map` trả về gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chính mảng gốc"
+        },
+        {
+          "id": "b",
+          "text": "Promise duy nhất"
+        },
+        {
+          "id": "c",
+          "text": "Một boolean"
+        },
+        {
+          "id": "d",
+          "text": "Mảng mới gồm kết quả callback"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "map tạo mảng kết quả mới theo từng phần tử; nó không tự đổi mảng gốc, dù callback có thể mutate object nếu viết như vậy.",
+      "difficulty": "intermediate",
+      "testedConcept": "map semantics"
+    },
+    {
+      "id": "q2",
+      "question": "Vì sao nên truyền `0` cho `reduce` khi cộng số?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để callback chạy async"
+        },
+        {
+          "id": "b",
+          "text": "Để đổi thứ tự"
+        },
+        {
+          "id": "c",
+          "text": "Để mảng rỗng trả 0 thay vì ném TypeError"
+        },
+        {
+          "id": "d",
+          "text": "Để clone object"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Không có initial value, reduce trên mảng rỗng ném TypeError; 0 là phần tử đơn vị của phép cộng.",
+      "difficulty": "intermediate",
+      "testedConcept": "reduce initial value"
+    },
+    {
+      "id": "q3",
+      "question": "`items.map(async item => load(item))` trả về gì ngay lập tức?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Mảng giá trị đã load"
+        },
+        {
+          "id": "b",
+          "text": "Mảng Promise"
+        },
+        {
+          "id": "c",
+          "text": "Một Promise chứa mảng"
+        },
+        {
+          "id": "d",
+          "text": "undefined"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Callback async luôn trả Promise, nên map trả mảng Promise; muốn chờ tất cả cần Promise.all.",
+      "difficulty": "intermediate",
+      "testedConcept": "async map"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Cú pháp nào sắp xếp một mảng dùng chung mà KHÔNG làm biến đổi (mutate) mảng gốc trong Node.js hiện đại?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "`Object.seal(items)` rồi `.sort()`"
+        },
+        {
+          "id": "b",
+          "text": "`items.sort((a, b) => a.price - b.price)`"
+        },
+        {
+          "id": "c",
+          "text": "`items.reverse()`"
+        },
+        {
+          "id": "d",
+          "text": "`items.toSorted((a, b) => a.price - b.price)` hoặc `[...items].sort(...)`"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "`.sort()` truyền thống mutate mảng tại chỗ (in-place); `.toSorted()` tạo bản sao mới đã sắp xếp an toàn.",
+      "misconceptionNote": "Khai báo `const items = [...]` chỉ khóa gán lại biến, không ngăn được `.push()` hay `.sort()` làm đổi nội dung mảng.",
+      "difficulty": "intermediate",
+      "testedConcept": "Immutable array sorting"
+    },
+    {
+      "id": "q-extra-2",
+      "question": "Chuyện gì xảy ra khi chạy `const results = ids.map(async (id) => fetchUser(id));` mà không bọc `Promise.all`?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Báo lỗi SyntaxError vì không dùng được async trong callback"
+        },
+        {
+          "id": "b",
+          "text": "`map` tự động await tuần tự từng phần tử"
+        },
+        {
+          "id": "c",
+          "text": "`results` là một mảng các `Promise` đang chờ (`Promise[]`), chứ không phải dữ liệu user đã hoàn tất"
+        },
+        {
+          "id": "d",
+          "text": "`results` sẽ rỗng `[]`"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "`Array.prototype.map` chỉ gọi hàm đồng bộ và thu thập các Promise trả về; cần `await Promise.all(...)` để đợi xong.",
+      "misconceptionNote": "Với danh sách lớn hàng ngàn ID, cần giới hạn concurrency thay vì bắn `Promise.all` không giới hạn.",
+      "difficulty": "intermediate",
+      "testedConcept": "Async callback inside Array.map"
+    }
+  ],
+  "summary": [
+    "HOF nhận hoặc trả function.map biến đổi, filter chọn, reduce gộp và nên có initial value.",
+    "Giữ object đầu vào bất biến; map async trả mảng Promise."
+  ],
+  "technologyVersions": {
+    "node": "24",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "CONTENT_REVIEWED",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

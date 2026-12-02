@@ -1,0 +1,283 @@
+{
+  "id": "http-cors-deep-dive",
+  "moduleId": "04-native-http-networking",
+  "order": 7,
+  "slug": "http-cors-deep-dive",
+  "title": "CORS Deep Dive: Same-Origin Policy, Preflight OPTIONS & Credentials",
+  "description": "Hiểu cơ chế CORS, preflight OPTIONS và cấu hình Access-Control-* an toàn.",
+  "prerequisites": [
+    "http-headers-content-negotiation"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng cùng origin và cors trong Node.js.",
+    "Giải thích và áp dụng preflight options trong Node.js.",
+    "Giải thích và áp dụng credentials và cache trong Node.js."
+  ],
+  "importanceReason": "Sai lầm khi cấu hình CORS dễ vừa làm hỏng frontend SPA vừa tạo lỗ hổng cho phép domain lạ đánh cắp dữ liệu phiên người dùng.",
+  "learnContent": {
+    "whyThisMatters": "Hiểu cơ chế CORS, preflight OPTIONS và cấu hình Access-Control-* an toàn. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Cùng origin và CORS",
+        "content": "Origin gồm scheme, hostname và port. Browser áp dụng same-origin policy cho việc đọc response; CORS là cơ chế server cho phép origin khác đọc response. CORS không phải lớp xác thực và không ngăn client ngoài browser gửi HTTP request.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Preflight OPTIONS",
+        "content": "Với request không đơn giản, browser gửi OPTIONS kèm Origin, Access-Control-Request-Method và có thể Access-Control-Request-Headers. Server xác nhận origin/method/headers được phép rồi trả Access-Control-Allow-*; request chính chỉ theo sau nếu preflight thành công.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Credentials và cache",
+        "content": "Khi gửi cookie qua cross-origin, client cần credentials: include, server phải trả Access-Control-Allow-Credentials: true và Access-Control-Allow-Origin là origin cụ thể, không dùng *. Thêm Vary: Origin nếu response thay đổi theo Origin. Cookie còn chịu SameSite/Secure và chính sách browser.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "CORS enforcement nằm ở browser; server vẫn xử lý request tới. Preflight cache độc lập với cache HTTP thông thường và được điều khiển bằng Access-Control-Max-Age. Chỉ phản chiếu Origin sau khi so khớp allowlist rõ ràng, không chấp nhận mọi origin một cách vô điều kiện.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const allowed=new Set([\"https://app.example.com\"]);if(allowed.has(req.headers.origin)){res.setHeader(\"Access-Control-Allow-Origin\",req.headers.origin);res.setHeader(\"Vary\",\"Origin\")}",
+        "explanation": "Origin gồm scheme, hostname và port. Browser áp dụng same-origin policy cho việc đọc response; CORS là cơ chế server cho phép origin khác đọc response. CORS không phải lớp xác thực và không ngăn client ngoài browser gửi HTTP request.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Dùng * cùng credentials",
+        "explanation": "Browser không chấp nhận wildcard origin khi credentials được gửi; phải dùng origin cụ thể đã được phép."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "MDN CORS",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Cơ chế preflight và credentials."
+    },
+    {
+      "title": "MDN Same-origin policy",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Security/Same-origin_policy",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Định nghĩa origin và hạn chế đọc response."
+    }
+  ],
+  "video": {
+    "videoId": "PNtFSVU-YTI",
+    "url": "https://www.youtube.com/watch?v=PNtFSVU-YTI",
+    "title": "Learn CORS In 6 Minutes",
+    "instructor": "Web Dev Simplified",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Tạo CORS headers từ allowlist",
+      "type": "implement",
+      "instructions": "Viết corsHeaders(origin, allowedOrigins, credentials=false). Trả {} nếu origin không nằm trong mảng allowlist. Nếu được phép, trả Access-Control-Allow-Origin: origin và Vary: Origin; thêm Access-Control-Allow-Credentials: true khi credentials=true. Không phản chiếu origin tùy ý và không dùng wildcard cho credentials.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function corsHeaders(origin,allowedOrigins,credentials=false){\n  // Chỉ phản chiếu origin trong allowlist.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function corsHeaders(origin,allowedOrigins,credentials=false){\n  if(typeof origin!==\"string\"||!Array.isArray(allowedOrigins)||!allowedOrigins.includes(origin))return {};\n  const headers={\"Access-Control-Allow-Origin\":origin,\"Vary\":\"Origin\"};\n  if(credentials)headers[\"Access-Control-Allow-Credentials\"]=\"true\";\n  return headers;\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {corsHeaders}=await importEntry();assert.deepEqual(corsHeaders(\"https://app.example\",[\"https://app.example\"]),{\"Access-Control-Allow-Origin\":\"https://app.example\",Vary:\"Origin\"});"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {corsHeaders}=await importEntry();assert.deepEqual(corsHeaders(\"https://app.example\",[\"https://app.example\"]),{\"Access-Control-Allow-Origin\":\"https://app.example\",Vary:\"Origin\"});"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {corsHeaders}=await importEntry();assert.deepEqual(corsHeaders(\"https://evil.example\",[\"https://app.example\"],true),{});"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {corsHeaders}=await importEntry();assert.deepEqual(corsHeaders(\"https://app.example\",[\"https://app.example\"],true),{\"Access-Control-Allow-Origin\":\"https://app.example\",Vary:\"Origin\",\"Access-Control-Allow-Credentials\":\"true\"});"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "http-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết corsHeaders(origin, allowedOrigins, credentials=false). Trả {} nếu origin không nằm trong mảng allowlist. Nếu được phép, trả Access-Control-Allow-Origin: origin và Vary: Origin; thêm Access-Control-Allow-Credentials: true khi credentials=true. Không phản chiếu origin tùy ý và không dùng wildcard cho credentials."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Origin gồm những phần nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ path"
+        },
+        {
+          "id": "b",
+          "text": "Scheme, host, port"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ domain cấp cao"
+        },
+        {
+          "id": "d",
+          "text": "Method và status"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Đổi scheme hoặc port đã là origin khác.",
+      "difficulty": "beginner",
+      "testedConcept": "Cùng origin và CORS"
+    },
+    {
+      "id": "q2",
+      "question": "Ai thực thi CORS cho việc đọc response?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Browser"
+        },
+        {
+          "id": "b",
+          "text": "Node server tự động"
+        },
+        {
+          "id": "c",
+          "text": "DNS"
+        },
+        {
+          "id": "d",
+          "text": "TLS"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Browser áp dụng same-origin policy và kiểm tra CORS headers.",
+      "difficulty": "beginner",
+      "testedConcept": "Preflight OPTIONS"
+    },
+    {
+      "id": "q3",
+      "question": "Preflight thường dùng method nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "CONNECT"
+        },
+        {
+          "id": "b",
+          "text": "GET"
+        },
+        {
+          "id": "c",
+          "text": "TRACE"
+        },
+        {
+          "id": "d",
+          "text": "OPTIONS"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Browser gửi OPTIONS để hỏi quyền trước request chính.",
+      "difficulty": "beginner",
+      "testedConcept": "Credentials và cache"
+    },
+    {
+      "id": "q4",
+      "question": "Credentials cùng Allow-Origin: * có hợp lệ không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ với POST"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Không"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ với localhost"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Response cho credentialed CORS phải chỉ rõ origin được phép.",
+      "difficulty": "beginner",
+      "testedConcept": "Cùng origin và CORS"
+    },
+    {
+      "id": "q5",
+      "question": "Vì sao thêm Vary: Origin?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Bật TLS"
+        },
+        {
+          "id": "b",
+          "text": "Cache tách response theo Origin"
+        },
+        {
+          "id": "c",
+          "text": "Giảm body"
+        },
+        {
+          "id": "d",
+          "text": "Đổi cookie"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Cache cần biết representation/header phụ thuộc Origin.",
+      "difficulty": "beginner",
+      "testedConcept": "Preflight OPTIONS"
+    }
+  ],
+  "summary": [
+    "Origin gồm scheme, hostname và port.",
+    "Với request không đơn giản, browser gửi OPTIONS kèm Origin, Access-Control-Request-Method và có thể Access-Control-Request-Headers.",
+    "Khi gửi cookie qua cross-origin, client cần credentials: include, server phải trả Access-Control-Allow-Credentials: true và Access-Control-Allow-Origin là origin cụ thể, không dùng *."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

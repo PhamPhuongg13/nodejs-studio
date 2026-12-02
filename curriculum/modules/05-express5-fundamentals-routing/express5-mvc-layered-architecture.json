@@ -1,0 +1,284 @@
+{
+  "id": "express5-mvc-layered-architecture",
+  "moduleId": "05-express5-fundamentals-routing",
+  "order": 8,
+  "slug": "express5-mvc-layered-architecture",
+  "title": "Kiến trúc MVC & Layered Architecture (Route → Controller → Service → Repo)",
+  "description": "Tách HTTP layer khỏi business logic để code dễ test và bảo trì.",
+  "prerequisites": [
+    "express5-router-modular-routes"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng bốn trách nhiệm trong Node.js.",
+    "Giải thích và áp dụng service không phụ thuộc express trong Node.js.",
+    "Giải thích và áp dụng lỗi và transaction trong Node.js."
+  ],
+  "importanceReason": "Tách biệt Controller, Service và Repository là nguyên tắc cốt lõi giúp business logic không bị trói vào Express và dễ viết unit test.",
+  "learnContent": {
+    "whyThisMatters": "Tách HTTP layer khỏi business logic để code dễ test và bảo trì. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Bốn trách nhiệm",
+        "content": "Route gắn URL/method; controller chuyển HTTP request thành input và output; service xử lý quy tắc nghiệp vụ; repository truy cập dữ liệu. Một app nhỏ có thể gộp file, nhưng vẫn giữ ranh giới trách nhiệm trong hàm.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Service không phụ thuộc Express",
+        "content": "Truyền dữ liệu và dependency vào service, không đưa req/res xuống. Như vậy cùng quy tắc nghiệp vụ có thể dùng từ CLI hoặc job và test bằng fake repo. Controller chịu trách nhiệm status/JSON, không nhét SQL vào handler.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Lỗi và transaction",
+        "content": "Repo trả kết quả dữ liệu hoặc ném lỗi lưu trữ; service quyết định điều kiện nghiệp vụ và transaction boundary khi nhiều thao tác phải cùng thành công. Không thêm tầng chỉ để chuyển tiếp một dòng; tách khi logic và test có ích.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Dependency direction nên đi từ HTTP layer vào service rồi repo interface. Việc tạo repo ở composition root giúp thay DB mà không sửa service. Controller phải chuyển lỗi domain sang status rõ ràng hoặc forward cho centralized error handler.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "function makeCreateTask(repo){return async title=>{if(!title.trim())throw Error(\"title\");return repo.insert({title:title.trim()})}}",
+        "explanation": "Route gắn URL/method; controller chuyển HTTP request thành input và output; service xử lý quy tắc nghiệp vụ; repository truy cập dữ liệu. Một app nhỏ có thể gộp file, nhưng vẫn giữ ranh giới trách nhiệm trong hàm.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Truyền req/res xuống service",
+        "explanation": "Service bị khóa vào HTTP và khó test; truyền title, userId và repo thay vì toàn bộ request."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Express Routing",
+      "url": "https://expressjs.com/en/guide/routing/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Handlers và routers."
+    },
+    {
+      "title": "Node.js Testing",
+      "url": "https://nodejs.org/api/test.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Test service độc lập."
+    }
+  ],
+  "video": {
+    "videoId": "XU0w62XQjpA",
+    "url": "https://www.youtube.com/watch?v=XU0w62XQjpA",
+    "title": "PART 1 - Service Repository Pattern in TypeScript (BUILD CLEANER BACKENDS!)",
+    "instructor": "Donny Roufs",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Service tạo task với repository được truyền vào",
+      "type": "implement",
+      "instructions": "Viết makeTaskService(repo) trả object có async create(title). Chỉ nhận title string trim 1..100 ký tự, ném TypeError nếu sai. Gọi repo.insert({title}) đúng một lần và trả kết quả của repo. Không import Express hoặc dùng req/res trong service.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function makeTaskService(repo){\n  // Trả service độc lập HTTP.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function makeTaskService(repo){return {async create(title){if(typeof title!==\"string\")throw new TypeError(\"Invalid title\");const clean=title.trim();if(!clean||clean.length>100)throw new TypeError(\"Invalid title\");return repo.insert({title:clean});}};}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {makeTaskService}=await importEntry();let input;const service=makeTaskService({async insert(x){input=x;return {id:\"1\",...x}}});assert.deepEqual(await service.create(\"  Node  \"),{id:\"1\",title:\"Node\"});assert.deepEqual(input,{title:\"Node\"});"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {makeTaskService}=await importEntry();let input;const service=makeTaskService({async insert(x){input=x;return {id:\"1\",...x}}});assert.deepEqual(await service.create(\"  Node  \"),{id:\"1\",title:\"Node\"});assert.deepEqual(input,{title:\"Node\"});"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {makeTaskService}=await importEntry();let calls=0;const s=makeTaskService({insert(){calls++}});await assert.rejects(s.create(\" \"),TypeError);await assert.rejects(s.create(42),TypeError);assert.equal(calls,0);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {makeTaskService}=await importEntry();let calls=0;const s=makeTaskService({async insert(x){calls++;return x}});await s.create(\"ok\");assert.equal(calls,1);await assert.rejects(s.create(\"x\".repeat(101)),TypeError);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết makeTaskService(repo) trả object có async create(title). Chỉ nhận title string trim 1..100 ký tự, ném TypeError nếu sai. Gọi repo.insert({title}) đúng một lần và trả kết quả của repo. Không import Express hoặc dùng req/res trong service."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Service nên nhận gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "HTTP status"
+        },
+        {
+          "id": "b",
+          "text": "Toàn bộ req/res bắt buộc"
+        },
+        {
+          "id": "c",
+          "text": "Dữ liệu và dependency cần thiết"
+        },
+        {
+          "id": "d",
+          "text": "Express app"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Service giữ business logic độc lập transport.",
+      "difficulty": "beginner",
+      "testedConcept": "Bốn trách nhiệm"
+    },
+    {
+      "id": "q2",
+      "question": "Controller chịu trách nhiệm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tự tạo migration"
+        },
+        {
+          "id": "b",
+          "text": "Kết nối DB trực tiếp trong mọi trường hợp"
+        },
+        {
+          "id": "c",
+          "text": "Thay TLS"
+        },
+        {
+          "id": "d",
+          "text": "Chuyển request/response HTTP"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Controller đọc input đã validate, gọi service và định dạng response.",
+      "difficulty": "beginner",
+      "testedConcept": "Service không phụ thuộc Express"
+    },
+    {
+      "id": "q3",
+      "question": "Repository chứa gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Truy cập dữ liệu"
+        },
+        {
+          "id": "b",
+          "text": "Status code"
+        },
+        {
+          "id": "c",
+          "text": "CORS headers"
+        },
+        {
+          "id": "d",
+          "text": "Route wildcard"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Repo cô lập thao tác lưu trữ.",
+      "difficulty": "beginner",
+      "testedConcept": "Lỗi và transaction"
+    },
+    {
+      "id": "q4",
+      "question": "Tách layer khi nào hữu ích?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Mọi hàm một dòng"
+        },
+        {
+          "id": "b",
+          "text": "Khi có trách nhiệm/logic cần test riêng"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ khi dùng microservice"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ khi hơn 100 dev"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Tách theo trách nhiệm giúp test và bảo trì mà không tạo file chuyển tiếp vô ích.",
+      "difficulty": "beginner",
+      "testedConcept": "Bốn trách nhiệm"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Dấu hiệu cho thấy tầng Service trong mô hình Layered Architecture đã bị rò rỉ (leaky abstraction) là gì?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Hàm Service nhận thẳng `(req, res)` hoặc gọi `res.status(400).json(...)` bên trong nghiệp vụ"
+        },
+        {
+          "id": "b",
+          "text": "Hàm Service nhận DTO thuần và Repository port qua tham số"
+        },
+        {
+          "id": "c",
+          "text": "Service ném Domain/AppError khi vi phạm luật nghiệp vụ"
+        },
+        {
+          "id": "d",
+          "text": "Controller chỉ parse input, gọi Service rồi format HTTP response"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Tách Service khỏi `req/res` giúp dùng lại nghiệp vụ ở CLI/Cron/Queue Worker và viết unit test nhanh không cần giả lập HTTP.",
+      "misconceptionNote": "Controller mỏng lo HTTP; Service lo điều phối nghiệp vụ; Repository lo SQL/storage.",
+      "difficulty": "intermediate",
+      "testedConcept": "Controller-Service-Repo boundary"
+    }
+  ],
+  "summary": [
+    "Route gắn URL/method; controller chuyển HTTP request thành input và output; service xử lý quy tắc nghiệp vụ; repository truy cập dữ liệu.",
+    "Truyền dữ liệu và dependency vào service, không đưa req/res xuống.",
+    "Repo trả kết quả dữ liệu hoặc ném lỗi lưu trữ; service quyết định điều kiện nghiệp vụ và transaction boundary khi nhiều thao tác phải cùng thành công."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

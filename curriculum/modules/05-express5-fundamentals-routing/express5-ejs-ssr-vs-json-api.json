@@ -1,0 +1,254 @@
+{
+  "id": "express5-ejs-ssr-vs-json-api",
+  "moduleId": "05-express5-fundamentals-routing",
+  "order": 10,
+  "slug": "express5-ejs-ssr-vs-json-api",
+  "title": "Template Engine (EJS) vs API-first JSON Backend",
+  "description": "So sánh Server-Side Rendering bằng EJS với JSON API hiện đại.",
+  "prerequisites": [
+    "express5-static-files-path-safety"
+  ],
+  "importance": "P3",
+  "estimatedStudyMinutes": 20,
+  "objectives": [
+    "Giải thích và áp dụng hai cách trả dữ liệu trong Node.js.",
+    "Giải thích và áp dụng ejs trong express trong Node.js.",
+    "Giải thích và áp dụng hợp đồng response trong Node.js."
+  ],
+  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "learnContent": {
+    "whyThisMatters": "So sánh Server-Side Rendering bằng EJS với JSON API hiện đại. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Hai cách trả dữ liệu",
+        "content": "SSR dùng template engine như EJS trên server để tạo HTML hoàn chỉnh cho browser; JSON API trả dữ liệu để client tự dựng UI. Chọn theo workflow: trang nội dung/SEO có thể hợp SSR, ứng dụng frontend riêng có thể hợp API. Một backend có thể hỗ trợ cả hai.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "EJS trong Express",
+        "content": "Cấu hình app.set(\"view engine\",\"ejs\") và views directory, rồi res.render(\"page\", locals). Template chèn dữ liệu theo cú pháp EJS; dùng cú pháp escaped output cho dữ liệu chưa tin cậy, không ghép raw HTML tùy ý. EJS là dependency riêng, không có sẵn trong Express.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Hợp đồng response",
+        "content": "res.render gửi HTML; res.json gửi JSON với Content-Type tương ứng. Đừng dùng Accept chung chung để bí mật thay đổi API contract nếu client cần endpoint ổn định. Khi hỗ trợ hai representation cho cùng resource, đặt Vary: Accept và test cả hai.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "SSR tốn CPU render phía server mỗi request hoặc khi build/cache; API chuyển việc dựng giao diện sang client. Dù trả HTML hay JSON, business service có thể dùng chung. Dữ liệu nhạy cảm không nên đưa vào template hay JSON nếu người dùng không có quyền.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "app.set(\"view engine\",\"ejs\");app.get(\"/tasks\",(req,res)=>res.render(\"tasks\",{tasks:[{title:\"Learn Node\"}]}));",
+        "explanation": "SSR dùng template engine như EJS trên server để tạo HTML hoàn chỉnh cho browser; JSON API trả dữ liệu để client tự dựng UI. Chọn theo workflow: trang nội dung/SEO có thể hợp SSR, ứng dụng frontend riêng có thể hợp API. Một backend có thể hỗ trợ cả hai.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Dùng output không escape với dữ liệu user",
+        "explanation": "Raw HTML từ input có thể tạo XSS; dùng escaped interpolation của template engine."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Express Template Engines",
+      "url": "https://expressjs.com/en/guide/using-template-engines/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Cấu hình view engine và render."
+    },
+    {
+      "title": "Express Response API",
+      "url": "https://expressjs.com/en/5x/api/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "res.render và res.json."
+    }
+  ],
+  "video": {
+    "videoId": "DteKTbG2hE0",
+    "url": "https://www.youtube.com/watch?v=DteKTbG2hE0",
+    "title": "CRUD Operations with EJS & Server-Side Rendering",
+    "instructor": "Sheryians Coding School",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Chọn HTML hoặc JSON representation",
+      "type": "implement",
+      "instructions": "Viết respondTasks(req,res,tasks). Nếu req.accepts(\"html\") trả truthy thì res.set(\"Vary\",\"Accept\") rồi res.render(\"tasks\",{tasks}); ngược lại res.set(\"Vary\",\"Accept\") rồi res.json({items:tasks}). Trả kết quả của render/json. Bài tập dùng response spy và không cần cài EJS; trong app thật cần view engine.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function respondTasks(req,res,tasks){\n  // Chọn representation và đặt Vary.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function respondTasks(req,res,tasks){res.set(\"Vary\",\"Accept\");return req.accepts(\"html\")?res.render(\"tasks\",{tasks}):res.json({items:tasks});}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {respondTasks}=await importEntry();const calls=[];const res={set(...x){calls.push(x)},render(...x){calls.push(x);return \"html\"},json(x){calls.push(x);return \"json\"}};assert.equal(respondTasks({accepts:()=>true},res,[]),\"html\");assert.deepEqual(calls[0],[\"Vary\",\"Accept\"]);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {respondTasks}=await importEntry();const calls=[];const res={set(...x){calls.push(x)},render(...x){calls.push(x);return \"html\"},json(x){calls.push(x);return \"json\"}};assert.equal(respondTasks({accepts:()=>true},res,[]),\"html\");assert.deepEqual(calls[0],[\"Vary\",\"Accept\"]);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {respondTasks}=await importEntry();let result;const res={set(){},render(){throw Error(\"wrong\")},json(x){result=x;return \"json\"}};assert.equal(respondTasks({accepts:()=>false},res,[1]),\"json\");assert.deepEqual(result,{items:[1]});"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {respondTasks}=await importEntry();let args;const res={set(){},render(...x){args=x},json(){throw Error(\"wrong\")}};respondTasks({accepts:()=>true},res,[{id:\"1\"}]);assert.deepEqual(args,[\"tasks\",{tasks:[{id:\"1\"}]}]);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết respondTasks(req,res,tasks). Nếu req.accepts(\"html\") trả truthy thì res.set(\"Vary\",\"Accept\") rồi res.render(\"tasks\",{tasks}); ngược lại res.set(\"Vary\",\"Accept\") rồi res.json({items:tasks}). Trả kết quả của render/json. Bài tập dùng response spy và không cần cài EJS; trong app thật cần view engine."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "res.render thường trả gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Database row"
+        },
+        {
+          "id": "b",
+          "text": "JSON bắt buộc"
+        },
+        {
+          "id": "c",
+          "text": "HTML từ template"
+        },
+        {
+          "id": "d",
+          "text": "WebSocket"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Template engine dựng HTML ở server.",
+      "difficulty": "beginner",
+      "testedConcept": "Hai cách trả dữ liệu"
+    },
+    {
+      "id": "q2",
+      "question": "EJS có sẵn trong Express không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ Node 24"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ Express 5"
+        },
+        {
+          "id": "d",
+          "text": "Không"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Cần cài template engine như dependency riêng.",
+      "difficulty": "beginner",
+      "testedConcept": "EJS trong Express"
+    },
+    {
+      "id": "q3",
+      "question": "Raw output từ user input có nguy cơ gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "XSS"
+        },
+        {
+          "id": "b",
+          "text": "SQL index"
+        },
+        {
+          "id": "c",
+          "text": "TLS lỗi"
+        },
+        {
+          "id": "d",
+          "text": "CORS preflight"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "HTML chưa escape có thể được browser thực thi như markup/script.",
+      "difficulty": "beginner",
+      "testedConcept": "Hợp đồng response"
+    },
+    {
+      "id": "q4",
+      "question": "Vary: Accept dùng khi nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Khi bật cookie"
+        },
+        {
+          "id": "b",
+          "text": "Khi representation phụ thuộc Accept"
+        },
+        {
+          "id": "c",
+          "text": "Khi POST luôn"
+        },
+        {
+          "id": "d",
+          "text": "Khi mọi response giống nhau"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Cache phải tách response theo Accept nếu server trả HTML/JSON khác nhau.",
+      "difficulty": "beginner",
+      "testedConcept": "Hai cách trả dữ liệu"
+    }
+  ],
+  "summary": [
+    "SSR dùng template engine như EJS trên server để tạo HTML hoàn chỉnh cho browser; JSON API trả dữ liệu để client tự dựng UI."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

@@ -1,0 +1,310 @@
+{
+  "id": "js-callbacks-timers",
+  "moduleId": "00-js-backend-foundations",
+  "order": 8,
+  "slug": "js-callbacks-timers",
+  "title": "Callbacks, Timers & Callback Hell",
+  "description": "Hiểu mô hình error-first callback của Node.js APIs trước khi chuyển sang Promises.",
+  "objectives": [
+    "Callback được truyền vào hàm khác để chạy khi thao tác hoàn tất hoặc tại một thời điểm sau. API Node kiểu cũ dùng error-first `(error, value)`; luôn kiểm tra error trước khi dùng value và đảm bảo callback được gọi đúng một lần.",
+    "`setTimeout(fn, delay)` lên lịch callback sau ít nhất khoảng delay, không bảo đảm chạy đúng tại millisecond đó. `setInterval` lặp lại cho đến khi clearInterval; `clearTimeout` hủy timer chưa chạy. Tránh task đồng bộ dài vì nó trì hoãn callback.",
+    "Nhiều bước phụ thuộc nhau tạo nesting sâu, khó xử lý lỗi và cleanup. Tách hàm có tên, trả lỗi sớm hoặc chuyển API sang Promise bằng wrapper an toàn. Khi giao callback cho thư viện, cần hiểu nó gọi bao nhiêu lần và đường lỗi ra sao.",
+    "Khi bọc API callback, resolve hoặc reject đúng một lần. Không giả định try/catch bên ngoài bắt được lỗi ném trong callback timer. Với API Node hiện đại, ưu tiên bản Promise có sẵn; bài sau dùng async/await."
+  ],
+  "prerequisites": [
+    "js-closures-factories"
+  ],
+  "importance": "P1",
+  "importanceReason": "Dùng thường xuyên trong code backend để đọc, biến đổi và tổ chức dữ liệu; nắm vững giúp tránh lỗi runtime và bảo trì dễ hơn.",
+  "estimatedStudyMinutes": 20,
+  "learnContent": {
+    "whyThisMatters": "Node vẫn có nhiều API callback và timer. Hiểu contract error-first và cách hủy timer giúp chuyển sang Promise an toàn.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Callback là hàm được gọi lại",
+        "content": "Callback được truyền vào hàm khác để chạy khi thao tác hoàn tất hoặc tại một thời điểm sau. API Node kiểu cũ dùng error-first `(error, value)`; luôn kiểm tra error trước khi dùng value và đảm bảo callback được gọi đúng một lần.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Timers và event loop",
+        "content": "`setTimeout(fn, delay)` lên lịch callback sau ít nhất khoảng delay, không bảo đảm chạy đúng tại millisecond đó. `setInterval` lặp lại cho đến khi clearInterval; `clearTimeout` hủy timer chưa chạy. Tránh task đồng bộ dài vì nó trì hoãn callback.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Callback hell và inversion of control",
+        "content": "Nhiều bước phụ thuộc nhau tạo nesting sâu, khó xử lý lỗi và cleanup. Tách hàm có tên, trả lỗi sớm hoặc chuyển API sang Promise bằng wrapper an toàn. Khi giao callback cho thư viện, cần hiểu nó gọi bao nhiêu lần và đường lỗi ra sao.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-4",
+        "title": "Bridge sang Promise",
+        "content": "Khi bọc API callback, resolve hoặc reject đúng một lần. Không giả định try/catch bên ngoài bắt được lỗi ném trong callback timer. Với API Node hiện đại, ưu tiên bản Promise có sẵn; bài sau dùng async/await.",
+        "calloutType": "tip"
+      }
+    ],
+    "underTheHood": "Callback được truyền vào hàm khác để chạy khi thao tác hoàn tất hoặc tại một thời điểm sau. API Node kiểu cũ dùng error-first `(error, value)`; luôn kiểm tra error trước khi dùng value và đảm bảo callback được gọi đúng một lần.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Timer và hủy",
+        "language": "javascript",
+        "code": "const id=setTimeout(()=>console.log(\"run\"),100); clearTimeout(id);",
+        "explanation": "clearTimeout hủy callback nếu timer chưa chạy.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Bỏ qua error-first",
+        "wrongCode": "readFile(path, (err,data) => use(data));",
+        "rightCode": "readFile(path, (err,data) => { if (err) return handle(err); use(data); });",
+        "explanation": "Data có thể undefined khi err khác null."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js Timers",
+      "url": "https://nodejs.org/api/timers.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "API setTimeout, clearTimeout và vòng đời timer trong Node."
+    },
+    {
+      "title": "Node.js Error-first callbacks",
+      "url": "https://nodejs.org/learn/asynchronous-work/javascript-asynchronous-programming-and-callbacks",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Giải thích callback bất đồng bộ trong Node."
+    }
+  ],
+  "video": {
+    "videoId": "yEKtJGha3yM",
+    "url": "https://www.youtube.com/watch?v=yEKtJGha3yM",
+    "title": "Callback Hell | Namaste JavaScript Season 2 Ep.01",
+    "instructor": "Akshay Saini",
+    "publishedAt": "2022-08-18",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "Video nói rõ callback hell và inversion of control; timer và error-first bổ sung từ Node docs."
+  },
+  "videoSelectionReason": "Video nói rõ callback hell và inversion of control; timer và error-first bổ sung từ Node docs.",
+  "codeExercises": [
+    {
+      "id": "ex-delay",
+      "title": "Delay có thể hủy",
+      "type": "implement",
+      "instructions": "Cài đặt `scheduleGreeting(name, delay, callback)` dùng setTimeout để gọi callback với chuỗi `Hello, ${name}`; trả hàm cancel hủy timer.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function scheduleGreeting(name, delay, callback) {\n  // Đặt timer rồi trả cancel function.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function scheduleGreeting(name, delay, callback) {\n  const timer=setTimeout(() => callback(`Hello, ${name}`),delay);\n  return () => clearTimeout(timer);\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "ex-delay-visible-1",
+          "name": "Callback nhận lời chào",
+          "testCode": "const {scheduleGreeting}=await importEntry(); const value=await new Promise(resolve=>scheduleGreeting('An',1,resolve)); assert.equal(value,'Hello, An');"
+        },
+        {
+          "id": "ex-delay-visible-2",
+          "name": "Cancel ngăn callback",
+          "testCode": "const {scheduleGreeting}=await importEntry(); let called=false; const cancel=scheduleGreeting('An',15,()=>{called=true}); cancel(); await new Promise(r=>setTimeout(r,25)); assert.equal(called,false);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "ex-delay-required-1",
+          "name": "Callback nhận lời chào",
+          "testCode": "const {scheduleGreeting}=await importEntry(); const value=await new Promise(resolve=>scheduleGreeting('An',1,resolve)); assert.equal(value,'Hello, An');"
+        },
+        {
+          "id": "ex-delay-required-2",
+          "name": "Cancel ngăn callback",
+          "testCode": "const {scheduleGreeting}=await importEntry(); let called=false; const cancel=scheduleGreeting('An',15,()=>{called=true}); cancel(); await new Promise(r=>setTimeout(r,25)); assert.equal(called,false);"
+        }
+      ],
+      "hints": [
+        "Giữ timer handle trả về từ setTimeout.",
+        "Trả function gọi clearTimeout(handle)."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Cài đặt `scheduleGreeting(name, delay, callback)` dùng setTimeout để gọi callback với chuỗi `Hello, ${name}`; trả hàm cancel hủy timer."
+    },
+    {
+      "id": "ex-error-first",
+      "title": "Xử lý callback error-first",
+      "type": "implement",
+      "instructions": "Cài đặt `handleResult(error, value, onSuccess, onError)`: nếu error khác null/undefined, gọi onError(error), ngược lại gọi onSuccess(value); trả đúng kết quả callback được chọn.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function handleResult(error, value, onSuccess, onError) {\n  // Xử lý error trước.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function handleResult(error, value, onSuccess, onError) {\n  if (error != null) return onError(error);\n  return onSuccess(value);\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "ex-error-first-visible-1",
+          "name": "Nhánh thành công",
+          "testCode": "const {handleResult}=await importEntry(); assert.equal(handleResult(null,3,x=>x*2,()=>0),6);"
+        },
+        {
+          "id": "ex-error-first-visible-2",
+          "name": "Nhánh lỗi",
+          "testCode": "const {handleResult}=await importEntry(); assert.equal(handleResult(new Error('x'),3,()=>0,e=>e.message),'x');"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "ex-error-first-required-1",
+          "name": "Nhánh thành công",
+          "testCode": "const {handleResult}=await importEntry(); assert.equal(handleResult(null,3,x=>x*2,()=>0),6);"
+        },
+        {
+          "id": "ex-error-first-required-2",
+          "name": "Nhánh lỗi",
+          "testCode": "const {handleResult}=await importEntry(); assert.equal(handleResult(new Error('x'),3,()=>0,e=>e.message),'x');"
+        }
+      ],
+      "hints": [
+        "Kiểm tra error trước.",
+        "Trả kết quả của callback đã chọn."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Cài đặt `handleResult(error, value, onSuccess, onError)`: nếu error khác null/undefined, gọi onError(error), ngược lại gọi onSuccess(value); trả đúng kết quả callback được chọn."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Callback Node kiểu error-first nhận đối số đầu tiên là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "error hoặc null"
+        },
+        {
+          "id": "b",
+          "text": "value"
+        },
+        {
+          "id": "c",
+          "text": "timer ID"
+        },
+        {
+          "id": "d",
+          "text": "this"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Quy ước Node đặt error ở vị trí đầu, thường null khi thành công.",
+      "difficulty": "intermediate",
+      "testedConcept": "error-first"
+    },
+    {
+      "id": "q2",
+      "question": "`setTimeout(fn,0)` bảo đảm điều gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "fn chạy ngay trong cùng stack"
+        },
+        {
+          "id": "b",
+          "text": "fn được lên lịch, không chạy trước mã đồng bộ hiện tại"
+        },
+        {
+          "id": "c",
+          "text": "fn luôn chạy sau đúng 0ms"
+        },
+        {
+          "id": "d",
+          "text": "fn chạy trước Promise microtask"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Timer chỉ đủ điều kiện sau độ trễ và phải chờ event loop; mã đồng bộ hiện tại chạy xong trước.",
+      "difficulty": "intermediate",
+      "testedConcept": "timer scheduling"
+    },
+    {
+      "id": "q3",
+      "question": "Hủy một timeout chưa chạy dùng hàm nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Promise.cancel()"
+        },
+        {
+          "id": "b",
+          "text": "clearInterval(fn)"
+        },
+        {
+          "id": "c",
+          "text": "clearTimeout(handle)"
+        },
+        {
+          "id": "d",
+          "text": "delete handle"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "setTimeout trả timer handle; clearTimeout(handle) hủy callback đang chờ.",
+      "difficulty": "intermediate",
+      "testedConcept": "timer cleanup"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Điều gì xảy ra nếu một vòng lặp `while` tốn 500ms chạy đồng bộ ngay sau `setTimeout(fn, 10)`?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "`fn` chạy trên worker thread song song"
+        },
+        {
+          "id": "b",
+          "text": "Node.js ngắt ngang vòng `while` ở mốc 10ms để chạy `fn`"
+        },
+        {
+          "id": "c",
+          "text": "`fn` bị trì hoãn ít nhất ~500ms vì Event Loop chỉ lấy timer callback ra chạy sau khi Call Stack trống hoàn toàn"
+        },
+        {
+          "id": "d",
+          "text": "Timer tự động bị hủy"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Delay của `setTimeout(fn, 10)` là thời gian tối thiểu trước khi callback đủ điều kiện chạy, không phải cam kết real-time.",
+      "misconceptionNote": "Không bao giờ dựa vào `setTimeout(..., 0)` như bộ đếm thời gian chính xác khi Event Loop có thể bị chặn.",
+      "difficulty": "intermediate",
+      "testedConcept": "Timer minimum delay vs blocking stack"
+    }
+  ],
+  "summary": [
+    "Callback Node thường dùng error-first.",
+    "Timer không có thời điểm chạy chính xác tuyệt đối.",
+    "Dọn timer và tránh callback nesting sâu."
+  ],
+  "technologyVersions": {
+    "node": "24",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "CONTENT_REVIEWED",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

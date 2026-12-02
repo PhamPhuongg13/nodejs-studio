@@ -1,0 +1,283 @@
+{
+  "id": "express5-bootstrap-lifecycle",
+  "moduleId": "05-express5-fundamentals-routing",
+  "order": 1,
+  "slug": "express5-bootstrap-lifecycle",
+  "title": "Tại sao dùng Express 5 & Khởi tạo Server đầu tiên",
+  "description": "Khởi tạo Express 5 app và hiểu những vấn đề Express giải quyết so với node:http thuần.",
+  "prerequisites": [
+    "http-native-server-routing",
+    "node-npm-package-json-semver"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng express giải quyết gì trong Node.js.",
+    "Giải thích và áp dụng khởi tạo app trong Node.js.",
+    "Giải thích và áp dụng vòng đời request trong Node.js."
+  ],
+  "importanceReason": "Express 5 là framework trọng tâm xuyên suốt khóa học với cơ chế tự bắt lỗi async route giúp loại bỏ bẫy crash phổ biến ở bản v4.",
+  "learnContent": {
+    "whyThisMatters": "Khởi tạo Express 5 app và hiểu những vấn đề Express giải quyết so với node:http thuần. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Express giải quyết gì",
+        "content": "Express đặt routing và middleware lên node:http: app.get định nghĩa handler theo method/path, app.use ghép xử lý chung, res helpers viết response gọn hơn. Nó không tự cung cấp database, authentication hay validation. Hiểu HTTP thuần trước giúp thấy mỗi abstraction làm gì.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Khởi tạo app",
+        "content": "Cài express 5, import express, tạo app=express(), đăng ký middleware/routes rồi mới app.listen. Tách createApp() khỏi listen() để test app mà không mở cổng; khi chạy thật lắng nghe trên port cấu hình và xử lý lỗi listen.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Vòng đời request",
+        "content": "Express duyệt middleware và route theo thứ tự đăng ký. Handler phải gửi response hoặc gọi next(); bỏ cả hai làm client chờ. Đặt handler lỗi ở sau routes, đóng server sạch khi shutdown.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Express app là hàm request listener tương thích node:http. app.listen tạo HTTP server và bắt đầu nhận kết nối; tạo app đơn thuần không mở cổng. Thứ tự đăng ký quyết định route nào chạy trước. Express 5 yêu cầu Node >=18; khóa phiên bản dependency khi triển khai.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "import express from \"express\";const app=express();app.get(\"/health\",(_req,res)=>res.json({ok:true}));app.listen(3000);",
+        "explanation": "Express đặt routing và middleware lên node:http: app.get định nghĩa handler theo method/path, app.use ghép xử lý chung, res helpers viết response gọn hơn. Nó không tự cung cấp database, authentication hay validation. Hiểu HTTP thuần trước giúp thấy mỗi abstraction làm gì.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Gọi listen trong module được test",
+        "explanation": "Import module sẽ mở cổng gây xung đột; export createApp và listen ở entrypoint riêng."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Express 5 API",
+      "url": "https://expressjs.com/en/5x/api/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tạo app và các API chính."
+    },
+    {
+      "title": "Express Routing",
+      "url": "https://expressjs.com/en/guide/routing/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Đăng ký route theo method/path."
+    }
+  ],
+  "video": {
+    "videoId": "yCbLCWHRnjU",
+    "url": "https://www.youtube.com/watch?v=yCbLCWHRnjU",
+    "title": "How to Create a Server in Node.js Using Express",
+    "instructor": "CodePress Academy by Sanjay Kumar Verma",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Tạo Express app không tự listen",
+      "type": "implement",
+      "instructions": "Import express và export createApp(). Mỗi lần gọi tạo một app mới có GET /health trả JSON {ok:true}. Không gọi listen trong createApp. Bài tập chạy với package express thật trong express-sandbox.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import express from \"express\";\nexport function createApp(){\n  // Đăng ký GET /health.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import express from \"express\";\nexport function createApp(){const app=express();app.get(\"/health\",(_req,res)=>res.json({ok:true}));return app;}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {createApp}=await importEntry();const app=createApp();assert.equal(typeof app,\"function\");assert.ok(app.router.stack.some(layer=>layer.route?.path===\"/health\"));"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {createApp}=await importEntry();const app=createApp();assert.equal(typeof app,\"function\");assert.ok(app.router.stack.some(layer=>layer.route?.path===\"/health\"));"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {createApp}=await importEntry();const app=createApp();const layer=app.router.stack.find(x=>x.route?.path===\"/health\");assert.ok(layer.route.methods.get);let data;layer.route.stack[0].handle({}, {json(v){data=v}});assert.deepEqual(data,{ok:true});"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {createApp}=await importEntry();const a=createApp(),b=createApp();assert.notEqual(a,b);assert.equal(a.listening,undefined);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Import express và export createApp(). Mỗi lần gọi tạo một app mới có GET /health trả JSON {ok:true}. Không gọi listen trong createApp. Bài tập chạy với package express thật trong express-sandbox."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "createApp() có tự mở port không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ localhost"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ với GET"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Chỉ app.listen mới khởi động HTTP server.",
+      "difficulty": "beginner",
+      "testedConcept": "Express giải quyết gì"
+    },
+    {
+      "id": "q2",
+      "question": "Express bổ sung gì trên node:http?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Database bắt buộc"
+        },
+        {
+          "id": "b",
+          "text": "Routing và middleware"
+        },
+        {
+          "id": "c",
+          "text": "Auth mặc định"
+        },
+        {
+          "id": "d",
+          "text": "TLS tự động"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Express cung cấp lớp xử lý HTTP tiện dụng.",
+      "difficulty": "beginner",
+      "testedConcept": "Khởi tạo app"
+    },
+    {
+      "id": "q3",
+      "question": "Handler không end response và không next thì sao?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tự 404"
+        },
+        {
+          "id": "b",
+          "text": "Tự trả 200"
+        },
+        {
+          "id": "c",
+          "text": "Client có thể chờ mãi"
+        },
+        {
+          "id": "d",
+          "text": "Server shutdown"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Request không được hoàn tất hay chuyển tiếp.",
+      "difficulty": "beginner",
+      "testedConcept": "Vòng đời request"
+    },
+    {
+      "id": "q4",
+      "question": "Vì sao tách createApp khỏi listen?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để xóa middleware"
+        },
+        {
+          "id": "b",
+          "text": "Để bỏ HTTP"
+        },
+        {
+          "id": "c",
+          "text": "Để bật DB"
+        },
+        {
+          "id": "d",
+          "text": "Test và tái sử dụng không mở cổng"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Factory cho phép kiểm tra cấu hình app độc lập với listener.",
+      "difficulty": "beginner",
+      "testedConcept": "Express giải quyết gì"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Ưu điểm lớn nhất của Express 5 so với Express 4 khi viết async route handler `app.get(\"/users\", async (req, res) => { ... })` là gì?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Express 5 chạy hoàn toàn không dùng Event Loop"
+        },
+        {
+          "id": "b",
+          "text": "Express 5 tự động mã hóa SQLite sang MongoDB"
+        },
+        {
+          "id": "c",
+          "text": "Promise bị reject trong async handler/middleware tự động được chuyển tới Error Handler 4 tham số mà không cần `try/catch` hay wrapper thủ công"
+        },
+        {
+          "id": "d",
+          "text": "Express 5 bỏ hẳn middleware 4 tham số"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Express 5 natively bắt rejected promises trong route handlers và forwards lỗi qua pipeline error handling.",
+      "misconceptionNote": "Tuy Express 5 tự bắt rejected promise trong route, callback timers hay EventEmitter phát lỗi bất đồng bộ ngoài chuỗi promise vẫn cần xử lý riêng.",
+      "difficulty": "intermediate",
+      "testedConcept": "Express 5 native async error forwarding"
+    }
+  ],
+  "summary": [
+    "Express đặt routing và middleware lên node:http: app.Cài express 5, import express, tạo app=express(), đăng ký middleware/routes rồi mới app.Express duyệt middleware và route theo thứ tự đăng ký."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

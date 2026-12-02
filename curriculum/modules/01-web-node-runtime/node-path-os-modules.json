@@ -1,0 +1,249 @@
+{
+  "id": "node-path-os-modules",
+  "moduleId": "01-web-node-runtime",
+  "order": 8,
+  "slug": "node-path-os-modules",
+  "title": "Built-in node:path & node:os Modules",
+  "description": "Xử lý đường dẫn cross-platform và đọc tài nguyên CPU/RAM của server.",
+  "prerequisites": [
+    "node-cjs-vs-esm-interop"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 20,
+  "objectives": [
+    "Giải thích path theo hệ điều hành và áp dụng vào tình huống backend.",
+    "Giải thích posix và windows và áp dụng vào tình huống backend.",
+    "Giải thích thông tin os và áp dụng vào tình huống backend."
+  ],
+  "importanceReason": "Kiến thức quan trọng giúp viết và bảo trì ứng dụng Node.js đúng cách.",
+  "learnContent": {
+    "whyThisMatters": "Xử lý đường dẫn cross-platform và đọc tài nguyên CPU/RAM của server. Bài này giúp tránh sai sót khi triển khai thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Path theo hệ điều hành",
+        "content": "node:path ghép, chuẩn hóa và phân tích đường dẫn. path.join dùng separator của hệ điều hành; path.resolve tạo đường dẫn tuyệt đối từ cwd; không dùng nối chuỗi thủ công.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "POSIX và Windows",
+        "content": "path.posix và path.win32 giúp xử lý format cụ thể khi phân tích dữ liệu từ hệ khác. path.basename không phải biện pháp đầy đủ chống path traversal; cần kiểm tra đường dẫn cuối nằm trong gốc cho phép.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Thông tin OS",
+        "content": "node:os cung cấp platform, arch, tmpdir và availableParallelism. Giá trị này mô tả môi trường chạy, không phải quyền truy cập; đừng dùng hostname hoặc platform làm chứng thực.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "path.posix và path.win32 giúp xử lý format cụ thể khi phân tích dữ liệu từ hệ khác. path.basename không phải biện pháp đầy đủ chống path traversal; cần kiểm tra đường dẫn cuối nằm trong gốc cho phép.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Path theo hệ điều hành",
+        "language": "javascript",
+        "code": "import path from 'node:path'; console.log(path.join('data', 'users.json'));",
+        "explanation": "node:path ghép, chuẩn hóa và phân tích đường dẫn. path.join dùng separator của hệ điều hành; path.resolve tạo đường dẫn tuyệt đối từ cwd; không dùng nối chuỗi thủ công.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Ghép đường dẫn bằng dấu / cố định",
+        "explanation": "Dùng path.join và kiểm tra đường dẫn cuối khi input từ người dùng."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Tài liệu tham khảo chính",
+      "url": "https://nodejs.org/api/path.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tài liệu trực tiếp cho API và khái niệm của bài học."
+    },
+    {
+      "title": "Node.js OS documentation",
+      "url": "https://nodejs.org/api/os.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tài liệu cho os.platform và các thông tin runtime."
+    }
+  ],
+  "video": {
+    "videoId": "arSL-XLxvFU",
+    "url": "https://www.youtube.com/watch?v=arSL-XLxvFU",
+    "title": "Path Module in Node.js",
+    "instructor": "Thapa Technical",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "hi",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video theo đúng chủ đề; dùng tài liệu đọc để cập nhật hành vi Node.js hiện đại."
+  },
+  "videoSelectionReason": "Video theo đúng chủ đề; tài liệu đọc là nguồn cho chi tiết kỹ thuật hiện đại.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Đọc path và thông tin OS",
+      "type": "implement",
+      "instructions": "Import node:path và node:os. Viết pathReport(input) trả {base, ext, platform}: base là path.basename(input), ext là path.extname(input), platform là os.platform(). Đây là mô tả path, không phải hàm bảo vệ truy cập file.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import path from \"node:path\";\nimport os from \"node:os\";\nexport function pathReport(input) {\n  // Mô tả đường dẫn và nền tảng.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import path from \"node:path\";\nimport os from \"node:os\";\nexport function pathReport(input) {\n  return {base:path.basename(input),ext:path.extname(input),platform:os.platform()};\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "path-visible",
+          "name": "Tên và extension",
+          "testCode": "const {pathReport}=await importEntry(); assert.deepEqual(pathReport(\"docs/readme.md\"),{base:\"readme.md\",ext:\".md\",platform:process.platform});"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tên và extension",
+          "testCode": "const {pathReport}=await importEntry(); assert.deepEqual(pathReport(\"docs/readme.md\"),{base:\"readme.md\",ext:\".md\",platform:process.platform});"
+        },
+        {
+          "id": "path-required",
+          "name": "Không có extension",
+          "testCode": "const {pathReport}=await importEntry(); assert.deepEqual(pathReport(\"docs/LICENSE\"),{base:\"LICENSE\",ext:\"\",platform:process.platform});"
+        }
+      ],
+      "hints": [
+        "Đọc kỹ kiểu đầu vào và đầu ra.",
+        "Thử ví dụ đầu tiên trước rồi xét trường hợp biên."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Phân tích tên tệp bằng path và trả platform từ node:os."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "path.join dùng gì để nối?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Separator theo hệ điều hành"
+        },
+        {
+          "id": "b",
+          "text": "Luôn dấu /"
+        },
+        {
+          "id": "c",
+          "text": "URL encoding"
+        },
+        {
+          "id": "d",
+          "text": "DNS"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "path.join dùng quy tắc separator của nền tảng hiện tại.",
+      "difficulty": "beginner",
+      "testedConcept": "Path theo hệ điều hành"
+    },
+    {
+      "id": "q2",
+      "question": "path.resolve trả gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "HTTP URL"
+        },
+        {
+          "id": "b",
+          "text": "Đường dẫn tuyệt đối"
+        },
+        {
+          "id": "c",
+          "text": "Port"
+        },
+        {
+          "id": "d",
+          "text": "Hash"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "path.resolve tạo đường dẫn tuyệt đối từ các phần và cwd khi cần.",
+      "difficulty": "beginner",
+      "testedConcept": "POSIX và Windows"
+    },
+    {
+      "id": "q3",
+      "question": "path.win32 hữu ích khi nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Mã hóa password"
+        },
+        {
+          "id": "b",
+          "text": "Đọc file tự động"
+        },
+        {
+          "id": "c",
+          "text": "Xử lý đường dẫn Windows cụ thể"
+        },
+        {
+          "id": "d",
+          "text": "Tạo package"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "path.win32 phân tích đường dẫn theo quy tắc Windows ngay cả khi host khác.",
+      "difficulty": "beginner",
+      "testedConcept": "Thông tin OS"
+    },
+    {
+      "id": "q4",
+      "question": "path.basename có đủ chống traversal không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ ESM"
+        },
+        {
+          "id": "b",
+          "text": "Có tuyệt đối"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ trên Linux"
+        },
+        {
+          "id": "d",
+          "text": "Không"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "basename chỉ lấy tên cuối; nó không chứng minh input nằm trong thư mục được phép.",
+      "difficulty": "beginner",
+      "testedConcept": "Path theo hệ điều hành"
+    }
+  ],
+  "summary": [
+    "node:path ghép, chuẩn hóa và phân tích đường dẫn.path.node:os cung cấp platform, arch, tmpdir và availableParallelism."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

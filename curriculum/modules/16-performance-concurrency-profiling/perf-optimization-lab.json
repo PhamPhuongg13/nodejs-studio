@@ -1,0 +1,216 @@
+{
+  "id": "perf-optimization-lab",
+  "moduleId": "16-performance-concurrency-profiling",
+  "order": 9,
+  "slug": "perf-optimization-lab",
+  "title": "Mini-Lab: Offload CPU Endpoint sang Worker Pool & Đo lại p95",
+  "description": "Tổng hợp đo Event Loop Lag, Single-Flight LRU Cache và Task Pool vào một endpoint phân tích hiệu năng Express 5.",
+  "objectives": [
+    "Kết hợp Bounded Task Pool + Single-Flight LRU Cache + `node:perf_hooks` trong Express 5.",
+    "Chuyển lỗi quá tải hàng đợi (`Pool queue full`) sang `503 Service Unavailable` kèm header `Retry-After`.",
+    "Đo và đối chiếu cache hit rate cùng độ trễ xử lý p95."
+  ],
+  "prerequisites": [
+    "perf-worker-pool-shared-array-buffer",
+    "perf-latency-percentiles-load-testing"
+  ],
+  "importance": "P2",
+  "importanceReason": "Bài lab tổng hợp toàn bộ Module 16 giúp bạn thấy sự cải thiện thực tế của p95 latency khi ghép caching, bounded pool và telemetry.",
+  "estimatedStudyMinutes": 45,
+  "learnContent": {
+    "whyThisMatters": "Trong hệ thống thực tế, tối ưu hiệu năng không phải là sửa một dòng code ma thuật, mà là phối hợp đúng tầng: chặn yêu cầu trùng lặp bằng Cache + Single-Flight, giới hạn độ đồng thời bằng Bounded Pool, và bảo vệ server bằng `503` khi vượt ngưỡng.",
+    "sections": [
+      {
+        "id": "lab-architecture",
+        "title": "1. Kiến trúc Endpoint chống sập khi tải cao",
+        "calloutType": "concept",
+        "content": "Luồng xử lý của `GET /compute?n=...`:\n1. Validate tham số `n` (số nguyên `1..100000`, sai trả `400`).\n2. Kiểm tra **Single-Flight Cache**: Nếu cache hit -> trả ngay `200 { value, cached: true }` trong < 1ms mà KHÔNG tiêu tốn slot của Pool!\n3. Nếu cache miss -> đẩy công việc vào **Bounded Pool** (giới hạn `concurrency` & `maxQueue`).\n4. Nếu Pool báo quá tải (`Pool queue full`) -> trả **`503 Service Unavailable`** kèm header `Retry-After: 1` (tuyệt đối không xếp hàng vô hạn).\n5. Ghi nhận latency vào telemetry để đọc `/metrics` (p50, p95, hits, misses)."
+      }
+    ],
+    "underTheHood": "Việc đặt Cache trước Bounded Pool tạo ra lớp khiên bảo vệ kép: các request nóng được phục vụ tức thì ở O(1), chỉ các khóa mới (cache miss) mới chạm vào Pool và Database/Worker.",
+    "codeExamples": [
+      {
+        "id": "ex-503-retry-after",
+        "title": "Trả 503 đúng chuẩn HTTP khi hàng đợi đầy",
+        "language": "javascript",
+        "code": "res.setHeader('Retry-After', '1');\nres.status(503).json({ error: 'Server busy, please retry' });",
+        "explanation": "Header `Retry-After` hướng dẫn client/load balancer thời gian chờ hợp lý trước khi thử lại.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Cho cả Cache Hit đi qua Worker Pool",
+        "wrongCode": "pool.submit(() => cache.getOrLoad(key, heavyCompute));",
+        "rightCode": "cache.getOrLoad(key, () => pool.submit(() => heavyCompute(key)));",
+        "explanation": "Nếu bọc `pool.submit` ra ngoài `cache.getOrLoad`, khi pool đầy ngay cả request có sẵn trong cache cũng bị từ chối 503 oan!"
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Express.js Guide: Production Best Practices (Performance)",
+      "url": "https://expressjs.com/en/advanced/best-practice-performance.html",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tổng quan tối ưu hóa Express 5 APIs."
+    },
+    {
+      "title": "Node.js API Reference: Performance Hooks",
+      "url": "https://nodejs.org/api/perf_hooks.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Đo đạc độ trễ thực tế bằng performance.now()."
+    }
+  ],
+  "video": {
+    "videoId": "QOfROjXytok",
+    "url": "https://www.youtube.com/watch?v=QOfROjXytok",
+    "title": "How Node.js Works: V8 Engine, Event Loop, and Worker Threads Explained!",
+    "instructor": "Thapa Technical",
+    "publishedAt": "2025-01-20",
+    "duration": "8:43",
+    "language": "hi",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Tổng kết kiến trúc V8, Event Loop và Worker Threads áp dụng vào bài lab tối ưu hiệu năng."
+  },
+  "videoSelectionReason": "Ôn lại tổng quan kiến trúc hiệu năng Node.js trước khi hoàn thiện bài Mini-Lab.",
+  "codeExercises": [
+    {
+      "id": "ex-perf-endpoint-lab",
+      "title": "Mini-Lab: Express 5 Compute API với Cache-Before-Pool & 503 Backpressure",
+      "type": "build-api",
+      "instructions": "Hoàn thiện `createOptimizedComputeApp({ poolSize = 2, maxQueue = 1, cacheSize = 20, ttlMs = 5000, computeFn })` trong `index.js`:\n- Express 5 app:\n  - `GET /compute?key=...`: Validate `key` phải khác rỗng (`400` nếu thiếu).\n  - Kiểm tra Cache + Single-Flight TRƯỚC khi đẩy vào Bounded Pool (tức `cacheHit` KHÔNG chiếm slot của Pool; khi miss, gọi `pool.submit(() => computeFn(key))`).\n  - Nếu Pool đầy (`'Pool queue full'`), trả `503` kèm header `Retry-After: 1` và JSON `{ error: 'Overloaded' }`.\n  - Khi thành công trả `200` `{ key, value, fromCache }` (`fromCache` là `true` nếu lấy từ cache, `false` nếu mới tính hoặc coalesced).\n  - `GET /metrics`: Trả `200` `{ hits, misses, rejected503, active, queued }`.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import express from 'express';\n\nexport function createOptimizedComputeApp(options = {}) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import express from 'express';\n\nexport function createOptimizedComputeApp({ poolSize = 2, maxQueue = 1, cacheSize = 20, ttlMs = 5000, computeFn } = {}) {\n  const app = express();\n  const compute = computeFn ?? (async (k) => k.toUpperCase());\n\n  const cache = new Map();\n  const inFlight = new Map();\n  const queue = [];\n  let active = 0;\n  let hits = 0;\n  let misses = 0;\n  let rejected503 = 0;\n\n  function putCache(k, val) {\n    if (cache.has(k)) cache.delete(k);\n    else if (cache.size >= cacheSize) cache.delete(cache.keys().next().value);\n    cache.set(k, { val, expiresAt: Date.now() + ttlMs });\n  }\n\n  function drain() {\n    while (active < poolSize && queue.length > 0) {\n      const job = queue.shift();\n      active += 1;\n      Promise.resolve()\n        .then(() => compute(job.key))\n        .then(job.resolve, job.reject)\n        .finally(() => {\n          active -= 1;\n          drain();\n        });\n    }\n  }\n\n  function submitToPool(key) {\n    if (active >= poolSize && queue.length >= maxQueue) {\n      return Promise.reject(new Error('Pool queue full'));\n    }\n    return new Promise((resolve, reject) => {\n      queue.push({ key, resolve, reject });\n      drain();\n    });\n  }\n\n  app.get('/compute', async (req, res) => {\n    const key = typeof req.query.key === 'string' ? req.query.key.trim() : '';\n    if (!key) {\n      res.status(400).json({ error: 'Missing key' });\n      return;\n    }\n\n    const cached = cache.get(key);\n    if (cached && Date.now() < cached.expiresAt) {\n      cache.delete(key);\n      cache.set(key, cached);\n      hits += 1;\n      res.json({ key, value: cached.val, fromCache: true });\n      return;\n    }\n    if (cached) cache.delete(key);\n\n    let promise = inFlight.get(key);\n    if (!promise) {\n      misses += 1;\n      promise = submitToPool(key)\n        .then((val) => {\n          putCache(key, val);\n          return val;\n        })\n        .finally(() => {\n          inFlight.delete(key);\n        });\n      inFlight.set(key, promise);\n    }\n\n    try {\n      const value = await promise;\n      res.json({ key, value, fromCache: false });\n    } catch (err) {\n      if (err instanceof Error && err.message === 'Pool queue full') {\n        rejected503 += 1;\n        res.setHeader('Retry-After', '1');\n        res.status(503).json({ error: 'Overloaded' });\n        return;\n      }\n      throw err;\n    }\n  });\n\n  app.get('/metrics', (_req, res) => {\n    res.json({ hits, misses, rejected503, active, queued: queue.length });\n  });\n\n  return app;\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-cache-hit-and-miss",
+          "name": "Miss lần đầu, hit ở lần sau và cập nhật /metrics chính xác",
+          "testCode": "const { createOptimizedComputeApp } = await importEntry();\nlet calls = 0;\nconst app = createOptimizedComputeApp({ computeFn: async (k) => { calls++; return 'ok:' + k; } });\nconst r1 = await requestApp(app, { method: 'GET', path: '/compute?key=alpha' });\nassert.equal(r1.status, 200); assert.equal(r1.json().fromCache, false); assert.equal(r1.json().value, 'ok:alpha');\nconst r2 = await requestApp(app, { method: 'GET', path: '/compute?key=alpha' });\nassert.equal(r2.status, 200); assert.equal(r2.json().fromCache, true);\nassert.equal(calls, 1);\nconst m = await requestApp(app, { method: 'GET', path: '/metrics' });\nassert.equal(m.json().hits, 1); assert.equal(m.json().misses, 1);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-backpressure-503-while-cache-still-serves",
+          "name": "Trả 503 + Retry-After khi pool đầy nhưng key đã cache vẫn trả 200",
+          "testCode": "const { createOptimizedComputeApp } = await importEntry();\nconst app = createOptimizedComputeApp({\n  poolSize: 1, maxQueue: 0, cacheSize: 10, ttlMs: 5000,\n  computeFn: async (k) => { if (k !== 'warm') await new Promise(r => setTimeout(r, 60)); return k.toUpperCase(); }\n});\nawait requestApp(app, { method: 'GET', path: '/compute?key=warm' });\nconst slowReq = requestApp(app, { method: 'GET', path: '/compute?key=slow1' });\nawait new Promise(r => setTimeout(r, 10));\nconst overloaded = await requestApp(app, { method: 'GET', path: '/compute?key=other' });\nassert.equal(overloaded.status, 503);\nassert.equal(overloaded.headers['retry-after'], '1');\nconst warmHit = await requestApp(app, { method: 'GET', path: '/compute?key=warm' });\nassert.equal(warmHit.status, 200); assert.equal(warmHit.json().fromCache, true);\nconst slowDone = await slowReq;\nassert.equal(slowDone.status, 200);"
+        },
+        {
+          "id": "mand-validation-400",
+          "name": "Trả 400 khi thiếu query key",
+          "testCode": "const { createOptimizedComputeApp } = await importEntry();\nconst app = createOptimizedComputeApp();\nconst r = await requestApp(app, { method: 'GET', path: '/compute' });\nassert.equal(r.status, 400);"
+        }
+      ],
+      "hints": [
+        "Đọc Cache trước khi gọi `submitToPool(key)` để cache hit không bị chặn bởi Pool đầy.",
+        "Đặt `res.setHeader('Retry-After', '1')` trước `res.status(503).json(...)`."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Express 5 app tích hợp Cache-Before-Pool, Single-Flight, 503 Backpressure và /metrics."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Tại sao phải kiểm tra Cache TRƯỚC khi đẩy tác vụ vào Bounded Worker Pool?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì Cache không dùng được trong `async` function"
+        },
+        {
+          "id": "b",
+          "text": "Vì Worker Pool không đọc được chuỗi JSON"
+        },
+        {
+          "id": "c",
+          "text": "Để cache hit trả về ngay không tốn slot của Worker Pool và vẫn hoạt động khi pool đang bận xử lý các miss khác"
+        },
+        {
+          "id": "d",
+          "text": "Để bỏ qua bước kiểm tra HTTP 400"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Cache hit là thao tác O(1) cực nhanh trên RAM; không cần xếp hàng vào Pool dành cho tác vụ nặng.",
+      "misconceptionNote": "Đẩy cache lookup vào worker còn chậm hơn chạy thẳng trên main thread vì tốn thêm chi phí IPC/cloning.",
+      "difficulty": "intermediate",
+      "testedConcept": "Cache-Before-Pool architecture"
+    },
+    {
+      "id": "q2",
+      "question": "Header HTTP nào đi kèm mã `503 Service Unavailable` để khuyên client đợi trước khi gọi lại?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Accept-Ranges"
+        },
+        {
+          "id": "b",
+          "text": "Content-Disposition"
+        },
+        {
+          "id": "c",
+          "text": "X-Powered-By"
+        },
+        {
+          "id": "d",
+          "text": "Retry-After"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "`Retry-After` cho biết số giây (hoặc HTTP-date) client nên đợi trước khi retry.",
+      "misconceptionNote": "Không trả `200` kèm `{ error: 'busy' }` vì load balancer và retry middleware dựa vào status code `503`.",
+      "difficulty": "beginner",
+      "testedConcept": "503 Retry-After"
+    },
+    {
+      "id": "q3",
+      "question": "Nếu một request cache miss đang chạy trong Pool cho key `'report:2026'` và 10 request nữa cùng hỏi `'report:2026'`, cơ chế Single-Flight làm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chia sẻ cùng một Promise `inFlight`, chỉ tốn 1 slot trong Pool thay vì 11 slot"
+        },
+        {
+          "id": "b",
+          "text": "Trả 409 Conflict cho 10 request sau"
+        },
+        {
+          "id": "c",
+          "text": "Mở 11 kết nối DB song song"
+        },
+        {
+          "id": "d",
+          "text": "Xóa cache cũ của mọi key khác"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Coalescing biến 11 miss đồng thời thành 1 task trong Pool, bảo vệ tài nguyên tối đa.",
+      "misconceptionNote": "Chỉ các key KHÁC nhau mới cần chiếm các slot riêng trong Pool.",
+      "difficulty": "beginner",
+      "testedConcept": "Single-Flight + Pool synergy"
+    }
+  ],
+  "summary": [
+    "Kiểm tra Cache + Single-Flight trước khi vào Worker Pool giúp tối ưu thông lượng và bảo vệ server.Luôn có giới hạn hàng đợi và trả `503` + `Retry-After` khi quá tải."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS",
+    "Express": "5.3.0"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

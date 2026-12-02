@@ -1,0 +1,258 @@
+{
+  "id": "prod-nginx-reverse-proxy-tls",
+  "moduleId": "15-production-docker-cicd",
+  "order": 7,
+  "slug": "prod-nginx-reverse-proxy-tls",
+  "title": "Reverse Proxy với Nginx: TLS, Gzip, Proxy Headers & Rate Limit",
+  "description": "Đặt Node.js sau Nginx reverse proxy và cấu hình trust proxy.",
+  "prerequisites": [
+    "http-https-tls-reverse-proxy",
+    "prod-docker-compose-stack"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích reverse proxy và tls trong bối cảnh backend production.",
+    "Áp dụng trust proxy theo topology vào một tình huống thực tế.",
+    "Viết và kiểm thử thực hành: reverse proxy với nginx: tls, gzip, proxy headers & rate limit trong SandboxRunner."
+  ],
+  "importanceReason": "P1: cấu hình proxy sai có thể làm lộ IP giả, tạo redirect HTTPS vòng lặp hoặc vô hiệu rate limit dựa trên IP.",
+  "learnContent": {
+    "whyThisMatters": "Nếu ứng dụng tin X-Forwarded-For từ mọi client, attacker có thể thay IP liên tục để vượt rate limit hoặc làm sai audit trail.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Reverse proxy và TLS",
+        "content": "Nginx có thể terminate TLS, forward request đến Node nội bộ, thêm X-Forwarded-For/Proto/Host và áp rate limit ở rìa. Node vẫn phải kiểm cấu hình CORS và giới hạn body.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Trust proxy theo topology",
+        "content": "Express req.ip và req.protocol chỉ đọc forwarded headers khi trust proxy được cấu hình. Không bật true rộng rãi nếu request có đường đi trực tiếp; cấu hình đúng số hop/subnet và đảm bảo proxy ghi đè header do client gửi.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Cập nhật hiện đại (Node 24+ / Express 5)",
+        "content": "Express 5 vẫn dùng app.set(\"trust proxy\", ...) và req.ip. Bài tập chạy Express thật trong sandbox, kiểm behavior của forwarded headers khi proxy chỉ là loopback.",
+        "calloutType": "modern-update"
+      }
+    ],
+    "underTheHood": "Express dùng proxy-addr tìm địa chỉ không được trust gần app nhất; nếu trust proxy false, socket address được dùng thay header.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Mẫu áp dụng",
+        "language": "javascript",
+        "code": "app.set(\"trust proxy\", \"loopback\");",
+        "explanation": "Express req.ip và req.protocol chỉ đọc forwarded headers khi trust proxy được cấu hình. Không bật true rộng rãi nếu request có đường đi trực tiếp; cấu hình đúng số hop/subnet và đảm bảo proxy ghi đè header do client gửi.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Sai lầm thường gặp",
+        "explanation": "Bật trust proxy=true trong khi client có thể truy cập Node trực tiếp; client tự chọn req.ip qua header."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Express behind proxies",
+      "url": "https://expressjs.com/guide/behind-proxies/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tài liệu chính thức về trust proxy và forwarded headers."
+    }
+  ],
+  "video": {
+    "videoId": "9zUHg7xjIqQ",
+    "url": "https://www.youtube.com/watch?v=9zUHg7xjIqQ",
+    "title": "Learn Docker - DevOps with Node.js & Express",
+    "instructor": "freeCodeCamp.org",
+    "publishedAt": "2026-12-02 catalog verification; publication date not recorded",
+    "duration": "4:38:00",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video đã được ghi trong catalog và minh họa chủ đề docker; phần cập nhật dùng tài liệu chính thức."
+  },
+  "videoSelectionReason": "Catalog xác nhận metadata của video; bài học bổ sung thực hành Node 24+/Express 5 bằng tài liệu chính thức.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Thực hành: Reverse Proxy với Nginx: TLS, Gzip, Proxy Headers & Rate Limit",
+      "type": "implement",
+      "instructions": "Export createProxyApp(trustLoopback) tạo Express app; khi true chỉ trust loopback, khi false giữ mặc định. GET /client trả {ip,protocol} từ req.ip và req.protocol. Kiểm bằng HTTP request có X-Forwarded-For/Proto.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import express from \"express\"; export function createProxyApp(trustLoopback){ throw new Error(\"Implement createProxyApp\"); }\n"
+      },
+      "referenceSolution": {
+        "index.js": "import express from 'express'; export function createProxyApp(trustLoopback){ const app=express(); if(trustLoopback) app.set('trust proxy','loopback'); app.get('/client',(req,res)=>res.json({ip:req.ip,protocol:req.protocol})); return app; }\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Luồng đúng",
+          "testCode": "const {createProxyApp}=await importEntry(); const r=await requestApp(createProxyApp(false),{path:'/client',headers:{'x-forwarded-for':'203.0.113.7','x-forwarded-proto':'https'}}); assert.equal(r.json().protocol,'http'); assert.notEqual(r.json().ip,'203.0.113.7');"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Trường hợp biên 1",
+          "testCode": "const {createProxyApp}=await importEntry(); const r=await requestApp(createProxyApp(true),{path:'/client',headers:{'x-forwarded-for':'203.0.113.7','x-forwarded-proto':'https'}}); assert.equal(r.json().ip,'203.0.113.7'); assert.equal(r.json().protocol,'https');"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Trường hợp biên 2",
+          "testCode": "const {createProxyApp}=await importEntry(); const r=await requestApp(createProxyApp(true),{path:'/client'}); assert.equal(r.json().protocol,'http'); assert.ok(r.json().ip);"
+        }
+      ],
+      "hints": [
+        "Xác định contract và các trạng thái đầu vào trước khi code.",
+        "Kiểm lỗi hoặc trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 6000,
+      "expectedBehavior": "Export createProxyApp(trustLoopback) tạo Express app; khi true chỉ trust loopback, khi false giữ mặc định. GET /client trả {ip,protocol} từ req.ip và req.protocol. Kiểm bằng HTTP request có X-Forwarded-For/Proto."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "TLS terminate ở Nginx nghĩa là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Nginx nhận kết nối HTTPS và forward vào Node"
+        },
+        {
+          "id": "b",
+          "text": "Node tự ký mọi cert"
+        },
+        {
+          "id": "c",
+          "text": "Không còn HTTP"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Proxy xử lý HTTPS ở rìa, upstream có thể là HTTP nội bộ.",
+      "misconceptionNote": "Đáp án khác nhầm vai trò hoặc thời điểm áp dụng của cơ chế này.",
+      "difficulty": "beginner",
+      "testedConcept": "TLS termination"
+    },
+    {
+      "id": "q2",
+      "question": "trust proxy=true quá rộng có rủi ro gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Client giả mạo IP qua forwarded header"
+        },
+        {
+          "id": "b",
+          "text": "Node mất TLS"
+        },
+        {
+          "id": "c",
+          "text": "Nginx không nén"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Nếu đường vào trực tiếp tồn tại, header từ client có thể được tin.",
+      "misconceptionNote": "Đáp án khác nhầm vai trò hoặc thời điểm áp dụng của cơ chế này.",
+      "difficulty": "intermediate",
+      "testedConcept": "IP spoofing"
+    },
+    {
+      "id": "q3",
+      "question": "Header nào báo scheme gốc?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Content-Length"
+        },
+        {
+          "id": "b",
+          "text": "X-Forwarded-For"
+        },
+        {
+          "id": "c",
+          "text": "X-Forwarded-Proto"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Proto cho biết http/https ở client-side proxy.",
+      "misconceptionNote": "Đáp án khác nhầm vai trò hoặc thời điểm áp dụng của cơ chế này.",
+      "difficulty": "beginner",
+      "testedConcept": "forwarded protocol"
+    },
+    {
+      "id": "q4",
+      "question": "Nên cấu hình trust proxy theo gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Số hop hoặc subnet proxy thực tế"
+        },
+        {
+          "id": "b",
+          "text": "Luôn true"
+        },
+        {
+          "id": "c",
+          "text": "Theo user agent"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Cấu hình phải khớp topology và proxy phải ghi đè header.",
+      "misconceptionNote": "Đáp án khác nhầm vai trò hoặc thời điểm áp dụng của cơ chế này.",
+      "difficulty": "intermediate",
+      "testedConcept": "proxy topology"
+    },
+    {
+      "id": "q5",
+      "question": "Rate limit dựa req.ip cần gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ JSON body"
+        },
+        {
+          "id": "b",
+          "text": "Chỉ gzip"
+        },
+        {
+          "id": "c",
+          "text": "IP đáng tin qua proxy configuration"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "IP giả mạo làm rate limit kém hiệu lực.",
+      "misconceptionNote": "Đáp án khác nhầm vai trò hoặc thời điểm áp dụng của cơ chế này.",
+      "difficulty": "beginner",
+      "testedConcept": "rate limit identity"
+    }
+  ],
+  "summary": [
+    "Nginx có thể terminate TLS, forward request đến Node nội bộ, thêm X-Forwarded-For/Proto/Host và áp rate limit ở rìa.",
+    "Node vẫn phải kiểm cấu hình CORS và giới hạn body.",
+    "Express req.ip và req.protocol chỉ đọc forwarded headers khi trust proxy được cấu hình."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "express": "5",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

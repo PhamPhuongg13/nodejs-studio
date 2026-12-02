@@ -1,0 +1,256 @@
+{
+  "id": "nosql-mongodb-principles",
+  "moduleId": "08-orms-nosql-mongodb",
+  "order": 6,
+  "slug": "nosql-mongodb-principles",
+  "title": "NoSQL là gì? Khi nào chọn MongoDB vs PostgreSQL",
+  "description": "Phân tích trường hợp phù hợp của Document DB vs Relational DB.",
+  "prerequisites": [
+    "db-fundamentals-relational-modeling"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng document thay vì row trong Node.js.",
+    "Giải thích và áp dụng chọn theo access pattern trong Node.js.",
+    "Giải thích và áp dụng chi phí vận hành trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Phân tích trường hợp phù hợp của Document DB vs Relational DB. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Document thay vì row",
+        "content": "MongoDB lưu BSON documents trong collections; các document cùng collection có thể khác shape. Điều này thuận tiện khi dữ liệu thường được đọc cùng nhau và schema tiến hóa, nhưng không có nghĩa không cần schema: validation, index và migration dữ liệu vẫn quan trọng.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Chọn theo access pattern",
+        "content": "Embed dữ liệu nhỏ, bounded và cùng vòng đời để lấy một document; reference khi dữ liệu tăng không giới hạn, dùng chung hoặc cần truy vấn độc lập. PostgreSQL phù hợp quan hệ/chính sách toàn vẹn và SQL phức tạp; MongoDB cũng có transactions và PostgreSQL cũng có JSONB, nên không chia đôi cứng nhắc SQL vs NoSQL.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Chi phí vận hành",
+        "content": "Đánh giá query, index, consistency, backup, kỹ năng nhóm và chi phí trước khi chọn. Không chuyển sang MongoDB chỉ vì thiếu JOIN; `$lookup` và nhiều query vẫn có chi phí. Với nền tảng cá nhân này, SQLite cục bộ đủ dùng, MongoDB là kiến thức học chứ không phải hạ tầng bắt buộc.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Một document có giới hạn kích thước và update atomic ở cấp document; multi-document workflows cần transaction nếu invariant liên quan. Embedding có thể giảm round trips nhưng làm document lớn và tăng write contention. Đổi schema linh hoạt không tự sửa dữ liệu cũ.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const order={_id:\"o1\",customerId:\"u1\",items:[{productId:\"p1\",qty:2,unitPrice:5000}]};",
+        "explanation": "MongoDB lưu BSON documents trong collections; các document cùng collection có thể khác shape. Điều này thuận tiện khi dữ liệu thường được đọc cùng nhau và schema tiến hóa, nhưng không có nghĩa không cần schema: validation, index và migration dữ liệu vẫn quan trọng.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Nhét toàn bộ lịch sử đơn hàng vào user document",
+        "explanation": "Mảng tăng không giới hạn làm document lớn và khó update; orders nên là collection riêng."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "MongoDB Data Modeling",
+      "url": "https://www.mongodb.com/docs/manual/data-modeling/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Thiết kế theo access pattern."
+    },
+    {
+      "title": "PostgreSQL JSON Types",
+      "url": "https://www.postgresql.org/docs/current/datatype-json.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "JSONB trong relational DB."
+    }
+  ],
+  "video": {
+    "videoId": "CuA84bJEjDo",
+    "url": "https://www.youtube.com/watch?v=CuA84bJEjDo",
+    "title": "The Modern Database Debate: Documents, Tables, or Documents in Tables?",
+    "instructor": "Franck Pachot",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Chọn embed hay reference theo cardinality",
+      "type": "implement",
+      "instructions": "Viết modelChoice({bounded,readTogether,shared}) trả \"embed\" khi bounded=true, readTogether=true và shared=false; trường hợp khác trả \"reference\". Kiểm tra các field boolean, ném TypeError nếu sai. Đây là heuristic đầu tiên, không thay thiết kế theo query/workload thực tế.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function modelChoice(shape){\n  // Heuristic embed/reference.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function modelChoice(shape){if(!shape||typeof shape.bounded!==\"boolean\"||typeof shape.readTogether!==\"boolean\"||typeof shape.shared!==\"boolean\")throw new TypeError(\"Invalid shape\");return shape.bounded&&shape.readTogether&&!shape.shared?\"embed\":\"reference\";}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {modelChoice}=await importEntry();assert.equal(modelChoice({bounded:true,readTogether:true,shared:false}),\"embed\");"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {modelChoice}=await importEntry();assert.equal(modelChoice({bounded:true,readTogether:true,shared:false}),\"embed\");"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {modelChoice}=await importEntry();assert.equal(modelChoice({bounded:false,readTogether:true,shared:false}),\"reference\");assert.equal(modelChoice({bounded:true,readTogether:true,shared:true}),\"reference\");"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {modelChoice}=await importEntry();assert.throws(()=>modelChoice({bounded:\"yes\",readTogether:true,shared:false}),TypeError);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết modelChoice({bounded,readTogether,shared}) trả \"embed\" khi bounded=true, readTogether=true và shared=false; trường hợp khác trả \"reference\". Kiểm tra các field boolean, ném TypeError nếu sai. Đây là heuristic đầu tiên, không thay thiết kế theo query/workload thực tế."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "MongoDB lưu dữ liệu chính dạng gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "HTML"
+        },
+        {
+          "id": "b",
+          "text": "SQL row bắt buộc"
+        },
+        {
+          "id": "c",
+          "text": "CSV file"
+        },
+        {
+          "id": "d",
+          "text": "BSON document"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Collection chứa BSON documents.",
+      "difficulty": "intermediate",
+      "testedConcept": "Document thay vì row"
+    },
+    {
+      "id": "q2",
+      "question": "Embed khi nào thường hợp?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Dữ liệu dùng chung ở nhiều nơi"
+        },
+        {
+          "id": "b",
+          "text": "Mảng tăng vô hạn"
+        },
+        {
+          "id": "c",
+          "text": "Dữ liệu bounded và đọc cùng nhau"
+        },
+        {
+          "id": "d",
+          "text": "Mọi relation"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Embed tối ưu truy cập chung khi kích thước có giới hạn.",
+      "difficulty": "intermediate",
+      "testedConcept": "Chọn theo access pattern"
+    },
+    {
+      "id": "q3",
+      "question": "MongoDB có transaction không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ Atlas"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ một collection"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "MongoDB hỗ trợ multi-document transactions khi cần.",
+      "difficulty": "intermediate",
+      "testedConcept": "Chi phí vận hành"
+    },
+    {
+      "id": "q4",
+      "question": "PostgreSQL có lưu JSON không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có, JSON/JSONB"
+        },
+        {
+          "id": "b",
+          "text": "Không"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ extension Mongo"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ text"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "PostgreSQL hỗ trợ JSON và JSONB nên lựa chọn không cứng nhắc.",
+      "difficulty": "intermediate",
+      "testedConcept": "Document thay vì row"
+    }
+  ],
+  "summary": [
+    "MongoDB lưu BSON documents trong collections; các document cùng collection có thể khác shape.",
+    "Embed dữ liệu nhỏ, bounded và cùng vòng đời để lấy một document; reference khi dữ liệu tăng không giới hạn, dùng chung hoặc cần truy vấn độc lập.",
+    "Đánh giá query, index, consistency, backup, kỹ năng nhóm và chi phí trước khi chọn."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

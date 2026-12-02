@@ -1,0 +1,263 @@
+{
+  "id": "integrations-email-templates-queues",
+  "moduleId": "11-realtime-integrations",
+  "order": 6,
+  "slug": "integrations-email-templates-queues",
+  "title": "Transactional Email Templates & Non-Blocking Dispatch",
+  "description": "Tách gửi email bất đồng bộ khỏi luồng HTTP để giữ response nhanh.",
+  "prerequisites": [
+    "auth-email-verification-flow"
+  ],
+  "importance": "P2",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng gửi email ngoài request path trong Node.js.",
+    "Giải thích và áp dụng template cần escape và phiên bản trong Node.js.",
+    "Giải thích và áp dụng deliverability và secrets trong Node.js."
+  ],
+  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "learnContent": {
+    "whyThisMatters": "Tách gửi email bất đồng bộ khỏi luồng HTTP để giữ response nhanh. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Gửi email ngoài request path",
+        "content": "SMTP/API gửi chậm hoặc lỗi; sau khi ghi domain event, đưa job vào queue/outbox để HTTP response không chờ email. Worker retry theo exponential backoff, giới hạn attempts và đưa vào dead-letter để điều tra. Job phải idempotent vì queue thường at-least-once.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Template cần escape và phiên bản",
+        "content": "HTML email dùng template với escaping text động; không nhúng raw user input vào HTML. Có text/plain fallback, subject rõ, absolute HTTPS links, không để reset token trong log. Thay đổi template ảnh hưởng job cũ, nên lưu template version hoặc dữ liệu cần thiết trong job.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Deliverability và secrets",
+        "content": "Nodemailer là client SMTP; cấu hình credential server-side, TLS đúng, from domain được xác thực SPF/DKIM/DMARC nếu gửi thật. Bài lab tạo message object an toàn và test escaping, không gửi email hay tạo paid service. Module queue sau sẽ vận hành BullMQ/Redis.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Escape tối thiểu cho HTML text gồm &,<,>,\",'. Link user-supplied cần validate URL/protocol riêng, không chỉ HTML escape. Retry email sau timeout có thể gửi trùng; dùng notification ID/idempotency key ở worker/provider khi có. Outbox giúp không mất việc sau DB commit.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const html=`<p>Chào ${escapeHtml(name)}</p><a href=\"${safeUrl}\">Xác minh</a>`;",
+        "explanation": "SMTP/API gửi chậm hoặc lỗi; sau khi ghi domain event, đưa job vào queue/outbox để HTTP response không chờ email. Worker retry theo exponential backoff, giới hạn attempts và đưa vào dead-letter để điều tra. Job phải idempotent vì queue thường at-least-once.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Chèn tên người dùng trực tiếp vào HTML email",
+        "explanation": "Input có thể phá markup/phishing; escape text và validate links."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Nodemailer Message configuration",
+      "url": "https://nodemailer.com/message",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Message object và text/html."
+    },
+    {
+      "title": "OWASP XSS Prevention",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Output encoding."
+    },
+    {
+      "title": "BullMQ Retry jobs",
+      "url": "https://docs.bullmq.io/guide/retrying-failing-jobs",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Retry/backoff."
+    }
+  ],
+  "video": {
+    "videoId": "fF-07yFTq5o",
+    "url": "https://www.youtube.com/watch?v=fF-07yFTq5o",
+    "title": "How to Send Email Using Nodemailer in Node.js",
+    "instructor": "ProgrammingKnowledge",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Tạo email xác minh với HTML escaping",
+      "type": "implement",
+      "instructions": "Export buildVerificationEmail({to,name,url}). Validate to là email đơn giản không chứa newline, url là HTTPS URL, name nonempty string. Trả {to,subject:\"Xác minh email\",text,html}; html escape name (&<>\"') và URL attribute, text chứa URL; không gửi email. Test injection/newline.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function buildVerificationEmail({to,name,url}){\n  // Validate input và escape HTML.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "const escapeHtml=s=>s.replace(/[&<>\"']/g,c=>({\"&\":\"&amp;\",\"<\":\"&lt;\",\">\":\"&gt;\",\"\\\"\":\"&quot;\",\"'\":\"&#39;\"})[c]);\nexport function buildVerificationEmail({to,name,url}){if(typeof to!==\"string\"||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(to)||typeof name!==\"string\"||!name.trim()||typeof url!==\"string\")throw new TypeError(\"Invalid email\");let parsed;try{parsed=new URL(url);}catch{throw new TypeError(\"Invalid URL\");}if(parsed.protocol!==\"https:\")throw new TypeError(\"Invalid URL\");return {to,subject:\"Xác minh email\",text:`Chào ${name}. Mở ${url} để xác minh email.`,html:`<p>Chào ${escapeHtml(name)}</p><p><a href=\"${escapeHtml(url)}\">Xác minh email</a></p>`};}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {buildVerificationEmail}=await importEntry();const m=buildVerificationEmail({to:\"a@example.com\",name:\"<An>\",url:\"https://example.com/verify?t=1&x=2\"});assert.ok(m.html.includes(\"&lt;An&gt;\"));assert.ok(m.html.includes(\"&amp;x=2\"));"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {buildVerificationEmail}=await importEntry();const m=buildVerificationEmail({to:\"a@example.com\",name:\"<An>\",url:\"https://example.com/verify?t=1&x=2\"});assert.ok(m.html.includes(\"&lt;An&gt;\"));assert.ok(m.html.includes(\"&amp;x=2\"));"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {buildVerificationEmail}=await importEntry();const m=buildVerificationEmail({to:\"a@example.com\",name:\"O'Neil\",url:\"https://example.com/v\"});assert.ok(m.html.includes(\"O&#39;Neil\"));assert.ok(m.text.includes(\"https://example.com/v\"));"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {buildVerificationEmail}=await importEntry();assert.throws(()=>buildVerificationEmail({to:\"a@example.com\\nBcc:x\",name:\"A\",url:\"https://example.com\"}),TypeError);assert.throws(()=>buildVerificationEmail({to:\"a@example.com\",name:\"A\",url:\"javascript:alert(1)\"}),TypeError);assert.throws(()=>buildVerificationEmail({to:\"a@example.com\",name:\" \",url:\"https://example.com\"}),TypeError);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Export buildVerificationEmail({to,name,url}). Validate to là email đơn giản không chứa newline, url là HTTPS URL, name nonempty string. Trả {to,subject:\"Xác minh email\",text,html}; html escape name (&<>\"') và URL attribute, text chứa URL; không gửi email. Test injection/newline."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Vì sao gửi email qua queue?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không giữ HTTP request chờ SMTP và có retry"
+        },
+        {
+          "id": "b",
+          "text": "Tự mã hóa email"
+        },
+        {
+          "id": "c",
+          "text": "Bỏ validation"
+        },
+        {
+          "id": "d",
+          "text": "Thay database"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Queue tách độ trễ/lỗi gửi khỏi request.",
+      "difficulty": "beginner",
+      "testedConcept": "Gửi email ngoài request path"
+    },
+    {
+      "id": "q2",
+      "question": "HTML email có cần escape tên user?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ Gmail"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ admin"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Output encoding tránh phá markup.",
+      "difficulty": "beginner",
+      "testedConcept": "Template cần escape và phiên bản"
+    },
+    {
+      "id": "q3",
+      "question": "Queue thường có delivery gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Never retry"
+        },
+        {
+          "id": "b",
+          "text": "Exactly-once tự nhiên"
+        },
+        {
+          "id": "c",
+          "text": "At-least-once nên job idempotent"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ một worker"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Retry có thể chạy lại job.",
+      "difficulty": "beginner",
+      "testedConcept": "Deliverability và secrets"
+    },
+    {
+      "id": "q4",
+      "question": "Bài lab này có gửi email thật không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ HTTPS"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ localhost"
+        },
+        {
+          "id": "d",
+          "text": "Không"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Bài lab tạo message object; SMTP cần integration riêng.",
+      "difficulty": "beginner",
+      "testedConcept": "Gửi email ngoài request path"
+    }
+  ],
+  "summary": [
+    "SMTP/API gửi chậm hoặc lỗi; sau khi ghi domain event, đưa job vào queue/outbox để HTTP response không chờ email.",
+    "HTML email dùng template với escaping text động; không nhúng raw user input vào HTML.",
+    "Nodemailer là client SMTP; cấu hình credential server-side, TLS đúng, from domain được xác thực SPF/DKIM/DMARC nếu gửi thật."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

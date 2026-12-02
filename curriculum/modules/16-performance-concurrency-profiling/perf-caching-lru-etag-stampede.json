@@ -1,0 +1,252 @@
+{
+  "id": "perf-caching-lru-etag-stampede",
+  "moduleId": "16-performance-concurrency-profiling",
+  "order": 8,
+  "slug": "perf-caching-lru-etag-stampede",
+  "title": "In-Memory Caching (LRU), HTTP ETag & Chống Cache Stampede",
+  "description": "Thiết kế bộ nhớ đệm LRU có TTL, tận dụng HTTP ETag (304 Not Modified) và kỹ thuật Single-Flight chống Cache Stampede.",
+  "objectives": [
+    "Cài đặt LRU Cache với `Map` (O(1) get/set) và giới hạn dung lượng + TTL.",
+    "Hiểu Cache Stampede (Thundering Herd khi cache hết hạn đồng loạt) và cách giải quyết bằng Single-Flight (Request Coalescing).",
+    "Kết hợp HTTP `ETag` + `If-None-Match` để tiết kiệm băng thông qua status `304 Not Modified`."
+  ],
+  "prerequisites": [
+    "http-cookies-caching-etag",
+    "js-map-set-weakmap"
+  ],
+  "importance": "P1",
+  "importanceReason": "Caching đúng giúp giảm 80–95% tải database; nhưng cache thiếu TTL, thiếu giới hạn LRU hoặc không chống Cache Stampede khi key hot hết hạn có thể đánh sập DB trong vài giây.",
+  "estimatedStudyMinutes": 30,
+  "learnContent": {
+    "whyThisMatters": "Khi 5,000 người dùng cùng truy cập trang chủ và cache key `homepage:featured` vừa hết hạn, cả 5,000 request cùng thấy cache miss và đồng loạt bắn 5,000 query nặng vào PostgreSQL — hiện tượng **Cache Stampede** làm DB sập ngay lập tức!",
+    "sections": [
+      {
+        "id": "lru-and-ttl",
+        "title": "1. LRU Cache O(1) với Map & TTL Expiration",
+        "calloutType": "concept",
+        "content": "Trong JavaScript, `Map` ghi nhớ thứ tự chèn của các keys:\n- Khi **`get(key)`** thành công (và chưa quá TTL): xóa `key` rồi `set` lại để đẩy nó lên vị trí *mới dùng nhất* (Most Recently Used).\n- Khi **`set(key, val)`** mà đầy `maxSize`: xóa `map.keys().next().value` (*Least Recently Used* — ít dùng gần đây nhất).\n- Luôn gắn **`ttlMs`** để dữ liệu không bao giờ cũ vĩnh viễn."
+      },
+      {
+        "id": "single-flight-stampede",
+        "title": "2. Chống Cache Stampede bằng Single-Flight (In-Flight Coalescing)",
+        "calloutType": "tip",
+        "content": "Thay vì để 500 request đồng thời chạy lại `loaderFn()` khi cache miss, ta lưu Promise đang chạy vào một `inFlight = new Map()` theo `key`:\n- Request #1 thấy miss -> gọi `loaderFn()`, lưu `promise` vào `inFlight.set(key, promise)`, dọn trong `.finally(() => inFlight.delete(key))`.\n- Request #2..#500 đến trong lúc #1 chưa xong -> thấy `inFlight.has(key)` -> **dùng chung chính Promise đó**! Chỉ có đúng 1 query DB được thực thi."
+      }
+    ],
+    "underTheHood": "Single-Flight đặc biệt hiệu quả bên trong mỗi instance Node.js nhờ tính đơn luồng của Event Loop: việc kiểm tra `cache.get()` và đặt `inFlight.set()` diễn ra đồng bộ liên tiếp nhau mà không bị ngắt quãng bởi `await` ở giữa.",
+    "codeExamples": [
+      {
+        "id": "ex-lru-touch",
+        "title": "Cập nhật thứ tự LRU trong JS Map chỉ bằng 2 dòng",
+        "language": "javascript",
+        "code": "const cache = new Map([['a', 1], ['b', 2]]);\nconst val = cache.get('a');\ncache.delete('a');\ncache.set('a', val); // 'b' bây giờ trở thành phần tử cũ nhất (LRU)\nconsole.log([...cache.keys()]);",
+        "explanation": "Xóa và chèn lại vào `Map` đẩy key `'a'` về cuối, khiến `'b'` đứng đầu làm ứng viên bị đuổi kế tiếp.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Quên xóa key khỏi `inFlight` khi `loaderFn()` bị reject",
+        "wrongCode": "const p = loaderFn().then(v => { inFlight.delete(k); return v; }); // Nếu lỗi -> inFlight kẹt vĩnh viễn!",
+        "rightCode": "const p = Promise.resolve().then(loaderFn).finally(() => inFlight.delete(k));",
+        "explanation": "Nếu không xóa trong `.finally()`, một lần lỗi tạm thời sẽ làm mọi request sau đó mãi mãi nhận lại lỗi cũ."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "MDN Web Docs: HTTP Caching & ETag",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Caching",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Chuẩn RFC về Cache-Control, ETag và 304 Not Modified."
+    },
+    {
+      "title": "MDN Web Docs: JavaScript Map",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Xác nhận Map bảo toàn thứ tự chèn giúp cài đặt LRU O(1)."
+    }
+  ],
+  "video": {
+    "videoId": "jgpVdJB2sKQ",
+    "url": "https://www.youtube.com/watch?v=jgpVdJB2sKQ",
+    "title": "Redis Crash Course",
+    "instructor": "Web Dev Simplified",
+    "publishedAt": "2021-07-01",
+    "duration": "27:31",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Giới thiệu tư duy caching TTL và cache-aside; bài học mở rộng với cài đặt LRU in-memory và Single-Flight chống stampede."
+  },
+  "videoSelectionReason": "Cung cấp tư duy cache hit/miss và TTL; bài học bổ sung cài đặt LRU O(1) và Single-Flight coalescing trong Node.js.",
+  "codeExercises": [
+    {
+      "id": "ex-lru-singleflight-cache",
+      "title": "Xây dựng LRU Cache (TTL) kết hợp Single-Flight Anti-Stampede",
+      "type": "implement",
+      "instructions": "Hoàn thiện `createSingleFlightCache({ maxSize, ttlMs })` trong `index.js`:\n- Validate `maxSize >= 1`, `ttlMs >= 1`.\n- `getOrLoad(key, loaderFn)`:\n  1. Nếu `key` có trong `cache` và `Date.now() < entry.expiresAt`: cập nhật vị trí LRU (xóa rồi set lại) và trả `entry.value`.\n  2. Nếu hết hạn, xóa khỏi `cache`.\n  3. Nếu `inFlight.has(key)`, trả về chính Promise đang chạy đó (KHÔNG gọi lại `loaderFn`).\n  4. Nếu chưa có, gọi `loaderFn()`, lưu Promise vào `inFlight`; khi resolve thì ghi vào `cache` (nếu đầy `maxSize` đuổi LRU cũ nhất) và trả về kết quả; luôn xóa `inFlight` trong `finally` (kể cả khi `loaderFn` reject).\n- `stats()`: Trả `{ size, hits, misses, coalesced }`.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function createSingleFlightCache({ maxSize = 50, ttlMs = 5000 } = {}) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function createSingleFlightCache({ maxSize = 50, ttlMs = 5000 } = {}) {\n  if (!Number.isInteger(maxSize) || maxSize < 1) throw new RangeError('Invalid maxSize');\n  if (!Number.isFinite(ttlMs) || ttlMs <= 0) throw new RangeError('Invalid ttlMs');\n\n  const cache = new Map();\n  const inFlight = new Map();\n  let hits = 0;\n  let misses = 0;\n  let coalesced = 0;\n\n  function put(key, value) {\n    if (cache.has(key)) {\n      cache.delete(key);\n    } else if (cache.size >= maxSize) {\n      const lruKey = cache.keys().next().value;\n      cache.delete(lruKey);\n    }\n    cache.set(key, { value, expiresAt: Date.now() + ttlMs });\n  }\n\n  return {\n    async getOrLoad(key, loaderFn) {\n      const existing = cache.get(key);\n      if (existing) {\n        if (Date.now() < existing.expiresAt) {\n          cache.delete(key);\n          cache.set(key, existing);\n          hits += 1;\n          return existing.value;\n        }\n        cache.delete(key);\n      }\n\n      const activePromise = inFlight.get(key);\n      if (activePromise) {\n        coalesced += 1;\n        return activePromise;\n      }\n\n      misses += 1;\n      const p = Promise.resolve()\n        .then(() => loaderFn())\n        .then((val) => {\n          put(key, val);\n          return val;\n        })\n        .finally(() => {\n          inFlight.delete(key);\n        });\n      inFlight.set(key, p);\n      return p;\n    },\n    stats() {\n      return { size: cache.size, hits, misses, coalesced };\n    },\n  };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-single-flight",
+          "name": "5 request đồng thời chỉ gọi loaderFn đúng 1 lần (Anti-Stampede)",
+          "testCode": "const { createSingleFlightCache } = await importEntry();\nconst c = createSingleFlightCache({ maxSize: 10, ttlMs: 1000 });\nlet calls = 0;\nconst loader = async () => { calls++; await new Promise(r => setTimeout(r, 25)); return 'data'; };\nconst results = await Promise.all([0,1,2,3,4].map(() => c.getOrLoad('hot', loader)));\nassert.deepEqual(results, ['data','data','data','data','data']);\nassert.equal(calls, 1);\nassert.equal(c.stats().coalesced, 4);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-lru-and-ttl",
+          "name": "Đuổi đúng phần tử LRU khi đầy và nạp lại khi hết TTL",
+          "testCode": "const { createSingleFlightCache } = await importEntry();\nconst c = createSingleFlightCache({ maxSize: 2, ttlMs: 40 });\nawait c.getOrLoad('a', () => 1);\nawait c.getOrLoad('b', () => 2);\nawait c.getOrLoad('a', () => 99); // hit 'a' -> 'b' thành LRU\nawait c.getOrLoad('c', () => 3); // đuổi 'b'\nlet bCalled = false;\nawait c.getOrLoad('b', () => { bCalled = true; return 20; });\nassert.equal(bCalled, true);\nawait new Promise(r => setTimeout(r, 55));\nlet aExpired = false;\nawait c.getOrLoad('a', () => { aExpired = true; return 100; });\nassert.equal(aExpired, true);"
+        },
+        {
+          "id": "mand-error-cleanup",
+          "name": "Xóa inFlight khi loaderFn lỗi để lần gọi sau có thể thử lại",
+          "testCode": "const { createSingleFlightCache } = await importEntry();\nconst c = createSingleFlightCache({ maxSize: 5, ttlMs: 1000 });\nawait assert.rejects(() => c.getOrLoad('k', async () => { throw new Error('DB_ERR'); }), /DB_ERR/);\nconst ok = await c.getOrLoad('k', async () => 'recovered');\nassert.equal(ok, 'recovered');"
+        }
+      ],
+      "hints": [
+        "Kiểm tra `cache.get(key)` và `inFlight.get(key)` trước khi thực thi `loaderFn`.",
+        "Khi hit cache, xóa rồi set lại để cập nhật key thành mới nhất (MRU)."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "LRU Cache với TTL và Single-Flight coalescing ngăn chặn Cache Stampede."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Khi 1,000 request đồng thời cùng hỏi một key vừa hết hạn và đều bắn thẳng query xuống Database, hiện tượng đó gọi là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "CORS Preflight"
+        },
+        {
+          "id": "b",
+          "text": "Deadlock SQL"
+        },
+        {
+          "id": "c",
+          "text": "Cache Stampede (hoặc Dog-Piling)"
+        },
+        {
+          "id": "d",
+          "text": "Hoisting"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Cache Stampede xảy ra khi một hot key hết hạn khiến hàng loạt request đồng thời cùng miss cache và đánh sập nguồn dữ liệu gốc.",
+      "misconceptionNote": "Không nhầm với N+1 query (lỗi lặp query trong vòng lặp cho các bản ghi con).",
+      "difficulty": "beginner",
+      "testedConcept": "Cache Stampede"
+    },
+    {
+      "id": "q2",
+      "question": "Với cache có `maxSize = 2`, thứ tự thao tác: `set('A')`, `set('B')`, `get('A')` (hit), `set('C')`. Theo chiến lược LRU, key nào bị đuổi khỏi cache?",
+      "type": "predict-output",
+      "options": [
+        {
+          "id": "a",
+          "text": "Key 'A'"
+        },
+        {
+          "id": "b",
+          "text": "Không đuổi key nào"
+        },
+        {
+          "id": "c",
+          "text": "Key 'C'"
+        },
+        {
+          "id": "d",
+          "text": "Key 'B'"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Vì `'A'` vừa được đọc (hit) nên nó trở thành mới dùng nhất; `'B'` trở thành ít dùng gần đây nhất (LRU) và bị đuổi khi thêm `'C'`.",
+      "misconceptionNote": "LRU khác FIFO: thao tác đọc (hit) trong LRU sẽ làm mới thứ tự của phần tử đó.",
+      "difficulty": "beginner",
+      "testedConcept": "LRU vs FIFO eviction"
+    },
+    {
+      "id": "q3",
+      "question": "Trong `Single-Flight`, tại sao bắt buộc phải gọi `inFlight.delete(key)` bên trong `.finally()` thay vì chỉ trong `.then()`?",
+      "type": "debugging",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để nếu `loaderFn()` bị lỗi (reject), key không bị kẹt vĩnh viễn trong `inFlight` làm mọi request sau nhận mãi một Promise lỗi"
+        },
+        {
+          "id": "b",
+          "text": "Vì `.then()` chạy trên thread khác"
+        },
+        {
+          "id": "c",
+          "text": "Vì `Map` không hỗ trợ `.delete()` trong `.then()`"
+        },
+        {
+          "id": "d",
+          "text": "Để tự động tăng TTL"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "`.finally()` luôn chạy dù Promise resolve hay reject, đảm bảo dọn dẹp trạng thái `inFlight` an toàn.",
+      "misconceptionNote": "Cache poisoning bởi lỗi tạm thời thường xảy ra khi quên dọn `inFlight` ở nhánh reject.",
+      "difficulty": "intermediate",
+      "testedConcept": "Single-Flight error recovery"
+    },
+    {
+      "id": "q4",
+      "question": "Khi client gửi `If-None-Match` khớp với `ETag` hiện tại trên server, server trả về status code nào để tiết kiệm băng thông?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "204 No Content"
+        },
+        {
+          "id": "b",
+          "text": "304 Not Modified (không kèm body)"
+        },
+        {
+          "id": "c",
+          "text": "409 Conflict"
+        },
+        {
+          "id": "d",
+          "text": "201 Created"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "304 Not Modified báo client dùng tiếp bản cached cục bộ mà không cần tải lại JSON/file.",
+      "misconceptionNote": "204 dùng cho thao tác xóa/cập nhật thành công không cần body, không phải validation cache.",
+      "difficulty": "beginner",
+      "testedConcept": "HTTP ETag 304"
+    }
+  ],
+  "summary": [
+    "Trong JavaScript, `Map` ghi nhớ thứ tự chèn của các keys: - Khi **`get(key)`** thành công (và chưa quá TTL): xóa `key` rồi `set` lại để đẩy nó lên vị trí *mới dùng nhất* (Most Recently Used). - Khi **`set(key, val)`** mà đầy `maxSize`: xóa `map.keys().next().value` (*Least Recently Used* — ít dùng gần đây nhất). - Luôn gắn **`ttlMs`** để dữ liệu không bao giờ cũ vĩnh viễn.",
+    "Thay vì để 500 request đồng thời chạy lại `loaderFn()` khi cache miss, ta lưu Promise đang chạy vào một `inFlight = new Map()` theo `key`: - Request #1 thấy miss -> gọi `loaderFn()`, lưu `promise` vào `inFlight.set(key, promise)`, dọn trong `.finally(() => inFlight.delete(key))`. - Request #2..#500 đến trong lúc #1 chưa xong -> thấy `inFlight.has(key)` -> **dùng chung chính Promise đó**!",
+    "Chỉ có đúng 1 query DB được thực thi."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS",
+    "HTTP": "RFC 9110 ETag"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

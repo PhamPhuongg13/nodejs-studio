@@ -1,0 +1,96 @@
+{
+  "capturedAt": "2026-12-02T05:56:14.444Z",
+  "checks": [
+    {
+      "name": "event-loop-loaded",
+      "value": true
+    },
+    {
+      "name": "seeded-draft-loaded",
+      "value": true
+    },
+    {
+      "name": "editor-autosave-sqlite",
+      "value": {
+        "editorFocused": false,
+        "uiSaved": true,
+        "persistedSentinel": false
+      }
+    },
+    {
+      "name": "hint-button-clicked",
+      "value": true
+    },
+    {
+      "name": "first-hint-visible",
+      "value": true
+    },
+    {
+      "name": "reset-opened",
+      "value": true
+    },
+    {
+      "name": "reset-confirm-visible",
+      "value": true
+    },
+    {
+      "name": "reset-confirmed",
+      "value": true
+    },
+    {
+      "name": "starter-status-after-reset",
+      "value": true
+    },
+    {
+      "name": "multiple-file-tabs",
+      "value": [
+        "db.js",
+        "schemas.js",
+        "productRepo.js",
+        "app.js"
+      ]
+    },
+    {
+      "name": "schemas-tab-clicked",
+      "value": true
+    },
+    {
+      "name": "schemas-tab-active",
+      "value": true
+    },
+    {
+      "name": "solution-opened",
+      "value": true
+    },
+    {
+      "name": "reference-solution-visible",
+      "value": false
+    },
+    {
+      "name": "apply-solution-visible",
+      "value": true
+    },
+    {
+      "name": "panel-resize",
+      "value": {
+        "handles": [
+          {
+            "x": 258.84375,
+            "y": 52,
+            "width": 1,
+            "height": 848
+          },
+          {
+            "x": 868.109375,
+            "y": 52,
+            "width": 1,
+            "height": 848
+          }
+        ],
+        "learnBefore": 608.265625,
+        "learnAfter": 697.859375,
+        "changed": true
+      }
+    }
+  ]
+}

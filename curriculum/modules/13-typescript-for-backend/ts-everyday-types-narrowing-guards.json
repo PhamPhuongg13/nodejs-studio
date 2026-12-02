@@ -1,0 +1,284 @@
+{
+  "id": "ts-everyday-types-narrowing-guards",
+  "moduleId": "13-typescript-for-backend",
+  "order": 3,
+  "slug": "ts-everyday-types-narrowing-guards",
+  "title": "Interfaces vs Types, Unions, Discriminated Unions & Type Guards",
+  "description": "Mô hình hóa trạng thái nghiệp vụ bằng discriminated unions an toàn.",
+  "prerequisites": [
+    "ts-tsconfig-strict-nodenext"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng unknown ở trust boundary trong Node.js.",
+    "Giải thích và áp dụng discriminated unions giữ trạng thái rõ trong Node.js.",
+    "Giải thích và áp dụng guard đúng phải kiểm shape sâu trong Node.js."
+  ],
+  "importanceReason": "Discriminated unions và type guards giúp mô hình hóa trạng thái nghiệp vụ chính xác ngay lúc biên dịch, loại bỏ các nhánh if bất khả thi.",
+  "learnContent": {
+    "whyThisMatters": "Mô hình hóa trạng thái nghiệp vụ bằng discriminated unions an toàn. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "unknown ở trust boundary",
+        "content": "Dữ liệu từ JSON, env, provider là unknown, không cast `as User` rồi tin. `typeof`, Array.isArray, `in`, instanceof và custom type guard thu hẹp kiểu theo control flow. `any` bỏ bảo vệ compiler; dùng unknown và check runtime.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Discriminated unions giữ trạng thái rõ",
+        "content": "`{ok:true,data:T}|{ok:false,error:string}` cho TypeScript suy ra data chỉ ở nhánh ok. Exhaustive switch với never giúp thấy case mới chưa xử lý khi thêm variant. Optional chaining không thay validate một cấu trúc request phức tạp.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Guard đúng phải kiểm shape sâu",
+        "content": "`typeof value === \"object\"` cũng true với null và arrays; cần reject. `\"id\" in value` chỉ cho biết có property, chưa kiểm type. Với object nhiều trường, schema library như Zod giảm lỗi và trả dữ liệu đã parse. Lab viết custom guard nhỏ trong `.ts` và chạy test runtime thật.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Type predicate `input is Task` là lời hứa của programmer với compiler; TypeScript không tự chứng minh body guard đúng. Nếu guard sai, static safety trở thành ảo. Với dữ liệu ngoài, parse có error chi tiết thường hữu ích hơn Boolean guard.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "function isTask(x:unknown):x is {id:number;title:string}{return !!x&&typeof x===\"object\"&&!Array.isArray(x)&&typeof (x as any).id===\"number\";}",
+        "explanation": "Dữ liệu từ JSON, env, provider là unknown, không cast `as User` rồi tin. `typeof`, Array.isArray, `in`, instanceof và custom type guard thu hẹp kiểu theo control flow. `any` bỏ bảo vệ compiler; dùng unknown và check runtime.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Chỉ cast unknown as User",
+        "explanation": "Không có runtime validation; property có thể sai kiểu."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "TypeScript Narrowing",
+      "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Control-flow narrowing."
+    },
+    {
+      "title": "TypeScript Everyday Types",
+      "url": "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "unknown và unions."
+    }
+  ],
+  "video": {
+    "videoId": "zbqLdo88Wgo",
+    "url": "https://www.youtube.com/watch?v=zbqLdo88Wgo",
+    "title": "TypeScript Type Narrowing: typeof, instanceof & in Guards",
+    "instructor": "Sukrid LearnHub",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Custom type guard cho task từ JSON",
+      "type": "implement",
+      "instructions": "Trong index.ts export type Task={id:number;title:string;done:boolean}, isTask(input:unknown):input is Task. Chỉ true với plain object có đúng 3 own keys id/title/done; id positive safe integer, title nonempty string, done boolean. Không nhận inherited properties, null, arrays, số. Tests runtime thật; type predicate cần code trung thực.",
+      "entryFile": "index.ts",
+      "starterFiles": {
+        "index.ts": "export type Task={id:number;title:string;done:boolean};\nexport function isTask(input:unknown):input is Task{\n  // Narrow unknown an toàn.\n}\n"
+      },
+      "referenceSolution": {
+        "index.ts": "export type Task={id:number;title:string;done:boolean};\nexport function isTask(input:unknown):input is Task{if(!input||typeof input!==\"object\"||Array.isArray(input)||Object.getPrototypeOf(input)!==Object.prototype)return false;const x=input as Record<string,unknown>;return Object.keys(x).length===3&&[\"id\",\"title\",\"done\"].every(k=>Object.hasOwn(x,k))&&Number.isSafeInteger(x.id)&&Number(x.id)>0&&typeof x.title===\"string\"&&x.title.trim().length>0&&typeof x.done===\"boolean\";}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {isTask}=await importEntry();assert.equal(isTask({id:1,title:\"Learn\",done:false}),true);assert.equal(isTask({id:1,title:\"Learn\",done:\"false\"}),false);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {isTask}=await importEntry();assert.equal(isTask({id:1,title:\"Learn\",done:false}),true);assert.equal(isTask({id:1,title:\"Learn\",done:\"false\"}),false);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {isTask}=await importEntry();assert.equal(isTask(null),false);assert.equal(isTask([]),false);assert.equal(isTask({id:0,title:\"A\",done:true}),false);assert.equal(isTask({id:1,title:\" \",done:true}),false);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {isTask}=await importEntry();assert.equal(isTask({id:1,title:\"A\",done:true,role:\"admin\"}),false);const x=Object.create({id:1});x.title=\"A\";x.done=true;assert.equal(isTask(x),false);assert.equal(isTask({id:2,title:\"B\",done:true}),true);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Trong index.ts export type Task={id:number;title:string;done:boolean}, isTask(input:unknown):input is Task. Chỉ true với plain object có đúng 3 own keys id/title/done; id positive safe integer, title nonempty string, done boolean. Không nhận inherited properties, null, arrays, số. Tests runtime thật; type predicate cần code trung thực."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "unknown khác any ở đâu?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chạy nhanh hơn"
+        },
+        {
+          "id": "b",
+          "text": "Không khác"
+        },
+        {
+          "id": "c",
+          "text": "Tự parse JSON"
+        },
+        {
+          "id": "d",
+          "text": "Buộc narrow trước khi dùng"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "unknown giữ compiler check.",
+      "difficulty": "beginner",
+      "testedConcept": "unknown ở trust boundary"
+    },
+    {
+      "id": "q2",
+      "question": "typeof null là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "undefined"
+        },
+        {
+          "id": "b",
+          "text": "null"
+        },
+        {
+          "id": "c",
+          "text": "object"
+        },
+        {
+          "id": "d",
+          "text": "number"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Phải kiểm null riêng.",
+      "difficulty": "beginner",
+      "testedConcept": "Discriminated unions giữ trạng thái rõ"
+    },
+    {
+      "id": "q3",
+      "question": "Type predicate sai có an toàn không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có"
+        },
+        {
+          "id": "b",
+          "text": "Không"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ TS strict"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ Node 24"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Compiler tin lời hứa của guard.",
+      "difficulty": "beginner",
+      "testedConcept": "Guard đúng phải kiểm shape sâu"
+    },
+    {
+      "id": "q4",
+      "question": "\"id\" in object đã chứng minh id là number chưa?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chưa"
+        },
+        {
+          "id": "b",
+          "text": "Rồi"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ với interface"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ JSON"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Phải kiểm value type.",
+      "difficulty": "beginner",
+      "testedConcept": "unknown ở trust boundary"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Lợi ích lớn nhất của Discriminated Union (như `{ status: \"paid\"; paidAt: string } | { status: \"failed\"; reason: string }`) kết hợp hàm `assertNever(x: never)` là gì?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Cho phép gán hai trạng thái xung đột nhau cùng lúc"
+        },
+        {
+          "id": "b",
+          "text": "Tự động sinh bảng SQL mới khi thêm trạng thái"
+        },
+        {
+          "id": "c",
+          "text": "Bỏ qua kiểm tra kiểu ở runtime"
+        },
+        {
+          "id": "d",
+          "text": "Compiler báo lỗi ngay lúc build (exhaustiveness check) nếu bạn thêm trạng thái mới (VD `\"refunded\"`) mà quên xử lý nó trong `switch`"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Discriminated Union loại bỏ các trạng thái bất hợp lệ (như `status: \"paid\"` nhưng `paidAt: undefined`) và đảm bảo không sót nhánh switch.",
+      "misconceptionNote": "So với interface đầy các trường optional (`paidAt?: string; reason?: string`), Discriminated Union an toàn hơn rất nhiều.",
+      "difficulty": "intermediate",
+      "testedConcept": "Exhaustiveness checking on discriminated unions"
+    }
+  ],
+  "summary": [
+    "Dữ liệu từ JSON, env, provider là unknown, không cast `as User` rồi tin.",
+    "`{ok:true,data:T}|{ok:false,error:string}` cho TypeScript suy ra data chỉ ở nhánh ok.",
+    "`typeof value === \"object\"` cũng true với null và arrays; cần reject."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

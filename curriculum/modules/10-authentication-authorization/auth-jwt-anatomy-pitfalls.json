@@ -1,0 +1,291 @@
+{
+  "id": "auth-jwt-anatomy-pitfalls",
+  "moduleId": "10-authentication-authorization",
+  "order": 5,
+  "slug": "auth-jwt-anatomy-pitfalls",
+  "title": "JWT Anatomy (Header/Payload/Signature) & Các bẫy bảo mật",
+  "description": "Hiểu cấu trúc JWT và phòng tránh lỗi alg:none, thiếu kiểm tra iss/aud/exp.",
+  "prerequisites": [
+    "auth-password-hashing-argon2-bcrypt"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng jwt có ba phần trong Node.js.",
+    "Giải thích và áp dụng claims cần kiểm chặt trong Node.js.",
+    "Giải thích và áp dụng vòng đời và storage trong Node.js."
+  ],
+  "importanceReason": "Hiểu cấu trúc ký JWT và vá các bẫy `alg: none`, thiếu `exp/iss/aud` giúp sử dụng token an toàn trong hệ thống stateless.",
+  "learnContent": {
+    "whyThisMatters": "Hiểu cấu trúc JWT và phòng tránh lỗi alg:none, thiếu kiểm tra iss/aud/exp. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "JWT có ba phần",
+        "content": "Compact JWT là header.payload.signature dạng base64url. Payload chỉ encode, ai có token có thể đọc claims; không lưu secret trong đó. JWS signature chứng minh toàn vẹn/nguồn ký; trước khi tin payload phải verify signature và ràng buộc thuật toán theo cấu hình server.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Claims cần kiểm chặt",
+        "content": "Validate exp (thời gian giây), nbf nếu có, iss, aud và kiểu của sub. Không cho header alg=none hoặc để token chọn thuật toán. Không trộn HS256 shared secret với public key của RS256 trong cùng verifier. Token bị ký hợp lệ nhưng sai audience vẫn phải từ chối.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Vòng đời và storage",
+        "content": "Access token ngắn hạn giảm cửa sổ lộ token; refresh token cần rotation/revocation ở server. JWT không tự logout; cookie HttpOnly/Secure/SameSite hay Authorization header có trade-off CSRF/XSS. Production dùng thư viện JOSE đã kiểm thử, khóa xoay và key ID allowlist; lab viết verifier HS256 hẹp để hiểu các bước.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "HMAC phải so sánh trên bytes của header.payload nguyên gốc; decode rồi stringify lại có thể đổi serialization và phá signature. Base64url khác base64 chuẩn ở dấu -/_ và padding. Đối chiếu thời gian theo Unix seconds; leeway nếu cần phải được cấu hình có giới hạn.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const [header,payload,signature]=token.split(\".\");const expected=createHmac(\"sha256\",secret).update(`${header}.${payload}`).digest();",
+        "explanation": "Compact JWT là header.payload.signature dạng base64url. Payload chỉ encode, ai có token có thể đọc claims; không lưu secret trong đó. JWS signature chứng minh toàn vẹn/nguồn ký; trước khi tin payload phải verify signature và ràng buộc thuật toán theo cấu hình server.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Chỉ decode payload rồi kiểm exp",
+        "explanation": "Attacker có thể sửa payload tùy ý nếu signature không được xác minh."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "RFC 7519 JSON Web Token",
+      "url": "https://www.rfc-editor.org/rfc/rfc7519",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "JWT claims và cấu trúc."
+    },
+    {
+      "title": "RFC 8725 JSON Web Token Best Current Practices",
+      "url": "https://datatracker.ietf.org/doc/html/rfc8725",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Rủi ro JWT (alg:none, confusion) và thực hành an toàn chuẩn IETF."
+    },
+    {
+      "title": "Node.js crypto HMAC",
+      "url": "https://nodejs.org/api/crypto.html#cryptocreatehmacalgorithm-key-options",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "HMAC thực trong lab."
+    }
+  ],
+  "video": {
+    "videoId": "etJ5IgtPY_Y",
+    "url": "https://www.youtube.com/watch?v=etJ5IgtPY_Y",
+    "title": "JWT Explained Simply | JSON Web Token Architecture, Flow & Security Pitfalls",
+    "instructor": "EasyDev",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Verify JWT HS256 có ràng buộc claims",
+      "type": "implement",
+      "instructions": "Export verifyHs256(token,secret,{issuer,audience,now}). Token phải có 3 phần base64url; header alg đúng HS256 và typ JWT. Verify HMAC SHA-256 bằng timingSafeEqual trước khi tin payload. sub phải nonempty string, exp integer > now, iss/aud khớp. Trả payload hoặc null, không throw khi token sai. now là Unix seconds. Lab cố ý chỉ hỗ trợ HS256; production dùng thư viện JOSE.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import {createHmac,timingSafeEqual} from \"node:crypto\";\nexport function verifyHs256(token,secret,{issuer,audience,now}){\n  // Verify signature, rồi parse/kiểm claims.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import {createHmac,timingSafeEqual} from \"node:crypto\";\nexport function verifyHs256(token,secret,{issuer,audience,now}){try{if(typeof token!==\"string\"||typeof secret!==\"string\"||!secret||!Number.isSafeInteger(now))return null;const p=token.split(\".\");if(p.length!==3||!p.every(x=>/^[A-Za-z0-9_-]+$/.test(x)))return null;const expected=createHmac(\"sha256\",secret).update(`${p[0]}.${p[1]}`).digest();const actual=Buffer.from(p[2],\"base64url\");if(actual.length!==expected.length||!timingSafeEqual(actual,expected))return null;const h=JSON.parse(Buffer.from(p[0],\"base64url\").toString(\"utf8\"));const c=JSON.parse(Buffer.from(p[1],\"base64url\").toString(\"utf8\"));if(h.alg!==\"HS256\"||h.typ!==\"JWT\"||typeof c.sub!==\"string\"||!c.sub||!Number.isSafeInteger(c.exp)||c.exp<=now||c.iss!==issuer||c.aud!==audience)return null;return c;}catch{return null;}}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {createHmac}=await import(\"node:crypto\");const {verifyHs256}=await importEntry();const b=x=>Buffer.from(JSON.stringify(x)).toString(\"base64url\");const d=b({alg:\"HS256\",typ:\"JWT\"})+\".\"+b({sub:\"u1\",iss:\"api\",aud:\"web\",exp:200});const t=d+\".\"+createHmac(\"sha256\",\"secret\").update(d).digest(\"base64url\");assert.equal(verifyHs256(t,\"secret\",{issuer:\"api\",audience:\"web\",now:100}).sub,\"u1\");"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {createHmac}=await import(\"node:crypto\");const {verifyHs256}=await importEntry();const b=x=>Buffer.from(JSON.stringify(x)).toString(\"base64url\");const d=b({alg:\"HS256\",typ:\"JWT\"})+\".\"+b({sub:\"u1\",iss:\"api\",aud:\"web\",exp:200});const t=d+\".\"+createHmac(\"sha256\",\"secret\").update(d).digest(\"base64url\");assert.equal(verifyHs256(t,\"secret\",{issuer:\"api\",audience:\"web\",now:100}).sub,\"u1\");"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {createHmac}=await import(\"node:crypto\");const {verifyHs256}=await importEntry();const b=x=>Buffer.from(JSON.stringify(x)).toString(\"base64url\");const d=b({alg:\"HS256\",typ:\"JWT\"})+\".\"+b({sub:\"u1\",iss:\"api\",aud:\"web\",exp:200});const t=d+\".\"+createHmac(\"sha256\",\"secret\").update(d).digest(\"base64url\");assert.equal(verifyHs256(t,\"wrong\",{issuer:\"api\",audience:\"web\",now:100}),null);assert.equal(verifyHs256(t,\"secret\",{issuer:\"api\",audience:\"other\",now:100}),null);assert.equal(verifyHs256(t,\"secret\",{issuer:\"api\",audience:\"web\",now:200}),null);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {createHmac}=await import(\"node:crypto\");const {verifyHs256}=await importEntry();const b=x=>Buffer.from(JSON.stringify(x)).toString(\"base64url\");const d=b({alg:\"none\",typ:\"JWT\"})+\".\"+b({sub:\"u1\",iss:\"api\",aud:\"web\",exp:200});const t=d+\".\"+createHmac(\"sha256\",\"secret\").update(d).digest(\"base64url\");assert.equal(verifyHs256(t,\"secret\",{issuer:\"api\",audience:\"web\",now:100}),null);assert.equal(verifyHs256(\"not.a.jwt\",\"secret\",{issuer:\"api\",audience:\"web\",now:100}),null);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Export verifyHs256(token,secret,{issuer,audience,now}). Token phải có 3 phần base64url; header alg đúng HS256 và typ JWT. Verify HMAC SHA-256 bằng timingSafeEqual trước khi tin payload. sub phải nonempty string, exp integer > now, iss/aud khớp. Trả payload hoặc null, không throw khi token sai. now là Unix seconds. Lab cố ý chỉ hỗ trợ HS256; production dùng thư viện JOSE."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "JWT payload có bí mật không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có, được mã hóa"
+        },
+        {
+          "id": "b",
+          "text": "Không, chỉ base64url encode"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ với HS256"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ trong cookie"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "JWT compact JWS không mã hóa payload.",
+      "difficulty": "beginner",
+      "testedConcept": "JWT có ba phần"
+    },
+    {
+      "id": "q2",
+      "question": "Kiểm JWT phải làm gì trước khi tin claims?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Verify signature và algorithm"
+        },
+        {
+          "id": "b",
+          "text": "Chỉ parse JSON"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ kiểm exp"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ đọc sub"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Unsigned claims không đáng tin.",
+      "difficulty": "beginner",
+      "testedConcept": "Claims cần kiểm chặt"
+    },
+    {
+      "id": "q3",
+      "question": "aud sai nhưng signature đúng có chấp nhận không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ admin"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ GET"
+        },
+        {
+          "id": "d",
+          "text": "Không"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Audience ngăn token dùng sai service.",
+      "difficulty": "beginner",
+      "testedConcept": "Vòng đời và storage"
+    },
+    {
+      "id": "q4",
+      "question": "JWT có tự thu hồi khi logout không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ HS256"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Không"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ RS256"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Revocation/short expiry cần thiết kế riêng.",
+      "difficulty": "beginner",
+      "testedConcept": "JWT có ba phần"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Lỗ hổng `alg: none` hoặc Algorithm Confusion (`RS256` -> `HS256`) xảy ra khi nào và cách phòng tránh chuẩn nhất là gì?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Xảy ra khi token dài hơn 500 bytes"
+        },
+        {
+          "id": "b",
+          "text": "Xảy ra khi code tin trường `alg` bên trong header chưa kiểm chứng của JWT để chọn thuật toán verify; phòng tránh bằng cách ép cứng danh sách thuật toán cho phép (`algorithms: [\"HS256\"]` hoặc `[\"EdDSA\"]`) ở server"
+        },
+        {
+          "id": "c",
+          "text": "Xảy ra nếu dùng `base64url` thay `base64`"
+        },
+        {
+          "id": "d",
+          "text": "Phòng tránh bằng cách không kiểm tra chữ ký khi `alg === \"none\"`"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Không bao giờ để dữ liệu trong unverified JWT header quyết định thuật toán hoặc khóa dùng để xác thực chính nó.",
+      "misconceptionNote": "Luôn kiểm tra chặt `alg`, `exp`, `iss` và `aud` khi verify JWT.",
+      "difficulty": "intermediate",
+      "testedConcept": "JWT algorithm allowlisting"
+    }
+  ],
+  "summary": [
+    "Compact JWT là header.payload.signature dạng base64url.",
+    "Payload chỉ encode, ai có token có thể đọc claims; không lưu secret trong đó.",
+    "Validate exp (thời gian giây), nbf nếu có, iss, aud và kiểu của sub."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

@@ -1,0 +1,35 @@
+{
+  "name": "nodejs-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Node.js Studio — Local-first IDE learning platform for Node.js & Backend Engineering",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "workspaces": [
+    "packages/shared",
+    "apps/server",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "npm run build -w @nodejs-studio/shared && npm run build -w @nodejs-studio/server && npm run build -w @nodejs-studio/web",
+    "start": "NODE_ENV=production node apps/server/dist/index.js",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "typecheck": "npm run typecheck -w @nodejs-studio/shared && npm run typecheck -w @nodejs-studio/server && npm run typecheck -w @nodejs-studio/web && tsc --noEmit -p tsconfig.scripts.json",
+    "validate:curriculum": "tsx scripts/validate-curriculum.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.4",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}

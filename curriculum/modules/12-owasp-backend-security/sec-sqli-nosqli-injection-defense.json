@@ -1,0 +1,292 @@
+{
+  "id": "sec-sqli-nosqli-injection-defense",
+  "moduleId": "12-owasp-backend-security",
+  "order": 4,
+  "slug": "sec-sqli-nosqli-injection-defense",
+  "title": "Chống SQL Injection & NoSQL Injection ($ne/$gt) tận gốc",
+  "description": "Chặn injection bằng prepared statements và Zod strict schema.",
+  "prerequisites": [
+    "node-postgres-parameterized-queries",
+    "zod-v4-schema-validation"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng sqli đi qua dữ liệu vào câu lệnh trong Node.js.",
+    "Giải thích và áp dụng nosql injection khác cú pháp nhưng cùng trust boundary trong Node.js.",
+    "Giải thích và áp dụng test bằng dữ liệu độc hại trong Node.js."
+  ],
+  "importanceReason": "Injection cho phép kẻ tấn công đọc/xóa toàn bộ database; prepared statements kết hợp Zod strict schema triệt tiêu nguy cơ này từ gốc.",
+  "learnContent": {
+    "whyThisMatters": "Chặn injection bằng prepared statements và Zod strict schema. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "SQLi đi qua dữ liệu vào câu lệnh",
+        "content": "Ghép input vào SQL cho attacker đổi cấu trúc truy vấn, ví dụ `ORDER BY ${sort}` hoặc `WHERE name='${name}'`. Bind parameters cho values, map identifiers/direction bằng allowlist cố định. Chỉ escape string không thay prepared statements; tránh lỗi khi encoding/driver thay đổi.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "NoSQL injection khác cú pháp nhưng cùng trust boundary",
+        "content": "MongoDB query nhận object; nếu API cho `{email:{$ne:null}}` đi vào filter thay vì string email, operator được thực thi. Validate kiểu primitive/schema ở biên, xây query object từ fields allowlisted; không spread req.body vào filter/update. Cẩn thận operator keys trong nested objects và mass assignment.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Test bằng dữ liệu độc hại",
+        "content": "Test SQL input có quote/semicolon vẫn là value; sort injection bị reject; Mongo email object bị reject; update không nhận role/ownerId. DB least privilege và log không chứa secrets giảm tác động nhưng không thay query construction đúng. Bài lab chạy SQLite thật, và kiểm filter NoSQL ở mức JS vì Mongo server không cài.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "SQLite placeholders chỉ thay values, không thay identifiers. Một query tốt: SQL fragment từ code cố định, values từ input qua bind. Mongoose sanitizeFilter có thể hỗ trợ nhưng không thay validate shape/authorization; MongoDB server chưa có trong lab.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const sortMap={id:\"id\",title:\"title\"};if(!Object.hasOwn(sortMap,sort))throw Error(\"sort\");db.prepare(`SELECT id FROM tasks WHERE title=? ORDER BY ${sortMap[sort]}`).all(title);",
+        "explanation": "Ghép input vào SQL cho attacker đổi cấu trúc truy vấn, ví dụ `ORDER BY ${sort}` hoặc `WHERE name='${name}'`. Bind parameters cho values, map identifiers/direction bằng allowlist cố định. Chỉ escape string không thay prepared statements; tránh lỗi khi encoding/driver thay đổi.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Dùng placeholders cho value nhưng nội suy sort raw",
+        "explanation": "Identifier không bind được; sort phải allowlist."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "OWASP SQL Injection Prevention",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Parameterized queries."
+    },
+    {
+      "title": "OWASP NoSQL Security",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/NoSQL_Security_Cheat_Sheet.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Operator injection."
+    },
+    {
+      "title": "SQLite Binding",
+      "url": "https://www.sqlite.org/c3ref/bind_blob.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Bound parameters."
+    }
+  ],
+  "video": {
+    "videoId": "vYFZDRraMnw",
+    "url": "https://www.youtube.com/watch?v=vYFZDRraMnw",
+    "title": "How to Prevent SQL Injection Attacks in Node.js",
+    "instructor": "PlanetScale",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Tìm task với SQL bind và filter primitive",
+      "type": "implement",
+      "instructions": "Export findTasks(db,{title,sort=\"id\"}). title phải nonempty string, sort chỉ id/title; reject title object (NoSQL operator shape). SQLite query SELECT id,title FROM tasks WHERE title=? ORDER BY allowlisted column ASC,id ASC; trả plain rows. Test SQL injection string như dữ liệu và sort injection bị từ chối.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function findTasks(db,{title,sort=\"id\"}){\n  // Validate primitive và bind title.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function findTasks(db,{title,sort=\"id\"}){const columns={id:\"id\",title:\"title\"};if(typeof title!==\"string\"||!title||!Object.hasOwn(columns,sort))throw new TypeError(\"Invalid filter\");return db.prepare(`SELECT id,title FROM tasks WHERE title=? ORDER BY ${columns[sort]} ASC,id ASC`).all(title).map(({id,title})=>({id,title}));}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {findTasks}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE tasks(id INTEGER,title TEXT);INSERT INTO tasks VALUES(1,'A'),(2,'B')\");assert.deepEqual(findTasks(db,{title:\"A\"}),[{id:1,title:\"A\"}]);db.close();"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {findTasks}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE tasks(id INTEGER,title TEXT);INSERT INTO tasks VALUES(1,'A'),(2,'B')\");assert.deepEqual(findTasks(db,{title:\"A\"}),[{id:1,title:\"A\"}]);db.close();"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {findTasks}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE tasks(id INTEGER,title TEXT);INSERT INTO tasks VALUES(1,'A')\");assert.deepEqual(findTasks(db,{title:\"' OR 1=1 --\"}),[]);assert.equal(db.prepare(\"SELECT count(*) AS n FROM tasks\").get().n,1);db.close();"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {findTasks}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE tasks(id INTEGER,title TEXT)\");assert.throws(()=>findTasks(db,{title:{$ne:null}}),TypeError);assert.throws(()=>findTasks(db,{title:\"A\",sort:\"id;DROP TABLE tasks\"}),TypeError);db.close();"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "sqlite-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Export findTasks(db,{title,sort=\"id\"}). title phải nonempty string, sort chỉ id/title; reject title object (NoSQL operator shape). SQLite query SELECT id,title FROM tasks WHERE title=? ORDER BY allowlisted column ASC,id ASC; trả plain rows. Test SQL injection string như dữ liệu và sort injection bị từ chối."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "SQL values nên truyền bằng gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Bound parameters"
+        },
+        {
+          "id": "b",
+          "text": "Template input raw"
+        },
+        {
+          "id": "c",
+          "text": "HTML escape"
+        },
+        {
+          "id": "d",
+          "text": "Base64"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Prepared statements giữ data khỏi cú pháp SQL.",
+      "difficulty": "beginner",
+      "testedConcept": "SQLi đi qua dữ liệu vào câu lệnh"
+    },
+    {
+      "id": "q2",
+      "question": "ORDER BY column input xử lý thế nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Bind như value"
+        },
+        {
+          "id": "b",
+          "text": "Allowlist identifiers cố định"
+        },
+        {
+          "id": "c",
+          "text": "Nối trực tiếp"
+        },
+        {
+          "id": "d",
+          "text": "Xóa dấu nháy"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Placeholder không bind identifier.",
+      "difficulty": "beginner",
+      "testedConcept": "NoSQL injection khác cú pháp nhưng cùng trust boundary"
+    },
+    {
+      "id": "q3",
+      "question": "Mongo filter email là object {$ne:null} nên?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Stringify rồi query"
+        },
+        {
+          "id": "b",
+          "text": "Cho qua"
+        },
+        {
+          "id": "c",
+          "text": "Reject vì email phải string"
+        },
+        {
+          "id": "d",
+          "text": "Dùng eval"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Validate primitive để chặn operator injection.",
+      "difficulty": "beginner",
+      "testedConcept": "Test bằng dữ liệu độc hại"
+    },
+    {
+      "id": "q4",
+      "question": "DB least privilege có thay prepared statements không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ Mongo"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ SQLite"
+        },
+        {
+          "id": "d",
+          "text": "Không"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Đó là defense in depth.",
+      "difficulty": "beginner",
+      "testedConcept": "SQLi đi qua dữ liệu vào câu lệnh"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Khi viết API đăng nhập với MongoDB / query JSON filter kiểu `{ email: req.body.email }`, điều gì xảy ra nếu không validate kiểu string cho `email` và attacker gửi `{ \"email\": { \"$ne\": null } }`?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Zod `z.string().email()` không ngăn được object này"
+        },
+        {
+          "id": "b",
+          "text": "MongoDB tự ném lỗi TypeError"
+        },
+        {
+          "id": "c",
+          "text": "Biến thành NoSQL Injection (`email != null`), khớp bản ghi user đầu tiên (thường là Admin) mà attacker không cần biết email!"
+        },
+        {
+          "id": "d",
+          "text": "`JSON.parse` từ chối parse dấu `$`"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Dùng Zod strict validation (`z.object({ email: z.string().email() })`) đảm bảo input bắt buộc là primitive string, loại bỏ hoàn toàn operator object `$ne/$gt`.",
+      "misconceptionNote": "Kiểm tra `if (!req.body.email)` trong JS vẫn cho object `{ $ne: null }` đi qua vì object là truthy!",
+      "difficulty": "intermediate",
+      "testedConcept": "NoSQL operator injection defense"
+    }
+  ],
+  "summary": [
+    "Bind parameters cho values, map identifiers/direction bằng allowlist cố định.",
+    "Chỉ escape string không thay prepared statements; tránh lỗi khi encoding/driver thay đổi.",
+    "MongoDB query nhận object; nếu API cho `{email:{$ne:null}}` đi vào filter thay vì string email, operator được thực thi."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

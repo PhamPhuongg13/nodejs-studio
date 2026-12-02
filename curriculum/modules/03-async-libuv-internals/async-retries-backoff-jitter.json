@@ -1,0 +1,250 @@
+{
+  "id": "async-retries-backoff-jitter",
+  "moduleId": "03-async-libuv-internals",
+  "order": 5,
+  "slug": "async-retries-backoff-jitter",
+  "title": "Retry với Exponential Backoff & Full Jitter",
+  "description": "Retry lỗi mạng tạm thời an toàn tránh hiệu ứng Thundering Herd.",
+  "prerequisites": [
+    "async-concurrency-rate-control",
+    "js-async-iterators-abortcontroller"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng retry có điều kiện trong Node.js.",
+    "Giải thích và áp dụng exponential backoff trong Node.js.",
+    "Giải thích và áp dụng full jitter trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Retry lỗi mạng tạm thời an toàn tránh hiệu ứng Thundering Herd. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Retry có điều kiện",
+        "content": "Chỉ retry lỗi tạm thời như timeout hoặc 503 khi operation an toàn để lặp. POST tạo đơn hàng có thể đã thành công dù client timeout; dùng idempotency key hoặc tránh retry mù.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Exponential backoff",
+        "content": "Sau mỗi lỗi, tăng trần delay theo base * 2^attempt và cap tối đa. Giới hạn số lần thử và tổng thời gian; vô hạn retry giữ tài nguyên và che lỗi vĩnh viễn.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Full jitter",
+        "content": "Chọn delay ngẫu nhiên trong [0, cap] thay vì cùng một thời điểm cố định. Nhiều client lỗi cùng lúc sẽ phân tán lượt thử lại, giảm retry storm. Dùng random injection trong test để kiểm tra công thức.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Một retry là một lời gọi mới có thể gây side effect mới. Backoff phân bố áp lực theo thời gian; jitter phá đồng bộ giữa các client. Cần truyền AbortSignal qua cả thời gian chờ và mỗi attempt để caller có thể hủy.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const delay=Math.floor(Math.random()*Math.min(1000,100*2**attempt));",
+        "explanation": "Chỉ retry lỗi tạm thời như timeout hoặc 503 khi operation an toàn để lặp. POST tạo đơn hàng có thể đã thành công dù client timeout; dùng idempotency key hoặc tránh retry mù.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Retry mọi lỗi và mọi POST",
+        "explanation": "Lỗi validation không tự hết; operation có side effect cần idempotency trước khi lặp."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "AWS timeouts, retries, backoff and jitter",
+      "url": "https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Lý do dùng cap và jitter để tránh retry storm."
+    }
+  ],
+  "video": {
+    "videoId": "yGO4Igb45V0",
+    "url": "https://www.youtube.com/watch?v=yGO4Igb45V0",
+    "title": "Every engineer should know this (retries with jitter)",
+    "instructor": "Software Developer Diaries",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Tính full-jitter delay",
+      "type": "implement",
+      "instructions": "Viết fullJitterDelay(attempt,baseMs,maxMs,random): validate attempt nguyên không âm, base/max dương, random trong [0,1). Trả Math.floor(random * Math.min(maxMs,baseMs * 2**attempt)).",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function fullJitterDelay(attempt,baseMs,maxMs,random) {\n  // Tính cap rồi nhân random.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function fullJitterDelay(attempt,baseMs,maxMs,random) {\n  if(!Number.isInteger(attempt)||attempt<0||!Number.isFinite(baseMs)||baseMs<=0||!Number.isFinite(maxMs)||maxMs<=0||!Number.isFinite(random)||random<0||random>=1) throw new RangeError(\"Invalid retry parameters\");\n  return Math.floor(random*Math.min(maxMs,baseMs*2**attempt));\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {fullJitterDelay}=await importEntry();assert.equal(fullJitterDelay(2,100,1000,0.5),200);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {fullJitterDelay}=await importEntry();assert.equal(fullJitterDelay(2,100,1000,0.5),200);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {fullJitterDelay}=await importEntry();assert.equal(fullJitterDelay(10,100,1000,0.75),750);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {fullJitterDelay}=await importEntry();assert.throws(()=>fullJitterDelay(-1,100,1000,0.5),RangeError);assert.throws(()=>fullJitterDelay(0,100,1000,1),RangeError);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết fullJitterDelay(attempt,baseMs,maxMs,random): validate attempt nguyên không âm, base/max dương, random trong [0,1). Trả Math.floor(random * Math.min(maxMs,baseMs * 2**attempt))."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Retry nên áp dụng cho lỗi nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Mọi POST"
+        },
+        {
+          "id": "b",
+          "text": "Mọi lỗi validation"
+        },
+        {
+          "id": "c",
+          "text": "Lỗi tạm thời với operation lặp an toàn"
+        },
+        {
+          "id": "d",
+          "text": "Mọi lỗi 4xx"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Retry chỉ có ích khi lỗi có thể tự hết và thao tác lặp không gây side effect sai.",
+      "difficulty": "intermediate",
+      "testedConcept": "Retry có điều kiện"
+    },
+    {
+      "id": "q2",
+      "question": "Full jitter chọn delay trong khoảng nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Âm đến dương"
+        },
+        {
+          "id": "b",
+          "text": "Luôn cap"
+        },
+        {
+          "id": "c",
+          "text": "Luôn base"
+        },
+        {
+          "id": "d",
+          "text": "0 đến cap"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Full jitter lấy ngẫu nhiên từ 0 đến trần backoff hiện tại.",
+      "difficulty": "intermediate",
+      "testedConcept": "Exponential backoff"
+    },
+    {
+      "id": "q3",
+      "question": "Vì sao cần jitter?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tránh nhiều client retry cùng lúc"
+        },
+        {
+          "id": "b",
+          "text": "Tăng số lần retry"
+        },
+        {
+          "id": "c",
+          "text": "Bỏ timeout"
+        },
+        {
+          "id": "d",
+          "text": "Mã hóa request"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Jitter phân tán thời điểm retry để giảm thundering herd.",
+      "difficulty": "intermediate",
+      "testedConcept": "Full jitter"
+    },
+    {
+      "id": "q4",
+      "question": "POST timeout có chắc server chưa xử lý không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có"
+        },
+        {
+          "id": "b",
+          "text": "Không"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ nếu HTTPS"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ nếu JSON"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Client mất response không chứng minh server chưa thực hiện side effect.",
+      "difficulty": "intermediate",
+      "testedConcept": "Retry có điều kiện"
+    }
+  ],
+  "summary": [
+    "Chỉ retry lỗi tạm thời như timeout hoặc 503 khi operation an toàn để lặp.",
+    "Sau mỗi lỗi, tăng trần delay theo base * 2^attempt và cap tối đa.",
+    "Chọn delay ngẫu nhiên trong [0, cap] thay vì cùng một thời điểm cố định."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

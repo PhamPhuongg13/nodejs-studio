@@ -1,0 +1,347 @@
+{
+  "id": "rest-zod-validation-sqlite",
+  "moduleId": "09-rest-api-validation",
+  "order": 5,
+  "slug": "rest-zod-validation-sqlite",
+  "title": "REST API Input Validation với Zod v4 + Parameterized SQLite (node:sqlite)",
+  "description": "Kết hợp Zod v4 (safeParse, coercion, structured errors) với built-in node:sqlite (DatabaseSync & prepared statements) để xây dựng REST API có validation rõ ràng và giảm rủi ro SQL Injection.",
+  "objectives": [
+    "Thiết kế Zod v4 schemas cho cả JSON request body lẫn query/route params (sử dụng safeParse, trim, enum và z.coerce).",
+    "Sử dụng module built-in node:sqlite (DatabaseSync) trên Node.js 24+ mà không cần biên dịch C++ native addons.",
+    "Ngăn chặn tuyệt đối SQL Injection bằng Prepared Statements (db.prepare() + ? placeholders) kết hợp whitelist cho identifiers động.",
+    "Chuyển đổi lỗi Zod (ZodError) thành HTTP 400 có cấu trúc rõ ràng và lỗi trùng khóa UNIQUE (errcode 2067) thành HTTP 409 Conflict."
+  ],
+  "prerequisites": [
+    "zod-v4-schema-validation",
+    "node-sqlite-databasesync",
+    "express5-async-error-middleware"
+  ],
+  "importance": "P1",
+  "importanceReason": "Trong kiến trúc backend, validation bằng schema (Zod) và parameterized queries là hai lớp phòng thủ bổ trợ bắt buộc (defense-in-depth). Nếu thiếu validation, dữ liệu sai kiểu hoặc rỗng sẽ gây lỗi logic nghiệp vụ; nếu thiếu prepared statements, kẻ tấn công có thể khai thác SQL Injection đọc hoặc xóa sạch database.",
+  "estimatedStudyMinutes": 45,
+  "learnContent": {
+    "whyThisMatters": "Không bao giờ được tin tưởng bất kỳ byte dữ liệu nào đi từ client vào server (`req.body`, `req.query`, `req.params`, `req.headers`). Ngay cả khi frontend đã validate form bằng React/HTML, bất kỳ ai cũng có thể dùng `curl` gửi `priceCents: -5000`, `limit: 9999999` hoặc chuỗi `\"'; DROP TABLE products; --\"` thẳng tới API. Kết hợp **Zod v4** ở cửa ngõ HTTP và **Parameterized Queries** trên **`node:sqlite`** tạo ra đường ống dữ liệu vừa sạch kiểu dữ liệu vừa miễn nhiễm SQL Injection.",
+    "sections": [
+      {
+        "id": "defense-in-depth-zod-sql",
+        "title": "1. Hai lớp bảo vệ: Validation Gate (Zod v4) & Parameterized Execution (SQL)",
+        "calloutType": "concept",
+        "content": "Nhiều lập trình viên nhầm tưởng rằng chỉ cần chặn ký tự `'` ở tầng validation là đủ chống SQL Injection — hoặc ngược lại, chỉ dùng prepared statement thì không cần Zod. Cả hai đều sai:\n- **Zod Schema Validation** đảm bảo **hợp đồng dữ liệu (data contract & business invariants)**: độ dài chuỗi, `enum` hợp lệ, số nguyên dương `priceCents > 0`, tự động `trim()` khoảng trắng và `coerce` query string (`'10'` -> `10`). Zod dùng `safeParse()` để trả kết quả dạng discriminated union `{ success, data, error }` rõ ràng.\n- **Prepared Statements (`db.prepare()`)** tách biệt hoàn toàn **cấu trúc câu lệnh SQL** khỏi **giá trị dữ liệu (bound parameters)**. Khi truyền dấu `?` hoặc tham số đặt tên, SQLite biên dịch câu lệnh SQL thành bytecode trước, sau đó mới gán chuỗi người dùng vào vị trí dữ liệu thuần túy — do đó `' OR '1'='1` hay `; DROP TABLE` chỉ được coi là chuỗi văn bản vô hại!"
+      },
+      {
+        "id": "modern-update-node24-zod4",
+        "title": "Cập nhật hiện đại (Node 24+): Zod v4 & Built-in node:sqlite (DatabaseSync)",
+        "calloutType": "modern-update",
+        "content": "Trong nhiều tutorial Node.js trước 2025, người học phải cài các package native C++ như `sqlite3` hoặc `better-sqlite3` (dễ lỗi biên dịch node-gyp trên macOS Apple Silicon / Windows) và dùng Zod v3.\n\n**Trên Node.js 24 LTS + Zod v4 (`zod@^4`)**:\n1. **Built-in `node:sqlite` (`DatabaseSync`)**: Tích hợp sẵn trong Node.js chuẩn, không cần cài thêm dependency nào! Hỗ trợ `new DatabaseSync(':memory:')` hoặc file DB, `db.exec()`, `db.prepare().run() / get() / all()`. Trên Node.js 24.15+, module này ở mức **Release Candidate (Stability 1.2)**; cân nhắc trạng thái này trước khi dùng làm API ổn định cho production. Lưu ý: mặc định `node:sqlite` trả các row là object có prototype `null` (`[Object: null prototype]`), nên khi cần chuẩn hóa trả về JSON hoặc so sánh sâu trong test, có thể spread `{ ...row }`.\n2. **Zod v4 (`zod@^4`)**: Tốc độ parse nhanh hơn nhiều lần, có sẵn top-level format validators như `z.email()`, `z.uuid()`, và dùng `error.issues` (hoặc `z.flattenError(error)`) để định dạng lỗi chi tiết thay cho `.flatten()` / `.format()` đã deprecated ở v3."
+      },
+      {
+        "id": "dynamic-filters-and-sqlite-constraints",
+        "title": "2. Xây dựng Filter động an toàn & Xử lý UNIQUE Constraint (409 Conflict)",
+        "calloutType": "tip",
+        "content": "Khi làm endpoint `GET /products?category=books&search=...&limit=10`, tuyệt đối **không** cộng chuỗi giá trị người dùng vào SQL như `` `WHERE category = '${category}'` ``.\nThay vào đó, đẩy điều kiện cố định (ví dụ `'category = ?'`) vào mảng `conditions` và đẩy giá trị tương ứng vào mảng `params`: `stmt.all(...params)`.\n\nLưu ý thêm: Parameter binding `?` chỉ áp dụng cho **giá trị (values)**, KHÔNG áp dụng được cho **tên bảng, tên cột hay hướng sắp xếp (`ASC`/`DESC`)**. Với cột sắp xếp động, luôn kiểm tra bằng **whitelist** cứng (ví dụ `z.enum(['created_at', 'price_cents'])`) trước khi ghép vào SQL.\n\nCuối cùng, với cột `sku UNIQUE`, dù Zod validate đúng định dạng thì DB vẫn có thể ném lỗi `ERR_SQLITE_ERROR` kèm `errcode === 2067` (`SQLITE_CONSTRAINT_UNIQUE`). Hãy bắt riêng mã lỗi này và chuyển thành `409 Conflict` JSON sạch thay vì trả `500`!"
+      }
+    ],
+    "underTheHood": "Khi gọi `db.prepare('SELECT id, sku, name FROM products WHERE name LIKE ? LIMIT ?')`, engine SQLite chạy bộ phân tích cú pháp (Tokenizer + Parser) trên chuỗi SQL cố định trước khi nhìn thấy bất kỳ input nào của người dùng, biên dịch thành VDBE bytecode với 2 slot biến ràng buộc (`?1`, `?2`). Khi `.all('%' + search + '%', limit)` chạy, các giá trị được truyền thẳng vào thanh ghi dữ liệu của VDBE; bộ phân tích SQL KHÔNG BAO GIỜ chạy lại trên input người dùng, khiến mọi kỹ thuật SQL Injection dựa trên thoát chuỗi đều vô hiệu.",
+    "codeExamples": [
+      {
+        "id": "ex-zod4-safeparse",
+        "title": "Ví dụ 1: Validate JSON Body & Query Params với Zod v4 safeParse()",
+        "language": "javascript",
+        "code": "import { z } from 'zod';\n\nconst CreateProductSchema = z.object({\n  sku: z.string().trim().min(3).max(32),\n  name: z.string().trim().min(2).max(120),\n  priceCents: z.number().int().positive(),\n  category: z.enum(['electronics', 'books', 'office']),\n});\n\nconst parsed = CreateProductSchema.safeParse({\n  sku: '  SKU-101  ',\n  name: 'Node.js Handbook',\n  priceCents: 2900,\n  category: 'books',\n});\n\nif (parsed.success) {\n  console.log(parsed.data); // { sku: 'SKU-101', name: 'Node.js Handbook', ... }\n} else {\n  console.log(parsed.error.issues);\n}",
+        "explanation": "`safeParse()` không ném exception mà trả kết quả phân nhánh rõ ràng kèm `data` đã được `trim()` sạch sẽ hoặc mảng `error.issues` chứa đường dẫn từng field sai.",
+        "runnable": true
+      },
+      {
+        "id": "ex-node-sqlite-prepared",
+        "title": "Ví dụ 2: Parameterized Statement trong node:sqlite chống SQL Injection",
+        "language": "javascript",
+        "code": "import { DatabaseSync } from 'node:sqlite';\n\nconst db = new DatabaseSync(':memory:');\ndb.exec('CREATE TABLE products (id INTEGER PRIMARY KEY, sku TEXT UNIQUE, name TEXT)');\n\nconst insertStmt = db.prepare('INSERT INTO products (sku, name) VALUES (?, ?)');\nconst evilName = \"Gadget'; DROP TABLE products; --\";\ninsertStmt.run('SKU-999', evilName);\n\nconst rows = db.prepare('SELECT id, sku, name FROM products WHERE name = ?').all(evilName);\nconsole.log('Safe rows:', rows.map((r) => ({ ...r })));",
+        "explanation": "Chuỗi tấn công `evilName` được lưu nguyên vẹn như một chuỗi dữ liệu bình thường và bảng `products` vẫn an toàn tuyệt đối.",
+        "runnable": true
+      }
+    ],
+    "diagram": {
+      "title": "Kiến trúc Phòng thủ nhiều lớp: Zod v4 Validation Gate + node:sqlite Prepared Statement",
+      "kind": "svg",
+      "content": "<svg viewBox=\"0 0 820 340\" xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"Zod v4 and node:sqlite Defense in Depth Diagram\">\n  <defs>\n    <marker id=\"arr-dark\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\">\n      <path d=\"M 0 1 L 10 5 L 0 9 z\" fill=\"#334155\" />\n    </marker>\n    <marker id=\"arr-red2\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\">\n      <path d=\"M 0 1 L 10 5 L 0 9 z\" fill=\"#dc2626\" />\n    </marker>\n  </defs>\n  <rect x=\"0\" y=\"0\" width=\"820\" height=\"340\" rx=\"12\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"1.5\" />\n  <text x=\"410\" y=\"30\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"15.5\" font-weight=\"700\" fill=\"#0f172a\">Defense-in-Depth: Zod v4 Validation + Parameterized SQLite (node:sqlite)</text>\n\n  <!-- Untrusted Input -->\n  <rect x=\"26\" y=\"76\" width=\"156\" height=\"118\" rx=\"10\" fill=\"#fff7ed\" stroke=\"#ea580c\" stroke-width=\"2\" />\n  <text x=\"104\" y=\"100\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"13\" font-weight=\"700\" fill=\"#9a3412\">Untrusted Input</text>\n  <text x=\"104\" y=\"122\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"10.5\" fill=\"#7c2d12\">req.body / req.query</text>\n  <text x=\"104\" y=\"144\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"10\" fill=\"#b91c1c\">priceCents: -10</text>\n  <text x=\"104\" y=\"164\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"10\" fill=\"#b91c1c\">'; DROP TABLE --</text>\n\n  <!-- Layer 1: Zod v4 -->\n  <rect x=\"218\" y=\"76\" width=\"184\" height=\"118\" rx=\"10\" fill=\"#eff6ff\" stroke=\"#2563eb\" stroke-width=\"2\" />\n  <text x=\"310\" y=\"100\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"13\" font-weight=\"700\" fill=\"#1d4ed8\">Lớp 1: Zod v4 Gate</text>\n  <text x=\"310\" y=\"122\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"10.5\" fill=\"#1e3a8a\">Schema.safeParse()</text>\n  <text x=\"310\" y=\"144\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"10.5\" fill=\"#1e40af\">trim(), coerce, enum</text>\n  <text x=\"310\" y=\"164\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"10.5\" fill=\"#1e40af\">int().positive(), min/max</text>\n\n  <!-- Layer 2: Prepared Statement -->\n  <rect x=\"438\" y=\"76\" width=\"190\" height=\"118\" rx=\"10\" fill=\"#ecfdf5\" stroke=\"#059669\" stroke-width=\"2\" />\n  <text x=\"533\" y=\"100\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"13\" font-weight=\"700\" fill=\"#065f46\">Lớp 2: Prepared Stmt</text>\n  <text x=\"533\" y=\"122\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"10.5\" fill=\"#064e3b\">db.prepare('... ? ...')</text>\n  <text x=\"533\" y=\"144\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"10.5\" fill=\"#047857\">Tách SQL AST vs Data</text>\n  <text x=\"533\" y=\"164\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"10.5\" fill=\"#047857\">Input = Literal Value</text>\n\n  <!-- Layer 3: node:sqlite -->\n  <rect x=\"664\" y=\"76\" width=\"130\" height=\"118\" rx=\"10\" fill=\"#f5f3ff\" stroke=\"#7c3aed\" stroke-width=\"2\" />\n  <text x=\"729\" y=\"104\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"13\" font-weight=\"700\" fill=\"#5b21b6\">node:sqlite</text>\n  <text x=\"729\" y=\"126\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"10.5\" fill=\"#4c1d95\">DatabaseSync</text>\n  <text x=\"729\" y=\"148\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"10.5\" fill=\"#5b21b6\">CHECK &amp; UNIQUE</text>\n  <text x=\"729\" y=\"168\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"10.5\" fill=\"#5b21b6\">Constraints</text>\n\n  <!-- Reject path 400 -->\n  <rect x=\"218\" y=\"246\" width=\"184\" height=\"60\" rx=\"8\" fill=\"#fef2f2\" stroke=\"#dc2626\" stroke-width=\"1.5\" />\n  <text x=\"310\" y=\"270\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"12\" font-weight=\"700\" fill=\"#991b1b\">400 Validation Error</text>\n  <text x=\"310\" y=\"288\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"10.5\" fill=\"#7f1d1d\">issues: [{ path, message }]</text>\n\n  <!-- Conflict path 409 -->\n  <rect x=\"604\" y=\"246\" width=\"190\" height=\"60\" rx=\"8\" fill=\"#fef2f2\" stroke=\"#dc2626\" stroke-width=\"1.5\" />\n  <text x=\"699\" y=\"270\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"12\" font-weight=\"700\" fill=\"#991b1b\">409 Conflict (UNIQUE)</text>\n  <text x=\"699\" y=\"288\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"10.5\" fill=\"#7f1d1d\">errcode === 2067</text>\n\n  <!-- Arrows -->\n  <line x1=\"182\" y1=\"135\" x2=\"212\" y2=\"135\" stroke=\"#334155\" stroke-width=\"2\" marker-end=\"url(#arr-dark)\" />\n  <line x1=\"402\" y1=\"135\" x2=\"432\" y2=\"135\" stroke=\"#334155\" stroke-width=\"2\" marker-end=\"url(#arr-dark)\" />\n  <line x1=\"628\" y1=\"135\" x2=\"658\" y2=\"135\" stroke=\"#334155\" stroke-width=\"2\" marker-end=\"url(#arr-dark)\" />\n  <line x1=\"310\" y1=\"194\" x2=\"310\" y2=\"240\" stroke=\"#dc2626\" stroke-width=\"1.8\" marker-end=\"url(#arr-red2)\" />\n  <text x=\"352\" y=\"222\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"10\" font-weight=\"600\" fill=\"#b91c1c\">!success</text>\n  <line x1=\"729\" y1=\"194\" x2=\"729\" y2=\"240\" stroke=\"#dc2626\" stroke-width=\"1.8\" marker-end=\"url(#arr-red2)\" />\n  <text x=\"682\" y=\"222\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"10\" font-weight=\"600\" fill=\"#b91c1c\">UNIQUE fail</text>\n</svg>",
+      "caption": "Dữ liệu không tin cậy bị chặn ngay ở Zod v4 Gate nếu sai schema/kiểu dữ liệu, và chỉ được bind qua dấu ? trong Prepared Statement của node:sqlite."
+    },
+    "commonMistakes": [
+      {
+        "title": "Ghép chuỗi template literal trực tiếp vào SQL dù đã validate ở một số trường khác",
+        "wrongCode": "const rows = db.prepare(`SELECT * FROM products WHERE name LIKE '%${search}%'`).all();",
+        "rightCode": "const rows = db.prepare('SELECT * FROM products WHERE name LIKE ?').all(`%${search}%`);",
+        "explanation": "Với toán tử `LIKE`, bạn vẫn ghép `%` ở phía JavaScript thành tham số chuỗi rồi bind vào dấu `?`, KHÔNG BAO GIỜ nội suy `${search}` bên trong chuỗi SQL!"
+      },
+      {
+        "title": "Dùng z.number() cho query parameters (req.query.limit) thay vì z.coerce.number()",
+        "wrongCode": "const QuerySchema = z.object({ limit: z.number().int().min(1) });\n// GET /products?limit=10 -> req.query.limit là STRING '10' -> LUÔN LỖI 400!",
+        "rightCode": "const QuerySchema = z.object({ limit: z.coerce.number().int().min(1).max(50).default(20) });",
+        "explanation": "Mọi giá trị trong `req.query` và `req.params` từ HTTP URL đều có kiểu `string`. Dùng `z.coerce.number()` (hoặc `z.string().regex(/^\\d+$/).transform(Number)`) để ép kiểu trước khi kiểm tra `int().min().max()`."
+      },
+      {
+        "title": "Đẩy thẳng dữ liệu req.body chưa validate hoặc truyền sót lỗi UNIQUE constraint thành 500",
+        "wrongCode": "app.post('/products', (req, res) => {\n  db.prepare('INSERT INTO products (sku, name) VALUES (?, ?)').run(req.body.sku, req.body.name);\n});",
+        "rightCode": "const parsed = CreateProductSchema.safeParse(req.body);\nif (!parsed.success) return res.status(400).json({ error: 'Validation error', issues: parsed.error.issues });\ntry {\n  // prepared insert\n} catch (err) {\n  if (err?.code === 'ERR_SQLITE_ERROR' && err?.errcode === 2067) return res.status(409).json({ error: 'Duplicate SKU' });\n  throw err;\n}",
+        "explanation": "Chặn dữ liệu lỗi bằng `safeParse()` (400) và ánh xạ vi phạm ràng buộc `UNIQUE` sang `409 Conflict` giúp API nhất quán và không làm người dùng nhận lỗi `500` oan."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Zod v4 Official Documentation: Basics",
+      "url": "https://zod.dev/basics",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tài liệu chính thức của Zod v4 về định nghĩa schema, safeParse(), xử lý issues và type safety."
+    },
+    {
+      "title": "Node.js API Reference: SQLite (node:sqlite)",
+      "url": "https://nodejs.org/api/sqlite.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Đặc tả chính thức của DatabaseSync, prepare(), run/get/all và xử lý parameter binding trong Node.js 24+."
+    },
+    {
+      "title": "OWASP Cheat Sheet: SQL Injection Prevention",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html",
+      "kind": "additional",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Chuẩn bảo mật quốc tế về Parameterized Queries và Whitelisting cho dynamic identifiers."
+    }
+  ],
+  "video": {
+    "videoId": "ogVEqykJs_o",
+    "url": "https://www.youtube.com/watch?v=ogVEqykJs_o",
+    "title": "Zod Validation in Node.js – Secure Forms, Handle Errors & Improve UX!",
+    "instructor": "Thapa Technical",
+    "publishedAt": "2025-03-10",
+    "duration": "21:37",
+    "language": "hi",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video thuộc series Node.js 2025 hướng dẫn chi tiết cách tạo schema Zod, sử dụng safeParse() và format thông báo lỗi sạch cho Node.js API."
+  },
+  "videoSelectionReason": "Video hướng dẫn trực quan cách thiết lập Zod schemas và safeParse() trong Node.js 2025; phần Cập nhật hiện đại (Node 24+) mở rộng sang Zod v4 và tích hợp thẳng với built-in node:sqlite DatabaseSync prepared statements.",
+  "codeExercises": [
+    {
+      "id": "ex-zod-v4-sqlite-products",
+      "title": "Xây dựng Product REST API với Zod v4 & Parameterized node:sqlite",
+      "type": "database-lab",
+      "instructions": "Xây dựng module quản lý sản phẩm an toàn gồm 4 file trong workspace (`db.js`, `schemas.js`, `productRepo.js`, `app.js`):\n\n1. File `db.js`: Export `createDatabase(dbPath = ':memory:')` sử dụng `DatabaseSync` từ `'node:sqlite'`.\n   - Tạo bảng `products` nếu chưa tồn tại: `id INTEGER PRIMARY KEY AUTOINCREMENT, sku TEXT UNIQUE NOT NULL, name TEXT NOT NULL, price_cents INTEGER NOT NULL CHECK(price_cents > 0), category TEXT NOT NULL, created_at TEXT NOT NULL`.\n\n2. File `schemas.js`: Sử dụng `zod` v4 định nghĩa và export:\n   - `CreateProductSchema`: `sku` (`string.trim().min(3).max(32)`), `name` (`string.trim().min(2).max(120)`), `priceCents` (`number.int().positive()`), `category` (`enum(['electronics', 'books', 'office'])`).\n   - `ListProductsQuerySchema`: `category` (`enum(['electronics', 'books', 'office']).optional()`), `search` (`string.trim().max(100).optional()`), `limit` (`coerce.number().int().min(1).max(50).default(20)`).\n   - `ProductIdParamSchema`: `coerce.number().int().positive()`.\n\n3. File `productRepo.js`: Export class/object hoặc các hàm `insertProduct(db, data)` và `queryProducts(db, filters)` + `findProductById(db, id)`:\n   - **100% dùng `db.prepare('... ? ...')` parameterized queries**, tuyệt đối không ghép trực tiếp input người dùng vào chuỗi SQL!\n   - Với `search`, dùng `name LIKE ?` và truyền tham số `` `%${search}%` `` vào `.all(...)`.\n   - Normalize kết quả trả về thành object JS chuẩn `{ id, sku, name, priceCents, category, createdAt }`.\n\n4. File `app.js` (entryFile): Export `createProductApp(dbPath = ':memory:')` trả về `{ app, db, close }` với Express 5:\n   - `POST /products`: Validate `req.body` bằng `CreateProductSchema.safeParse()`. Nếu lỗi trả `400` `{ error: 'Validation error', issues }`. Nếu trùng `sku` (`err.code === 'ERR_SQLITE_ERROR' && err.errcode === 2067`) trả `409` `{ error: 'SKU already exists', code: 'DUPLICATE_SKU' }`. Hợp lệ trả `201` `{ product }`.\n   - `GET /products`: Validate `req.query` bằng `ListProductsQuerySchema.safeParse()`. Nếu lỗi trả `400` `{ error: 'Validation error', issues }`. Hợp lệ trả `200` `{ products }`.\n   - `GET /products/:id`: Validate `req.params.id` bằng `ProductIdParamSchema.safeParse()`. Không hợp lệ -> `400`; không tìm thấy -> `404`; tìm thấy -> `200` `{ product }`.",
+      "entryFile": "app.js",
+      "starterFiles": {
+        "db.js": "import { DatabaseSync } from 'node:sqlite';\n\nexport function createDatabase(dbPath = ':memory:') {\n  const db = new DatabaseSync(dbPath);\n  db.exec(`\n    CREATE TABLE IF NOT EXISTS products (\n      id INTEGER PRIMARY KEY AUTOINCREMENT,\n      sku TEXT UNIQUE NOT NULL,\n      name TEXT NOT NULL,\n      price_cents INTEGER NOT NULL CHECK(price_cents > 0),\n      category TEXT NOT NULL,\n      created_at TEXT NOT NULL\n    )\n  `);\n  return db;\n}\n",
+        "schemas.js": "import { z } from 'zod';\n\n// Hoàn thiện 3 Zod v4 schemas: CreateProductSchema, ListProductsQuerySchema, ProductIdParamSchema\nexport const CreateProductSchema = z.object({});\nexport const ListProductsQuerySchema = z.object({});\nexport const ProductIdParamSchema = z.any();\n",
+        "productRepo.js": "// Hoàn thiện các hàm truy vấn parameterized trên node:sqlite: insertProduct, findProductById, queryProducts\nexport function insertProduct(db, data) {\n  throw new Error('Not implemented yet');\n}\n\nexport function findProductById(db, id) {\n  throw new Error('Not implemented yet');\n}\n\nexport function queryProducts(db, filters) {\n  throw new Error('Not implemented yet');\n}\n",
+        "app.js": "import express from 'express';\nimport { fileURLToPath } from 'node:url';\nimport { createDatabase } from './db.js';\nimport { findProductById, insertProduct, queryProducts } from './productRepo.js';\nimport {\n  CreateProductSchema,\n  ListProductsQuerySchema,\n  ProductIdParamSchema,\n} from './schemas.js';\n\nexport function createProductApp(dbPath = ':memory:') {\n  const db = createDatabase(dbPath);\n  const app = express();\n  app.disable('x-powered-by');\n  app.use(express.json({ limit: '64kb' }));\n\n  // Hoàn thiện POST /products, GET /products, GET /products/:id và error handler\n  app.get('/products', (_req, res) => {\n    res.status(501).json({ error: 'Not implemented yet' });\n  });\n\n  return {\n    app,\n    db,\n    close: () => db.close(),\n  };\n}\n\nconst defaultBundle = createProductApp(':memory:');\nexport default defaultBundle.app;\n\nif (process.argv[1] === fileURLToPath(import.meta.url)) {\n  console.log('Zod v4 + node:sqlite product API ready.');\n  defaultBundle.close();\n}\n"
+      },
+      "referenceSolution": {
+        "db.js": "import { DatabaseSync } from 'node:sqlite';\n\nexport function createDatabase(dbPath = ':memory:') {\n  const db = new DatabaseSync(dbPath);\n  db.exec(`\n    CREATE TABLE IF NOT EXISTS products (\n      id INTEGER PRIMARY KEY AUTOINCREMENT,\n      sku TEXT UNIQUE NOT NULL,\n      name TEXT NOT NULL,\n      price_cents INTEGER NOT NULL CHECK(price_cents > 0),\n      category TEXT NOT NULL,\n      created_at TEXT NOT NULL\n    )\n  `);\n  return db;\n}\n",
+        "schemas.js": "import { z } from 'zod';\n\nexport const PRODUCT_CATEGORIES = ['electronics', 'books', 'office'];\n\nexport const CreateProductSchema = z.object({\n  sku: z.string().trim().min(3).max(32),\n  name: z.string().trim().min(2).max(120),\n  priceCents: z.number().int().positive(),\n  category: z.enum(PRODUCT_CATEGORIES),\n});\n\nexport const ListProductsQuerySchema = z.object({\n  category: z.enum(PRODUCT_CATEGORIES).optional(),\n  search: z.string().trim().max(100).optional(),\n  limit: z.coerce.number().int().min(1).max(50).default(20),\n});\n\nexport const ProductIdParamSchema = z.coerce.number().int().positive();\n",
+        "productRepo.js": "function mapProductRow(row) {\n  if (!row) return null;\n  return {\n    id: Number(row.id),\n    sku: String(row.sku),\n    name: String(row.name),\n    priceCents: Number(row.price_cents),\n    category: String(row.category),\n    createdAt: String(row.created_at),\n  };\n}\n\nexport function insertProduct(db, data) {\n  const createdAt = new Date().toISOString();\n  const stmt = db.prepare(`\n    INSERT INTO products (sku, name, price_cents, category, created_at)\n    VALUES (?, ?, ?, ?, ?)\n  `);\n  const result = stmt.run(data.sku, data.name, data.priceCents, data.category, createdAt);\n  return findProductById(db, Number(result.lastInsertRowid));\n}\n\nexport function findProductById(db, id) {\n  const row = db\n    .prepare('SELECT id, sku, name, price_cents, category, created_at FROM products WHERE id = ?')\n    .get(id);\n  return mapProductRow(row);\n}\n\nexport function queryProducts(db, filters) {\n  const clauses = [];\n  const params = [];\n\n  if (filters.category) {\n    clauses.push('category = ?');\n    params.push(filters.category);\n  }\n\n  if (filters.search && filters.search.length > 0) {\n    clauses.push('name LIKE ?');\n    params.push(`%${filters.search}%`);\n  }\n\n  const whereSql = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';\n  const sql = `\n    SELECT id, sku, name, price_cents, category, created_at\n    FROM products\n    ${whereSql}\n    ORDER BY id ASC\n    LIMIT ?\n  `;\n  params.push(filters.limit);\n\n  const rows = db.prepare(sql).all(...params);\n  return rows.map(mapProductRow);\n}\n",
+        "app.js": "import express from 'express';\nimport { fileURLToPath } from 'node:url';\nimport { createDatabase } from './db.js';\nimport { findProductById, insertProduct, queryProducts } from './productRepo.js';\nimport {\n  CreateProductSchema,\n  ListProductsQuerySchema,\n  ProductIdParamSchema,\n} from './schemas.js';\n\nexport function createProductApp(dbPath = ':memory:') {\n  const db = createDatabase(dbPath);\n  const app = express();\n  app.disable('x-powered-by');\n  app.use(express.json({ limit: '64kb' }));\n\n  app.post('/products', (req, res) => {\n    const parsed = CreateProductSchema.safeParse(req.body);\n    if (!parsed.success) {\n      res.status(400).json({\n        error: 'Validation error',\n        issues: parsed.error.issues,\n      });\n      return;\n    }\n\n    try {\n      const product = insertProduct(db, parsed.data);\n      res.status(201).json({ product });\n    } catch (err) {\n      if (err && typeof err === 'object' && err.code === 'ERR_SQLITE_ERROR' && err.errcode === 2067) {\n        res.status(409).json({\n          error: 'SKU already exists',\n          code: 'DUPLICATE_SKU',\n        });\n        return;\n      }\n      throw err;\n    }\n  });\n\n  app.get('/products', (req, res) => {\n    const parsed = ListProductsQuerySchema.safeParse(req.query);\n    if (!parsed.success) {\n      res.status(400).json({\n        error: 'Validation error',\n        issues: parsed.error.issues,\n      });\n      return;\n    }\n\n    const products = queryProducts(db, parsed.data);\n    res.json({ products });\n  });\n\n  app.get('/products/:id', (req, res) => {\n    const parsedId = ProductIdParamSchema.safeParse(req.params.id);\n    if (!parsedId.success) {\n      res.status(400).json({\n        error: 'Invalid product id',\n        issues: parsedId.error.issues,\n      });\n      return;\n    }\n\n    const product = findProductById(db, parsedId.data);\n    if (!product) {\n      res.status(404).json({ error: 'Product not found' });\n      return;\n    }\n    res.json({ product });\n  });\n\n  app.use((err, _req, res, next) => {\n    if (res.headersSent) return next(err);\n    if (err instanceof SyntaxError && 'status' in err && err.status === 400) {\n      res.status(400).json({ error: 'Malformed JSON body' });\n      return;\n    }\n    res.status(500).json({ error: 'Internal server error' });\n  });\n\n  return {\n    app,\n    db,\n    close: () => db.close(),\n  };\n}\n\nconst defaultBundle = createProductApp(':memory:');\nexport default defaultBundle.app;\n\nif (process.argv[1] === fileURLToPath(import.meta.url)) {\n  console.log('Zod v4 + node:sqlite product API ready.');\n  defaultBundle.close();\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-create-and-get-product",
+          "name": "POST /products tạo sản phẩm hợp lệ (201) và GET /products/:id đọc lại từ node:sqlite",
+          "testCode": "const { createProductApp } = await importEntry();\nconst { app, close } = createProductApp(':memory:');\ntry {\n  const created = await requestApp(app, {\n    method: 'POST',\n    path: '/products',\n    body: { sku: '  BK-001 ', name: 'Designing Data-Intensive Apps', priceCents: 4500, category: 'books' },\n  });\n  assert.equal(created.status, 201);\n  assert.equal(created.json().product.sku, 'BK-001');\n  assert.equal(created.json().product.priceCents, 4500);\n\n  const id = created.json().product.id;\n  const fetched = await requestApp(app, { method: 'GET', path: `/products/${id}` });\n  assert.equal(fetched.status, 200);\n  assert.equal(fetched.json().product.name, 'Designing Data-Intensive Apps');\n} finally {\n  close();\n}"
+        },
+        {
+          "id": "vis-zod-rejects-invalid-body",
+          "name": "POST /products từ chối payload sai kiểu / giá âm / category lạ bằng 400 kèm Zod issues",
+          "testCode": "const { createProductApp } = await importEntry();\nconst { app, close } = createProductApp(':memory:');\ntry {\n  const bad = await requestApp(app, {\n    method: 'POST',\n    path: '/products',\n    body: { sku: 'A', name: 'X', priceCents: -100, category: 'food' },\n  });\n  assert.equal(bad.status, 400);\n  const body = bad.json();\n  assert.equal(body.error, 'Validation error');\n  assert.ok(Array.isArray(body.issues));\n  assert.ok(body.issues.length >= 3);\n} finally {\n  close();\n}"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-sql-injection-defense",
+          "name": "Chống SQL Injection ở cả INSERT (POST) lẫn LIKE search (GET): chuỗi tấn công chỉ là dữ liệu thuần túy",
+          "testCode": "const { createProductApp } = await importEntry();\nconst { app, db, close } = createProductApp(':memory:');\ntry {\n  const evilPayload = \"Laptop'; DROP TABLE products; --\";\n  const res1 = await requestApp(app, {\n    method: 'POST',\n    path: '/products',\n    body: { sku: 'EL-900', name: evilPayload, priceCents: 99900, category: 'electronics' },\n  });\n  assert.equal(res1.status, 201);\n  assert.equal(res1.json().product.name, evilPayload);\n\n  const res2 = await requestApp(app, {\n    method: 'POST',\n    path: '/products',\n    body: { sku: 'OF-100', name: 'Ergonomic Chair', priceCents: 25000, category: 'office' },\n  });\n  assert.equal(res2.status, 201);\n\n  // Thử injection ở query string ?search=' OR '1'='1\n  const sqliSearch = await requestApp(app, {\n    method: 'GET',\n    path: \"/products?search=' OR '1'='1\",\n  });\n  assert.equal(sqliSearch.status, 200);\n  assert.equal(sqliSearch.json().products.length, 0);\n\n  // Bảng products vẫn nguyên vẹn đủ 2 bản ghi\n  const countRow = db.prepare('SELECT COUNT(*) AS cnt FROM products').get();\n  assert.equal(Number(countRow.cnt), 2);\n} finally {\n  close();\n}"
+        },
+        {
+          "id": "mand-duplicate-sku-409-and-query-coercion",
+          "name": "Trùng SKU trả 409 Conflict và GET /products?category=...&limit=1 ép kiểu query đúng",
+          "testCode": "const { createProductApp } = await importEntry();\nconst { app, close } = createProductApp(':memory:');\ntry {\n  await requestApp(app, {\n    method: 'POST',\n    path: '/products',\n    body: { sku: 'BK-101', name: 'Book One', priceCents: 1200, category: 'books' },\n  });\n  await requestApp(app, {\n    method: 'POST',\n    path: '/products',\n    body: { sku: 'BK-102', name: 'Book Two', priceCents: 1800, category: 'books' },\n  });\n  const dup = await requestApp(app, {\n    method: 'POST',\n    path: '/products',\n    body: { sku: 'BK-101', name: 'Duplicate Book', priceCents: 1500, category: 'books' },\n  });\n  assert.equal(dup.status, 409);\n  assert.equal(dup.json().code, 'DUPLICATE_SKU');\n\n  const list = await requestApp(app, {\n    method: 'GET',\n    path: '/products?category=books&limit=1',\n  });\n  assert.equal(list.status, 200);\n  assert.equal(list.json().products.length, 1);\n  assert.equal(list.json().products[0].sku, 'BK-101');\n} finally {\n  close();\n}"
+        },
+        {
+          "id": "mand-invalid-query-and-param-400",
+          "name": "Query param vượt limit/sai category và :id không phải số nguyên dương trả 400",
+          "testCode": "const { createProductApp } = await importEntry();\nconst { app, close } = createProductApp(':memory:');\ntry {\n  const badLimit = await requestApp(app, { method: 'GET', path: '/products?limit=999' });\n  assert.equal(badLimit.status, 400);\n\n  const badCat = await requestApp(app, { method: 'GET', path: '/products?category=toys' });\n  assert.equal(badCat.status, 400);\n\n  const badId = await requestApp(app, { method: 'GET', path: '/products/not-a-number' });\n  assert.equal(badId.status, 400);\n\n  const notFound = await requestApp(app, { method: 'GET', path: '/products/99999' });\n  assert.equal(notFound.status, 404);\n} finally {\n  close();\n}"
+        }
+      ],
+      "hints": [
+        "Trong `schemas.js`, dùng `z.coerce.number().int()` cho `limit` và `:id` vì `req.query` và `req.params` luôn là string khi đến từ HTTP.",
+        "Trong `productRepo.js`, khi xử lý `search`, viết `'name LIKE ?'` rồi truyền `` `%${filters.search}%` `` vào danh sách tham số thay vì ghép chuỗi vào SQL.",
+        "Khi gọi `stmt.run(...)` bị trùng `sku`, `node:sqlite` ném lỗi có `err.code === 'ERR_SQLITE_ERROR'` và `err.errcode === 2067`; hãy bắt riêng lỗi này để trả `409`."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 5000,
+      "expectedBehavior": "REST API Express 5 dùng Zod v4 safeParse() cho body/query/params, truy vấn node:sqlite DatabaseSync hoàn toàn qua prepared statements chống SQL Injection, và trả đúng 201/200/400/404/409."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Tại sao đoạn code validate query dưới đây LUÔN trả về lỗi `400 Validation error` khi client gọi `GET /products?limit=10`?",
+      "type": "debugging",
+      "codeSnippet": "const QuerySchema = z.object({\n  limit: z.number().int().min(1).max(50).default(20),\n});\napp.get('/products', (req, res) => {\n  const parsed = QuerySchema.safeParse(req.query);\n  if (!parsed.success) return res.status(400).json(parsed.error.issues);\n});",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì giá trị từ `req.query` luôn là chuỗi (`'10'`) chứ không phải số; cần dùng `z.coerce.number()`"
+        },
+        {
+          "id": "b",
+          "text": "Vì `z.number()` không hỗ trợ `.default(20)` trong Zod v4"
+        },
+        {
+          "id": "c",
+          "text": "Vì `safeParse()` chỉ nhận `req.body`, không nhận `req.query`"
+        },
+        {
+          "id": "d",
+          "text": "Vì Express 5 xóa toàn bộ `req.query` nếu không cài `qs`"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Query string trên URL luôn được parse thành `string` (`req.query.limit === '10'`). `z.number()` từ chối chuỗi `'10'`, trong khi `z.coerce.number()` ép kiểu trước khi kiểm tra `.int().min(1).max(50)`.",
+      "misconceptionNote": "Quên rằng HTTP query params và path params đều là chuỗi ký tự dẫn tới schema chạy tốt ở unit test (truyền object JS số) nhưng fail khi gọi qua HTTP thật!",
+      "difficulty": "beginner",
+      "testedConcept": "Zod coercion for req.query & req.params"
+    },
+    {
+      "id": "q2",
+      "question": "Một endpoint lọc sản phẩm đã chuẩn bị sẵn `db.prepare()`, nhưng vẫn viết câu lệnh SQL như dưới đây. Lỗ hổng bảo mật nào vẫn tồn tại?",
+      "type": "debugging",
+      "codeSnippet": "const search = req.query.search || '';\nconst rows = db\n  .prepare(`SELECT id, name FROM products WHERE name LIKE '%${search}%'`)\n  .all();",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không có lỗ hổng nào vì đã gọi `db.prepare()`"
+        },
+        {
+          "id": "b",
+          "text": "Vẫn bị SQL Injection vì `${search}` được nội suy trực tiếp vào chuỗi SQL trước khi `db.prepare()` biên dịch; phải dùng `LIKE ?` và truyền `` `%${search}%` `` vào `.all()`"
+        },
+        {
+          "id": "c",
+          "text": "SQLite không hỗ trợ toán tử `LIKE`"
+        },
+        {
+          "id": "d",
+          "text": "Lỗi hiệu năng vì thiếu `LIMIT`"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Gọi `db.prepare()` không có tác dụng bảo vệ nếu bạn đã nối chuỗi input vào câu SQL trước khi truyền cho `prepare()`. Chỉ khi dùng placeholder `?` và truyền tham số ở `.all(...)`, SQLite mới tách dữ liệu khỏi cú pháp SQL.",
+      "misconceptionNote": "Nhiều người tưởng chỉ cần dùng hàm `prepare()` là tự động an toàn trước SQLi bất kể viết SQL bằng template string.",
+      "difficulty": "intermediate",
+      "testedConcept": "SQL Injection in LIKE queries with prepare()"
+    },
+    {
+      "id": "q3",
+      "question": "Khi bạn cần cho phép API `GET /products?sortBy=...&order=...` sắp xếp động theo cột người dùng chọn, tại sao KHÔNG THỂ dùng `?` placeholder cho tên cột (`ORDER BY ?`) và giải pháp đúng chuẩn OWASP là gì?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ cần xóa từ khóa `DROP` và `SELECT` khỏi `req.query.sortBy`"
+        },
+        {
+          "id": "b",
+          "text": "Có thể truyền thẳng `req.query.sortBy` miễn là có dùng `trim()`"
+        },
+        {
+          "id": "c",
+          "text": "Placeholder `?` chỉ bind được giá trị (literal data), không bind được SQL identifier (tên cột/bảng/ASC-DESC); cần kiểm tra chặt qua một **whitelist** cố định (ví dụ `z.enum(['created_at', 'price_cents'])`) trước khi ghép vào SQL"
+        },
+        {
+          "id": "d",
+          "text": "Dùng `JSON.stringify(req.query.sortBy)` rồi ghép vào `ORDER BY`"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "SQL parameterized binding chỉ thay thế được giá trị dữ liệu; nếu đặt `?` sau `ORDER BY`, SQLite sẽ hiểu đó là một hằng chuỗi `'price_cents'` thay vì tên cột. Theo OWASP, với tên cột/bảng/hướng sort động, BẮT BUỘC dùng strict whitelist (allowlist) ánh xạ sang định danh an toàn.",
+      "misconceptionNote": "Blacklist từ khóa như lọc chữ `DROP` rất dễ bị bypass và không bao giờ thay thế được whitelist!",
+      "difficulty": "advanced",
+      "testedConcept": "OWASP SQL identifier whitelisting"
+    },
+    {
+      "id": "q4",
+      "question": "Đoạn code dưới đây dùng `Zod v4` `safeParse()`. Kết quả của `parsed.success` và `parsed.data` sẽ là gì?",
+      "type": "predict-output",
+      "codeSnippet": "const Schema = z.object({\n  sku: z.string().trim().min(3),\n  qty: z.coerce.number().int().min(1).default(1),\n});\nconst parsed = Schema.safeParse({ sku: '  AB-12  ' });",
+      "options": [
+        {
+          "id": "a",
+          "text": "`success: false` vì thiếu `qty`"
+        },
+        {
+          "id": "b",
+          "text": "`success: false` vì `sku` có khoảng trắng"
+        },
+        {
+          "id": "c",
+          "text": "`success: true`, `data: { sku: '  AB-12  ', qty: undefined }`"
+        },
+        {
+          "id": "d",
+          "text": "`success: true`, `data: { sku: 'AB-12', qty: 1 }`"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "`.trim()` loại bỏ khoảng trắng đầu/cuối trước (hoặc chuẩn hóa chuỗi `'AB-12'` dài 5 ký tự đạt `min(3)`), còn `qty` khi `undefined` sẽ áp dụng `.default(1)` nên trả `{ sku: 'AB-12', qty: 1 }`.",
+      "misconceptionNote": "Chú ý thứ tự pipeline trong Zod: đặt `.trim()` trước `.min(3)` để tránh chuỗi `'   '` (3 dấu cách) vượt qua được kiểm tra độ dài tối thiểu!",
+      "difficulty": "intermediate",
+      "testedConcept": "Zod v4 trim() + default() execution"
+    },
+    {
+      "id": "q5",
+      "question": "Chọn TẤT CẢ các thực hành ĐÚNG khi kết hợp Zod v4 và `node:sqlite` (`DatabaseSync`) trong Node.js 24+:",
+      "type": "multiple-answer",
+      "options": [
+        {
+          "id": "a",
+          "text": "Dùng `safeParse()` thay vì `parse()` khi muốn tự trả HTTP 400 JSON kèm `result.error.issues` mà không cần `try/catch`."
+        },
+        {
+          "id": "b",
+          "text": "`node:sqlite` (`DatabaseSync`) tích hợp sẵn trong Node 24+ nên không cần cài `better-sqlite3` hay biên dịch C++ addon."
+        },
+        {
+          "id": "c",
+          "text": "Nếu đã dùng `CreateProductSchema.safeParse()` để chặn dữ liệu sai ở tầng API thì không cần dùng `prepare('... ? ...')` nữa."
+        },
+        {
+          "id": "d",
+          "text": "Bắt lỗi `ERR_SQLITE_ERROR` có `errcode === 2067` (UNIQUE constraint failed) để trả về HTTP `409 Conflict` sạch sẽ."
+        }
+      ],
+      "correctAnswer": [
+        "a",
+        "b",
+        "d"
+      ],
+      "explanation": "(a), (b), (d) đều chuẩn xác. Riêng (c) sai nghiêm trọng: Zod chỉ kiểm tra shape/domain (ví dụ `name` chứa dấu nháy đơn `O'Reilly` hay chuỗi tấn công vẫn là string hợp lệ!), nên Prepared Statement là lớp bảo vệ bắt buộc không thể bỏ.",
+      "misconceptionNote": "Rất nguy hiểm nếu nghĩ validation đầu vào có thể thay thế được Parameterized Queries.",
+      "difficulty": "intermediate",
+      "testedConcept": "Defense-in-depth with Zod v4 & node:sqlite"
+    }
+  ],
+  "summary": [
+    "Luôn kết hợp Defense-in-Depth: Zod v4 kiểm tra hợp đồng & ép kiểu dữ liệu ở cửa ngõ API, còn db.prepare() với ? placeholders bảo vệ truy vấn SQL.",
+    "Với HTTP query/path params (req.query, req.params), sử dụng z.coerce.number() và strict z.enum() whitelist.",
+    "Không bao giờ nội suy chuỗi input vào SQL (kể cả trong LIKE '%...%' hay ORDER BY); tên cột/bảng động bắt buộc qua whitelist.",
+    "Chuyển ZodError thành 400 có issues rõ ràng và UNIQUE constraint error (ERR_SQLITE_ERROR / errcode 2067) thành 409 Conflict."
+  ],
+  "technologyVersions": {
+    "node": "24.18.0",
+    "express": "5.3.0",
+    "zod": "4.6.7"
+  },
+  "verificationStatus": "SOURCE_CODE_VERIFIED",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

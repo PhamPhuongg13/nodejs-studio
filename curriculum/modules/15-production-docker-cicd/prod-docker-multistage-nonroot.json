@@ -1,0 +1,257 @@
+{
+  "id": "prod-docker-multistage-nonroot",
+  "moduleId": "15-production-docker-cicd",
+  "order": 5,
+  "slug": "prod-docker-multistage-nonroot",
+  "title": "Multi-Stage Dockerfile, Alpine/Slim & Non-Root User Security",
+  "description": "Giảm dung lượng image và chạy container với quyền non-root.",
+  "prerequisites": [
+    "prod-docker-fundamentals-nodejs",
+    "ts-build-tsx-monorepo-scripts"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích builder và runtime stage trong bối cảnh backend production.",
+    "Áp dụng chọn base và quyền chạy vào một tình huống thực tế.",
+    "Viết và kiểm thử thực hành: multi-stage dockerfile, alpine/slim & non-root user security trong SandboxRunner."
+  ],
+  "importanceReason": "P1: multi-stage và quyền non-root giảm bề mặt tấn công, đặc biệt khi cần biên dịch TypeScript rồi chạy artifact production.",
+  "learnContent": {
+    "whyThisMatters": "Image runtime có compiler và chạy root khiến lỗ hổng ứng dụng có thêm công cụ và quyền để khai thác.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Builder và runtime stage",
+        "content": "Stage builder có compiler/devDependencies để npm run build. Stage runtime chỉ sao chép dist và production dependencies. COPY --from=builder không mang toàn bộ toolchain sang image cuối.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Chọn base và quyền chạy",
+        "content": "slim thường tương thích native module glibc hơn Alpine/musl; đo kích thước và test dependency trước khi chọn. Tạo/cấp quyền thư mục cần ghi, rồi USER node hoặc UID riêng trước CMD.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Cập nhật hiện đại (Node 24+ / Express 5)",
+        "content": "Dùng base image Node 24 đã pin digest khi cần reproducibility. Sandbox không chạy Docker binary; bài tập kiểm một Dockerfile thật bằng validator JavaScript cho stage, artifact và USER.",
+        "calloutType": "modern-update"
+      }
+    ],
+    "underTheHood": "Mỗi FROM bắt đầu stage mới; COPY --from lấy artifact từ stage khác. USER áp dụng cho các instruction sau nó và tiến trình cuối nếu không đổi lại.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Mẫu áp dụng",
+        "language": "dockerfile",
+        "code": "FROM node:24-bookworm-slim AS build\nRUN npm ci && npm run build\nFROM node:24-bookworm-slim\nUSER node",
+        "explanation": "slim thường tương thích native module glibc hơn Alpine/musl; đo kích thước và test dependency trước khi chọn. Tạo/cấp quyền thư mục cần ghi, rồi USER node hoặc UID riêng trước CMD.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Sai lầm thường gặp",
+        "explanation": "Viết USER node ở builder rồi trở lại root trong stage runtime: production vẫn chạy root."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Docker Multi-stage builds",
+      "url": "https://docs.docker.com/build/building/multi-stage",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Giải thích các stage và COPY --from."
+    }
+  ],
+  "video": {
+    "videoId": "9zUHg7xjIqQ",
+    "url": "https://www.youtube.com/watch?v=9zUHg7xjIqQ",
+    "title": "Learn Docker - DevOps with Node.js & Express",
+    "instructor": "freeCodeCamp.org",
+    "publishedAt": "2026-12-02 catalog verification; publication date not recorded",
+    "duration": "4:38:00",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video đã được ghi trong catalog và minh họa chủ đề docker; phần cập nhật dùng tài liệu chính thức."
+  },
+  "videoSelectionReason": "Catalog xác nhận metadata của video; bài học bổ sung thực hành Node 24+/Express 5 bằng tài liệu chính thức.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Thực hành: Multi-Stage Dockerfile, Alpine/Slim & Non-Root User Security",
+      "type": "implement",
+      "instructions": "Viết auditDockerfile(text) trả {stages,nonRoot,usesBuildArtifact}. Nhận diện FROM (không kể comment), USER cuối cùng của runtime stage và COPY --from=... chứa dist. Không chấp nhận Dockerfile thiếu stage hoặc text không phải string.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function auditDockerfile(text){ throw new Error(\"Implement auditDockerfile\"); }\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function auditDockerfile(text){ if(typeof text!=='string') throw new TypeError('Dockerfile text required'); const lines=text.split(/\\r?\\n/).map(s=>s.trim()).filter(s=>s&&!s.startsWith('#')); const stages=lines.filter(s=>/^FROM\\s+/i.test(s)).length; if(!stages) throw new TypeError('Missing FROM'); const runtime=lines.slice(lines.findLastIndex(s=>/^FROM\\s+/i.test(s))); const users=runtime.filter(s=>/^USER\\s+/i.test(s)); const user=users.at(-1)?.split(/\\s+/)[1]; return {stages,nonRoot:Boolean(user && user!=='root' && user!=='0'),usesBuildArtifact:runtime.some(s=>/^COPY\\s+--from=\\S+\\s+.*dist/i.test(s))}; }\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Luồng đúng",
+          "testCode": "const {auditDockerfile}=await importEntry(); const d='FROM node:24 AS build\\nRUN npm run build\\nFROM node:24-slim\\nCOPY --from=build /app/dist ./dist\\nUSER node'; assert.deepEqual(auditDockerfile(d),{stages:2,nonRoot:true,usesBuildArtifact:true});"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Trường hợp biên 1",
+          "testCode": "const {auditDockerfile}=await importEntry(); assert.deepEqual(auditDockerfile('FROM node:24\\nUSER root'),{stages:1,nonRoot:false,usesBuildArtifact:false});"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Trường hợp biên 2",
+          "testCode": "const {auditDockerfile}=await importEntry(); assert.throws(()=>auditDockerfile('# comment only'),TypeError); assert.equal(auditDockerfile('FROM node:24 AS build\\nFROM node:24\\nUSER node\\nUSER root').nonRoot,false);"
+        }
+      ],
+      "hints": [
+        "Xác định contract và các trạng thái đầu vào trước khi code.",
+        "Kiểm lỗi hoặc trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 6000,
+      "expectedBehavior": "Viết auditDockerfile(text) trả {stages,nonRoot,usesBuildArtifact}. Nhận diện FROM (không kể comment), USER cuối cùng của runtime stage và COPY --from=... chứa dist. Không chấp nhận Dockerfile thiếu stage hoặc text không phải string."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "COPY --from=build làm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chạy npm build"
+        },
+        {
+          "id": "b",
+          "text": "Tải từ host"
+        },
+        {
+          "id": "c",
+          "text": "Sao chép artifact từ builder stage"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Multi-stage cho phép runtime chỉ mang file cần thiết.",
+      "misconceptionNote": "Đáp án khác nhầm vai trò hoặc thời điểm áp dụng của cơ chế này.",
+      "difficulty": "beginner",
+      "testedConcept": "multi-stage"
+    },
+    {
+      "id": "q2",
+      "question": "USER node ở stage nào quyết định quyền chạy?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Builder stage đầu"
+        },
+        {
+          "id": "b",
+          "text": "Runtime stage cuối"
+        },
+        {
+          "id": "c",
+          "text": "Stage bất kỳ"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "USER của stage cuối áp dụng cho CMD runtime.",
+      "misconceptionNote": "Đáp án khác nhầm vai trò hoặc thời điểm áp dụng của cơ chế này.",
+      "difficulty": "intermediate",
+      "testedConcept": "non-root runtime"
+    },
+    {
+      "id": "q3",
+      "question": "Alpine có thể gây vấn đề gì với native modules?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "musl khác glibc"
+        },
+        {
+          "id": "b",
+          "text": "Không hỗ trợ Node"
+        },
+        {
+          "id": "c",
+          "text": "Không có file system"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Native binary build cho glibc có thể không tương thích musl.",
+      "misconceptionNote": "Đáp án khác nhầm vai trò hoặc thời điểm áp dụng của cơ chế này.",
+      "difficulty": "beginner",
+      "testedConcept": "base image tradeoff"
+    },
+    {
+      "id": "q4",
+      "question": "Có nên pin image digest trong build cần tái lập?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ với dev"
+        },
+        {
+          "id": "b",
+          "text": "Không vì digest luôn thay"
+        },
+        {
+          "id": "c",
+          "text": "Có"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Digest cố định nội dung base image tại thời điểm build.",
+      "misconceptionNote": "Đáp án khác nhầm vai trò hoặc thời điểm áp dụng của cơ chế này.",
+      "difficulty": "intermediate",
+      "testedConcept": "reproducible builds"
+    },
+    {
+      "id": "q5",
+      "question": "Runtime stage cần devDependencies?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Luôn có"
+        },
+        {
+          "id": "b",
+          "text": "Thường không"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ vì TypeScript"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Code đã build chỉ cần runtime artifacts và production dependencies.",
+      "misconceptionNote": "Đáp án khác nhầm vai trò hoặc thời điểm áp dụng của cơ chế này.",
+      "difficulty": "beginner",
+      "testedConcept": "runtime surface"
+    }
+  ],
+  "summary": [
+    "Stage builder giữ compiler/devDependencies để `npm run build`, còn stage runner chỉ giữ runtime artifact với `npm ci --omit=dev` và `USER node` (slim glibc thường tương thích native module tốt hơn Alpine/musl).",
+    "Dùng base image Node 24 đã pin digest khi cần reproducibility."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "express": "5",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

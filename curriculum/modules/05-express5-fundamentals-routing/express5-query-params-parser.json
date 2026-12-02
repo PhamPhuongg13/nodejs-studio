@@ -1,0 +1,284 @@
+{
+  "id": "express5-query-params-parser",
+  "moduleId": "05-express5-fundamentals-routing",
+  "order": 4,
+  "slug": "express5-query-params-parser",
+  "title": "Query Parameters (req.query) & Express 5 Simple Query Parser",
+  "description": "Hiểu hành vi query parser mặc định simple mới trong Express 5.",
+  "prerequisites": [
+    "express5-req-res-helpers"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 20,
+  "objectives": [
+    "Giải thích và áp dụng query khác route param trong Node.js.",
+    "Giải thích và áp dụng simple parser mặc định trong Node.js.",
+    "Giải thích và áp dụng phân trang an toàn trong Node.js."
+  ],
+  "importanceReason": "Hiểu cơ chế query parser mặc định `simple` ở Express 5 tránh lỗi type confusion khi người dùng truyền mảng hoặc object qua query string.",
+  "learnContent": {
+    "whyThisMatters": "Hiểu hành vi query parser mặc định simple mới trong Express 5. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Query khác route param",
+        "content": "Path /tasks/42 xác định resource 42; query ?page=2&sort=title điều khiển cách lấy danh sách. req.query chứa dữ liệu do client gửi, có thể thiếu, rỗng, lặp hoặc sai kiểu. Không dùng Number(value)||default vì 0 và NaN bị trộn.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Simple parser mặc định",
+        "content": "Express 5 đổi default query parser sang simple: key dạng filter[color] được giữ như tên key, không tự tạo object lồng nhau. Key lặp có thể thành array. req.query là getter chỉ đọc; tạo biến đã chuẩn hóa riêng thay vì gán lại.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Phân trang an toàn",
+        "content": "Parse page/limit thành số nguyên có giới hạn, từ chối giá trị âm/NaN/array và đặt max limit để tránh query tốn tài nguyên. Giá trị query không quyết định quyền truy cập; filter/sort phải qua allowlist để tránh SQL injection khi ghép query.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Simple parser dựa trên query string cơ bản thay vì extended nested parsing. Dù parser khác nhau, từng giá trị vẫn là dữ liệu không tin cậy. Tên key lặp có thể làm kiểu thay đổi từ string sang array; schema validation ở biên API giúp giữ hợp đồng ổn định.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "app.get(\"/tasks\",(req,res)=>{const page=Number(req.query.page??1);res.json({page})});",
+        "explanation": "Path /tasks/42 xác định resource 42; query ?page=2&sort=title điều khiển cách lấy danh sách. req.query chứa dữ liệu do client gửi, có thể thiếu, rỗng, lặp hoặc sai kiểu. Không dùng Number(value)||default vì 0 và NaN bị trộn.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Gán req.query.page = 1",
+        "explanation": "Trong Express 5 req.query là getter; tạo object hoặc biến đã validate riêng."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Express 5 Migration",
+      "url": "https://expressjs.com/en/guide/migrating-5/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "req.query readonly và default simple parser."
+    },
+    {
+      "title": "Express 5 Request API",
+      "url": "https://expressjs.com/en/5x/api/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Thuộc tính req.query."
+    }
+  ],
+  "video": {
+    "videoId": "pd0SZeb2-1Q",
+    "url": "https://www.youtube.com/watch?v=pd0SZeb2-1Q",
+    "title": "Node.js Express Query Params Explained",
+    "instructor": "CodingHunger",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Chuẩn hóa page và limit",
+      "type": "implement",
+      "instructions": "Viết parsePagination(query) nhận object req.query, mặc định page=1 và limit=20. Chỉ nhận chuỗi chữ số nguyên dương không có dấu; page tối đa 100000, limit 1..100. Ném RangeError cho array, số âm, 0, decimal, NaN hoặc vượt ngưỡng. Trả {page,limit,offset}.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function parsePagination(query){\n  // Validate trước khi tính offset.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function parsePagination(query){\n  function parse(value,fallback,max){if(value===undefined)return fallback;if(typeof value!==\"string\"||!/^\\d+$/.test(value))throw new RangeError(\"Invalid pagination\");const n=Number(value);if(!Number.isSafeInteger(n)||n<1||n>max)throw new RangeError(\"Invalid pagination\");return n;}\n  const page=parse(query?.page,1,100000),limit=parse(query?.limit,20,100);return {page,limit,offset:(page-1)*limit};\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {parsePagination}=await importEntry();assert.deepEqual(parsePagination({page:\"2\",limit:\"10\"}),{page:2,limit:10,offset:10});"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {parsePagination}=await importEntry();assert.deepEqual(parsePagination({page:\"2\",limit:\"10\"}),{page:2,limit:10,offset:10});"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {parsePagination}=await importEntry();assert.deepEqual(parsePagination({}),{page:1,limit:20,offset:0});assert.throws(()=>parsePagination({page:[\"1\",\"2\"]}),RangeError);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {parsePagination}=await importEntry();for(const limit of [\"0\",\"101\",\"1.5\",\"-2\"])assert.throws(()=>parsePagination({limit}),RangeError);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết parsePagination(query) nhận object req.query, mặc định page=1 và limit=20. Chỉ nhận chuỗi chữ số nguyên dương không có dấu; page tối đa 100000, limit 1..100. Ném RangeError cho array, số âm, 0, decimal, NaN hoặc vượt ngưỡng. Trả {page,limit,offset}."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Express 5 default query parser là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "simple"
+        },
+        {
+          "id": "b",
+          "text": "extended"
+        },
+        {
+          "id": "c",
+          "text": "JSON"
+        },
+        {
+          "id": "d",
+          "text": "none"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Express 5 đổi default từ extended sang simple.",
+      "difficulty": "beginner",
+      "testedConcept": "Query khác route param"
+    },
+    {
+      "id": "q2",
+      "question": "req.query.page=1 có nên dùng?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có"
+        },
+        {
+          "id": "b",
+          "text": "Không"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ trong GET"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ khi page thiếu"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "req.query là getter; normalize vào biến riêng.",
+      "difficulty": "beginner",
+      "testedConcept": "Simple parser mặc định"
+    },
+    {
+      "id": "q3",
+      "question": "Key query lặp có thể cho ra kiểu gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Date"
+        },
+        {
+          "id": "b",
+          "text": "Buffer bắt buộc"
+        },
+        {
+          "id": "c",
+          "text": "Array"
+        },
+        {
+          "id": "d",
+          "text": "Promise"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Nhiều giá trị cho cùng key có thể được biểu diễn bằng array.",
+      "difficulty": "beginner",
+      "testedConcept": "Phân trang an toàn"
+    },
+    {
+      "id": "q4",
+      "question": "Vì sao giới hạn limit?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để đổi method"
+        },
+        {
+          "id": "b",
+          "text": "Để bật TLS"
+        },
+        {
+          "id": "c",
+          "text": "Để parse cookie"
+        },
+        {
+          "id": "d",
+          "text": "Tránh truy vấn quá lớn"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Limit quá cao có thể tiêu tốn DB và bộ nhớ.",
+      "difficulty": "beginner",
+      "testedConcept": "Query khác route param"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Behavior mặc định mới của `req.query` trong Express 5 khác gì so với Express 4?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "`req.query` cho phép gán đè trực tiếp `req.query.page = 2`"
+        },
+        {
+          "id": "b",
+          "text": "`req.query` tự động ép mọi chuỗi số thành `number`"
+        },
+        {
+          "id": "c",
+          "text": "`req.query` chuyển sang parser `\"simple\"` mặc định (không tự parse nested object `?filter[a]=1`) và là read-only getter"
+        },
+        {
+          "id": "d",
+          "text": "`req.query` bị xóa khỏi Express 5"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Dùng `\"simple\"` mặc định giảm rủi ro Prototype Pollution và tấn công object lồng sâu; dùng Zod để coerce/parse kiểu an toàn.",
+      "misconceptionNote": "Đừng mutate trực tiếp `req.query` — hãy đọc và parse vào biến mới `const query = Schema.parse(req.query)`.",
+      "difficulty": "intermediate",
+      "testedConcept": "Express 5 simple query parser & getter"
+    }
+  ],
+  "summary": [
+    "Path /tasks/42 xác định resource 42; query ?page=2&sort=title điều khiển cách lấy danh sách.",
+    "Express 5 đổi default query parser sang simple: key dạng filter[color] được giữ như tên key, không tự tạo object lồng nhau.",
+    "Parse page/limit thành số nguyên có giới hạn, từ chối giá trị âm/NaN/array và đặt max limit để tránh query tốn tài nguyên."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

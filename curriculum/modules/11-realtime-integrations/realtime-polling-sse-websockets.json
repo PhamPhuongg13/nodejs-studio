@@ -1,0 +1,264 @@
+{
+  "id": "realtime-polling-sse-websockets",
+  "moduleId": "11-realtime-integrations",
+  "order": 1,
+  "slug": "realtime-polling-sse-websockets",
+  "title": "Polling vs Long Polling vs SSE vs WebSockets: Chọn đúng giao thức",
+  "description": "So sánh ưu nhược điểm và chọn giao thức realtime phù hợp bài toán.",
+  "prerequisites": [
+    "express5-bootstrap-lifecycle",
+    "http-headers-content-negotiation"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng polling đơn giản nhưng có độ trễ trong Node.js.",
+    "Giải thích và áp dụng sse cho luồng server → client trong Node.js.",
+    "Giải thích và áp dụng websocket cho hai chiều trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "So sánh ưu nhược điểm và chọn giao thức realtime phù hợp bài toán. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Polling đơn giản nhưng có độ trễ",
+        "content": "Client GET định kỳ; dễ cache, retry và triển khai trên HTTP thường. Interval nhỏ tăng request rỗng và tải, interval lớn tăng latency. Long polling giữ request đến khi có thay đổi hoặc timeout, rồi client mở lại; phải giới hạn số kết nối đồng thời.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "SSE cho luồng server → client",
+        "content": "Server trả Content-Type: text/event-stream, giữ kết nối HTTP mở và đẩy event dạng text. EventSource của browser tự reconnect, có Last-Event-ID để resume nếu server lưu lịch sử; không đảm bảo replay nếu không có store. Phù hợp thông báo, progress, feed một chiều; client vẫn dùng POST thường để gửi lệnh.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "WebSocket cho hai chiều",
+        "content": "Sau HTTP Upgrade, hai bên gửi frame thời gian thực; phù hợp chat/collaboration. Cần auth ở handshake, heartbeat, giới hạn message size, backpressure và cleanup. Qua nhiều instance cần pub/sub hoặc sticky routing tùy mô hình. Chọn kỹ thuật theo nhu cầu, không mặc định WebSocket cho mọi màn hình.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Polling 5 giây có worst-case update latency gần 5 giây và trung bình khoảng nửa interval nếu biến cố phân bố đều. SSE/WebSocket giữ kết nối lâu, nên proxy timeout, cleanup và resource limit khác request ngắn. SSE là UTF-8 text; event ID và retry có cú pháp riêng.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const transport=needsClientToServerLowLatency?\"websocket\":serverPush?\"sse\":\"polling\";",
+        "explanation": "Client GET định kỳ; dễ cache, retry và triển khai trên HTTP thường. Interval nhỏ tăng request rỗng và tải, interval lớn tăng latency. Long polling giữ request đến khi có thay đổi hoặc timeout, rồi client mở lại; phải giới hạn số kết nối đồng thời.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Dùng WebSocket chỉ để cập nhật một số nhỏ mỗi phút",
+        "explanation": "Polling/SSE có thể đơn giản hơn, giảm state và vận hành."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "MDN Server-sent events",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "EventSource và format."
+    },
+    {
+      "title": "MDN WebSocket API",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "WebSocket lifecycle."
+    },
+    {
+      "title": "MDN HTTP polling",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "HTTP request model."
+    }
+  ],
+  "video": {
+    "videoId": "IIhXKoomoNY",
+    "url": "https://www.youtube.com/watch?v=IIhXKoomoNY",
+    "title": "Polling vs Server-Sent Events (SSE) vs WebSockets",
+    "instructor": "Mayank Joshi",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Chọn realtime transport theo yêu cầu",
+      "type": "implement",
+      "instructions": "Export chooseTransport({clientSendsRealtime=false,serverPush=false,updateIntervalMs=60000}={}). Validate booleans và interval positive safe integer. Nếu client gửi realtime => websocket; nếu serverPush và interval<=30000 => sse; còn lại polling. Trả {kind,reason} với reason là chuỗi không rỗng giải thích lựa chọn. Đây là quyết định kiến trúc chạy thật, không mô phỏng network.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function chooseTransport(options={}){\n  // Validate và chọn transport.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function chooseTransport({clientSendsRealtime=false,serverPush=false,updateIntervalMs=60000}={}){if(typeof clientSendsRealtime!==\"boolean\"||typeof serverPush!==\"boolean\"||!Number.isSafeInteger(updateIntervalMs)||updateIntervalMs<=0)throw new TypeError(\"Invalid requirements\");if(clientSendsRealtime)return {kind:\"websocket\",reason:\"Cần trao đổi hai chiều độ trễ thấp\"};if(serverPush&&updateIntervalMs<=30000)return {kind:\"sse\",reason:\"Server đẩy cập nhật một chiều thường xuyên\"};return {kind:\"polling\",reason:\"HTTP định kỳ đủ đơn giản cho nhu cầu này\"};}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {chooseTransport}=await importEntry();assert.equal(chooseTransport({serverPush:true,updateIntervalMs:1000}).kind,\"sse\");assert.equal(chooseTransport({clientSendsRealtime:true}).kind,\"websocket\");"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {chooseTransport}=await importEntry();assert.equal(chooseTransport({serverPush:true,updateIntervalMs:1000}).kind,\"sse\");assert.equal(chooseTransport({clientSendsRealtime:true}).kind,\"websocket\");"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {chooseTransport}=await importEntry();assert.equal(chooseTransport({serverPush:false,updateIntervalMs:5000}).kind,\"polling\");assert.equal(chooseTransport({serverPush:true,updateIntervalMs:60000}).kind,\"polling\");"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {chooseTransport}=await importEntry();const x=chooseTransport({clientSendsRealtime:true,serverPush:true,updateIntervalMs:1000});assert.equal(x.kind,\"websocket\");assert.ok(x.reason.length>10);assert.throws(()=>chooseTransport({updateIntervalMs:0}),TypeError);assert.throws(()=>chooseTransport({serverPush:\"yes\"}),TypeError);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Export chooseTransport({clientSendsRealtime=false,serverPush=false,updateIntervalMs=60000}={}). Validate booleans và interval positive safe integer. Nếu client gửi realtime => websocket; nếu serverPush và interval<=30000 => sse; còn lại polling. Trả {kind,reason} với reason là chuỗi không rỗng giải thích lựa chọn. Đây là quyết định kiến trúc chạy thật, không mô phỏng network."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "SSE hỗ trợ hướng nào trực tiếp?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không qua HTTP"
+        },
+        {
+          "id": "b",
+          "text": "Hai chiều ngang nhau"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ client đến server"
+        },
+        {
+          "id": "d",
+          "text": "Server đến client"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "EventSource nhận stream từ server.",
+      "difficulty": "intermediate",
+      "testedConcept": "Polling đơn giản nhưng có độ trễ"
+    },
+    {
+      "id": "q2",
+      "question": "Browser EventSource làm gì khi đứt kết nối?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Xóa DB"
+        },
+        {
+          "id": "b",
+          "text": "Tự tạo WebSocket"
+        },
+        {
+          "id": "c",
+          "text": "Tự reconnect"
+        },
+        {
+          "id": "d",
+          "text": "Gửi POST"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "EventSource có cơ chế reconnect.",
+      "difficulty": "intermediate",
+      "testedConcept": "SSE cho luồng server → client"
+    },
+    {
+      "id": "q3",
+      "question": "WebSocket phù hợp khi nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ tải file"
+        },
+        {
+          "id": "b",
+          "text": "Tương tác hai chiều độ trễ thấp"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ trang tĩnh"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ SQL"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "WebSocket truyền hai chiều trên connection lâu dài.",
+      "difficulty": "intermediate",
+      "testedConcept": "WebSocket cho hai chiều"
+    },
+    {
+      "id": "q4",
+      "question": "Polling interval nhỏ gây gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Nhiều request rỗng"
+        },
+        {
+          "id": "b",
+          "text": "Không có HTTP"
+        },
+        {
+          "id": "c",
+          "text": "Không có latency"
+        },
+        {
+          "id": "d",
+          "text": "Tự replay"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Tần suất cao tăng tải.",
+      "difficulty": "intermediate",
+      "testedConcept": "Polling đơn giản nhưng có độ trễ"
+    }
+  ],
+  "summary": [
+    "Client GET định kỳ; dễ cache, retry và triển khai trên HTTP thường.",
+    "Server trả Content-Type: text/event-stream, giữ kết nối HTTP mở và đẩy event dạng text.",
+    "Sau HTTP Upgrade, hai bên gửi frame thời gian thực; phù hợp chat/collaboration."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

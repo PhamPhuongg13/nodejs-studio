@@ -1,0 +1,250 @@
+{
+  "id": "sysdesign-monolith-vs-microservices",
+  "moduleId": "19-system-design-kafka-observability",
+  "order": 4,
+  "slug": "sysdesign-monolith-vs-microservices",
+  "title": "Monolith vs Modular Monolith vs Microservices: Trade-offs thực chiến",
+  "description": "Biết khi nào nên giữ Modular Monolith để đi nhanh và khi nào mới thực sự cần tách Microservices.",
+  "objectives": [
+    "Phân biệt Spaghetti Monolith, Modular Monolith và Distributed Microservices.",
+    "Nhận diện chi phí thật của Microservices (network latency, partial failure, distributed tracing, deployment complexity).",
+    "Đưa ra quyết định kiến trúc dựa trên quy mô team (Conway's Law) và ranh giới Bounded Context."
+  ],
+  "prerequisites": [
+    "arch-cqrs-modular-monolith"
+  ],
+  "importance": "P1",
+  "importanceReason": "Chọn sai kiến trúc (nhảy thẳng vào Microservices khi team nhỏ) có thể làm dự án chết vì chi phí hạ tầng trước khi kịp có người dùng.",
+  "estimatedStudyMinutes": 30,
+  "learnContent": {
+    "whyThisMatters": "Microservices không phải phần thưởng khi dự án tốt lên, mà là bài toán đánh đổi để phục vụ các team độc lập lớn hoặc nhu cầu scale hoàn toàn khác biệt giữa các phân hệ. Với 80–90% startup và đội ngũ dưới 15–20 kỹ sư backend, **Modular Monolith** cho tốc độ phát triển cao hơn, transaction ACID dễ dàng hơn và chi phí vận hành chỉ bằng một phần nhỏ.",
+    "sections": [
+      {
+        "id": "three-architectures",
+        "title": "1. Ba cấp độ tổ chức hệ thống",
+        "calloutType": "concept",
+        "content": "- **Big Ball of Mud Monolith**: Mọi module truy cập thẳng bảng DB của nhau -> không thể sửa an toàn.\n- **Modular Monolith**: Một artifact deploy duy nhất nhưng chia ranh giới module chặt chẽ bằng TypeScript public API và schema/prefix DB riêng; gọi nhau qua hàm in-memory hoặc in-process event bus.\n- **Microservices**: Tách từng module thành tiến trình/deploy riêng, sở hữu DB riêng hoàn toàn (Database-per-service) và giao tiếp qua mạng (HTTP/gRPC/Kafka)."
+      },
+      {
+        "id": "hidden-costs",
+        "title": "2. Chi phí ẩn khi tách thành Microservices quá sớm",
+        "calloutType": "note",
+        "content": "- Lời gọi hàm `10 nanosecond` biến thành network call `5–50ms` kèm nguy cơ timeout, retry storm và mất kết nối một phần.\n- Không còn `JOIN` SQL và ACID transaction đơn giản — buộc dùng Saga và Eventual Consistency.\n- Cần API Gateway, Service Discovery, CI/CD cho hàng chục repo/container và Distributed Tracing mới debug nổi một request."
+      },
+      {
+        "id": "when-to-extract",
+        "title": "3. Khi nào thực sự tách một service ra riêng?",
+        "calloutType": "tip",
+        "content": "Chỉ tách từ Modular Monolith ra microservice khi thỏa ít nhất 1 lý do rõ ràng: (1) Một phân hệ cần công nghệ khác biệt (VD: Video Transcoding, AI Python ML) hoặc ăn CPU/RAM đột biến gây ảnh hưởng API chính; (2) Quy mô tổ chức lớn (Conway's Law) đòi hỏi các team deploy độc lập lịch trình; (3) Yêu cầu cô lập bảo mật/compliance riêng."
+      }
+    ],
+    "underTheHood": "Nếu đã thiết kế Modular Monolith với ranh giới `Ports & Interfaces` rõ ràng và không `JOIN` chéo bảng giữa các module, việc tách một module nóng (như Notification hay Billing) thành service riêng sau này chỉ là thay thế adapter gọi hàm in-memory bằng HTTP/Kafka adapter.",
+    "codeExamples": [
+      {
+        "id": "ex-architecture-decision-score",
+        "title": "Hàm đánh giá mức độ sẵn sàng tách Microservices",
+        "language": "javascript",
+        "code": "export function recommendArchitecture({ teamSize, needsIndependentScaling, requiresPolyglotRuntime, cleanModuleBoundaries }) {\n  if (!cleanModuleBoundaries) return 'FIX_TO_MODULAR_MONOLITH_FIRST';\n  if (teamSize >= 20 || (needsIndependentScaling && requiresPolyglotRuntime)) {\n    return 'SELECTIVE_MICROSERVICES';\n  }\n  return 'MODULAR_MONOLITH';\n}\nconsole.log(recommendArchitecture({ teamSize: 6, needsIndependentScaling: false, requiresPolyglotRuntime: false, cleanModuleBoundaries: true }));",
+        "explanation": "Nếu ranh giới module trong monolith còn rối rắm thì tách microservices sẽ chỉ tạo ra 'Distributed Monolith' cực khó bảo trì.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Tạo nhiều Microservices nhưng vẫn dùng chung một Database và JOIN bảng chéo nhau",
+        "wrongCode": "// OrdersService JOIN thẳng bảng users của AuthService và deploy chung lịch",
+        "rightCode": "// Hoặc giữ Modular Monolith, hoặc mỗi service sở hữu dữ liệu riêng và đồng bộ qua API/Events",
+        "explanation": "Shared-database microservices thừa hưởng toàn bộ nhược điểm mạng của microservices mà chẳng đạt được tính độc lập."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Martin Fowler — MonolithFirst Strategy",
+      "url": "https://martinfowler.com/bliki/MonolithFirst.html",
+      "kind": "additional",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Bài viết kinh điển giải thích vì sao hầu hết hệ thống thành công đều bắt đầu từ monolith có cấu trúc tốt trước khi tách service."
+    },
+    {
+      "title": "Microservices.io — Database per Service Pattern",
+      "url": "https://microservices.io/patterns/data/database-per-service.html",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Quy tắc cốt lõi phân biệt Microservices thực thụ với Distributed Monolith."
+    }
+  ],
+  "video": {
+    "videoId": "217EO1KZfH4",
+    "url": "https://www.youtube.com/watch?v=217EO1KZfH4",
+    "title": "Learn Microservices and Kafka with an E-commerce Example",
+    "instructor": "Lama Dev",
+    "publishedAt": "2025-07-01",
+    "duration": "21:19",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Minh họa rõ kịch bản tách service e-commerce và sự phức tạp giao tiếp đi kèm so với monolith."
+  },
+  "videoSelectionReason": "Lama Dev minh họa cụ thể bài toán e-commerce khi tách các service độc lập qua broker.",
+  "codeExercises": [
+    {
+      "id": "ex-boundary-coupling-analyzer",
+      "title": "Kiểm tra vi phạm ranh giới Module trước khi tách Service",
+      "type": "implement",
+      "instructions": "Hoàn thiện `auditModuleCoupling(dependencies)` trong `index.js`:\n- `dependencies`: mảng `{ fromModule, toModule, accessType }` với `accessType` thuộc `'PUBLIC_API' | 'EVENT' | 'DIRECT_DB_TABLE'`.\n- Bỏ qua các phụ thuộc cùng module (`fromModule === toModule`).\n- Mọi phụ thuộc chéo module dùng `'DIRECT_DB_TABLE'` là một **vi phạm (violation)** cần báo trong `violations` (mỗi phần tử `{ fromModule, toModule, reason: 'CROSS_MODULE_DB_ACCESS' }`).\n- Nếu `violations.length > 0`, trả `extractable: false` và `status: 'DISTRIBUTED_MONOLITH_RISK'`; ngược lại `extractable: true` và `status: 'MODULAR_READY'`, kèm danh sách các module nguồn duy nhất được sắp xếp tăng dần trong `checkedModules`.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function auditModuleCoupling(dependencies) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function auditModuleCoupling(dependencies) {\n  const violations = [];\n  const modules = new Set();\n  for (const dep of dependencies ?? []) {\n    modules.add(dep.fromModule);\n    modules.add(dep.toModule);\n    if (dep.fromModule === dep.toModule) continue;\n    if (dep.accessType === 'DIRECT_DB_TABLE') {\n      violations.push({\n        fromModule: dep.fromModule,\n        toModule: dep.toModule,\n        reason: 'CROSS_MODULE_DB_ACCESS',\n      });\n    }\n  }\n  const extractable = violations.length === 0;\n  return {\n    extractable,\n    status: extractable ? 'MODULAR_READY' : 'DISTRIBUTED_MONOLITH_RISK',\n    violations,\n    checkedModules: [...modules].sort(),\n  };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-clean-modular-vs-db-coupling",
+          "name": "Phát hiện truy cập chéo bảng DB nhưng cho phép PUBLIC_API và EVENT",
+          "testCode": "const { auditModuleCoupling } = await importEntry();\nconst ok = auditModuleCoupling([\n  { fromModule: 'orders', toModule: 'catalog', accessType: 'PUBLIC_API' },\n  { fromModule: 'orders', toModule: 'notify', accessType: 'EVENT' },\n  { fromModule: 'orders', toModule: 'orders', accessType: 'DIRECT_DB_TABLE' }\n]);\nassert.equal(ok.extractable, true);\nassert.equal(ok.status, 'MODULAR_READY');\nassert.deepEqual(ok.checkedModules, ['catalog', 'notify', 'orders']);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-detect-cross-db-violation",
+          "name": "Đánh dấu DISTRIBUTED_MONOLITH_RISK khi có module chạm thẳng bảng của module khác",
+          "testCode": "const { auditModuleCoupling } = await importEntry();\nconst bad = auditModuleCoupling([\n  { fromModule: 'billing', toModule: 'users', accessType: 'DIRECT_DB_TABLE' },\n  { fromModule: 'billing', toModule: 'orders', accessType: 'PUBLIC_API' }\n]);\nassert.equal(bad.extractable, false);\nassert.equal(bad.status, 'DISTRIBUTED_MONOLITH_RISK');\nassert.equal(bad.violations.length, 1);\nassert.equal(bad.violations[0].reason, 'CROSS_MODULE_DB_ACCESS');"
+        }
+      ],
+      "hints": [
+        "Nội bộ cùng một module (`fromModule === toModule`) được phép chạm bảng DB của chính mình.",
+        "Chỉ các cạnh chéo module dùng `DIRECT_DB_TABLE` mới tạo `violations`."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 3000,
+      "expectedBehavior": "Phát hiện phụ thuộc DB chéo module trước khi tách microservices."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Một team gồm 5 kỹ sư đang xây dựng sản phẩm thương mại điện tử mới ra mắt. Kiến trúc hợp lý nhất là gì?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Modular Monolith phân tách module rõ ràng, có thể tách lẻ thành service khi có nút cổ chai thực tế"
+        },
+        {
+          "id": "b",
+          "text": "Chia ngay 18 microservices với 18 repo và Kubernetes ngay tuần đầu"
+        },
+        {
+          "id": "c",
+          "text": "Gộp toàn bộ code vào một file `server.js` 8,000 dòng"
+        },
+        {
+          "id": "d",
+          "text": "Tách microservices nhưng dùng chung 1 bảng `all_data`"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Modular Monolith giữ tốc độ dev cao, chi phí thấp, debug đơn giản trong khi vẫn giữ ranh giới sạch cho tương lai.",
+      "misconceptionNote": "Không nên sao chép kiến trúc của công ty nghìn kỹ sư vào team 5 người.",
+      "difficulty": "beginner",
+      "testedConcept": "Modular Monolith benefits"
+    },
+    {
+      "id": "q2",
+      "question": "Dấu hiệu điển hình của 'Distributed Monolith' (anti-pattern) là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Mỗi service có CI/CD riêng"
+        },
+        {
+          "id": "b",
+          "text": "Các services deploy riêng nhưng phụ thuộc chặt chẽ vào schema DB chung hoặc phải nâng cấp/deploy đồng thời mới chạy được"
+        },
+        {
+          "id": "c",
+          "text": "Dùng Docker container cho database"
+        },
+        {
+          "id": "d",
+          "text": "Viết unit test bằng Node.js"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Khi các service dính chặt qua DB chung hoặc chuỗi call đồng bộ khóa lẫn nhau, bạn chịu đủ gánh nặng mạng mà không có sự độc lập.",
+      "misconceptionNote": "Tách repo mà không tách dữ liệu và contract thì chỉ làm chậm quá trình phát triển.",
+      "difficulty": "intermediate",
+      "testedConcept": "Distributed Monolith anti-pattern"
+    },
+    {
+      "id": "q3",
+      "question": "Tại sao gọi hàm trong Modular Monolith lại dễ đảm bảo giao dịch hơn Microservices?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì Monolith không dùng HTTP"
+        },
+        {
+          "id": "b",
+          "text": "Vì Monolith không bao giờ bị lỗi cú pháp"
+        },
+        {
+          "id": "c",
+          "text": "Vì hai module có thể cùng chia sẻ một ACID Database Transaction thay vì phải điều phối Saga qua mạng"
+        },
+        {
+          "id": "d",
+          "text": "Vì JavaScript tự rollback bộ nhớ RAM"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Một local DB transaction có `COMMIT`/`ROLLBACK` nguyên tử, trong khi đa service cần compensating transactions (Saga).",
+      "misconceptionNote": "Dù dùng chung 1 DB engine, các module vẫn không nên query thẳng bảng của nhau ngoài phạm vi contract rõ ràng.",
+      "difficulty": "beginner",
+      "testedConcept": "Local ACID vs Distributed Saga"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Theo Conway’s Law, yếu tố nào thực sự khiến tách Microservices phát huy giá trị thay vì tự làm khổ đội ngũ?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Khi muốn code chạy nhanh hơn lời gọi hàm in-memory"
+        },
+        {
+          "id": "b",
+          "text": "Khi ứng dụng mới có 2 kỹ sư và 50 người dùng"
+        },
+        {
+          "id": "c",
+          "text": "Khi tổ chức có nhiều team độc lập lớn cần deploy, nâng cấp và scale các phân hệ theo nhịp riêng mà không dẫm chân lên nhau trên một codebase chung"
+        },
+        {
+          "id": "d",
+          "text": "Khi chỉ có một bảng database duy nhất"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Microservices tối ưu cho tốc độ độc lập của tổ chức lớn và cô lập scale đặc thù, phải trả giá bằng độ phức tạp mạng và phân tán.",
+      "misconceptionNote": "Đội nhỏ nên ưu tiên Modular Monolith có ranh giới sạch.",
+      "difficulty": "intermediate",
+      "testedConcept": "Conways Law and microservices justification"
+    }
+  ],
+  "summary": [
+    "Bắt đầu với Modular Monolith có ranh giới module và DB ownership sạch thay vì tách Microservices theo phong trào.",
+    "Chỉ tách thành Microservice khi có nhu cầu scale/runtime/team độc lập rõ ràng."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

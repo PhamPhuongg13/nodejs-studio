@@ -1,0 +1,387 @@
+{
+  "id": "js-event-loop-promises",
+  "moduleId": "00-js-backend-foundations",
+  "order": 9,
+  "slug": "js-event-loop-promises",
+  "title": "JS Event Loop, Call Stack, Microtask Queue, Promises & Async/Await",
+  "description": "Làm chủ cơ chế điều phối bất đồng bộ cốt lõi của JavaScript và Node.js: Call Stack, Web/Node APIs, Microtask Queue, Macrotask Queue, Promises và async/await.",
+  "objectives": [
+    "Giải thích chính xác vai trò của Call Stack, Heap, Host APIs (libuv/Web APIs), Microtask Queue và Macrotask Queue trong mô hình single-threaded.",
+    "Dự đoán chính xác 100% thứ tự thực thi giữa mã đồng bộ, Promise.then / queueMicrotask / async-await và setTimeout.",
+    "Tránh lỗi Event Loop starvation gây treo toàn bộ request trong backend Node.js.",
+    "Viết hàm bất đồng bộ với Promises, async/await, try/catch và timeout cleanup không để rò rỉ timer hoặc unhandled rejection."
+  ],
+  "prerequisites": [
+    "js-callbacks-timers",
+    "js-error-handling-custom-errors"
+  ],
+  "importance": "P0",
+  "importanceReason": "Toàn bộ kiến trúc non-blocking I/O của Node.js dựa trên Event Loop và Promise microtasks. Chỉ cần hiểu sai thứ tự thực thi hoặc viết một vòng lặp đồng bộ chặn Call Stack, backend server có thể treo toàn bộ request đồng thời hoặc tạo ra race condition và unhandled rejection khó truy vết.",
+  "estimatedStudyMinutes": 40,
+  "learnContent": {
+    "whyThisMatters": "Khác với các mô hình server truyền thống tạo một OS thread riêng cho mỗi kết nối HTTP, Node.js xử lý hàng nghìn request đồng thời trên một luồng JavaScript chính (main thread) nhờ cơ chế Event Loop. Khi bạn gọi query database, đọc file hoặc gọi API ngoài bằng `fetch()`, V8 không đứng chờ mà ủy thác tác vụ I/O cho hệ điều hành / libuv rồi tiếp tục phục vụ request khác trên Call Stack. Hiểu tận gốc khi nào callback quay lại Call Stack — đặc biệt là sự ưu tiên tuyệt đối của Microtask Queue so với Macrotask Queue — giúp bạn tránh bẫy memory/CPU starvation, xử lý lỗi async triệt để và làm chủ concurrency trong backend.",
+    "sections": [
+      {
+        "id": "call-stack-and-host-apis",
+        "title": "1. Call Stack, Heap và Host APIs: Tại sao JS single-threaded vẫn xử lý được I/O đồng thời?",
+        "calloutType": "concept",
+        "content": "JavaScript engine (V8 trong Node.js) chỉ có **một Call Stack** duy nhất: tại một thời điểm, nó chỉ thực thi được một frame hàm ở đỉnh stack theo nguyên tắc LIFO (Last-In, First-Out). Các biến tham chiếu và object được cấp phát trong **Memory Heap**.\n\nVậy điều gì xảy ra khi ta gọi `setTimeout(fn, 100)` hoặc `fs.promises.readFile(...)`? V8 không tự đếm giờ hay tự đọc ổ đĩa trên Call Stack. Nó bàn giao yêu cầu cho **Host Environment** (trên browser là Web APIs; trên Node.js là **C++ bindings + libuv + OS kernel**). Ngay sau khi bàn giao xong, frame hàm đó được pop khỏi Call Stack để Node.js tiếp tục chạy dòng code kế tiếp. Khi timer hết hạn hoặc I/O hoàn tất, callback tương ứng không nhảy ngang vào Call Stack đang chạy, mà được xếp vào hàng đợi (**Queue**) chờ đến lượt."
+      },
+      {
+        "id": "microtask-vs-macrotask",
+        "title": "2. Quy tắc vàng: Microtask Queue luôn được xả sạch trước Macrotask kế tiếp",
+        "calloutType": "concept",
+        "content": "Trong hàng đợi bất đồng bộ không chỉ có một queue duy nhất mà chia làm hai cấp độ ưu tiên quan trọng:\n\n- **Microtask Queue (Job Queue)**: Chứa các callback từ `Promise.prototype.then / catch / finally`, phần code đứng sau `await` (thực chất được desugar thành `.then`), và `queueMicrotask()`. Node.js còn có hàng đợi riêng cho `process.nextTick()`. Trong CommonJS, callback `nextTick` thường chạy trước Promise microtasks sau một callback; ở top-level ES modules, thứ tự có thể khác vì module body chạy trong microtask. Đừng dựa vào một thứ tự chung cho mọi ngữ cảnh.\n- **Macrotask Queue (Task Queue / Callback Queue)**: Chứa callback từ `setTimeout`, `setInterval`, I/O callbacks, `setImmediate` (trong các phase của libuv).\n\n**Quy tắc bất di bất dịch của Event Loop**:\n1. Thực thi toàn bộ mã đồng bộ cho đến khi **Call Stack rỗng hoàn toàn**.\n2. Kiểm tra **Microtask Queue** và xả toàn bộ microtasks theo thứ tự FIFO cho đến khi hàng đợi này **trống hoàn toàn** — kể cả các microtask mới sinh ra trong lúc đang xử lý microtask trước đó!\n3. Lấy **một (1) Macrotask** từ Macrotask Queue đưa lên Call Stack thực thi.\n4. Ngay khi Macrotask đó kết thúc và Call Stack rỗng trở lại, **xả sạch Microtask Queue lần nữa** trước khi sang Macrotask tiếp theo."
+      },
+      {
+        "id": "promises-and-async-await",
+        "title": "3. Promises & Async/Await dưới góc nhìn Event Loop",
+        "calloutType": "concept",
+        "content": "Một `Promise` là object đại diện cho kết quả tương lai với 3 trạng thái: `pending` → `fulfilled` (kèm value) hoặc `rejected` (kèm reason), và một khi đã `settled` thì **bất biến (immutable)**.\n\nCần nhớ một chi tiết khiến rất nhiều người mới nhầm: **hàm executor truyền vào `new Promise((resolve, reject) => { ... })` chạy ĐỒNG BỘ ngay lập tức**, chỉ có các callback trong `.then() / .catch() / .finally()` mới chạy bất đồng bộ ở Microtask Queue.\n\nTương tự, với `async function`: mọi dòng code **trước từ khóa `await` đầu tiên** đều chạy đồng bộ ngay khi gọi hàm. Khi gặp `await expr`, hàm tạm dừng (suspend), đóng gói phần code phía sau thành một microtask continuation gắn vào Promise đó và trả quyền điều khiển Call Stack về cho caller. Khi Promise settled, phần còn lại được đẩy vào Microtask Queue để chạy tiếp."
+      },
+      {
+        "id": "modern-update-node24",
+        "title": "Cập nhật hiện đại (Node 24+): Promise Microtasks, queueMicrotask & Error Safety",
+        "calloutType": "modern-update",
+        "content": "Bài nói chuyện kinh điển của Philip Roberts (2014) giải thích tuyệt vời mô hình Call Stack + Web APIs + Callback Queue, nhưng thời điểm đó ES6 Promises và `async/await` chưa trở thành chuẩn mực phổ cập nên Microtask Queue chưa được nhấn mạnh.\n\nTrên **Node.js 24 LTS**:\n- **Ưu tiên `queueMicrotask()` thay cho `process.nextTick()`** trong code ứng dụng thông thường: `queueMicrotask()` chuẩn đa nền tảng (ECMA/WHATWG), chạy chung Microtask Queue với Promises và tránh làm nghẽn I/O phase nếu lạm dụng đệ quy.\n- **Dùng `node:timers/promises` (`setTimeout(ms)`)** kết hợp `AbortSignal` thay vì lồng callback `setTimeout` thủ công khi cần delay async.\n- **Unhandled Rejection mặc định làm crash process**: Từ Node 15+ đến Node 24, mọi Promise bị reject mà không gắn handler (`.catch()` hoặc `try/catch` quanh `await`) sẽ kích hoạt lỗi nghiêm trọng làm dừng server. Luôn xử lý lỗi hoặc gắn handler ngay khi tạo Promise!"
+      },
+      {
+        "id": "timer-cleanup-and-race",
+        "title": "4. Kết hợp Promise.race() với Timer Cleanup & Chống Microtask Starvation",
+        "calloutType": "tip",
+        "content": "Trong backend, khi đặt timeout cho một tác vụ async bằng `Promise.race([taskPromise, timeoutPromise])`, sai lầm kinh điển là quên `clearTimeout(timerId)` trong khối `finally`. Nếu `taskPromise` xong trước trong 10ms nhưng `timeoutPromise` có thời hạn 5000ms vẫn không bị hủy, Node.js Event Loop vẫn giữ timer handle đó hoạt động suốt 5 giây tiếp theo — gây rò rỉ tài nguyên và khiến script CLI/test không thoát ngay.\n\nNgoài ra, không bao giờ viết đệ quy vô tận gọi `Promise.resolve().then(loop)` hoặc `queueMicrotask(loop)`: vì Event Loop bắt buộc phải xả cạn Microtask Queue trước khi qua Macrotask, vòng lặp microtask vô tận sẽ chặn đứng mọi `setTimeout` và I/O request đến server."
+      }
+    ],
+    "underTheHood": "Bên dưới bề mặt JavaScript, Node.js vận hành hai lớp phối hợp chặt chẽ: V8 (biên dịch JIT và thực thi JS trên Call Stack, quản lý Microtask Queue nội bộ) và libuv (thư viện C đa nền tảng điều phối Event Loop 6 phases cho timers, I/O polling, setImmediate và thread pool cho file/crypto/DNS). Ở điểm chuyển giao giữa V8 và libuv (microtask checkpoint), sau mỗi callback C++ từ libuv gọi vào JS hoàn tất và Call Stack trở về độ sâu 0, V8 chạy `PerformMicrotaskCheckpoint()` để rút toàn bộ `PromiseJobs` trong Microtask Queue trước khi trả quyền điều khiển về phase kế tiếp của libuv.",
+    "codeExamples": [
+      {
+        "id": "ex-microtask-vs-macrotask",
+        "title": "Ví dụ 1: Thứ tự thực thi Sync vs Microtask vs Macrotask trong Node 24",
+        "language": "javascript",
+        "code": "console.log('1. Sync start');\n\nsetTimeout(() => {\n  console.log('5. Macrotask 1 (setTimeout)');\n  Promise.resolve().then(() => console.log('6. Microtask inside Macrotask 1'));\n}, 0);\n\nsetTimeout(() => {\n  console.log('7. Macrotask 2 (setTimeout)');\n}, 0);\n\nPromise.resolve()\n  .then(() => console.log('3. Microtask 1 (Promise)'))\n  .then(() => console.log('4. Microtask 2 (Chained Promise)'));\n\nconsole.log('2. Sync end');",
+        "explanation": "Mã đồng bộ (1, 2) chạy hết trên Call Stack trước. Sau đó toàn bộ Microtask Queue (3, 4) được xả sạch trước khi Macrotask 1 (5) chạy. Đáng chú ý: microtask (6) sinh ra bên trong Macrotask 1 sẽ chạy ngay sau Macrotask 1 và TRƯỚC Macrotask 2 (7).",
+        "runnable": true
+      },
+      {
+        "id": "ex-async-await-desugar",
+        "title": "Ví dụ 2: Phần trước await chạy đồng bộ, phần sau await vào Microtask Queue",
+        "language": "javascript",
+        "code": "async function fetchUserProfile() {\n  console.log('B. Inside async fn (before await - SYNC)');\n  const user = await Promise.resolve({ id: 1, name: 'An' });\n  console.log('D. After await (MICROTASK):', user.name);\n}\n\nconsole.log('A. Caller start');\nfetchUserProfile();\nconsole.log('C. Caller end');",
+        "explanation": "Kết quả in ra đúng thứ tự A -> B -> C -> D. Khi gọi `fetchUserProfile()`, lệnh log B chạy đồng bộ ngay lập tức cho đến khi gặp `await`. Phần còn lại (log D) được treo vào Microtask Queue để chạy sau khi Caller hoàn tất (log C).",
+        "runnable": true
+      },
+      {
+        "id": "ex-safe-timeout-race",
+        "title": "Ví dụ 3: Timeout an toàn với clearTimeout trong finally",
+        "language": "javascript",
+        "code": "async function withTimeout(promise, ms) {\n  let timerId;\n  const timeoutPromise = new Promise((_, reject) => {\n    timerId = setTimeout(() => reject(new Error(`Timeout after ${ms}ms`)), ms);\n  });\n  try {\n    return await Promise.race([promise, timeoutPromise]);\n  } finally {\n    clearTimeout(timerId);\n  }\n}\n\nconst fastJob = new Promise((resolve) => setTimeout(() => resolve('OK'), 20));\nconsole.log(await withTimeout(fastJob, 500));",
+        "explanation": "Khối `finally` đảm bảo dù `promise` thành công hay thất bại trước hạn, timer 500ms vẫn được dọn sạch ngay lập tức bằng `clearTimeout(timerId)` để không giữ Event Loop chạy thừa.",
+        "runnable": true
+      }
+    ],
+    "diagram": {
+      "title": "Sơ đồ luồng thực thi Event Loop, Call Stack, Microtask Queue & Macrotask Queue",
+      "kind": "svg",
+      "content": "<svg viewBox=\"0 0 820 420\" xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"Node.js Event Loop Architecture Diagram\">\n  <defs>\n    <marker id=\"arrow\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\">\n      <path d=\"M 0 1 L 10 5 L 0 9 z\" fill=\"#334155\" />\n    </marker>\n    <marker id=\"arrow-emerald\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\">\n      <path d=\"M 0 1 L 10 5 L 0 9 z\" fill=\"#059669\" />\n    </marker>\n  </defs>\n  <rect x=\"0\" y=\"0\" width=\"820\" height=\"420\" rx=\"12\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"1.5\" />\n  <text x=\"410\" y=\"32\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"16\" font-weight=\"700\" fill=\"#0f172a\">Cơ chế V8 Call Stack, Microtask Queue &amp; Macrotask Queue</text>\n\n  <!-- Call Stack -->\n  <rect x=\"36\" y=\"62\" width=\"210\" height=\"165\" rx=\"10\" fill=\"#eff6ff\" stroke=\"#3b82f6\" stroke-width=\"2\" />\n  <text x=\"141\" y=\"88\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"14\" font-weight=\"700\" fill=\"#1d4ed8\">1. V8 Call Stack (LIFO)</text>\n  <rect x=\"54\" y=\"104\" width=\"174\" height=\"30\" rx=\"6\" fill=\"#dbeafe\" stroke=\"#60a5fa\" />\n  <text x=\"141\" y=\"124\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"12\" fill=\"#1e3a8a\">handleRequest()</text>\n  <rect x=\"54\" y=\"142\" width=\"174\" height=\"30\" rx=\"6\" fill=\"#dbeafe\" stroke=\"#60a5fa\" />\n  <text x=\"141\" y=\"162\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"12\" fill=\"#1e3a8a\">setTimeout / await</text>\n  <text x=\"141\" y=\"205\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"11\" fill=\"#475569\">Chạy hết mã đồng bộ trước</text>\n\n  <!-- Host APIs / libuv -->\n  <rect x=\"550\" y=\"62\" width=\"234\" height=\"165\" rx=\"10\" fill=\"#f5f3ff\" stroke=\"#7c3aed\" stroke-width=\"2\" />\n  <text x=\"667\" y=\"88\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"14\" font-weight=\"700\" fill=\"#5b21b6\">2. Node APIs / libuv</text>\n  <rect x=\"570\" y=\"104\" width=\"194\" height=\"30\" rx=\"6\" fill=\"#ede9fe\" stroke=\"#a78bfa\" />\n  <text x=\"667\" y=\"124\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"12\" fill=\"#4c1d95\">Timers, FS, Net, OS Kernel</text>\n  <rect x=\"570\" y=\"144\" width=\"194\" height=\"30\" rx=\"6\" fill=\"#ede9fe\" stroke=\"#a78bfa\" />\n  <text x=\"667\" y=\"164\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"12\" fill=\"#4c1d95\">Promise Settlement Engine</text>\n  <text x=\"667\" y=\"205\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"11\" fill=\"#475569\">Non-blocking I/O ở nền</text>\n\n  <!-- Event Loop Hub -->\n  <circle cx=\"400\" cy=\"150\" r=\"56\" fill=\"#fefce8\" stroke=\"#eab308\" stroke-width=\"2.5\" />\n  <text x=\"400\" y=\"145\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"13\" font-weight=\"700\" fill=\"#854d0e\">Event Loop</text>\n  <text x=\"400\" y=\"164\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"10.5\" fill=\"#713f12\">Kiểm tra Stack rỗng</text>\n\n  <!-- Microtask Queue -->\n  <rect x=\"36\" y=\"266\" width=\"360\" height=\"122\" rx=\"10\" fill=\"#ecfdf5\" stroke=\"#059669\" stroke-width=\"2\" />\n  <text x=\"216\" y=\"290\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"13.5\" font-weight=\"700\" fill=\"#065f46\">3. Microtask Queue (ƯU TIÊN CAO - Xả cạn hết)</text>\n  <rect x=\"54\" y=\"304\" width=\"104\" height=\"32\" rx=\"6\" fill=\"#d1fae5\" stroke=\"#34d399\" />\n  <text x=\"106\" y=\"324\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"11\" fill=\"#064e3b\">Promise.then</text>\n  <rect x=\"166\" y=\"304\" width=\"110\" height=\"32\" rx=\"6\" fill=\"#d1fae5\" stroke=\"#34d399\" />\n  <text x=\"221\" y=\"324\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"11\" fill=\"#064e3b\">await resume</text>\n  <rect x=\"284\" y=\"304\" width=\"96\" height=\"32\" rx=\"6\" fill=\"#d1fae5\" stroke=\"#34d399\" />\n  <text x=\"332\" y=\"324\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"11\" fill=\"#064e3b\">queueMicrotask</text>\n  <text x=\"216\" y=\"366\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"11\" fill=\"#047857\">Chạy toàn bộ (FIFO) sau mỗi Call Stack / mỗi Macrotask</text>\n\n  <!-- Macrotask Queue -->\n  <rect x=\"424\" y=\"266\" width=\"360\" height=\"122\" rx=\"10\" fill=\"#fff7ed\" stroke=\"#ea580c\" stroke-width=\"2\" />\n  <text x=\"604\" y=\"290\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"13.5\" font-weight=\"700\" fill=\"#9a3412\">4. Macrotask Queue (Lấy từng 1 task/lượt)</text>\n  <rect x=\"442\" y=\"304\" width=\"102\" height=\"32\" rx=\"6\" fill=\"#ffedd5\" stroke=\"#fb923c\" />\n  <text x=\"493\" y=\"324\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"11\" fill=\"#7c2d12\">setTimeout</text>\n  <rect x=\"554\" y=\"304\" width=\"104\" height=\"32\" rx=\"6\" fill=\"#ffedd5\" stroke=\"#fb923c\" />\n  <text x=\"606\" y=\"324\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"11\" fill=\"#7c2d12\">I/O callbacks</text>\n  <rect x=\"668\" y=\"304\" width=\"98\" height=\"32\" rx=\"6\" fill=\"#ffedd5\" stroke=\"#fb923c\" />\n  <text x=\"717\" y=\"324\" text-anchor=\"middle\" font-family=\"ui-monospace, monospace\" font-size=\"11\" fill=\"#7c2d12\">setImmediate</text>\n  <text x=\"604\" y=\"366\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"11\" fill=\"#c2410c\">Chỉ chạy khi Microtask Queue đã trống hoàn toàn</text>\n\n  <!-- Arrows -->\n  <line x1=\"246\" y1=\"120\" x2=\"542\" y2=\"120\" stroke=\"#334155\" stroke-width=\"1.8\" marker-end=\"url(#arrow)\" />\n  <text x=\"398\" y=\"82\" text-anchor=\"middle\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"11\" fill=\"#334155\">Ủy thác async I/O &amp; Timers</text>\n  <path d=\"M 667 227 L 667 260\" stroke=\"#334155\" stroke-width=\"1.8\" marker-end=\"url(#arrow)\" />\n  <path d=\"M 550 186 Q 470 235 398 286\" fill=\"none\" stroke=\"#059669\" stroke-width=\"1.8\" marker-end=\"url(#arrow-emerald)\" />\n  <path d=\"M 216 266 Q 270 210 340 165\" fill=\"none\" stroke=\"#059669\" stroke-width=\"1.8\" marker-end=\"url(#arrow-emerald)\" />\n  <path d=\"M 344 150 L 252 150\" fill=\"none\" stroke=\"#334155\" stroke-width=\"1.8\" marker-end=\"url(#arrow)\" />\n  <path d=\"M 520 266 Q 465 225 436 196\" fill=\"none\" stroke=\"#334155\" stroke-width=\"1.8\" marker-end=\"url(#arrow)\" />\n</svg>",
+      "caption": "Event Loop luôn ưu tiên xả sạch Microtask Queue (Promise.then, await, queueMicrotask) trước khi nhấc một Macrotask tiếp theo đưa lên Call Stack."
+    },
+    "commonMistakes": [
+      {
+        "title": "Nghĩ rằng setTimeout(fn, 0) chạy trước Promise.then()",
+        "wrongCode": "setTimeout(() => console.log('timeout'), 0);\nPromise.resolve().then(() => console.log('promise'));\n// Nhiều người nhầm là 'timeout' in trước",
+        "rightCode": "Promise.resolve().then(() => console.log('promise'));\nsetTimeout(() => console.log('timeout'), 0);\n// Luôn in 'promise' trước 'timeout' vì Microtask Queue ưu tiên cao hơn Macrotask Queue",
+        "explanation": "`setTimeout(..., 0)` tạo ra một Macrotask ở pha Timers (tối thiểu ~1ms trên thực tế), còn `Promise.then()` tạo Microtask được xả ngay khi Call Stack trống trước bất kỳ Macrotask nào."
+      },
+      {
+        "title": "Quên return hoặc await Promise bên trong try/catch",
+        "wrongCode": "async function saveUser() {\n  try {\n    return Promise.reject(new Error('DB fail'));\n  } catch (err) {\n    return { fallback: true }; // KHÔNG BAO GIỜ CHẠY VÀO ĐÂY!\n  }\n}",
+        "rightCode": "async function saveUser() {\n  try {\n    return await Promise.reject(new Error('DB fail'));\n  } catch (err) {\n    return { fallback: true };\n  }\n}",
+        "explanation": "Nếu bạn viết `return somePromise` thay vì `return await somePromise` bên trong khối `try/catch`, hàm thoát ra trước khi Promise bị reject nên `catch` hoàn toàn bị bỏ qua."
+      },
+      {
+        "title": "Rò rỉ timer khi dùng Promise.race() cho timeout",
+        "wrongCode": "await Promise.race([\n  fetchData(),\n  new Promise((_, rej) => setTimeout(() => rej(new Error('Timeout')), 5000))\n]);",
+        "rightCode": "let timer;\ntry {\n  await Promise.race([\n    fetchData(),\n    new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('Timeout')), 5000); })\n  ]);\n} finally {\n  clearTimeout(timer);\n}",
+        "explanation": "Không gọi `clearTimeout(timer)` khi tác vụ xong sớm khiến timer tiếp tục tồn tại trong Event Loop cho đến hết 5 giây."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "The Modern JavaScript Tutorial: Event loop: microtasks and macrotasks",
+      "url": "https://javascript.info/event-loop",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Giải thích trực quan, có hệ thống sự khác biệt giữa macrotasks và microtasks cùng các ví dụ trace thứ tự thực thi kinh điển."
+    },
+    {
+      "title": "The Modern JavaScript Tutorial: Microtasks",
+      "url": "https://javascript.info/microtask-queue",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Phân tích chi tiết PromiseJobs (Microtask Queue), queueMicrotask và nguyên nhân gây unhandledrejection."
+    },
+    {
+      "title": "Node.js Official Learn: The Node.js Event Loop, Timers, and process.nextTick()",
+      "url": "https://nodejs.org/en/learn/asynchronous-work/event-loop-timers-and-nexttick",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tài liệu chính thức của Node.js giải thích Event Loop trong môi trường server với libuv, timers, poll, check và process.nextTick()."
+    }
+  ],
+  "video": {
+    "videoId": "8aGhZQkoFbQ",
+    "url": "https://www.youtube.com/watch?v=8aGhZQkoFbQ",
+    "title": "What the heck is the event loop anyway? | Philip Roberts | JSConf EU",
+    "instructor": "Philip Roberts (JSConf EU)",
+    "publishedAt": "2014-10-09",
+    "duration": "26:52",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "Bài giảng kinh điển nhất về trực quan hóa Call Stack, Web/Host APIs, Callback Queue và Event Loop giúp người học hình dung chính xác điều gì xảy ra từng mili-giây khi JS chạy bất đồng bộ."
+  },
+  "videoSelectionReason": "Video kinh điển của Philip Roberts xây dựng trực giác chuẩn xác về Call Stack và Event Loop qua công cụ Loupe; kết hợp cùng mục Cập nhật hiện đại (Node 24+) trong phần Learn để bổ sung đầy đủ Microtask Queue, Promises và async/await.",
+  "codeExercises": [
+    {
+      "id": "ex-event-loop-microtask-order",
+      "title": "Thực hành Event Loop Ordering & Safe Async Timeout Utility",
+      "type": "implement",
+      "instructions": "Hoàn thiện file `index.js` gồm 2 phần:\n1. `PREDICTED_ORDER`: Mảng chuỗi dự đoán chính xác 9 bước thực thi của hàm `runTraceSnippet()` (hàm này chạy đồng bộ + `setTimeout` lồng microtask + chuỗi `Promise.then` + `queueMicrotask`). Lưu ý đọc kỹ từng dòng trong `runTraceSnippet()` để xác định đúng thứ tự Call Stack, Microtask Queue (kể cả microtask sinh thêm) và Macrotask Queue.\n2. `executeWithTimeoutAndMicrotask(asyncTask, timeoutMs, onSettled)`: Hàm bất đồng bộ nhận một hàm `asyncTask` trả về Promise, giới hạn thời gian `timeoutMs`, và callback tùy chọn `onSettled(error, result)`.\n   - Khi `asyncTask()` hoàn tất trước `timeoutMs`: trả về kết quả và đặt lịch gọi `onSettled(null, result)` bằng `queueMicrotask` (chạy trong microtask sau khi promise settle, trước macrotask kế tiếp).\n   - Khi `asyncTask()` reject trước `timeoutMs`: ném tiếp lỗi đó và vẫn đặt lịch `onSettled(err, undefined)` bằng `queueMicrotask`.\n   - Khi quá `timeoutMs`: reject với `new Error('Operation timed out')`, đặt lịch `onSettled(timeoutErr, undefined)` bằng `queueMicrotask`.\n   - Bắt buộc dọn sạch timer bằng `clearTimeout` trong `finally` để không rò rỉ macrotask.\n   - Không được để phát sinh `UnhandledPromiseRejection` nếu `asyncTask()` reject sau khi đã timeout!",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function runTraceSnippet() {\n  const log = [];\n  log.push('sync-1');\n\n  setTimeout(() => {\n    log.push('macro-1');\n    Promise.resolve().then(() => log.push('micro-in-macro-1'));\n  }, 0);\n\n  setTimeout(() => {\n    log.push('macro-2');\n  }, 0);\n\n  Promise.resolve()\n    .then(() => {\n      log.push('micro-1');\n      queueMicrotask(() => log.push('micro-nested'));\n    })\n    .then(() => {\n      log.push('micro-2');\n    });\n\n  queueMicrotask(() => log.push('micro-queue'));\n  log.push('sync-2');\n\n  return new Promise((resolve) => {\n    setTimeout(() => resolve(log), 25);\n  });\n}\n\n// Yêu cầu 1: Điền chính xác 9 nhãn log theo đúng thứ tự thực thi của runTraceSnippet()\nexport const PREDICTED_ORDER = [\n  'sync-1',\n];\n\n// Yêu cầu 2: Cài đặt hàm chạy asyncTask kèm timeout + dọn timer + callback qua queueMicrotask\nexport async function executeWithTimeoutAndMicrotask(asyncTask, timeoutMs, onSettled) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function runTraceSnippet() {\n  const log = [];\n  log.push('sync-1');\n\n  setTimeout(() => {\n    log.push('macro-1');\n    Promise.resolve().then(() => log.push('micro-in-macro-1'));\n  }, 0);\n\n  setTimeout(() => {\n    log.push('macro-2');\n  }, 0);\n\n  Promise.resolve()\n    .then(() => {\n      log.push('micro-1');\n      queueMicrotask(() => log.push('micro-nested'));\n    })\n    .then(() => {\n      log.push('micro-2');\n    });\n\n  queueMicrotask(() => log.push('micro-queue'));\n  log.push('sync-2');\n\n  return new Promise((resolve) => {\n    setTimeout(() => resolve(log), 25);\n  });\n}\n\nexport const PREDICTED_ORDER = [\n  'sync-1',\n  'sync-2',\n  'micro-1',\n  'micro-queue',\n  'micro-nested',\n  'micro-2',\n  'macro-1',\n  'micro-in-macro-1',\n  'macro-2',\n];\n\nexport async function executeWithTimeoutAndMicrotask(asyncTask, timeoutMs, onSettled) {\n  let timerId;\n  const taskPromise = Promise.resolve().then(() => asyncTask());\n  // Tránh unhandled rejection nếu taskPromise reject sau khi timeout đã thắng race\n  taskPromise.catch(() => {});\n\n  const timeoutPromise = new Promise((_, reject) => {\n    timerId = setTimeout(() => {\n      reject(new Error('Operation timed out'));\n    }, timeoutMs);\n  });\n\n  try {\n    const result = await Promise.race([taskPromise, timeoutPromise]);\n    if (typeof onSettled === 'function') {\n      queueMicrotask(() => onSettled(null, result));\n    }\n    return result;\n  } catch (err) {\n    if (typeof onSettled === 'function') {\n      queueMicrotask(() => onSettled(err, undefined));\n    }\n    throw err;\n  } finally {\n    clearTimeout(timerId);\n  }\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-trace-order",
+          "name": "PREDICTED_ORDER khớp chính xác thứ tự thực thi Call Stack / Microtask / Macrotask",
+          "testCode": "const mod = await importEntry();\nconst actualOrder = await mod.runTraceSnippet();\nassert.deepEqual(mod.PREDICTED_ORDER, actualOrder);"
+        },
+        {
+          "id": "vis-fast-resolve-microtask",
+          "name": "executeWithTimeoutAndMicrotask trả kết quả và gọi onSettled trong microtask (sau sync, trước macrotask)",
+          "testCode": "const mod = await importEntry();\nconst events = [];\nsetTimeout(() => events.push('macro'), 0);\nconst pending = mod.executeWithTimeoutAndMicrotask(\n  () => Promise.resolve('done-42'),\n  200,\n  (err, res) => events.push(err ? 'err' : 'settled:' + res)\n);\nevents.push('sync-after-call');\nconst out = await pending;\nevents.push('after-await');\nassert.equal(out, 'done-42');\nawait new Promise((r) => setTimeout(r, 15));\nassert.deepEqual(events, ['sync-after-call', 'settled:done-42', 'after-await', 'macro']);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-async-rejection",
+          "name": "Lan truyền lỗi async rejection sạch sẽ và gọi onSettled(err)",
+          "testCode": "const mod = await importEntry();\nlet captured = null;\nawait assert.rejects(\n  () => mod.executeWithTimeoutAndMicrotask(\n    async () => {\n      await Promise.resolve();\n      throw new Error('DB_UNAVAILABLE');\n    },\n    200,\n    (err, res) => { captured = { msg: err?.message, res }; }\n  ),\n  /DB_UNAVAILABLE/\n);\nawait Promise.resolve();\nawait new Promise((r) => setTimeout(r, 10));\nassert.equal(captured?.msg, 'DB_UNAVAILABLE');\nassert.equal(captured?.res, undefined);"
+        },
+        {
+          "id": "mand-timeout-and-cleanup",
+          "name": "Reject với Operation timed out khi vượt ngưỡng và không bị unhandled rejection khi task reject muộn",
+          "testCode": "const mod = await importEntry();\nlet unhandled = false;\nconst onUnhandled = () => { unhandled = true; };\nprocess.once('unhandledRejection', onUnhandled);\nlet settledErr = null;\nawait assert.rejects(\n  () => mod.executeWithTimeoutAndMicrotask(\n    () => new Promise((_, reject) => setTimeout(() => reject(new Error('late-fail')), 60)),\n    20,\n    (err) => { settledErr = err; }\n  ),\n  /Operation timed out/\n);\nawait new Promise((r) => setTimeout(r, 90));\nprocess.removeListener('unhandledRejection', onUnhandled);\nassert.equal(settledErr?.message, 'Operation timed out');\nassert.equal(unhandled, false);"
+        },
+        {
+          "id": "mand-microtask-checkpoint-rules",
+          "name": "Kiểm chứng quy tắc microtask lồng nhau và microtask trong macrotask",
+          "testCode": "const mod = await importEntry();\nconst actual = await mod.runTraceSnippet();\nassert.equal(mod.PREDICTED_ORDER.length, 9);\nassert.equal(mod.PREDICTED_ORDER[0], 'sync-1');\nassert.equal(mod.PREDICTED_ORDER[1], 'sync-2');\nassert.ok(mod.PREDICTED_ORDER.indexOf('micro-nested') < mod.PREDICTED_ORDER.indexOf('macro-1'));\nassert.ok(mod.PREDICTED_ORDER.indexOf('micro-in-macro-1') < mod.PREDICTED_ORDER.indexOf('macro-2'));\nassert.deepEqual(mod.PREDICTED_ORDER, actual);"
+        }
+      ],
+      "hints": [
+        "Sau 'sync-1' và 'sync-2', Call Stack trống. Lúc này Microtask Queue đang chứa 2 việc: callback .then đầu tiên ('micro-1') và callback của queueMicrotask ('micro-queue').",
+        "Khi callback 'micro-1' chạy, nó đẩy 'micro-nested' vào cuối Microtask Queue, rồi return undefined khiến .then thứ hai ('micro-2') được đẩy vào sau 'micro-nested'.",
+        "Trong `executeWithTimeoutAndMicrotask`, hãy gắn `taskPromise.catch(() => {})` để tránh làm Node.js ném `unhandledRejection` nếu `taskPromise` reject sau khi `timeoutPromise` đã thua/thắng race, và luôn gọi `clearTimeout(timerId)` trong `finally`."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "PREDICTED_ORDER khớp hoàn toàn với kết quả chạy thực tế của runTraceSnippet() (9 bước), và executeWithTimeoutAndMicrotask xử lý đúng resolve, reject, timeout cleanup, callback qua queueMicrotask mà không gây unhandledRejection."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Đoạn code dưới đây sẽ in ra theo thứ tự nào trong Node.js 24?",
+      "type": "predict-output",
+      "codeSnippet": "console.log('A');\nsetTimeout(() => console.log('B'), 0);\nPromise.resolve().then(() => {\n  console.log('C');\n  queueMicrotask(() => console.log('D'));\n});\nconsole.log('E');",
+      "options": [
+        {
+          "id": "a",
+          "text": "A -> E -> C -> B -> D"
+        },
+        {
+          "id": "b",
+          "text": "A -> E -> B -> C -> D"
+        },
+        {
+          "id": "c",
+          "text": "A -> C -> D -> E -> B"
+        },
+        {
+          "id": "d",
+          "text": "A -> E -> C -> D -> B"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Code đồng bộ A và E chạy trước trên Call Stack. Khi Call Stack trống, Event Loop xả sạch toàn bộ Microtask Queue: C chạy, lập lịch thêm D vào Microtask Queue, và D cũng phải chạy hết trước khi Event Loop chuyển sang Macrotask B.",
+      "misconceptionNote": "Nhiều người nhầm rằng microtask mới sinh bên trong một microtask (D) sẽ bị hoãn sang lượt sau (sau B). Thực tế Event Loop xả cạn hoàn toàn Microtask Queue trước khi sang Macrotask kế tiếp.",
+      "difficulty": "intermediate",
+      "testedConcept": "Microtask Queue draining vs Macrotask Queue"
+    },
+    {
+      "id": "q2",
+      "question": "Chuyện gì xảy ra ngay sau khi hàm `run()` dưới đây được gọi?",
+      "type": "predict-output",
+      "codeSnippet": "async function work() {\n  console.log('1');\n  await Promise.resolve();\n  console.log('2');\n}\nfunction run() {\n  console.log('0');\n  work();\n  console.log('3');\n}\nrun();",
+      "options": [
+        {
+          "id": "a",
+          "text": "0 -> 3 -> 1 -> 2"
+        },
+        {
+          "id": "b",
+          "text": "0 -> 1 -> 2 -> 3"
+        },
+        {
+          "id": "c",
+          "text": "0 -> 1 -> 3 -> 2"
+        },
+        {
+          "id": "d",
+          "text": "1 -> 0 -> 3 -> 2"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Khi `work()` được gọi, code trước từ khóa `await` ('1') chạy ĐỒNG BỘ ngay lập tức. Khi gặp `await`, `work()` tạm dừng và xếp phần sau ('2') vào Microtask Queue rồi trả quyền điều khiển về `run()`, nên '3' in ra trước '2'.",
+      "misconceptionNote": "Hiểu nhầm phổ biến là toàn bộ thân hàm `async` đều bị đẩy vào Microtask Queue ngay từ dòng đầu tiên.",
+      "difficulty": "beginner",
+      "testedConcept": "async/await synchronous prefix vs microtask resumption"
+    },
+    {
+      "id": "q3",
+      "question": "Một API Node.js bỗng dưng bị treo toàn bộ request (kể cả `/health`) trong 8 giây mỗi khi một endpoint gọi hàm đệ quy tạo hàng triệu `queueMicrotask()` liên tiếp. Nguyên nhân gốc rễ là gì?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "libuv thread pool chỉ có 4 threads nên hết chỗ xử lý HTTP sockets"
+        },
+        {
+          "id": "b",
+          "text": "Microtask starvation: Event Loop buộc phải xả sạch Microtask Queue trước khi quay lại pha Poll xử lý các request HTTP mới"
+        },
+        {
+          "id": "c",
+          "text": "Garbage Collector của V8 chỉ chạy trong Macrotask Queue"
+        },
+        {
+          "id": "d",
+          "text": "Express 5 tự động khóa toàn bộ route khi thấy Promise chưa resolve"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Vì Microtask Queue phải được xả trống hoàn toàn trước khi Event Loop chuyển sang Macrotask/I/O Poll phase, việc liên tục xếp thêm microtask từ bên trong microtask sẽ làm Event Loop bị khóa vĩnh viễn ở bước microtask checkpoint (starvation).",
+      "misconceptionNote": "Không nên nhầm lẫn I/O socket của HTTP server (dùng OS kernel epoll/kqueue) với libuv thread pool (chủ yếu cho fs/crypto/dns.lookup).",
+      "difficulty": "advanced",
+      "testedConcept": "Event Loop / Microtask Starvation"
+    },
+    {
+      "id": "q4",
+      "question": "Đoạn code xử lý lỗi async dưới đây có lỗi tiềm ẩn nào khiến app Express/Node không bắt được exception?",
+      "type": "debugging",
+      "codeSnippet": "async function createOrder(payload) {\n  try {\n    return insertIntoDb(payload); // insertIntoDb trả về Promise reject\n  } catch (err) {\n    console.error('Caught:', err.message);\n    return null;\n  }\n}",
+      "options": [
+        {
+          "id": "a",
+          "text": "Thiếu `await` trước `insertIntoDb(payload)` nên hàm `createOrder` thoát khỏi khối `try` trước khi Promise reject"
+        },
+        {
+          "id": "b",
+          "text": "Từ khóa `try/catch` không thể dùng bên trong `async function`"
+        },
+        {
+          "id": "c",
+          "text": "`console.error` chạy bất đồng bộ nên ném lỗi ra ngoài"
+        },
+        {
+          "id": "d",
+          "text": "`return null` bên trong `catch` làm Promise bị reject ngược lại"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Khi viết `return insertIntoDb(payload)` mà thiếu `await`, khối `try/catch` chỉ bắt được lỗi đồng bộ nếu có, rồi trả Promise pending về caller. Khi Promise đó reject sau này, khối `catch` đã kết thúc từ lâu.",
+      "misconceptionNote": "Nhiều lập trình viên xóa `await` sau `return` theo thói quen tối ưu mà quên mất rằng bên trong `try/catch`, `return await` là bắt buộc để bắt lỗi.",
+      "difficulty": "intermediate",
+      "testedConcept": "return vs return await inside try/catch"
+    },
+    {
+      "id": "q5",
+      "question": "Chọn TẤT CẢ các phát biểu ĐÚNG về Event Loop và Promises trong Node.js 24+:",
+      "type": "multiple-answer",
+      "options": [
+        {
+          "id": "a",
+          "text": "Callback truyền vào `new Promise((resolve) => { ... })` được thực thi đồng bộ ngay tại thời điểm khởi tạo Promise."
+        },
+        {
+          "id": "b",
+          "text": "Một Promise chỉ có thể chuyển trạng thái một lần duy nhất (từ pending sang fulfilled hoặc rejected)."
+        },
+        {
+          "id": "c",
+          "text": "`setTimeout(fn, 0)` luôn thực thi trước mọi callback `.then()` đang chờ."
+        },
+        {
+          "id": "d",
+          "text": "Unhandled Promise rejection chưa được xử lý có thể làm crash tiến trình Node.js trong production."
+        }
+      ],
+      "correctAnswer": [
+        "a",
+        "b",
+        "d"
+      ],
+      "explanation": "Executor của `new Promise` chạy đồng bộ ngay lập tức (a đúng). Promise đã settle thì bất biến (b đúng). Ở Node.js hiện đại, unhandledRejection mặc định làm terminate process (d đúng). Còn (c) sai hoàn toàn vì `.then()` nằm ở Microtask Queue có độ ưu tiên cao hơn `setTimeout` ở Macrotask Queue.",
+      "misconceptionNote": "Rất nhiều người tưởng executor bên trong `new Promise(...)` chạy bất đồng bộ như `.then()`.",
+      "difficulty": "intermediate",
+      "testedConcept": "Promise semantics & Node 24 behavior"
+    },
+    {
+      "id": "q6",
+      "question": "Vì sao khi dùng `Promise.race([fetchApi(), timeoutPromise])` ta luôn cần gọi `clearTimeout(timerId)` trong khối `finally`?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để hủy HTTP request đang gửi ở tầng TCP ngay lập tức"
+        },
+        {
+          "id": "b",
+          "text": "Vì `Promise.race` ném SyntaxError nếu không gọi `clearTimeout`"
+        },
+        {
+          "id": "c",
+          "text": "Để tránh giữ handle timer tồn tại trong Event Loop sau khi tác vụ chính đã hoàn thành sớm, gây rò rỉ tài nguyên và làm process chậm thoát"
+        },
+        {
+          "id": "d",
+          "text": "Để biến `timeoutPromise` từ Macrotask thành Microtask"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "`Promise.race` chỉ quyết định kết quả trả về theo Promise xong trước chứ KHÔNG tự hủy các Promise còn lại. Timer không được `clearTimeout` vẫn nằm trong libuv Timers heap cho đến hết hạn, giữ Event Loop sống thừa (và nếu muốn hủy luôn HTTP request, cần kết hợp thêm `AbortController`).",
+      "misconceptionNote": "Nhầm lẫn rằng `Promise.race` tự động hủy các tác vụ thua cuộc.",
+      "difficulty": "intermediate",
+      "testedConcept": "Promise.race cleanup & timer lifecycle"
+    }
+  ],
+  "summary": [
+    "Call Stack chạy hết toàn bộ mã đồng bộ trước; Host APIs (libuv / OS) xử lý I/O và Timers ở nền để không chặn main thread.",
+    "Microtask Queue (Promise.then, await continuation, queueMicrotask) luôn được xả sạch hoàn toàn sau mỗi lần Call Stack trống và giữa mỗi Macrotask.",
+    "Hàm executor của new Promise() và phần code trước await đầu tiên đều chạy ĐỒNG BỘ.",
+    "Luôn dùng return await bên trong try/catch, dọn timer bằng clearTimeout trong finally và không bao giờ tạo vòng lặp đệ quy vô tận trong Microtask Queue."
+  ],
+  "technologyVersions": {
+    "node": "24.18.0",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "SOURCE_CODE_VERIFIED",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

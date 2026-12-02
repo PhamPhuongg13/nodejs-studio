@@ -1,0 +1,289 @@
+{
+  "id": "js-map-set-weakmap",
+  "moduleId": "00-js-backend-foundations",
+  "order": 6,
+  "slug": "js-map-set-weakmap",
+  "title": "Map, Set, WeakMap & WeakSet cho Caching/Lookup",
+  "description": "Tối ưu lookup O(1) cho in-memory cache, deduplication và metadata không gây memory leak.",
+  "objectives": [
+    "Map lưu key thuộc nhiều kiểu, duy trì thứ tự chèn và có `get`, `set`, `has`, `delete`. Dùng Map khi cần tra cứu theo ID hoặc key không phải string. `map.get(k)` trả undefined khi key vắng mặt hoặc value thực sự là undefined; dùng `has` để phân biệt.",
+    "Set giữ mỗi giá trị một lần theo SameValueZero. `new Set(ids)` giúp loại ID trùng, `has` kiểm tra thành viên. Hai object có nội dung giống nhau vẫn là hai tham chiếu khác nhau trong Set; muốn dedupe theo ID, lấy ID làm key.",
+    "WeakMap gắn metadata vào object mà không giữ mạnh key; không thể duyệt hay xem size. WeakSet giữ object theo cách tương tự. Dùng cho metadata của instance, không dùng làm cache cần liệt kê hay chủ động xóa theo tuổi.",
+    "Map giữ tham chiếu mạnh tới key/value; cache không giới hạn có thể tăng RAM. Đặt giới hạn kích thước hoặc thời gian hết hạn khi lưu dữ liệu request. WeakMap chỉ phù hợp khi key là object và dữ liệu nên biến mất theo vòng đời object."
+  ],
+  "prerequisites": [
+    "js-higher-order-arrays-immutability"
+  ],
+  "importance": "P2",
+  "importanceReason": "Kỹ thuật hỗ trợ tối ưu và tổ chức dữ liệu; nên nắm sau các nền tảng P0/P1.",
+  "estimatedStudyMinutes": 20,
+  "learnContent": {
+    "whyThisMatters": "Cache và bộ lọc dữ liệu của API cần lookup nhanh, dedupe rõ và quản lý bộ nhớ có chủ đích.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Map cho lookup",
+        "content": "Map lưu key thuộc nhiều kiểu, duy trì thứ tự chèn và có `get`, `set`, `has`, `delete`. Dùng Map khi cần tra cứu theo ID hoặc key không phải string. `map.get(k)` trả undefined khi key vắng mặt hoặc value thực sự là undefined; dùng `has` để phân biệt.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Set cho giá trị duy nhất",
+        "content": "Set giữ mỗi giá trị một lần theo SameValueZero. `new Set(ids)` giúp loại ID trùng, `has` kiểm tra thành viên. Hai object có nội dung giống nhau vẫn là hai tham chiếu khác nhau trong Set; muốn dedupe theo ID, lấy ID làm key.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "WeakMap và WeakSet",
+        "content": "WeakMap gắn metadata vào object mà không giữ mạnh key; không thể duyệt hay xem size. WeakSet giữ object theo cách tương tự. Dùng cho metadata của instance, không dùng làm cache cần liệt kê hay chủ động xóa theo tuổi.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-4",
+        "title": "Cache cần vòng đời rõ",
+        "content": "Map giữ tham chiếu mạnh tới key/value; cache không giới hạn có thể tăng RAM. Đặt giới hạn kích thước hoặc thời gian hết hạn khi lưu dữ liệu request. WeakMap chỉ phù hợp khi key là object và dữ liệu nên biến mất theo vòng đời object.",
+        "calloutType": "tip"
+      }
+    ],
+    "underTheHood": "Map lưu key thuộc nhiều kiểu, duy trì thứ tự chèn và có `get`, `set`, `has`, `delete`. Dùng Map khi cần tra cứu theo ID hoặc key không phải string. `map.get(k)` trả undefined khi key vắng mặt hoặc value thực sự là undefined; dùng `has` để phân biệt.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Map và Set",
+        "language": "javascript",
+        "code": "const ids=[1,2,1]; const unique=[...new Set(ids)]; const byId=new Map([[1,\"An\"]]); console.log(unique,byId.get(1));",
+        "explanation": "Set loại trùng, Map tra cứu theo key.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Dùng object làm key rồi tưởng dedupe theo nội dung",
+        "wrongCode": "new Set([{id:1},{id:1}])",
+        "rightCode": "new Set([{id:1},{id:1}].map(x=>x.id))",
+        "explanation": "Set so tham chiếu object, muốn dedupe theo id phải dùng id."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Map",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Key bất kỳ và thứ tự chèn."
+    },
+    {
+      "title": "Set",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Giá trị duy nhất và membership."
+    },
+    {
+      "title": "WeakMap",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/WeakMap",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Key yếu và hạn chế không thể duyệt."
+    }
+  ],
+  "video": {
+    "videoId": "kzuvppEWm88",
+    "url": "https://www.youtube.com/watch?v=kzuvppEWm88",
+    "title": "Day 33: JavaScript Map, Set, WeakMap, WeakSet - When & Why to Use Them!",
+    "instructor": "tapaScript by Tapas Adhikary",
+    "publishedAt": "2025",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "Video mô tả cả bốn collection; metadata thời lượng chưa xác minh."
+  },
+  "videoSelectionReason": "Video mô tả cả bốn collection; metadata thời lượng chưa xác minh.",
+  "codeExercises": [
+    {
+      "id": "ex-index-users",
+      "title": "Lập chỉ mục user bằng Map",
+      "type": "implement",
+      "instructions": "Cài đặt `indexById(users)` trả Map từ id tới user. ID trùng thì user xuất hiện sau thắng; không sửa mảng đầu vào.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function indexById(users) {\n  // Trả về Map.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function indexById(users) {\n  return new Map(users.map(user => [user.id, user]));\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "ex-index-users-visible-1",
+          "name": "Tra cứu ID",
+          "testCode": "const {indexById}=await importEntry(); const m=indexById([{id:1,name:'A'},{id:2,name:'B'}]); assert.equal(m.get(2).name,'B');"
+        },
+        {
+          "id": "ex-index-users-visible-2",
+          "name": "ID trùng: bản ghi sau thắng",
+          "testCode": "const {indexById}=await importEntry(); const m=indexById([{id:1,name:'A'},{id:1,name:'B'}]); assert.equal(m.size,1); assert.equal(m.get(1).name,'B');"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "ex-index-users-required-1",
+          "name": "Tra cứu ID",
+          "testCode": "const {indexById}=await importEntry(); const m=indexById([{id:1,name:'A'},{id:2,name:'B'}]); assert.equal(m.get(2).name,'B');"
+        },
+        {
+          "id": "ex-index-users-required-2",
+          "name": "ID trùng: bản ghi sau thắng",
+          "testCode": "const {indexById}=await importEntry(); const m=indexById([{id:1,name:'A'},{id:1,name:'B'}]); assert.equal(m.size,1); assert.equal(m.get(1).name,'B');"
+        }
+      ],
+      "hints": [
+        "Map nhận iterable các cặp [key, value].",
+        "map user thành cặp [user.id, user]."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Cài đặt `indexById(users)` trả Map từ id tới user. ID trùng thì user xuất hiện sau thắng; không sửa mảng đầu vào."
+    },
+    {
+      "id": "ex-unique-ids",
+      "title": "Loại ID trùng bằng Set",
+      "type": "implement",
+      "instructions": "Cài đặt `uniqueIds(ids)` trả mảng ID duy nhất theo thứ tự xuất hiện đầu tiên.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function uniqueIds(ids) {\n  // Dùng Set.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function uniqueIds(ids) {\n  return [...new Set(ids)];\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "ex-unique-ids-visible-1",
+          "name": "Dedupe đúng thứ tự",
+          "testCode": "const {uniqueIds}=await importEntry(); assert.deepEqual(uniqueIds([3,1,3,2,1]),[3,1,2]);"
+        },
+        {
+          "id": "ex-unique-ids-visible-2",
+          "name": "Không đổi đầu vào",
+          "testCode": "const {uniqueIds}=await importEntry(); const a=[1,1]; uniqueIds(a); assert.deepEqual(a,[1,1]);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "ex-unique-ids-required-1",
+          "name": "Dedupe đúng thứ tự",
+          "testCode": "const {uniqueIds}=await importEntry(); assert.deepEqual(uniqueIds([3,1,3,2,1]),[3,1,2]);"
+        },
+        {
+          "id": "ex-unique-ids-required-2",
+          "name": "Không đổi đầu vào",
+          "testCode": "const {uniqueIds}=await importEntry(); const a=[1,1]; uniqueIds(a); assert.deepEqual(a,[1,1]);"
+        }
+      ],
+      "hints": [
+        "Set loại giá trị trùng.",
+        "Spread Set ra mảng mới."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Cài đặt `uniqueIds(ids)` trả mảng ID duy nhất theo thứ tự xuất hiện đầu tiên."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Map.get trả undefined; cách nào biết key thật sự có mặt?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "size(key)"
+        },
+        {
+          "id": "b",
+          "text": "has(key)"
+        },
+        {
+          "id": "c",
+          "text": "Object.keys(map)"
+        },
+        {
+          "id": "d",
+          "text": "WeakMap.has(map)"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Map.has kiểm tra sự tồn tại của key kể cả khi value là undefined.",
+      "difficulty": "intermediate",
+      "testedConcept": "Map has"
+    },
+    {
+      "id": "q2",
+      "question": "Hai object `{id:1}` khác tham chiếu trong Set được tính là mấy phần tử?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Hai"
+        },
+        {
+          "id": "b",
+          "text": "Một"
+        },
+        {
+          "id": "c",
+          "text": "Không phần tử nào"
+        },
+        {
+          "id": "d",
+          "text": "TypeError"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Set so sánh object bằng identity, không so cấu trúc các thuộc tính.",
+      "difficulty": "intermediate",
+      "testedConcept": "Set identity"
+    },
+    {
+      "id": "q3",
+      "question": "Vì sao WeakMap không có size hoặc iteration?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Do chỉ nhận string key"
+        },
+        {
+          "id": "b",
+          "text": "Do nó lưu trên disk"
+        },
+        {
+          "id": "c",
+          "text": "Vì Map đã có"
+        },
+        {
+          "id": "d",
+          "text": "Vì sự hiện diện key phụ thuộc garbage collection, không quan sát được ổn định"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "WeakMap không giữ key mạnh; GC có thể thu key nên API không cho liệt kê trạng thái thay đổi không xác định.",
+      "difficulty": "intermediate",
+      "testedConcept": "WeakMap lifetime"
+    }
+  ],
+  "summary": [
+    "Map cho lookup, Set cho dedupe.",
+    "WeakMap/WeakSet dùng key yếu và không duyệt được.",
+    "Cache Map cần giới hạn vòng đời."
+  ],
+  "technologyVersions": {
+    "node": "24",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "CONTENT_REVIEWED",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

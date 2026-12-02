@@ -1,0 +1,246 @@
+{
+  "id": "bullmq-retries-dlq-cron",
+  "moduleId": "17-redis-bullmq-scaling",
+  "order": 6,
+  "slug": "bullmq-retries-dlq-cron",
+  "title": "BullMQ Retries, Backoff, Dead-Letter Queues (DLQ) & Job Schedulers",
+  "description": "Cấu hình retry với Exponential Backoff, phân biệt lỗi transient vs permanent (`UnrecoverableError`), Dead-Letter Queue (DLQ) và Job Schedulers.",
+  "objectives": [
+    "Cấu hình `attempts` và `backoff: { type: 'exponential', delay }` trong BullMQ.",
+    "Phân biệt lỗi tạm thời (retry) với lỗi vĩnh viễn (`UnrecoverableError` — đẩy thẳng sang failed/DLQ).",
+    "Thiết kế Dead-Letter Queue (DLQ) và Job Schedulers (`upsertJobScheduler`) chạy tác vụ định kỳ an toàn trên nhiều workers."
+  ],
+  "prerequisites": [
+    "bullmq-queues-workers-concurrency",
+    "async-retries-backoff-jitter"
+  ],
+  "importance": "P1",
+  "importanceReason": "Trong môi trường phân tán, mạng luôn có lỗi tạm thời; nhưng retry vô tội vạ với lỗi vĩnh viễn (400 Bad Request) hay làm mất hẳn job lỗi đều gây mất dữ liệu hoặc quá tải đối tác.",
+  "estimatedStudyMinutes": 30,
+  "learnContent": {
+    "whyThisMatters": "Nếu worker gửi email thất bại vì SMTP timeout tạm thời, ta muốn thử lại sau 2s -> 4s -> 8s. Nhưng nếu email đích không hợp lệ (`400 Invalid Email`), thử lại 10 lần cũng vô ích — phải dừng ngay và chuyển vào Dead-Letter Queue (DLQ) để đội vận hành kiểm tra hoặc replay sau.",
+    "sections": [
+      {
+        "id": "retries-and-unrecoverable",
+        "title": "1. Exponential Backoff & `UnrecoverableError`",
+        "calloutType": "concept",
+        "content": "- **`attempts: 5, backoff: { type: 'exponential', delay: 1000 }`**: Lần retry 1 đợi 1s, lần 2 đợi 2s, lần 3 đợi 4s, lần 4 đợi 8s (có thể kết hợp jitter).\n- **`throw new UnrecoverableError('Invalid payload')`**: Báo cho BullMQ KHÔNG retry thêm các lượt còn lại vì lỗi mang tính nghiệp vụ/dữ liệu vĩnh viễn."
+      },
+      {
+        "id": "dlq-and-schedulers",
+        "title": "2. Dead-Letter Queue (DLQ) & Job Schedulers (`upsertJobScheduler`)",
+        "calloutType": "modern-update",
+        "content": "- **Dead-Letter Queue (DLQ)**: Khi một job dùng hết `attempts` (event `'failed'`), giữ job ở danh sách failed (`removeOnFail: false` hoặc giới hạn `{ count: 1000 }`) hoặc đẩy sang queue `dead-letter` riêng để cảnh báo và replay thủ công.\n- **BullMQ v5.16+ Job Schedulers**: Dùng `queue.upsertJobScheduler('daily-billing', { pattern: '0 0 * * *' }, { name: 'bill', data: {} })` thay cho `repeat` cũ — đảm bảo dù có 10 worker instances, cron job chỉ chạy **đúng 1 lần** mỗi lịch."
+      }
+    ],
+    "underTheHood": "BullMQ tính thời điểm retry tiếp theo dựa trên `delay * 2^(attemptsMade - 1)` rồi đặt job vào Redis Sorted Set (`delayed` key) với score là timestamp tương lai.",
+    "codeExamples": [
+      {
+        "id": "ex-bullmq-backoff",
+        "title": "Công thức Exponential Backoff với Jitter",
+        "language": "javascript",
+        "code": "export function calcBackoffMs(baseDelayMs, attemptIndex) {\n  return baseDelayMs * Math.pow(2, attemptIndex);\n}\nconsole.log([0, 1, 2, 3].map(i => calcBackoffMs(1000, i)));",
+        "explanation": "Thời gian chờ tăng gấp đôi sau mỗi lần thất bại giúp hệ thống đích có thời gian hồi phục.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Đặt `removeOnFail: true` làm mất dấu vết các job quan trọng bị lỗi",
+        "wrongCode": "await queue.add('charge', data, { attempts: 3, removeOnFail: true });",
+        "rightCode": "await queue.add('charge', data, { attempts: 3, removeOnFail: { count: 1000 } });",
+        "explanation": "Xóa sạch job failed khiến bạn không bao giờ biết đơn hàng nào bị rớt hoặc lý do lỗi để xử lý bù."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "BullMQ Official Docs: Retrying Failing Jobs & UnrecoverableError",
+      "url": "https://docs.bullmq.io/guide/retrying-failing-jobs",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Đặc tả chính thức exponential backoff, custom backoff và UnrecoverableError."
+    },
+    {
+      "title": "BullMQ Official Docs: Job Schedulers",
+      "url": "https://docs.bullmq.io/guide/job-schedulers",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Cách dùng upsertJobScheduler thay cho repeatable jobs cũ trong BullMQ hiện đại."
+    }
+  ],
+  "video": {
+    "videoId": "90WGktxfNUw",
+    "url": "https://www.youtube.com/watch?v=90WGktxfNUw",
+    "title": "BullMQ Tutorial in Node.js: Step-by-Step with Redis & Docker | Real Project & Microservice Usage",
+    "instructor": "Code Architecture",
+    "publishedAt": "2024-06-01",
+    "duration": "44:42",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Thực hành cấu hình BullMQ retries, backoff và xử lý lỗi job thực tế với Redis."
+  },
+  "videoSelectionReason": "Hướng dẫn thực tế retry/backoff trong BullMQ; bài học bổ sung `UnrecoverableError`, DLQ replay và `upsertJobScheduler`.",
+  "codeExercises": [
+    {
+      "id": "ex-retry-dlq-engine",
+      "title": "Xây dựng Retry Engine (Exponential Backoff + UnrecoverableError + DLQ)",
+      "type": "implement",
+      "instructions": "Hoàn thiện `UnrecoverableError` và `processWithRetryAndDlq({ job, maxAttempts, baseDelayMs, handler, dlq })` trong `index.js`:\n- Export `class UnrecoverableError extends Error`.\n- `processWithRetryAndDlq` chạy `handler(job)` tối đa `maxAttempts` lần:\n  - Nếu thành công: trả về `{ status: 'completed', attempts, result, backoffDelaysMs }`.\n  - Nếu ném `UnrecoverableError`: KHÔNG retry thêm, đẩy `{ job, attempts, reason: err.message, permanent: true }` vào mảng `dlq` và trả `{ status: 'dlq', attempts, reason: err.message, backoffDelaysMs }`.\n  - Nếu lỗi thường và `attempts < maxAttempts`: tính `delay = baseDelayMs * (2 ** (attempts - 1))`, ghi `delay` vào `backoffDelaysMs`, chờ `delay` ms (nếu `delay > 0`) rồi thử lại.\n  - Nếu hết `maxAttempts`: đẩy `{ job, attempts, reason: err.message, permanent: false }` vào `dlq` và trả `{ status: 'dlq', attempts, reason: err.message, backoffDelaysMs }`.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export class UnrecoverableError extends Error {\n  constructor(message) {\n    super(message);\n    this.name = 'UnrecoverableError';\n  }\n}\n\nexport async function processWithRetryAndDlq(options) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export class UnrecoverableError extends Error {\n  constructor(message) {\n    super(message);\n    this.name = 'UnrecoverableError';\n  }\n}\n\nexport async function processWithRetryAndDlq({ job, maxAttempts = 3, baseDelayMs = 10, handler, dlq = [] }) {\n  if (!Number.isInteger(maxAttempts) || maxAttempts < 1) throw new RangeError('Invalid maxAttempts');\n  if (typeof handler !== 'function') throw new TypeError('Invalid handler');\n\n  const backoffDelaysMs = [];\n  let attempts = 0;\n\n  while (attempts < maxAttempts) {\n    attempts += 1;\n    try {\n      const result = await handler(job, attempts);\n      return { status: 'completed', attempts, result, backoffDelaysMs };\n    } catch (err) {\n      const reason = err instanceof Error ? err.message : String(err);\n      if (err instanceof UnrecoverableError || attempts >= maxAttempts) {\n        dlq.push({ job, attempts, reason, permanent: err instanceof UnrecoverableError });\n        return { status: 'dlq', attempts, reason, backoffDelaysMs };\n      }\n      const delay = baseDelayMs * Math.pow(2, attempts - 1);\n      backoffDelaysMs.push(delay);\n      if (delay > 0) {\n        await new Promise((resolve) => setTimeout(resolve, delay));\n      }\n    }\n  }\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-exponential-retry-succeeds",
+          "name": "Retry thành công ở lần thứ 3 với đúng lịch exponential backoff",
+          "testCode": "const { processWithRetryAndDlq } = await importEntry();\nconst dlq = [];\nconst out = await processWithRetryAndDlq({\n  job: { id: 'j1' }, maxAttempts: 4, baseDelayMs: 5, dlq,\n  handler: async (_j, attempt) => { if (attempt < 3) throw new Error('TEMP_NET'); return 'OK'; }\n});\nassert.equal(out.status, 'completed'); assert.equal(out.attempts, 3);\nassert.deepEqual(out.backoffDelaysMs, [5, 10]); assert.equal(dlq.length, 0);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-unrecoverable-and-dlq",
+          "name": "UnrecoverableError nhảy thẳng vào DLQ không retry; lỗi vượt maxAttempts vào DLQ",
+          "testCode": "const { UnrecoverableError, processWithRetryAndDlq } = await importEntry();\nconst dlq1 = [];\nconst r1 = await processWithRetryAndDlq({\n  job: { id: 'bad' }, maxAttempts: 5, baseDelayMs: 10, dlq: dlq1,\n  handler: async () => { throw new UnrecoverableError('BAD_EMAIL'); }\n});\nassert.equal(r1.status, 'dlq'); assert.equal(r1.attempts, 1); assert.equal(dlq1[0].permanent, true);\nconst dlq2 = [];\nconst r2 = await processWithRetryAndDlq({\n  job: { id: 'down' }, maxAttempts: 2, baseDelayMs: 2, dlq: dlq2,\n  handler: async () => { throw new Error('TIMEOUT'); }\n});\nassert.equal(r2.status, 'dlq'); assert.equal(r2.attempts, 2); assert.equal(dlq2[0].permanent, false);"
+        }
+      ],
+      "hints": [
+        "Kiểm tra `err instanceof UnrecoverableError` trước khi tính delay và retry.",
+        "Số lần sleep bằng `attempts - 1` khi thành công ở lần cuối."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Retry với Exponential Backoff, dừng ngay trên UnrecoverableError và chuyển sang DLQ."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Khi Worker gặp lỗi `400 Invalid Recipient Email Address` từ dịch vụ gửi mail, hành động đúng trong BullMQ là gì?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Nuốt lỗi và trả về `completed`"
+        },
+        {
+          "id": "b",
+          "text": "Retry 100 lần liên tục với delay 0ms"
+        },
+        {
+          "id": "c",
+          "text": "Ném `UnrecoverableError` để dừng retry ngay và đẩy sang failed/DLQ"
+        },
+        {
+          "id": "d",
+          "text": "Tắt toàn bộ Redis server"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Lỗi dữ liệu đầu vào không thể tự đúng lại khi thử lại; `UnrecoverableError` tiết kiệm tài nguyên và đưa job vào DLQ sớm.",
+      "misconceptionNote": "Nuốt lỗi rồi return bình thường sẽ đánh dấu job là `completed` gây sai lệch báo cáo.",
+      "difficulty": "beginner",
+      "testedConcept": "UnrecoverableError"
+    },
+    {
+      "id": "q2",
+      "question": "Với `attempts: 4` và `backoff: { type: 'exponential', delay: 1000 }`, khoảng chờ giữa lần thất bại thứ 2 và lần chạy thứ 3 là bao nhiêu?",
+      "type": "predict-output",
+      "options": [
+        {
+          "id": "a",
+          "text": "1,000 ms"
+        },
+        {
+          "id": "b",
+          "text": "8,000 ms"
+        },
+        {
+          "id": "c",
+          "text": "4,000 ms"
+        },
+        {
+          "id": "d",
+          "text": "2,000 ms"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Sau thất bại lần 1 đợi 1s (`1000 * 2^0`), sau thất bại lần 2 đợi 2s (`1000 * 2^1`), sau thất bại lần 3 đợi 4s (`1000 * 2^2`).",
+      "misconceptionNote": "Không nên nhầm chỉ số lũy thừa bắt đầu từ 1 cho lần retry đầu tiên.",
+      "difficulty": "intermediate",
+      "testedConcept": "Exponential backoff timing"
+    },
+    {
+      "id": "q3",
+      "question": "Tại sao nên dùng BullMQ Job Scheduler (`upsertJobScheduler`) thay cho `node-cron` chạy trực tiếp trong mỗi Express instance?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì khi scale ra 5 pods Express, `node-cron` sẽ chạy trùng tác vụ 5 lần cùng lúc, còn BullMQ lưu lịch tập trung tại Redis để chỉ 1 worker nhận chạy"
+        },
+        {
+          "id": "b",
+          "text": "Vì `node-cron` không chạy được ban đêm"
+        },
+        {
+          "id": "c",
+          "text": "Vì BullMQ miễn phí disk vô hạn"
+        },
+        {
+          "id": "d",
+          "text": "Vì Express 5 cấm dùng `setInterval`"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Centralized scheduler trên Redis đảm bảo tác vụ định kỳ (như gửi hóa đơn lúc 00:00) không chạy nhân bản theo số container.",
+      "misconceptionNote": "Nếu dùng `node-cron` trên nhiều pod mà không có Distributed Lock, mọi job định kỳ sẽ chạy trùng N lần.",
+      "difficulty": "intermediate",
+      "testedConcept": "Distributed job scheduling"
+    },
+    {
+      "id": "q4",
+      "question": "Mục đích của Dead-Letter Queue (DLQ) là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tăng tốc CPU của worker"
+        },
+        {
+          "id": "b",
+          "text": "Lưu giữ an toàn các job thất bại sau khi hết retry (hoặc lỗi vĩnh viễn) để phân tích, cảnh báo và replay sau khi sửa lỗi"
+        },
+        {
+          "id": "c",
+          "text": "Xóa các job đang chạy quá chậm"
+        },
+        {
+          "id": "d",
+          "text": "Lưu mật khẩu người dùng"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "DLQ đảm bảo không job nào biến mất âm thầm khi hệ thống gặp sự cố kéo dài.",
+      "misconceptionNote": "Cần theo dõi kích thước DLQ bằng metrics/alert, không để chất đống hàng triệu job quên xử lý.",
+      "difficulty": "beginner",
+      "testedConcept": "Dead-Letter Queue"
+    }
+  ],
+  "summary": [
+    "Dùng Exponential Backoff cho lỗi mạng tạm thời và `UnrecoverableError` cho lỗi dữ liệu vĩnh viễn.",
+    "Giữ failed jobs / DLQ để kiểm tra & replay, dùng BullMQ Job Schedulers cho cron phân tán."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS",
+    "BullMQ": "5.x"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

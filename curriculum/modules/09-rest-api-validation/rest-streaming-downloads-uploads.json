@@ -1,0 +1,263 @@
+{
+  "id": "rest-streaming-downloads-uploads",
+  "moduleId": "09-rest-api-validation",
+  "order": 8,
+  "slug": "rest-streaming-downloads-uploads",
+  "title": "Streaming File Downloads (Range Requests) & Safe Uploads",
+  "description": "Trả file lớn qua stream và hỗ trợ HTTP Range requests.",
+  "prerequisites": [
+    "node-fs-streams-pipeline",
+    "middleware-multer-file-upload"
+  ],
+  "importance": "P2",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng tải file theo từng vùng byte trong Node.js.",
+    "Giải thích và áp dụng stream và backpressure trong Node.js.",
+    "Giải thích và áp dụng upload phải bị giới hạn trong Node.js."
+  ],
+  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "learnContent": {
+    "whyThisMatters": "Trả file lớn qua stream và hỗ trợ HTTP Range requests. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Tải file theo từng vùng byte",
+        "content": "Client gửi Range: bytes=100-199 để lấy đúng đoạn; server trả 206 Partial Content, Content-Range: bytes 100-199/total, Content-Length: 100 và Accept-Ranges: bytes. Không có Range thì có thể trả toàn bộ bằng 200. Range có start vượt size trả 416 với Content-Range: bytes */total.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Stream và backpressure",
+        "content": "Sau khi stat file, fs.createReadStream(path,{start,end}) đọc byte theo inclusive end. Dùng pipeline từ file stream tới response để truyền lỗi và giải phóng tài nguyên; với res HTTP đã gửi headers, xử lý lỗi kết nối cẩn thận. Không đọc file lớn bằng readFile rồi giữ toàn bộ trong RAM.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Upload phải bị giới hạn",
+        "content": "Multer hoặc multipart parser cần giới hạn kích thước, số file, tên trường; kiểm nội dung thực thay vì tin MIME/đuôi file từ client. Lưu bằng tên do server sinh, ngoài thư mục public nếu cần bảo vệ; tránh path traversal, kiểm quyền download/upload và dọn file tạm khi thất bại.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Range có dạng byte positions tính từ 0, end bao gồm byte cuối; suffix bytes=-N lấy tối đa N byte cuối. Bài tập chỉ nhận một byte range; multipart/byteranges là tính năng HTTP riêng không được âm thầm xử lý như một range đơn. Nếu file rỗng, không có range hợp lệ để trả 206.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "const {start,end}=parseSingleRange(req.headers.range,stat.size);res.status(206).set({\"Content-Range\":`bytes ${start}-${end}/${stat.size}`,\"Accept-Ranges\":\"bytes\"});pipeline(createReadStream(file,{start,end}),res,handleError);",
+        "explanation": "Client gửi Range: bytes=100-199 để lấy đúng đoạn; server trả 206 Partial Content, Content-Range: bytes 100-199/total, Content-Length: 100 và Accept-Ranges: bytes. Không có Range thì có thể trả toàn bộ bằng 200. Range có start vượt size trả 416 với Content-Range: bytes */total.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Tin đường dẫn file từ request",
+        "explanation": "Nối trực tiếp tên client vào path có thể cho phép đọc/ghi ngoài thư mục dự kiến; dùng ID, kiểm quyền và resolve path an toàn."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "MDN HTTP range requests",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Range_requests",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Cú pháp Range, 206 và 416."
+    },
+    {
+      "title": "Node.js fs.createReadStream",
+      "url": "https://nodejs.org/api/fs.html#fscreatereadstreampath-options",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "start/end inclusive và stream."
+    },
+    {
+      "title": "Node.js stream.pipeline",
+      "url": "https://nodejs.org/api/stream.html#streampipelinesource-transforms-destination-callback",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Backpressure và xử lý lỗi."
+    }
+  ],
+  "video": {
+    "videoId": "XBjDhsL2nGc",
+    "url": "https://www.youtube.com/watch?v=XBjDhsL2nGc",
+    "title": "Code a Video Streaming App with Node",
+    "instructor": "WittCode",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Parse một HTTP byte range an toàn",
+      "type": "implement",
+      "instructions": "Export parseSingleRange(header,size). size phải là positive safe integer. Chỉ nhận bytes=start-end, bytes=start- hoặc bytes=-suffix với số thập phân; không nhận multi-range. Trả {start,end} (inclusive); end vượt file thì kẹp vào size-1. Range không thỏa hoặc sai cú pháp ném RangeError để caller trả 416. Đây là logic Range thật; route stream/upload được giải thích ở Learn.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function parseSingleRange(header,size){\n  // Validate size, cú pháp và giới hạn byte.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function parseSingleRange(header,size){if(!Number.isSafeInteger(size)||size<=0||typeof header!==\"string\")throw new RangeError(\"Invalid range\");const m=/^bytes=(\\d*)-(\\d*)$/.exec(header);if(!m||(!m[1]&&!m[2]))throw new RangeError(\"Invalid range\");let start,end;if(!m[1]){const n=Number(m[2]);if(!Number.isSafeInteger(n)||n<=0)throw new RangeError(\"Invalid range\");start=Math.max(0,size-n);end=size-1;}else{start=Number(m[1]);end=m[2]?Number(m[2]):size-1;if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start>=size||end<start)throw new RangeError(\"Invalid range\");end=Math.min(end,size-1);}return {start,end};}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {parseSingleRange}=await importEntry();assert.deepEqual(parseSingleRange(\"bytes=2-4\",10),{start:2,end:4});assert.deepEqual(parseSingleRange(\"bytes=8-\",10),{start:8,end:9});"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {parseSingleRange}=await importEntry();assert.deepEqual(parseSingleRange(\"bytes=2-4\",10),{start:2,end:4});assert.deepEqual(parseSingleRange(\"bytes=8-\",10),{start:8,end:9});"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {parseSingleRange}=await importEntry();assert.deepEqual(parseSingleRange(\"bytes=-3\",10),{start:7,end:9});assert.deepEqual(parseSingleRange(\"bytes=-99\",10),{start:0,end:9});assert.deepEqual(parseSingleRange(\"bytes=8-99\",10),{start:8,end:9});"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {parseSingleRange}=await importEntry();for(const h of [\"bytes=10-\",\"bytes=4-2\",\"bytes=1-2,4-5\",\"bytes=-0\",\"items=1-2\",\"bytes=9007199254740993-\"])assert.throws(()=>parseSingleRange(h,10),RangeError);assert.throws(()=>parseSingleRange(\"bytes=0-\",0),RangeError);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Export parseSingleRange(header,size). size phải là positive safe integer. Chỉ nhận bytes=start-end, bytes=start- hoặc bytes=-suffix với số thập phân; không nhận multi-range. Trả {start,end} (inclusive); end vượt file thì kẹp vào size-1. Range không thỏa hoặc sai cú pháp ném RangeError để caller trả 416. Đây là logic Range thật; route stream/upload được giải thích ở Learn."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Content-Range cho bytes=2-4 của file 10 byte là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "bytes 3-4/10"
+        },
+        {
+          "id": "b",
+          "text": "bytes 2-5/10"
+        },
+        {
+          "id": "c",
+          "text": "bytes 2-4/9"
+        },
+        {
+          "id": "d",
+          "text": "bytes 2-4/10"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "end inclusive và total là kích thước đầy đủ.",
+      "difficulty": "beginner",
+      "testedConcept": "Tải file theo từng vùng byte"
+    },
+    {
+      "id": "q2",
+      "question": "Range hợp lệ trả status nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "201"
+        },
+        {
+          "id": "b",
+          "text": "200"
+        },
+        {
+          "id": "c",
+          "text": "206"
+        },
+        {
+          "id": "d",
+          "text": "304"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "206 Partial Content biểu thị response chỉ chứa một vùng byte.",
+      "difficulty": "beginner",
+      "testedConcept": "Stream và backpressure"
+    },
+    {
+      "id": "q3",
+      "question": "Start vượt size nên trả gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "206"
+        },
+        {
+          "id": "b",
+          "text": "416"
+        },
+        {
+          "id": "c",
+          "text": "204"
+        },
+        {
+          "id": "d",
+          "text": "301"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Range không thỏa, dùng 416 và Content-Range bytes */total.",
+      "difficulty": "beginner",
+      "testedConcept": "Upload phải bị giới hạn"
+    },
+    {
+      "id": "q4",
+      "question": "Upload an toàn cần gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Giới hạn size và kiểm nội dung"
+        },
+        {
+          "id": "b",
+          "text": "Tin MIME từ client"
+        },
+        {
+          "id": "c",
+          "text": "Dùng tên file nguyên gốc"
+        },
+        {
+          "id": "d",
+          "text": "Lưu mọi file public"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Giới hạn và xác minh file trước khi dùng.",
+      "difficulty": "beginner",
+      "testedConcept": "Tải file theo từng vùng byte"
+    }
+  ],
+  "summary": [
+    "Client gửi Range: bytes=100-199 để lấy đúng đoạn; server trả 206 Partial Content, Content-Range: bytes 100-199/total, Content-Length: 100 và Accept-Ranges: bytes.",
+    "Sau khi stat file, fs.Multer hoặc multipart parser cần giới hạn kích thước, số file, tên trường; kiểm nội dung thực thay vì tin MIME/đuôi file từ client."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

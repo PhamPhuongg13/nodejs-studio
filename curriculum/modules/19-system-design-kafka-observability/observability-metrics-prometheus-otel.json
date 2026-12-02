@@ -1,0 +1,251 @@
+{
+  "id": "observability-metrics-prometheus-otel",
+  "moduleId": "19-system-design-kafka-observability",
+  "order": 9,
+  "slug": "observability-metrics-prometheus-otel",
+  "title": "3 Trụ cột Observability: Logs, Metrics (Prometheus) & Tracing (OpenTelemetry)",
+  "description": "Giám sát hệ thống phân tán với Structured Logs, RED Metrics theo chuẩn Prometheus và Distributed Tracing bằng OpenTelemetry.",
+  "objectives": [
+    "Phân biệt vai trò bổ trợ của 3 trụ cột: Metrics (khi nào/bao nhiêu), Tracing (chậm ở bước nào) và Logs (chi tiết gì xảy ra).",
+    "Hiểu 4 kiểu Prometheus metrics (Counter, Gauge, Histogram, Summary) và tránh bùng nổ Cardinality.",
+    "Truyền `traceparent` (W3C Trace Context) xuyên suốt HTTP/Queue để nối trace giữa nhiều services."
+  ],
+  "prerequisites": [
+    "prod-structured-logging-pino",
+    "sysdesign-load-balancing-api-gateway"
+  ],
+  "importance": "P1",
+  "importanceReason": "Khi hệ thống chậm ở p99 hoặc lỗi trên production, Observability cho bạn câu trả lời trong 30 giây thay vì mò mẫm đoán mò.",
+  "estimatedStudyMinutes": 35,
+  "learnContent": {
+    "whyThisMatters": "Logging không thôi không đủ để vẽ biểu đồ p95 latency của toàn cụm hay biết được 1 request đã đi qua Gateway -> Orders -> Postgres -> Redis mất bao nhiêu ms ở mỗi chặng. Kết hợp Prometheus Metrics + OpenTelemetry Tracing + Pino Logs gắn `traceId` là chuẩn công nghiệp hiện nay.",
+    "sections": [
+      {
+        "id": "three-pillars-red",
+        "title": "1. Ba trụ cột & Bộ chỉ số RED (Rate, Errors, Duration)",
+        "calloutType": "concept",
+        "content": "- **Metrics (Prometheus)**: Số liệu nhẹ tổng hợp theo thời gian -> cảnh báo sớm khi **Rate** (RPS), **Errors** (5xx ratio) hoặc **Duration** (p95/p99 latency) vượt ngưỡng.\n- **Tracing (OpenTelemetry)**: Theo dấu 1 request cụ thể thành cây **Trace -> Spans**, chỉ ra chính xác SQL query nào hoặc HTTP call nào chiếm 80% thời gian.\n- **Logs (Pino JSON)**: Gắn `traceId` & `spanId` vào mỗi dòng log để bấm từ một Span lỗi nhảy thẳng ra log chi tiết."
+      },
+      {
+        "id": "metric-types-cardinality",
+        "title": "2. Prometheus Counters, Histograms & Cạm bẫy High Cardinality",
+        "calloutType": "note",
+        "content": "- **Counter**: Chỉ tăng (`http_requests_total`). **Gauge**: Tăng/giảm tức thời (`active_db_connections`). **Histogram**: Gom thời gian vào các `buckets` để server Prometheus tự tính `p50/p95/p99` chéo nhiều instance.\n- **Cạm bẫy High Cardinality**: KHÔNG BAO GIỜ đưa `userId`, `orderId`, hay URL thô `/users/123` vào Prometheus label! Hàng triệu userId sẽ tạo hàng triệu time series làm sập RAM Prometheus. Hãy chuẩn hóa route template thành `/users/:id`."
+      },
+      {
+        "id": "w3c-traceparent",
+        "title": "3. Lan truyền ngữ cảnh với W3C `traceparent`",
+        "calloutType": "tip",
+        "content": "OpenTelemetry dùng header chuẩn `traceparent: 00-<32hex traceId>-<16hex spanId>-01` truyền qua mọi HTTP call và Kafka message headers, giúp tất cả services nối liền một cây Span duy nhất."
+      }
+    ],
+    "underTheHood": "Histogram của Prometheus lưu các bucket đếm tích lũy (`le=\"0.05\"`, `le=\"0.1\"`, ..., `le=\"+Inf\"`), nên dù bạn chạy 10 Node.js instances sau Load Balancer, Prometheus vẫn có thể cộng gộp các bucket bằng `histogram_quantile(0.99, sum(rate(...[5m])) by (le))` để ra p99 chính xác của toàn cụm (điều mà biến Summary tính cục bộ không thể gộp).",
+    "codeExamples": [
+      {
+        "id": "ex-prometheus-text-format",
+        "title": "Xuất chỉ số Counter & Histogram theo chuẩn text exposition",
+        "language": "javascript",
+        "code": "export function formatCounterMetric(name, labels, value) {\n  const lbl = Object.entries(labels).map(([k, v]) => `${k}=\"${v}\"`).join(',');\n  return `${name}{${lbl}} ${value}`;\n}\nconsole.log(formatCounterMetric('http_requests_total', { method: 'GET', route: '/orders/:id', status: '200' }, 42));",
+        "explanation": "Luôn dùng route pattern `/orders/:id` làm label thay vì giá trị động `/orders/9981`.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Đặt `req.originalUrl` hoặc `userId` làm label trong Prometheus metric",
+        "wrongCode": "httpRequestsCounter.inc({ path: req.originalUrl, userId: req.user.id }); // Làm nổ RAM TSDB!",
+        "rightCode": "httpRequestsCounter.inc({ method: req.method, route: req.route?.path ?? 'unmatched', status: String(res.statusCode) });",
+        "explanation": "Số lượng tổ hợp label (cardinality) phải nhỏ và hữu hạn."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "OpenTelemetry Docs — Node.js Getting Started",
+      "url": "https://opentelemetry.io/docs/languages/js/getting-started/nodejs/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Hướng dẫn chính thức tích hợp OpenTelemetry SDK và auto-instrumentation cho Express/HTTP Node.js."
+    },
+    {
+      "title": "Prometheus Docs — Metric and Label Naming & Best Practices",
+      "url": "https://prometheus.io/docs/practices/naming/",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Quy ước đặt tên metrics, sử dụng Histogram và tránh bùng nổ cardinality."
+    }
+  ],
+  "video": {
+    "videoId": "NbVVZlSsvvM",
+    "url": "https://www.youtube.com/watch?v=NbVVZlSsvvM",
+    "title": "OpenTelemetry in Node.js - Traces, Metrics and Logs",
+    "instructor": "Better Stack",
+    "publishedAt": "2024-08-01",
+    "duration": "38:04",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Hướng dẫn chi tiết 3 trụ cột OpenTelemetry (Traces, Metrics, Logs) trong Node.js hiện đại."
+  },
+  "videoSelectionReason": "Better Stack trình bày trọn vẹn cách gắn Traces, Metrics và Correlated Logs trong một ứng dụng Node.js.",
+  "codeExercises": [
+    {
+      "id": "ex-metrics-and-traceparent",
+      "title": "Xây dựng RED Metrics Collector (Histogram + Safe Route Labels) & Traceparent Helper",
+      "type": "implement",
+      "instructions": "Hoàn thiện `createObservabilityTracker(bucketsMs = [10, 50, 200])` trong `index.js`:\n- `normalizeRoute(path)`: Thay thế các đoạn chỉ gồm chữ số (`/123`) hoặc UUID thành `/:id` để chống high cardinality (VD: `/api/orders/987/items/45` -> `/api/orders/:id/items/:id`).\n- `parseOrCreateTraceparent(header)`: Nếu `header` khớp định dạng `^00-([0-9a-f]{32})-([0-9a-f]{16})-[0-9a-f]{2}$`, giữ nguyên `traceId` và sinh `spanId` mới 16 hex; ngược lại sinh mới cả `traceId` (32 hex) và `spanId` (16 hex), trả về `{ traceId, spanId, traceparent: '00-' + traceId + '-' + spanId + '-01' }`.\n- `recordHttpRequest({ method, path, statusCode, durationMs })`: Chuẩn hóa route, tăng counter theo khóa `method|route|statusClass` (VD `2xx`, `4xx`, `5xx`), và cập nhật các Prometheus histogram bucket (`le` tích lũy <= `durationMs`, cộng thêm `'+Inf'`).\n- `snapshot()`: Trả về `{ counts, buckets }` (`buckets` chứa số đếm từng ngưỡng bucket + `'+Inf'`).",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import crypto from 'node:crypto';\n\nexport function normalizeRoute(path) {\n  throw new Error('Not implemented yet');\n}\n\nexport function parseOrCreateTraceparent(header) {\n  throw new Error('Not implemented yet');\n}\n\nexport function createObservabilityTracker(bucketsMs = [10, 50, 200]) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import crypto from 'node:crypto';\n\nconst TRACEPARENT_RE = /^00-([0-9a-f]{32})-([0-9a-f]{16})-[0-9a-f]{2}$/;\nconst UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\n\nexport function normalizeRoute(path) {\n  const clean = String(path).split('?')[0];\n  return clean\n    .split('/')\n    .map((seg) => (/^\\d+$/.test(seg) || UUID_RE.test(seg) ? ':id' : seg))\n    .join('/');\n}\n\nexport function parseOrCreateTraceparent(header) {\n  const m = typeof header === 'string' ? TRACEPARENT_RE.exec(header.trim()) : null;\n  const traceId = m ? m[1] : crypto.randomBytes(16).toString('hex');\n  const spanId = crypto.randomBytes(8).toString('hex');\n  return {\n    traceId,\n    spanId,\n    traceparent: `00-${traceId}-${spanId}-01`,\n  };\n}\n\nexport function createObservabilityTracker(bucketsMs = [10, 50, 200]) {\n  const sorted = [...bucketsMs].sort((a, b) => a - b);\n  const counts = {};\n  const buckets = { '+Inf': 0 };\n  for (const b of sorted) buckets[String(b)] = 0;\n\n  return {\n    recordHttpRequest({ method, path, statusCode, durationMs }) {\n      const route = normalizeRoute(path);\n      const statusClass = `${Math.floor(statusCode / 100)}xx`;\n      const key = `${String(method).toUpperCase()}|${route}|${statusClass}`;\n      counts[key] = (counts[key] ?? 0) + 1;\n      for (const b of sorted) {\n        if (durationMs <= b) buckets[String(b)] += 1;\n      }\n      buckets['+Inf'] += 1;\n    },\n    snapshot() {\n      return { counts: { ...counts }, buckets: { ...buckets } };\n    },\n  };\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-normalize-route-and-traceparent",
+          "name": "Chuẩn hóa ID số/UUID thành :id và giữ nguyên traceId từ traceparent hợp lệ",
+          "testCode": "const { normalizeRoute, parseOrCreateTraceparent } = await importEntry();\nassert.equal(normalizeRoute('/api/orders/12345/items/550e8400-e29b-41d4-a716-446655440000?x=1'), '/api/orders/:id/items/:id');\nconst incomingTrace = '0123456789abcdef0123456789abcdef';\nconst traceCtx = parseOrCreateTraceparent(`00-${incomingTrace}-0123456789abcdef-01`);\nassert.equal(traceCtx.traceId, incomingTrace);\nassert.match(traceCtx.spanId, /^[0-9a-f]{16}$/);\nassert.notEqual(traceCtx.spanId, '0123456789abcdef');"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-histogram-cumulative-and-fresh-trace",
+          "name": "Cộng dồn Prometheus Histogram buckets đúng và tự tạo traceId mới khi header thiếu/sai",
+          "testCode": "const { parseOrCreateTraceparent, createObservabilityTracker } = await importEntry();\nconst fresh = parseOrCreateTraceparent('invalid');\nassert.match(fresh.traceparent, /^00-[0-9a-f]{32}-[0-9a-f]{16}-01$/);\nconst tracker = createObservabilityTracker([10, 50]);\ntracker.recordHttpRequest({ method: 'get', path: '/users/1', statusCode: 200, durationMs: 8 });\ntracker.recordHttpRequest({ method: 'get', path: '/users/2', statusCode: 201, durationMs: 40 });\ntracker.recordHttpRequest({ method: 'post', path: '/orders', statusCode: 502, durationMs: 120 });\nconst snap = tracker.snapshot();\nassert.equal(snap.counts['GET|/users/:id|2xx'], 2);\nassert.equal(snap.counts['POST|/orders|5xx'], 1);\nassert.equal(snap.buckets['10'], 1);\nassert.equal(snap.buckets['50'], 2);\nassert.equal(snap.buckets['+Inf'], 3);"
+        }
+      ],
+      "hints": [
+        "Prometheus histogram dùng đếm tích lũy: 1 request 8ms sẽ cộng vào cả bucket `10`, `50` và `'+Inf'`.",
+        "Nhớ bỏ query string `?a=b` trong `normalizeRoute` trước khi tách theo `'/'`."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 3000,
+      "expectedBehavior": "Chống high cardinality, cộng dồn RED Histogram và lan truyền W3C traceparent."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Tại sao không được đưa `userId` hoặc `/orders/849201` (URL chứa ID thật) vào làm label của Prometheus counter?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì Node.js cấm dùng chuỗi làm key"
+        },
+        {
+          "id": "b",
+          "text": "Vì Prometheus chỉ đọc được số nguyên âm"
+        },
+        {
+          "id": "c",
+          "text": "Gây bùng nổ High Cardinality: tạo ra hàng triệu time series riêng biệt làm cạn kiệt RAM của Prometheus"
+        },
+        {
+          "id": "d",
+          "text": "Làm giảm tốc độ mạng HTTPS"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Mỗi tổ hợp giá trị label là một chuỗi thời gian (time series) mới phải lập chỉ mục trong RAM/TSDB của Prometheus.",
+      "misconceptionNote": "Thông tin định danh chi tiết (`userId`, `requestId`) thuộc về Structured Logs và Trace Span Attributes, không phải Prometheus labels.",
+      "difficulty": "beginner",
+      "testedConcept": "Prometheus cardinality"
+    },
+    {
+      "id": "q2",
+      "question": "Vì sao tính phân vị `p99` trên nhiều server Node.js phải dùng Prometheus **Histogram** thay vì tự tính trung bình cộng `p99` của từng máy?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì JSON không chứa được số thực"
+        },
+        {
+          "id": "b",
+          "text": "Vì Histogram dùng ít CPU hơn Gauge 1000 lần"
+        },
+        {
+          "id": "c",
+          "text": "Vì Gauge chỉ lưu chuỗi text"
+        },
+        {
+          "id": "d",
+          "text": "Không thể lấy trung bình cộng của các percentiles; chỉ các Histogram buckets cộng dồn được mới tính được `histogram_quantile` toàn cụm chính xác"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Số đếm trong các khoảng `le` có tính cộng tuyến tính xuyên mọi instance, cho phép tính phân vị gộp chính xác ở server Prometheus.",
+      "misconceptionNote": "Nếu 1 máy nhận 10 request và máy kia nhận 10,000 request, trung bình cộng p99 hai máy hoàn toàn sai lệch.",
+      "difficulty": "intermediate",
+      "testedConcept": "Histogram aggregation"
+    },
+    {
+      "id": "q3",
+      "question": "Làm sao nối liền log của Service A và Service B cho cùng 1 yêu cầu người dùng?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Lan truyền `traceId` qua header `traceparent` (OpenTelemetry) và tự động gắn `traceId` đó vào mọi log JSON"
+        },
+        {
+          "id": "b",
+          "text": "Dùng `console.log(new Date())` và đoán theo giây"
+        },
+        {
+          "id": "c",
+          "text": "Gửi toàn bộ file log qua cookie trình duyệt"
+        },
+        {
+          "id": "d",
+          "text": "Dùng chung một biến global JS giữa hai server khác nhau"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "W3C Trace Context + Log Correlation cho phép lọc toàn bộ nhật ký liên service chỉ bằng một `traceId`.",
+      "misconceptionNote": "Trong Node.js, OpenTelemetry sử dụng `AsyncLocalStorage` để giữ `traceId` xuyên suốt các lời gọi `async/await` mà không cần truyền tay qua mọi hàm.",
+      "difficulty": "beginner",
+      "testedConcept": "Distributed trace correlation"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Trong Node.js, OpenTelemetry tự động giữ đúng ngữ cảnh `traceId` và `spanId` xuyên suốt hàng loạt lệnh `await` bất đồng bộ mà không cần truyền `ctx` vào mọi hàm nhờ cơ chế core nào?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "`AsyncLocalStorage` trong module `node:async_hooks`"
+        },
+        {
+          "id": "b",
+          "text": "Biến `globalThis.currentTraceId`"
+        },
+        {
+          "id": "c",
+          "text": "Lưu vào `localStorage` của trình duyệt"
+        },
+        {
+          "id": "d",
+          "text": "Đọc lại file log trên ổ đĩa mỗi lần query"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "`AsyncLocalStorage` tự động lan truyền context theo chuỗi async của từng request độc lập.",
+      "misconceptionNote": "Không bao giờ dùng biến module/global thường để giữ `traceId` cho async server vì các request xen kẽ nhau sẽ ghi đè nhầm lẫn.",
+      "difficulty": "intermediate",
+      "testedConcept": "AsyncLocalStorage trace propagation"
+    }
+  ],
+  "summary": [
+    "Metrics (RED Histogram) cảnh báo triệu chứng toàn cụm; Traces tìm nút cổ chai theo Span; Logs gắn `traceId` giữ ngữ cảnh chi tiết.",
+    "Tuyệt đối chuẩn hóa route (`/users/:id`) để tránh bùng nổ High Cardinality trong Prometheus."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

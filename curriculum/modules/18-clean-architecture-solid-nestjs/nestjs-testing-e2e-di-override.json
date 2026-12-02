@@ -1,0 +1,212 @@
+{
+  "id": "nestjs-testing-e2e-di-override",
+  "moduleId": "18-clean-architecture-solid-nestjs",
+  "order": 8,
+  "slug": "nestjs-testing-e2e-di-override",
+  "title": "Testing trong NestJS: Test.createTestingModule & Provider Overrides",
+  "description": "Tận dụng IoC Container của NestJS để viết Unit Test và E2E Test nhanh bằng overrideProvider().useValue() hoặc ephemeral SQLite DB.",
+  "objectives": [
+    "Hiểu cách `Test.createTestingModule(...).overrideProvider(Port).useValue(fake).compile()` thay thế hạ tầng bên ngoài trong test.",
+    "Phân biệt Unit Test một Service (mock Port) với Integration/E2E Test toàn bộ HTTP pipeline (kích hoạt Guards/Pipes/Filters + `:memory:` DB).",
+    "Đảm bảo đóng app (`await app.close()`) trong `afterAll` để tránh leaked handles."
+  ],
+  "prerequisites": [
+    "nestjs-config-validation-database",
+    "test-supertest-express5-integration"
+  ],
+  "importance": "P2",
+  "importanceReason": "Giá trị thực dụng lớn nhất của DI trong NestJS là khả năng hoán đổi repository/external API bằng `.overrideProvider()` trong 1 dòng khi viết automated tests.",
+  "estimatedStudyMinutes": 30,
+  "learnContent": {
+    "whyThisMatters": "Nếu bạn test một luồng đặt hàng gọi Stripe và gửi Email thật mỗi lần chạy CI, bộ test vừa chậm vừa tốn tiền vừa flaky. Nhờ IoC container, bạn giữ nguyên toàn bộ Guards, Pipes, Interceptors, Exception Filters và Service thật, chỉ hoán đổi `PaymentGateway` bằng fake deterministic.",
+    "sections": [
+      {
+        "id": "override-provider-testing",
+        "title": "1. `overrideProvider` & `overrideGuard` trong TestingModule",
+        "calloutType": "concept",
+        "content": "- **`overrideProvider(MailerPort).useValue(fakeMailer)`**: Thay thế adapter hạ tầng mà không đụng vào code production.\n- **`overrideGuard(JwtAuthGuard).useValue({ canActivate: () => true })`**: Tiện cho test nghiệp vụ route, nhưng nhớ viết riêng ít nhất 1 bộ E2E test giữ **Guard thật** để kiểm chứng `401`/`403`!"
+      }
+    ],
+    "underTheHood": "`TestingModule` tạo một bản đồ DI cô lập hoàn toàn cho từng test suite, cho phép ghi đè provider trước bước `.compile()`, sau đó `.createNestApplication()` để dựng app HTTP test với Supertest.",
+    "codeExamples": [
+      {
+        "id": "ex-override-pattern",
+        "title": "Mẫu Test.createTestingModule với overrideProvider",
+        "language": "javascript",
+        "code": "// const mod = await Test.createTestingModule({ imports: [AppModule] })\n//   .overrideProvider('Mailer').useValue({ send: async () => true })\n//   .compile();\nconsole.log('DI override keeps guards, pipes, and services real while swapping external I/O');",
+        "explanation": "Thay vì mock cả thế giới, chỉ override đúng điểm tiếp xúc với dịch vụ bên ngoài.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Override luôn cả AuthGuard ở mọi file E2E khiến lỗ hổng bảo mật `401` không bao giờ bị phát hiện",
+        "wrongCode": "// Mọi file test đều .overrideGuard(AuthGuard).useValue({ canActivate: () => true })",
+        "rightCode": "// Luôn giữ AuthGuard thật trong bộ test security/authz để kiểm tra 401/403 và IDOR.",
+        "explanation": "Nếu mọi test đều tắt Guard, một PR vô tình xóa `@UseGuards(AuthGuard)` sẽ lọt qua CI xanh rờn!"
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "NestJS Official Docs: Testing",
+      "url": "https://docs.nestjs.com/fundamentals/testing",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Đặc tả chính thức Test.createTestingModule, overrideProvider, overrideGuard và Supertest E2E."
+    },
+    {
+      "title": "Vitest Official Docs: Guide",
+      "url": "https://vitest.dev/guide/",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Chạy NestJS TestingModule nhanh hơn với Vitest."
+    }
+  ],
+  "video": {
+    "videoId": "21_I-12f5JE",
+    "url": "https://www.youtube.com/watch?v=21_I-12f5JE",
+    "title": "NestJS Course for Beginners - Build Server-Side Applications",
+    "instructor": "freeCodeCamp.org",
+    "publishedAt": "2022-05-01",
+    "duration": "1:27:39",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Trình bày trọn vẹn vòng đời NestJS module và chiến lược test với DI overrides."
+  },
+  "videoSelectionReason": "Củng cố thực hành kiểm thử NestJS với DI provider overrides.",
+  "codeExercises": [
+    {
+      "id": "ex-di-testing-builder",
+      "title": "Xây dựng TestingModule Builder với overrideProvider().useValue().compile()",
+      "type": "implement",
+      "instructions": "Hoàn thiện `createTestModuleBuilder(moduleDef)` trong `index.ts` theo phong cách Fluent API của `Test.createTestingModule`:\n- `moduleDef`: `{ providers: Record<string, (resolve) => unknown> }`.\n- `.overrideProvider(token)` trả về `{ useValue(val) }` (ghi đè provider bằng giá trị giả lập, trả về chính `builder` để chain tiếp!).\n- `.compile()`: Khởi tạo tất cả providers (ưu tiên bản đã override thay vì factory gốc!), phát hiện thiếu dependency (`Missing provider: ...`), trả về `{ get(token) }` để test lấy instance Service thật đã được tiêm fake dependency.",
+      "entryFile": "index.ts",
+      "starterFiles": {
+        "index.ts": "export function createTestModuleBuilder(moduleDef: { providers: Record<string, (resolve: (t: string) => unknown) => unknown> }) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.ts": "export function createTestModuleBuilder(moduleDef: { providers: Record<string, (resolve: (t: string) => unknown) => unknown> }) {\n  const overrides = new Map<string, unknown>();\n\n  const builder = {\n    overrideProvider(token: string) {\n      return {\n        useValue(fakeVal: unknown) {\n          overrides.set(token, fakeVal);\n          return builder;\n        },\n      };\n    },\n    compile() {\n      const cache = new Map<string, unknown>(overrides.entries());\n      const resolving = new Set<string>();\n      function resolve(token: string): unknown {\n        if (cache.has(token)) return cache.get(token);\n        const factory = moduleDef.providers[token];\n        if (!factory) throw new Error(`Missing provider: ${token}`);\n        if (resolving.has(token)) throw new Error(`Circular dependency: ${token}`);\n        resolving.add(token);\n        try {\n          const val = factory(resolve);\n          cache.set(token, val);\n          return val;\n        } finally {\n          resolving.delete(token);\n        }\n      }\n      for (const token of Object.keys(moduleDef.providers)) {\n        resolve(token);\n      }\n      return {\n        get<T = unknown>(token: string): T {\n          if (!cache.has(token)) throw new Error(`Missing provider: ${token}`);\n          return cache.get(token) as T;\n        },\n      };\n    },\n  };\n\n  return builder;\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-override-provider",
+          "name": "overrideProvider().useValue() thay thế Mailer thật nhưng giữ nguyên AuthService thật",
+          "testCode": "const { createTestModuleBuilder } = await importEntry();\nlet realMailerCalled = 0;\nconst sent = [];\nconst mod = createTestModuleBuilder({\n  providers: {\n    Mailer: () => ({ send: () => { realMailerCalled++; } }),\n    AuthService: (r) => ({ register: (email) => { r('Mailer').send(email); return { email }; } }),\n  },\n}).overrideProvider('Mailer').useValue({ send: (e) => sent.push(e) }).compile();\nconst auth = mod.get('AuthService');\nauth.register('a@b.com');\nassert.equal(realMailerCalled, 0);\nassert.deepEqual(sent, ['a@b.com']);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-missing-provider-error",
+          "name": "Báo lỗi rõ ràng khi token thiếu hoặc lấy provider không tồn tại",
+          "testCode": "const { createTestModuleBuilder } = await importEntry();\nassert.throws(() => createTestModuleBuilder({ providers: { Svc: (r) => r('MissingRepo') } }).compile(), /Missing provider: MissingRepo/);\nconst m = createTestModuleBuilder({ providers: { A: () => 1 } }).compile();\nassert.throws(() => m.get('B'), /Missing provider: B/);"
+        }
+      ],
+      "hints": [
+        "Đưa tất cả các cặp `(token, fakeVal)` từ `overrides` vào `cache` ngay khi bắt đầu `compile()`.",
+        "Hàm `useValue` phải trả về `builder` để hỗ trợ chaining nhiều `.overrideProvider(...)`."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Fluent TestingModule builder cho phép hoán đổi providers khi test."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Trong `Test.createTestingModule`, khi bạn dùng `.overrideProvider(EmailService).useValue(fakeEmail)`, điều gì xảy ra?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Test phải gọi SMTP thật mới qua được"
+        },
+        {
+          "id": "b",
+          "text": "Toàn bộ Controller đều bị tắt"
+        },
+        {
+          "id": "c",
+          "text": "File code production trên ổ đĩa bị ghi đè"
+        },
+        {
+          "id": "d",
+          "text": "IoC Container giữ nguyên các Service/Controller thật khác và chỉ tiêm `fakeEmail` vào những nơi cần `EmailService`"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "`overrideProvider` chỉ tác động lên `TestingModule` cô lập trong bộ nhớ của test suite đó.",
+      "misconceptionNote": "Chỉ nên mock/override biên hạ tầng ngoài (SMTP, Payment API); giữ nguyên logic nghiệp vụ và SQL test DB.",
+      "difficulty": "beginner",
+      "testedConcept": "overrideProvider"
+    },
+    {
+      "id": "q2",
+      "question": "Lỗi nào thường gặp nếu tắt `AuthGuard` bằng `.overrideGuard()` trong TẤT CẢ các file test E2E?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "SQLite tự động xóa bảng"
+        },
+        {
+          "id": "b",
+          "text": "Test chạy chậm hơn 100 lần"
+        },
+        {
+          "id": "c",
+          "text": "Không phát hiện được lỗi thiếu `@UseGuards` hoặc sai logic phân quyền RBAC trên route mới"
+        },
+        {
+          "id": "d",
+          "text": "Port 3000 bị khóa vĩnh viễn"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Phải có các test giữ nguyên AuthGuard thật kiểm chứng đầy đủ các kịch bản 401/403 và IDOR.",
+      "misconceptionNote": "Không được tắt bảo mật trong toàn bộ bộ test chỉ để tiện viết request.",
+      "difficulty": "intermediate",
+      "testedConcept": "Auth Guard E2E testing"
+    },
+    {
+      "id": "q3",
+      "question": "Tại sao cần gọi `await app.close()` ở `afterAll` sau khi chạy NestJS E2E tests?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để xóa file test"
+        },
+        {
+          "id": "b",
+          "text": "Để đóng HTTP server, kết nối DB/Redis và timer đang mở, tránh treo tiến trình test runner"
+        },
+        {
+          "id": "c",
+          "text": "Để biên dịch lại TypeScript"
+        },
+        {
+          "id": "d",
+          "text": "Để tăng RAM heap"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Active handles (DB pools, Redis sockets, timers) chưa đóng làm Vitest/Jest không thoát sạch hoặc gây warning.",
+      "misconceptionNote": "Đừng lạm dụng `--forceExit` để che giấu lỗi rò rỉ kết nối trong teardown.",
+      "difficulty": "beginner",
+      "testedConcept": "Test teardown lifecycle"
+    }
+  ],
+  "summary": [
+    "Dùng `overrideProvider` để cách ly external services mà vẫn kiểm chứng toàn bộ tầng DI & Pipe/Filter.",
+    "Luôn có test giữ nguyên AuthGuard thật và gọi `app.close()` trong teardown."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS",
+    "NestJS": "11.x Testing"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

@@ -1,0 +1,248 @@
+{
+  "id": "test-fixtures-factories-seeds",
+  "moduleId": "14-automated-testing",
+  "order": 7,
+  "slug": "test-fixtures-factories-seeds",
+  "title": "Test Data Factories, Builders & Deterministic Seeds",
+  "description": "Tạo dữ liệu test tái sử dụng gọn nhẹ và ổn định.",
+  "objectives": [
+    "Giải thích vai trò của Test Data Factories, Builders & Deterministic Seeds trong chất lượng backend.",
+    "Áp dụng factory có default có ý nghĩa vào một trường hợp thực tế.",
+    "Viết và kiểm tra hành vi factory user với id xác định bằng assertion cụ thể.",
+    "Nhận diện lỗi thường gặp và chọn cách kiểm chứng phù hợp."
+  ],
+  "prerequisites": [
+    "test-ephemeral-sqlite-postgres-dbs"
+  ],
+  "importance": "P1",
+  "importanceReason": "P1 vì test data tự phát dễ khó đọc và phụ thuộc ID/thời gian ngẫu nhiên. Factory và seed xác định giúp suite lặp lại được, dễ mở rộng các nhánh nghiệp vụ.",
+  "estimatedStudyMinutes": 25,
+  "learnContent": {
+    "whyThisMatters": "P1 vì test data tự phát dễ khó đọc và phụ thuộc ID/thời gian ngẫu nhiên. Factory và seed xác định giúp suite lặp lại được, dễ mở rộng các nhánh nghiệp vụ.",
+    "sections": [
+      {
+        "id": "concept-1",
+        "title": "Factory có default có ý nghĩa",
+        "content": "Một factory tạo object hợp lệ mặc định và cho override đúng field cần test. Mỗi lần gọi trả object mới để tránh mutation chung.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "concept-2",
+        "title": "Seed có thứ tự rõ",
+        "content": "Dùng ID hoặc timestamp cố định khi có thể; nếu cần RNG thì truyền seed vào generator. Test failure phải tái tạo được bằng cùng seed.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "concept-3",
+        "title": "Fixture tại ranh giới DB",
+        "content": "Seed bằng prepared statement, kiểm constraint thật; setup mỗi test tạo DB mới. Không chia sẻ mutable fixture giữa case.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Trong Test Data Factories, Builders & Deterministic Seeds, phép thử chỉ đáng tin khi test tự dựng dữ liệu và quan sát kết quả thật. SandboxRunner chạy Node 24 với quyền giới hạn; bài tập dùng đúng sqlite-lab để kiểm logic mà không phụ thuộc dịch vụ ngoài.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ: Factory user với ID xác định",
+        "language": "javascript",
+        "code": "export function createUserFactory(start=1) {\n  let id=start;\n  return {next(overrides={}) {\n    const current=id++;\n    return {email:`user${current}@example.com`,role:\"member\",...overrides,id:current};\n  }};\n}",
+        "explanation": "Ví dụ thể hiện hành vi cần kiểm: Export createUserFactory(start=1).next(overrides={}) trả user {id,email,role:\"member\"}; id tăng tuần tự, email mặc định user<ID>@example.com. Override email/role được nhưng không được thay id. Mỗi kết quả là object mới.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Nhầm phạm vi kiểm thử",
+        "explanation": "Dùng Math.random() tạo email trong test mà không lưu seed; lỗi hiếm gần như không thể tái hiện."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js SQLite API",
+      "url": "https://nodejs.org/api/sqlite.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Hợp đồng DatabaseSync, prepared statements và database :memory:."
+    },
+    {
+      "title": "Node.js Test Runner API",
+      "url": "https://nodejs.org/api/test.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tài liệu chính thức mô tả test, mock, coverage và vòng đời runner."
+    }
+  ],
+  "video": {
+    "videoId": "r5L1XRZaCR0",
+    "title": "Testing Express REST API With Jest & Supertest",
+    "instructor": "TomDoesTech",
+    "duration": "55:43",
+    "language": "en",
+    "url": "https://www.youtube.com/watch?v=r5L1XRZaCR0",
+    "publishedAt": "Chưa xác minh",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video Testing Express REST API With Jest & Supertest minh họa công cụ kiểm thử liên quan; phần Test Data Factories, Builders & Deterministic Seeds được đối chiếu với tài liệu chính thức, nhất là điểm khác với Node 24 và Express 5."
+  },
+  "videoSelectionReason": "Video đã có metadata trong playlists-catalog.md; tài liệu chính thức bổ sung chi tiết hiện đại cho Test Data Factories, Builders & Deterministic Seeds.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Factory user với ID xác định",
+      "type": "implement",
+      "instructions": "Export createUserFactory(start=1).next(overrides={}) trả user {id,email,role:\"member\"}; id tăng tuần tự, email mặc định user<ID>@example.com. Override email/role được nhưng không được thay id. Mỗi kết quả là object mới.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function createUserFactory(start=1) {\n  return {next(overrides={}) {\n    return undefined;\n  }};\n}"
+      },
+      "referenceSolution": {
+        "index.js": "export function createUserFactory(start=1) {\n  let id=start;\n  return {next(overrides={}) {\n    const current=id++;\n    return {email:`user${current}@example.com`,role:\"member\",...overrides,id:current};\n  }};\n}"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Hành vi chính",
+          "testCode": "const {createUserFactory}=await importEntry();const f=createUserFactory();assert.deepEqual(f.next(),{id:1,email:\"user1@example.com\",role:\"member\"});assert.equal(f.next().id,2);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Ranh giới và lỗi",
+          "testCode": "const {createUserFactory}=await importEntry();const f=createUserFactory(7);const u=f.next({role:\"admin\",id:99});assert.equal(u.id,7);assert.equal(u.role,\"admin\");assert.equal(f.next().id,8);"
+        }
+      ],
+      "hints": [
+        "Xác định input, output và trạng thái lỗi của factory user với id xác định.",
+        "Kiểm nhánh lỗi và tài nguyên cần đóng trong finally."
+      ],
+      "executionProfile": "sqlite-lab",
+      "timeLimitMs": 5000,
+      "expectedBehavior": "Export createUserFactory(start=1).next(overrides={}) trả user {id,email,role:\"member\"}; id tăng tuần tự, email mặc định user<ID>@example.com. Override email/role được nhưng không được thay id. Mỗi kết quả là object mới."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Factory nên tạo gì mỗi lần gọi?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "ID ngẫu nhiên không ghi lại"
+        },
+        {
+          "id": "b",
+          "text": "Cùng object mutable"
+        },
+        {
+          "id": "c",
+          "text": "Object mới hợp lệ"
+        },
+        {
+          "id": "d",
+          "text": "Production row"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Object mới tránh case khác sửa fixture chung.",
+      "difficulty": "beginner",
+      "testedConcept": "Factory nên tạo gì mỗi lần gọi?"
+    },
+    {
+      "id": "q2",
+      "question": "Seed deterministic giúp gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Bỏ assertions"
+        },
+        {
+          "id": "b",
+          "text": "Tự tăng coverage"
+        },
+        {
+          "id": "c",
+          "text": "Bỏ cleanup"
+        },
+        {
+          "id": "d",
+          "text": "Tái hiện lỗi với cùng dữ liệu"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Dữ liệu lặp lại ổn định giúp debug failure.",
+      "difficulty": "beginner",
+      "testedConcept": "Seed deterministic giúp gì?"
+    },
+    {
+      "id": "q3",
+      "question": "Override field nào nên được phép trong bài lab?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Email và role, nhưng không đổi ID tuần tự"
+        },
+        {
+          "id": "b",
+          "text": "Mọi field kể cả id"
+        },
+        {
+          "id": "c",
+          "text": "Không field nào"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ function name"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "ID do factory quản lý để bảo đảm tính xác định và không trùng.",
+      "difficulty": "intermediate",
+      "testedConcept": "Override field nào nên được phép trong bài lab?"
+    },
+    {
+      "id": "q4",
+      "question": "Vì sao seed nên qua DB thật ở integration test?",
+      "type": "debugging",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để test dùng chung production data"
+        },
+        {
+          "id": "b",
+          "text": "Kiểm cả schema và constraints"
+        },
+        {
+          "id": "c",
+          "text": "Để bỏ transaction"
+        },
+        {
+          "id": "d",
+          "text": "Để tránh prepared statements"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Fixture qua DB thật cho thấy ràng buộc SQL có được thực thi.",
+      "difficulty": "intermediate",
+      "testedConcept": "Vì sao seed nên qua DB thật ở integration test?"
+    }
+  ],
+  "summary": [
+    "Một factory tạo object hợp lệ mặc định và cho override đúng field cần test.",
+    "Dùng ID hoặc timestamp cố định khi có thể; nếu cần RNG thì truyền seed vào generator.",
+    "Seed bằng prepared statement, kiểm constraint thật; setup mỗi test tạo DB mới."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "express": "5",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

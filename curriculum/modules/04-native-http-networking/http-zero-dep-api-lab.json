@@ -1,0 +1,283 @@
+{
+  "id": "http-zero-dep-api-lab",
+  "moduleId": "04-native-http-networking",
+  "order": 10,
+  "slug": "http-zero-dep-api-lab",
+  "title": "Mini-Lab: Zero-Dependency CRUD JSON API với node:http",
+  "description": "Xây dựng REST API hoàn chỉnh chỉ dùng built-in node:http trước khi học Express.",
+  "prerequisites": [
+    "http-body-streaming-payload-limits"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 50,
+  "objectives": [
+    "Giải thích và áp dụng ghép các mảnh node:http trong Node.js.",
+    "Giải thích và áp dụng hợp đồng crud trong Node.js.",
+    "Giải thích và áp dụng an toàn và vòng đời trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Xây dựng REST API hoàn chỉnh chỉ dùng built-in node:http trước khi học Express. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Ghép các mảnh node:http",
+        "content": "createServer nhận req/res; dùng URL để route theo pathname, kiểm tra method rồi gửi status, Content-Type và JSON nhất quán. Với resource /tasks/:id, tách ID khỏi path và không coi mọi path là hợp lệ.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Hợp đồng CRUD",
+        "content": "GET /tasks trả danh sách; POST /tasks tạo task hợp lệ và trả 201; GET /tasks/:id trả 200 hoặc 404; DELETE /tasks/:id trả 204 hoặc 404. 400 dành cho body sai; 405 cho method không được hỗ trợ trên route đã biết.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "An toàn và vòng đời",
+        "content": "Giới hạn body trước JSON.parse; không để lỗi async thành unhandled rejection. Tách handler và storage để test; Map trong bộ nhớ chỉ phù hợp lab vì mất dữ liệu sau restart. Một API thực tế cần persistent store, auth, logging không lộ dữ liệu và shutdown sạch.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "node:http không tự parse body, route hoặc gửi JSON. Handler phải gọi res.end đúng một lần ở mọi nhánh. Bài lab triển khai route function với request body đã được giới hạn và parse ở lớp ngoài; có thể gắn vào createServer để chạy cục bộ.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "import {createServer} from \"node:http\";import {route} from \"./index.js\";const tasks=new Map();createServer(async(req,res)=>{try{const body=await readLimitedJson(req,65536);const result=route({method:req.method,path:new URL(req.url,\"http://local\").pathname,body},tasks);res.writeHead(result.status,{\"content-type\":\"application/json\"});res.end(result.status===204?undefined:JSON.stringify(result.body))}catch{res.writeHead(400);res.end()}}).listen(3000);",
+        "explanation": "createServer nhận req/res; dùng URL để route theo pathname, kiểm tra method rồi gửi status, Content-Type và JSON nhất quán. Với resource /tasks/:id, tách ID khỏi path và không coi mọi path là hợp lệ.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Chỉ lưu Map rồi gọi là hoàn chỉnh",
+        "explanation": "Map mất dữ liệu khi restart; lab dạy routing/semantics, app thật cần lưu bền và kiểm soát truy cập."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js Anatomy of HTTP Transaction",
+      "url": "https://nodejs.org/learn/http/anatomy-of-an-http-transaction",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Request và response API."
+    },
+    {
+      "title": "Node.js HTTP",
+      "url": "https://nodejs.org/api/http.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "createServer, status và headers."
+    }
+  ],
+  "video": {
+    "videoId": "mV2y_3irbKk",
+    "url": "https://www.youtube.com/watch?v=mV2y_3irbKk",
+    "title": "NodeJS APIs without Express",
+    "instructor": "Brian Childress",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "CRUD route core cho API tasks",
+      "type": "implement",
+      "instructions": "Viết route({method,path,body}, tasks) với tasks là Map. GET /tasks trả {items:[...values]}; POST /tasks yêu cầu body.id và body.title là string không rỗng, trả 201 {task}; GET /tasks/:id trả 200 {task} hoặc 404; DELETE /tasks/:id trả 204 không body hoặc 404. Method khác trên route đã biết trả 405; path khác 404. Không tự tạo ID trong hàm để test xác định. Đây là route core; ví dụ Learn chỉ cách nối vào node:http và đọc body với giới hạn.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function route(request,tasks){\n  // Route GET, POST và DELETE.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function route({method,path,body},tasks){\n  if(path===\"/tasks\"){\n    if(method===\"GET\")return {status:200,body:{items:[...tasks.values()]}};\n    if(method===\"POST\"){if(typeof body?.id!==\"string\"||!body.id.trim()||typeof body?.title!==\"string\"||!body.title.trim())return {status:400,body:{error:\"Invalid task\"}};if(tasks.has(body.id))return {status:409,body:{error:\"Duplicate id\"}};const task={id:body.id,title:body.title.trim()};tasks.set(task.id,task);return {status:201,body:{task}}}\n    return {status:405,body:{error:\"Method not allowed\"}};\n  }\n  const match=/^\\/tasks\\/([^/]+)$/.exec(path);if(!match)return {status:404,body:{error:\"Not found\"}};\n  const id=decodeURIComponent(match[1]);if(method===\"GET\")return tasks.has(id)?{status:200,body:{task:tasks.get(id)}}:{status:404,body:{error:\"Not found\"}};\n  if(method===\"DELETE\"){if(!tasks.has(id))return {status:404,body:{error:\"Not found\"}};tasks.delete(id);return {status:204}}\n  return {status:405,body:{error:\"Method not allowed\"}};\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {route}=await importEntry();const tasks=new Map();assert.equal(route({method:\"POST\",path:\"/tasks\",body:{id:\"1\",title:\" Learn \"}},tasks).status,201);assert.deepEqual(route({method:\"GET\",path:\"/tasks/1\"},tasks).body.task,{id:\"1\",title:\"Learn\"});"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {route}=await importEntry();const tasks=new Map();assert.equal(route({method:\"POST\",path:\"/tasks\",body:{id:\"1\",title:\" Learn \"}},tasks).status,201);assert.deepEqual(route({method:\"GET\",path:\"/tasks/1\"},tasks).body.task,{id:\"1\",title:\"Learn\"});"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {route}=await importEntry();const tasks=new Map();assert.equal(route({method:\"POST\",path:\"/tasks\",body:{id:\"1\",title:\"x\"}},tasks).status,201);assert.equal(route({method:\"POST\",path:\"/tasks\",body:{id:\"1\",title:\"y\"}},tasks).status,409);assert.equal(route({method:\"DELETE\",path:\"/tasks/1\"},tasks).status,204);assert.equal(tasks.size,0);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {route}=await importEntry();const tasks=new Map();assert.equal(route({method:\"POST\",path:\"/tasks\",body:{id:\"\",title:\"x\"}},tasks).status,400);assert.equal(route({method:\"GET\",path:\"/missing\"},tasks).status,404);assert.equal(route({method:\"PATCH\",path:\"/tasks\"},tasks).status,405);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "http-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết route({method,path,body}, tasks) với tasks là Map. GET /tasks trả {items:[...values]}; POST /tasks yêu cầu body.id và body.title là string không rỗng, trả 201 {task}; GET /tasks/:id trả 200 {task} hoặc 404; DELETE /tasks/:id trả 204 không body hoặc 404. Method khác trên route đã biết trả 405; path khác 404. Không tự tạo ID trong hàm để test xác định. Đây là route core; ví dụ Learn chỉ cách nối vào node:http và đọc body với giới hạn."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "POST /tasks tạo thành công nên trả gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "500"
+        },
+        {
+          "id": "b",
+          "text": "204"
+        },
+        {
+          "id": "c",
+          "text": "404"
+        },
+        {
+          "id": "d",
+          "text": "201"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "201 Created thông báo resource mới được tạo.",
+      "difficulty": "intermediate",
+      "testedConcept": "Ghép các mảnh node:http"
+    },
+    {
+      "id": "q2",
+      "question": "GET /tasks/:id không tồn tại?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "304"
+        },
+        {
+          "id": "b",
+          "text": "201"
+        },
+        {
+          "id": "c",
+          "text": "404"
+        },
+        {
+          "id": "d",
+          "text": "204"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Resource được yêu cầu không có.",
+      "difficulty": "intermediate",
+      "testedConcept": "Hợp đồng CRUD"
+    },
+    {
+      "id": "q3",
+      "question": "DELETE thành công không trả body?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "200 kèm JSON bắt buộc"
+        },
+        {
+          "id": "b",
+          "text": "204"
+        },
+        {
+          "id": "c",
+          "text": "201"
+        },
+        {
+          "id": "d",
+          "text": "405"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "204 No Content phù hợp khi xóa thành công và không có body.",
+      "difficulty": "intermediate",
+      "testedConcept": "An toàn và vòng đời"
+    },
+    {
+      "id": "q4",
+      "question": "Map trong bộ nhớ có giữ dữ liệu sau restart không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ HTTPS"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ Node 24+"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Map thuộc tiến trình; restart làm mất trạng thái.",
+      "difficulty": "intermediate",
+      "testedConcept": "Ghép các mảnh node:http"
+    },
+    {
+      "id": "q5",
+      "question": "node:http tự parse JSON body không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ khi Content-Type đúng"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ POST"
+        },
+        {
+          "id": "d",
+          "text": "Không"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Ứng dụng phải đọc stream và parse với giới hạn.",
+      "difficulty": "intermediate",
+      "testedConcept": "Hợp đồng CRUD"
+    }
+  ],
+  "summary": [
+    "Với resource /tasks/:id, tách ID khỏi path và không coi mọi path là hợp lệ.",
+    "GET /tasks trả danh sách; POST /tasks tạo task hợp lệ và trả 201; GET /tasks/:id trả 200 hoặc 404; DELETE /tasks/:id trả 204 hoặc 404.",
+    "400 dành cho body sai; 405 cho method không được hỗ trợ trên route đã biết."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

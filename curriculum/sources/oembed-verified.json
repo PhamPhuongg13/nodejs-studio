@@ -1,0 +1,554 @@
+{
+  "qikxEIxsXco": {
+    "title": "Closures in JS 🔥 | Namaste JavaScript Episode 10",
+    "author_name": "Akshay Saini"
+  },
+  "8aGhZQkoFbQ": {
+    "title": "What the heck is the event loop anyway? | Philip Roberts | JSConf EU",
+    "author_name": "JSConf"
+  },
+  "9T4z98JcHR0": {
+    "title": "this keyword in JavaScript  🔥 |  Ep.06 - Namaste JavaScript Season 2 🙏",
+    "author_name": "Akshay Saini"
+  },
+  "NIq3qLaHCIs": {
+    "title": "Why Is Array/Object Destructuring So Useful And How To Use It",
+    "author_name": "Web Dev Simplified"
+  },
+  "kzuvppEWm88": {
+    "title": "Day 33: JavaScript Map, Set, WeakMap, WeakSet - When & Why to Use Them! 🤩",
+    "author_name": "tapaScript by Tapas Adhikary"
+  },
+  "DlTVt1rZjIo": {
+    "title": "Promise APIs + Interview Questions 🔥 | S.02 Ep.05 - Namaste JavaScript  | all, allSettled, race, any",
+    "author_name": "Akshay Saini"
+  },
+  "ZvbzSrg0afE": {
+    "title": "How JavaScript Works 🔥& Execution Context | Namaste JavaScript Ep.1",
+    "author_name": "Akshay Saini"
+  },
+  "HkWxvB1RJq0": {
+    "title": "Higher-Order Functions ft. Functional Programming | Namaste JavaScript Ep. 18",
+    "author_name": "Akshay Saini"
+  },
+  "blBoIyNhGvY": {
+    "title": "Javascript Error Handling | Handle Errors in Javascript | Try Catch Finally",
+    "author_name": "Dave Gray"
+  },
+  "yEKtJGha3yM": {
+    "title": "Callback Hell | Ep  01 Season 02 - Namaste JavaScript",
+    "author_name": "Akshay Saini"
+  },
+  "PANUQGHgxCI": {
+    "title": "🌐 How the Web Really Works! DNS, HTTP & HTTPS Explained with Animations 🚀",
+    "author_name": "Thapa Technical"
+  },
+  "fu4cnZ9LbNQ": {
+    "title": "#3: Node.js Installation Step By Step in 2025 🧑‍💻",
+    "author_name": "Thapa Technical"
+  },
+  "QOfROjXytok": {
+    "title": "How Node.js Works: V8 Engine, Event Loop, and Worker Threads Explained!",
+    "author_name": "Thapa Technical"
+  },
+  "ciEftYTz3cY": {
+    "title": "Environment Variables in Node.js & Express | Setup .env Files and Best Practices",
+    "author_name": "Thapa Technical"
+  },
+  "yyLI4q5ir9Y": {
+    "title": "#11. Các Thành Phần của URL (Bổ Trợ) | Backend RESTFul Server Node.JS (SQL/MongoDB) Cho Beginners",
+    "author_name": "Hỏi Dân IT"
+  },
+  "UByPRYaMEkI": {
+    "title": "Map, Filter, Reduce, Set & Map in Javascript | Javascript Full Course #12",
+    "author_name": "Coder Army"
+  },
+  "arSL-XLxvFU": {
+    "title": "#9: Path Module in Node.js : Learn Constants, Join Methods, and Useful Functions",
+    "author_name": "Thapa Technical"
+  },
+  "lY8lz_Pzm78": {
+    "title": "#21: ESModules in Node.js: Default, Named, and Aliased Imports Explained!",
+    "author_name": "Thapa Technical"
+  },
+  "mvtxWAe1-WA": {
+    "title": "Node.js Versioning Explained: Symbols, Systematic Versions, and NPM Commands",
+    "author_name": "Thapa Technical"
+  },
+  "I5oDbp_U-fQ": {
+    "title": "Async iterators (for await ... of) in JavaScript",
+    "author_name": "Fun Fun Function"
+  },
+  "QC-c59ZNAno": {
+    "title": "#13: Node.js FS Module (Async):  How to Write, Read, Update, and Delete Files in Node.js",
+    "author_name": "Thapa Technical"
+  },
+  "m118HulDXOk": {
+    "title": "Streams and Buffers in Node.js | Simple File Copy Example with Events",
+    "author_name": "Thapa Technical"
+  },
+  "vw0rb1EnEvQ": {
+    "title": "#16: Node.js Event Emitters: Practical Examples & Argument Handling Explained",
+    "author_name": "Thapa Technical"
+  },
+  "yDqZVK84exk": {
+    "title": "🔍 Mastering Node.js Debugging with Inspect 🛠️ | Step-by-Step Tutorial",
+    "author_name": "Technical Rajni"
+  },
+  "La_UIv7jDDI": {
+    "title": "Day 5 | Node.js Crypto Module | randomBytes, randomUUID & createHash | Advanced Backend Course",
+    "author_name": "Nabarun Biswas"
+  },
+  "JPoAHqTkcIs": {
+    "title": "#15: Node.js FS Module with Async/Await: File CRUD Operations🔥",
+    "author_name": "Thapa Technical"
+  },
+  "bsDxlkx2aoU": {
+    "title": "Node.js Project #1: Build a CLI Todo App Using Node.js",
+    "author_name": "Thapa Technical"
+  },
+  "A1vr8vtTHyk": {
+    "title": "Node.js FS Module with Promises: Write, Read, Update & Delete Files Easily",
+    "author_name": "Thapa Technical"
+  },
+  "EcznOgzOdxI": {
+    "title": "Learn Node.js Streams in 25 minutes | NodeJS Tutorials for Beginners",
+    "author_name": "Dipesh Malvia"
+  },
+  "WEGHqsF3xP8": {
+    "title": "Character Sets and Encoding | UTF-8 in Node.js",
+    "author_name": "Sathelli Srikanth"
+  },
+  "yGO4Igb45V0": {
+    "title": "Every engineer should know this (retries with jitter)",
+    "author_name": "Software Developer Diaries"
+  },
+  "R_zOWW_I9P8": {
+    "title": "Handle Rate Limits in Node.js with Promise Queues & Concurrency Control (p-queue)",
+    "author_name": "Rowadz"
+  },
+  "FsLW4v9Jk5A": {
+    "title": "#18: Creating a Web Server in Node.js 🔥 HTTP Module in Node JS",
+    "author_name": "Thapa Technical"
+  },
+  "li84i6U2rBA": {
+    "title": "fetch 요청에 취소 기능과 타임아웃 동시에 달기(AbortController, AbortSignal, any, timeout)",
+    "author_name": "ZeroCho TV"
+  },
+  "TKv4aWwiz5Q": {
+    "title": "Handling Unhandled Promise Rejections Globally in Node.js: Graceful Shutdown PatternsB | Part #142",
+    "author_name": "procademy"
+  },
+  "gMT0G8BFQ28": {
+    "title": "139. How Compression Works in Node.js | zlib, Gzip, Lossless & Lossy Explained Simply",
+    "author_name": "Leela Web Dev"
+  },
+  "9vICIEuVpjA": {
+    "title": "Hold my context! - Miroslav Bajtoš  | NodeConf EU 2022",
+    "author_name": "Nearform"
+  },
+  "T1NQWLVCA5c": {
+    "title": "Node.js Event Loop Masterclass: Timers, Poll Phase & nextTick Explained",
+    "author_name": "NerdVerse"
+  },
+  "EexM7EL9Blk": {
+    "title": "Read 30GB+ Data in the Browser Without Blocking the Screen || Webstreams 101 || Erick Wendel",
+    "author_name": "Erick Wendel"
+  },
+  "0c3rINjjg9s": {
+    "title": "Emulating bluebird.promisifyAll with util.promisify in Node.js",
+    "author_name": "The Debug Zone"
+  },
+  "lSv62PyYFqM": {
+    "title": "#70. Status Code | Backend RESTFul Server với Node.JS (SQL/MongoDB)",
+    "author_name": "Hỏi Dân IT"
+  },
+  "PNtFSVU-YTI": {
+    "title": "Learn CORS In 6 Minutes",
+    "author_name": "Web Dev Simplified"
+  },
+  "fJ58QUi2nnw": {
+    "title": "HTTP Headers Demystified: Accept and Content-Type in RESTful Web Services",
+    "author_name": "Ram N Java"
+  },
+  "mV2y_3irbKk": {
+    "title": "NodeJS APIs Without Express",
+    "author_name": "Beyond Hello World"
+  },
+  "GV_tdIbbGeY": {
+    "title": "#12. Hello world với Node.js (Advance) | Backend RESTFul Server Node.JS (SQL/MongoDB) Cho Beginners",
+    "author_name": "Hỏi Dân IT"
+  },
+  "fzY9iJyyjto": {
+    "title": "Node JS Streams & Backpressure Handling | Node JS Interview Series",
+    "author_name": "BugToBoss"
+  },
+  "mwzoSJD1EVQ": {
+    "title": "How to Make HTTP Requests in Node.js With Fetch API",
+    "author_name": "Oxylabs"
+  },
+  "yCbLCWHRnjU": {
+    "title": "How to Create a Server in Node.js Using Express  Step-by-Step Tutorial for Beginners!",
+    "author_name": "CodePress Academy by Sanjay Kumar Verma"
+  },
+  "Cy2ZJOBgk84": {
+    "title": "Deep Dive into HTTP Caching: cache-control, no-cache, no-store, max-age, ETag and etc.",
+    "author_name": "Software Developer Diaries"
+  },
+  "B2G49HZxnRE": {
+    "title": "The Anatomy of a Proxy Server | The Backend Engineering Show",
+    "author_name": "Hussein Nasser"
+  },
+  "V8Jp7knf_OU": {
+    "title": "Reading Express Route Parameters | Understanding Param Object & Optional Parameters | Part #64",
+    "author_name": "procademy"
+  },
+  "DteKTbG2hE0": {
+    "title": "CRUD Operations with EJS & Server-Side Rendering | MongoDB | Backend Development Part 12",
+    "author_name": "Sheryians Coding School"
+  },
+  "GbD4ngyk1gw": {
+    "title": "How to Serve Static Files in Express JS | Understanding express.static() Method | Part #76",
+    "author_name": "procademy"
+  },
+  "kY1EHa0dCss": {
+    "title": "Express v5 Is HERE",
+    "author_name": "Coding Garden"
+  },
+  "pd0SZeb2-1Q": {
+    "title": "Node.js Express Query Params Explained | Express.js Query Parameters Tutorial (req.query)",
+    "author_name": "CodingHunger"
+  },
+  "ha_leEpnT30": {
+    "title": "All the Express.js You Need — Explained in 24 Minutes",
+    "author_name": "Coding2GO"
+  },
+  "neD4Jfd7ttk": {
+    "title": "Create Your First Custom Middleware in Express JS (Step-by-Step) | Part #71",
+    "author_name": "procademy"
+  },
+  "XU0w62XQjpA": {
+    "title": "PART 1 - Service Repository Pattern in TypeScript  (BUILD CLEANER BACKENDS!)",
+    "author_name": "Donny Roufs"
+  },
+  "Dx0c4EShPPQ": {
+    "title": "Express JS Router Tutorial: Modular Routing",
+    "author_name": "Alex Rusin"
+  },
+  "woXBXJgGQvQ": {
+    "title": "CORS express.js tutorial | Cross-Origin Resource Sharing in Node",
+    "author_name": "Jan Goebel"
+  },
+  "nH9E25nkk3I": {
+    "title": "Express JS Full Course",
+    "author_name": "Anson"
+  },
+  "DyqVqaf1KnA": {
+    "title": "Error Handling in Express",
+    "author_name": "Jan Goebel"
+  },
+  "MitTAqA9ZJk": {
+    "title": "Mastering Custom Middleware & error handlin in Express.js | Node.js Class 16",
+    "author_name": "Knowledge Factory 22"
+  },
+  "e9Z-ixSPUvo": {
+    "title": "Database Design - Primary and Foreign Keys, Schemas and Database Relationships",
+    "author_name": "Data Guy"
+  },
+  "VbwWM4kFwk4": {
+    "title": "Express Router🔥Separating routes in separate modules",
+    "author_name": "Thapa Technical"
+  },
+  "gD2P4IzyK1E": {
+    "title": "Environment Specific Error Handling: Development vs Production Errors in Express | Part #138",
+    "author_name": "procademy"
+  },
+  "c9fvwC3OBjI": {
+    "title": "Build a File Upload API with Node.js, Express, and Multer | Step-by-Step Tutorial",
+    "author_name": "Tutor Joe's Stanley"
+  },
+  "nO58SPp8pmM": {
+    "title": "Creating a Custom Error Class in Express.js for Global Error Handling | Part #135",
+    "author_name": "procademy"
+  },
+  "NzIaEAWO_Us": {
+    "title": "SQL Constraints and Relating Data Using PRIMARY and FOREIGN KEYs (SQLite Tutorial Video 6)",
+    "author_name": "Studious Tok"
+  },
+  "mMsZPZKNc4g": {
+    "title": "Database Migrations Explained",
+    "author_name": "Software Developer Diaries"
+  },
+  "KBz3EBoYL_4": {
+    "title": "ТРАНЗАКЦИИ в БАЗАХ ДАННЫХ - ПОЛНЫЙ ГАЙД / ACID, Уровни изоляции, Блокировки, Многоверсионность",
+    "author_name": "SQL Работяга"
+  },
+  "yPxGIIWrLgw": {
+    "title": "SQL DML Tutorial - CRUD, SELECT, INSERT, UPDATE, DELETE with Examples",
+    "author_name": "IT Bulls"
+  },
+  "teMXE6hzva0": {
+    "title": "How SQL Indexes Actually Work (Step-by-Step)",
+    "author_name": "Milan Jovanović"
+  },
+  "9-_t3loAP2k": {
+    "title": "SQL Interview Question | Prevent Negative Stock Using Transactions (Real-World Inventory Scenario)",
+    "author_name": "SQLForge"
+  },
+  "_NXsf1qKKio": {
+    "title": "One Index, 400x Faster: How B-Trees Work in PostgreSQL",
+    "author_name": "HuseyinCodes"
+  },
+  "ufdHsFClAk0": {
+    "title": "Step by Step Javascript and Postgres Tutorial using node-postgres",
+    "author_name": "Hussein Nasser"
+  },
+  "_QmT0GmQJ8o": {
+    "title": "N+1 Query Problem Explained ⚡ Fix Slow ORM Performance",
+    "author_name": "EasyDev"
+  },
+  "AG2geUT7adM": {
+    "title": "Node.js Has SQLite Built In. No npm install 🤯 #nodejs",
+    "author_name": "Code with Sibil"
+  },
+  "D2xUEYR-GIY": {
+    "title": "Advanced SQL Full Course | Master Joins, Window Functions, Subqueries, CTEs in SQL",
+    "author_name": "DataCamp"
+  },
+  "Q7KH9bouXIE": {
+    "title": "Should you use raw SQL or ORM?",
+    "author_name": "Atomic Code"
+  },
+  "CuA84bJEjDo": {
+    "title": "The Modern Database Debate: Documents, Tables, or Documents in Tables? by Franck Pachot",
+    "author_name": "IntelliJ IDEA, a JetBrains IDE"
+  },
+  "7-NZ0MlPpJA": {
+    "title": "Learn Drizzle In 60 Minutes",
+    "author_name": "Web Dev Simplified"
+  },
+  "-_nz4q_Cyr4": {
+    "title": "Prisma ORM in One Video🔥Setup, Migrations, CRUD & Best Practices",
+    "author_name": "Thapa Technical"
+  },
+  "Qo-RXkSwOtc": {
+    "title": "Drizzle ORM First impressions - migrations, relations, queries!",
+    "author_name": "Marius Espejo"
+  },
+  "ejXKY_0LUAg": {
+    "title": "How to Do Database Transactions in Prisma ORM",
+    "author_name": "Coding in Flow"
+  },
+  "NQ1li804gWk": {
+    "title": "11 Guidelines for Embedding or Referencing in MongoDB | Schema Design for Beginners",
+    "author_name": "MongoDB for Developers"
+  },
+  "yCOEWrEFLTA": {
+    "title": "MongoDB Compound Indexes Tutorial: Key Workload Analysis and Index Field Order",
+    "author_name": "MongoDB for Developers"
+  },
+  "UrU8uXBZkSE": {
+    "title": "How to Build Your First Aggregation Pipeline Sequence in MongoDB ($Match, $Group, $Project)",
+    "author_name": "MongoDB for Developers"
+  },
+  "kJgl8j4Fwfw": {
+    "title": "Mongoose Built-in Validators | Schema Constraints and Data Transformers in Express | Part #130",
+    "author_name": "procademy"
+  },
+  "A8t5LSxVJFM": {
+    "title": "How To Design Amazing REST APIs",
+    "author_name": "Amichai Mantinband"
+  },
+  "fc6o1gwqZuA": {
+    "title": "Node.js Project Structure and Architecture Best Practices",
+    "author_name": "Software Developer Diaries"
+  },
+  "Vzw2k-nmBDM": {
+    "title": "HTTP Methods Explained: GET, POST, PUT, PATCH, DELETE & Idempotency",
+    "author_name": "Topictrick"
+  },
+  "ogVEqykJs_o": {
+    "title": "Zod Validation in Node.js – Secure Forms, Handle Errors & Improve UX!",
+    "author_name": "Thapa Technical"
+  },
+  "eR3mYCNEIbU": {
+    "title": "Your REST API needs Filtering, Sorting and Pagination",
+    "author_name": "Milan Jovanović"
+  },
+  "YeFo6yoP6ro": {
+    "title": "Type-Safe Express APIs with Zod v4: One Schema, No Duplicate Types",
+    "author_name": "Alex Rusin"
+  },
+  "XBjDhsL2nGc": {
+    "title": "Code a Video Streaming App with Node",
+    "author_name": "WittCode"
+  },
+  "8HhDoapLmn8": {
+    "title": "API Design Best Practices: Versioning, Idempotency & Pagination",
+    "author_name": "𝗦𝘁𝗮𝗿𝗖𝗼𝗱𝗲 𝗞𝗵"
+  },
+  "0hx17FfzrKM": {
+    "title": "How to design & test APIs with OpenAPI & Swagger | What's changed in 3.1 & 3.2",
+    "author_name": "SmartBear"
+  },
+  "XHQ8QhslXS0": {
+    "title": "Pagination Optimization: Keyset vs Offset",
+    "author_name": "ByteDistrict"
+  },
+  "zFQHn1nk-uw": {
+    "title": "Node js & Express Attribute Based Authorization Tutorial | How to Manage User Roles and Permission",
+    "author_name": "Dipesh Malvia"
+  },
+  "o0yYbqc6Mc8": {
+    "title": "I Built a Full-Stack Inventory System From Scratch | Node.js, SQLite, TypeScript",
+    "author_name": "Dhruv Salyan"
+  },
+  "1v-kGlgp1fw": {
+    "title": "Express Session Basics Done Right - Secure Login, Logout & Common Mistakes",
+    "author_name": "Ben Swordfire"
+  },
+  "325TH1ZjioI": {
+    "title": "ExpressJS & NodeJS Cookie Tutorial in Hindi / Urdu",
+    "author_name": "YOOBABA"
+  },
+  "s-4k5TcGKHg": {
+    "title": "Refresh Token Rotation and Reuse Detection in Node.js JWT Authentication",
+    "author_name": "Dave Gray"
+  },
+  "xQa6lmu4QDc": {
+    "title": "Node.js Password Hashing with Argon2 | Beginners Tutorial",
+    "author_name": "Ben Swordfire"
+  },
+  "fUWkVxCv4IQ": {
+    "title": "How to Authorize User Roles and Permissions | Node.js & Express Authorization Tutorial",
+    "author_name": "Dave Gray"
+  },
+  "0iHTzVOfajE": {
+    "title": "Verify Email by Clicking Gmail Link – Start Till End with Express & MySQL🔥",
+    "author_name": "Thapa Technical"
+  },
+  "in58s185UWk": {
+    "title": "JWT Logout Isn’t Enough 😱 | TokenVersion Explained",
+    "author_name": "Sandaruwan Chandrasena"
+  },
+  "etJ5IgtPY_Y": {
+    "title": "JWT Explained Simply 🔐 | JSON Web Token Architecture, Flow & Security Pitfalls",
+    "author_name": "EasyDev"
+  },
+  "EcAILAzY54U": {
+    "title": "Socket.IO Rooms - NODEJS - PART 3",
+    "author_name": "SWIK"
+  },
+  "ieUsuDsQY0o": {
+    "title": "Crash Course: Server-Sent Events (SSE) with Express.js & EventSource",
+    "author_name": "Coding With Adam"
+  },
+  "f3Gvo1bU1mc": {
+    "title": "Node.js Auth API (Part 2/4) | Reset Password & JWT Protected Routes",
+    "author_name": "Cotupia"
+  },
+  "h2egfReYBgU": {
+    "title": "Websocket #2 | Build Your First WebSocket Server in Node.js | HTTP Upgrade Explained",
+    "author_name": "VisualCode"
+  },
+  "eWM0CVReP04": {
+    "title": "29. Webhooks: how the server calls you",
+    "author_name": "Sriniously"
+  },
+  "rvKKj7JU92g": {
+    "title": "Circuit Breaker Pattern Explained: Timeouts, Retries and Fallbacks",
+    "author_name": "System Design Lab"
+  },
+  "2wz19HOyu1w": {
+    "title": "GraphQL vs REST: What's the Difference and When Should You Use Each?",
+    "author_name": "Postman"
+  },
+  "IIhXKoomoNY": {
+    "title": "Polling vs Server-Sent Events (SSE) vs WebSockets | System Design with Microsoft SWE",
+    "author_name": "Mayank Joshi"
+  },
+  "fF-07yFTq5o": {
+    "title": "How to Send Email Using Nodemailer in Node.js | Node.js Email Tutorial",
+    "author_name": "ProgrammingKnowledge"
+  },
+  "OfEwYw3byJc": {
+    "title": "How to Implement OAuth in Your Node.js Backend (GitHub & Google Login)",
+    "author_name": "Code With Joel"
+  },
+  "YYe0FdfdgDU": {
+    "title": "OWASP API Security Top 10 Course – Secure Your Web Apps",
+    "author_name": "freeCodeCamp.org"
+  },
+  "OOFFzVuLPuE": {
+    "title": "How Cross-Site Request Forgery (CSRF) Works & How to Prevent It",
+    "author_name": "Aikido Security"
+  },
+  "vYFZDRraMnw": {
+    "title": "How to Prevent SQL Injection Attacks in Node.js",
+    "author_name": "PlanetScale"
+  },
+  "Tm9wk72VGAQ": {
+    "title": "Setting HTTP Security Headers using Helmet | Complete Node JS + Express Course | Part #192",
+    "author_name": "procademy"
+  },
+  "uVEMmtjeB1w": {
+    "title": "XSS Explained — How Hackers Inject Code Into Your Website (Cross Site Scripting)",
+    "author_name": "GyanByte"
+  },
+  "OapJhT0TDgE": {
+    "title": "USENIX Security '23 - Silent Spring: Prototype Pollution Leads to Remote Code Execution in Node.js",
+    "author_name": "USENIX"
+  },
+  "XPRtgioZmE8": {
+    "title": "Stop Brute-Force Attacks with Express Rate Limit – Node.js Security Tutorial",
+    "author_name": "Sem Dori"
+  },
+  "T4tPU1GO6NY": {
+    "title": "Node.js Security Secrets Explained | Protect API Keys, Passwords & Environment Variables",
+    "author_name": "Programming With Sikander"
+  },
+  "fC6CFSN9BPI": {
+    "title": "How to prevent SSRF Attacks in Node.js",
+    "author_name": "Snyk"
+  },
+  "WmWwTMYcwDc": {
+    "title": "How to Sign API Payloads Using HMAC-SHA256 | Request Payload Signing & Verification | OCI Functions",
+    "author_name": "BEENUM LEARNING"
+  },
+  "zbqLdo88Wgo": {
+    "title": "TypeScript Type Narrowing: typeof, instanceof & in Guards",
+    "author_name": "Sukrid LearnHub"
+  },
+  "28Mjeo0Esnw": {
+    "title": "Node + TypeScript in 2025",
+    "author_name": "Syntax"
+  },
+  "BGkdWg97xPo": {
+    "title": "TypeScript Utility Types Explained Simply | Partial, Pick, Omit, Record, ReturnType & More",
+    "author_name": "Tech with Mathan "
+  },
+  "xWa_r4T4BMA": {
+    "title": "Node.js TypeScript API: Database Integration with TypeORM & SQLite",
+    "author_name": "Code With Yengo"
+  },
+  "0XrviXgk_rY": {
+    "title": "TypeScript tsconfig.json Explained: Strict Mode, Paths & More",
+    "author_name": "Sukrid LearnHub"
+  },
+  "-6PPHXdn3Ts": {
+    "title": "Node.js Security in Production & Deployment Full Course 2026 | JWT, Cookies, CSRF, CORS",
+    "author_name": "Sangam Mukherjee"
+  },
+  "bYgphDEWwvs": {
+    "title": "TypeScript in Express – TypeScript Tutorial",
+    "author_name": "freeCodeCamp.org"
+  },
+  "ZPa9I_pvRU0": {
+    "title": "Stop Writing Types AND Validation (Use Zod)",
+    "author_name": "Austin Davis"
+  },
+  "u_bEKHcSZAE": {
+    "title": "TypeScript Error Handling: Result Types, never & Typed Errors",
+    "author_name": "Sukrid LearnHub"
+  }
+}

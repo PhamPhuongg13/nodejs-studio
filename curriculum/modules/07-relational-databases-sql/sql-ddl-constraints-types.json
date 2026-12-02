@@ -1,0 +1,284 @@
+{
+  "id": "sql-ddl-constraints-types",
+  "moduleId": "07-relational-databases-sql",
+  "order": 2,
+  "slug": "sql-ddl-constraints-types",
+  "title": "SQL DDL: Tables, Primary/Foreign Keys, Constraints & Data Types",
+  "description": "Áp đặt ràng buộc dữ liệu trực tiếp ở tầng database.",
+  "prerequisites": [
+    "db-fundamentals-relational-modeling"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng ddl đặt invariant ở db trong Node.js.",
+    "Giải thích và áp dụng kiểu dữ liệu thực tế trong Node.js.",
+    "Giải thích và áp dụng thay đổi schema trong Node.js."
+  ],
+  "importanceReason": "Ràng buộc NOT NULL, UNIQUE, CHECK và FOREIGN KEY ở tầng database bảo vệ tính đúng đắn dữ liệu ngay cả khi tầng ứng dụng có lỗi.",
+  "learnContent": {
+    "whyThisMatters": "Áp đặt ràng buộc dữ liệu trực tiếp ở tầng database. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "DDL đặt invariant ở DB",
+        "content": "CREATE TABLE khai báo cột và constraint. NOT NULL bắt buộc giá trị, UNIQUE ngăn trùng, CHECK bảo vệ điều kiện, PRIMARY KEY định danh row, FOREIGN KEY giữ liên kết. App validation cho thông báo tốt; DB constraint bảo vệ dữ liệu khi nhiều client cùng ghi.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Kiểu dữ liệu thực tế",
+        "content": "SQLite có type affinity, không kiểm kiểu chặt như PostgreSQL trừ STRICT table. Dùng INTEGER cho count, TEXT cho tên, tránh REAL cho tiền chính xác; lưu đơn vị nhỏ nhất dạng integer hoặc decimal theo DB. Thời gian cần quy ước UTC/format rõ ràng.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Thay đổi schema",
+        "content": "Migration thay schema theo phiên bản, không sửa tay database production. Đặt tên constraint có nghĩa ở DB hỗ trợ để lỗi dễ truy vết. Với SQLite, FOREIGN KEY chỉ chạy khi bật PRAGMA trên từng connection.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "UNIQUE của SQLite cho phép nhiều NULL, nên kết hợp NOT NULL nếu nghiệp vụ yêu cầu một giá trị luôn tồn tại. CHECK trong SQLite không coi NULL là thất bại; cột bắt buộc cần NOT NULL. FK có thể yêu cầu index phía child để DELETE/UPDATE parent hiệu quả.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "CREATE TABLE products(id INTEGER PRIMARY KEY,sku TEXT NOT NULL UNIQUE,stock INTEGER NOT NULL CHECK(stock>=0));",
+        "explanation": "CREATE TABLE khai báo cột và constraint. NOT NULL bắt buộc giá trị, UNIQUE ngăn trùng, CHECK bảo vệ điều kiện, PRIMARY KEY định danh row, FOREIGN KEY giữ liên kết. App validation cho thông báo tốt; DB constraint bảo vệ dữ liệu khi nhiều client cùng ghi.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Chỉ validate stock >=0 trong API",
+        "explanation": "Một job hoặc race condition vẫn có thể ghi sai; CHECK ở DB giữ invariant cuối cùng."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "SQLite CREATE TABLE",
+      "url": "https://www.sqlite.org/lang_createtable.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Các constraint CREATE TABLE."
+    },
+    {
+      "title": "SQLite Datatypes",
+      "url": "https://www.sqlite.org/datatype3.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Type affinity và STRICT tables."
+    }
+  ],
+  "video": {
+    "videoId": "NzIaEAWO_Us",
+    "url": "https://www.youtube.com/watch?v=NzIaEAWO_Us",
+    "title": "SQL Constraints and Relating Data Using PRIMARY and FOREIGN KEYs",
+    "instructor": "Studious Tok",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Tạo bảng products có constraints",
+      "type": "implement",
+      "instructions": "Viết createProducts(db) dùng db.exec tạo products(id INTEGER PRIMARY KEY, sku TEXT NOT NULL UNIQUE, stock INTEGER NOT NULL CHECK(stock>=0)). Test thật phải từ chối SKU trùng, stock âm và NULL.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function createProducts(db){\n  // CREATE TABLE với constraints.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function createProducts(db){db.exec(\"CREATE TABLE products(id INTEGER PRIMARY KEY,sku TEXT NOT NULL UNIQUE,stock INTEGER NOT NULL CHECK(stock>=0))\");}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {createProducts}=await importEntry();const db=new DatabaseSync(\":memory:\");createProducts(db);db.exec(\"INSERT INTO products(id,sku,stock) VALUES(1,'A',0)\");assert.equal(db.prepare(\"SELECT stock FROM products WHERE id=1\").get().stock,0);db.close();"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {createProducts}=await importEntry();const db=new DatabaseSync(\":memory:\");createProducts(db);db.exec(\"INSERT INTO products(id,sku,stock) VALUES(1,'A',0)\");assert.equal(db.prepare(\"SELECT stock FROM products WHERE id=1\").get().stock,0);db.close();"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {createProducts}=await importEntry();const db=new DatabaseSync(\":memory:\");createProducts(db);db.exec(\"INSERT INTO products(id,sku,stock) VALUES(1,'A',1)\");assert.throws(()=>db.exec(\"INSERT INTO products(id,sku,stock) VALUES(2,'A',2)\"));db.close();"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {createProducts}=await importEntry();const db=new DatabaseSync(\":memory:\");createProducts(db);assert.throws(()=>db.exec(\"INSERT INTO products(id,sku,stock) VALUES(1,'B',-1)\"));assert.throws(()=>db.exec(\"INSERT INTO products(id,sku,stock) VALUES(2,NULL,1)\"));db.close();"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "sqlite-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết createProducts(db) dùng db.exec tạo products(id INTEGER PRIMARY KEY, sku TEXT NOT NULL UNIQUE, stock INTEGER NOT NULL CHECK(stock>=0)). Test thật phải từ chối SKU trùng, stock âm và NULL."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Constraint nào ngăn stock âm?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "UNIQUE(stock)"
+        },
+        {
+          "id": "b",
+          "text": "CHECK(stock>=0)"
+        },
+        {
+          "id": "c",
+          "text": "DEFAULT 0"
+        },
+        {
+          "id": "d",
+          "text": "INDEX stock"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "CHECK xác nhận điều kiện mỗi row.",
+      "difficulty": "beginner",
+      "testedConcept": "DDL đặt invariant ở DB"
+    },
+    {
+      "id": "q2",
+      "question": "UNIQUE cùng NULL trong SQLite?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Có thể nhiều NULL"
+        },
+        {
+          "id": "b",
+          "text": "Không bao giờ"
+        },
+        {
+          "id": "c",
+          "text": "Luôn thành 0"
+        },
+        {
+          "id": "d",
+          "text": "Tự ném TypeError"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "NULL không được xem là bằng nhau trong UNIQUE; cần NOT NULL nếu bắt buộc.",
+      "difficulty": "beginner",
+      "testedConcept": "Kiểu dữ liệu thực tế"
+    },
+    {
+      "id": "q3",
+      "question": "Tiền chính xác nên lưu thế nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Boolean"
+        },
+        {
+          "id": "b",
+          "text": "REAL/float bất kỳ"
+        },
+        {
+          "id": "c",
+          "text": "Text không format"
+        },
+        {
+          "id": "d",
+          "text": "Integer đơn vị nhỏ nhất hoặc decimal"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Floating point nhị phân có sai số khi tính tiền.",
+      "difficulty": "beginner",
+      "testedConcept": "Thay đổi schema"
+    },
+    {
+      "id": "q4",
+      "question": "Validation app có thay DB constraint không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ với SQLite"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Không"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ khi một user"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Constraint bảo vệ mọi writer và các race condition.",
+      "difficulty": "beginner",
+      "testedConcept": "DDL đặt invariant ở DB"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Vì sao nên giữ `CHECK(price_cents >= 0)` và `UNIQUE(email)` trong câu lệnh `CREATE TABLE` thay vì chỉ kiểm tra bằng JavaScript/Zod?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để bỏ hẳn validation ở tầng API HTTP"
+        },
+        {
+          "id": "b",
+          "text": "Vì nhiều service, migration script hoặc race condition có thể ghi vào DB; ràng buộc DDL là chốt chặn bất biến cuối cùng không thể vượt qua"
+        },
+        {
+          "id": "c",
+          "text": "Vì SQLite không có kiểu TEXT"
+        },
+        {
+          "id": "d",
+          "text": "Để tăng tốc độ ghi ổ đĩa gấp 10 lần"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Defense-in-depth: API validate để trả lỗi 400 thân thiện; DB constraint đảm bảo dữ liệu không bao giờ vi phạm bất biến dù gặp bug code.",
+      "misconceptionNote": "Ràng buộc `UNIQUE` ở DB đồng thời tạo chỉ mục duy nhất, chống tạo 2 tài khoản trùng email khi 2 request chạy cùng mili-giây.",
+      "difficulty": "intermediate",
+      "testedConcept": "Database DDL constraints as invariant"
+    }
+  ],
+  "summary": [
+    "CREATE TABLE khai báo cột và constraint.",
+    "SQLite có type affinity, không kiểm kiểu chặt như PostgreSQL trừ STRICT table.",
+    "Migration thay schema theo phiên bản, không sửa tay database production."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

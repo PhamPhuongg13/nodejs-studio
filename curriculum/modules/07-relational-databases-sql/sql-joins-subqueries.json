@@ -1,0 +1,284 @@
+{
+  "id": "sql-joins-subqueries",
+  "moduleId": "07-relational-databases-sql",
+  "order": 4,
+  "slug": "sql-joins-subqueries",
+  "title": "SQL Joins (INNER, LEFT, RIGHT, FULL) & Subqueries",
+  "description": "Truy vấn liên kết nhiều bảng chính xác với JOIN và subquery.",
+  "prerequisites": [
+    "sql-crud-filtering-pagination"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng join theo khóa trong Node.js.",
+    "Giải thích và áp dụng right/full và portability trong Node.js.",
+    "Giải thích và áp dụng subquery và exists trong Node.js."
+  ],
+  "importanceReason": "JOIN và subquery chuẩn xác giúp truy xuất dữ liệu liên bảng nhanh chóng và tránh vòng lặp N+1 query làm chậm API.",
+  "learnContent": {
+    "whyThisMatters": "Truy vấn liên kết nhiều bảng chính xác với JOIN và subquery. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "JOIN theo khóa",
+        "content": "INNER JOIN giữ cặp row khớp điều kiện; LEFT JOIN giữ toàn bộ row bên trái và cho NULL ở cột phải khi không khớp. Viết ON users.id=tasks.user_id rõ ràng và chọn cột có prefix/alias để tránh trùng tên. Không JOIN bằng tên hiển thị dễ đổi.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "RIGHT/FULL và portability",
+        "content": "RIGHT JOIN giữ bên phải, FULL OUTER JOIN giữ cả hai phía; mức hỗ trợ tùy DB/phiên bản. SQLite hiện đại có RIGHT/FULL, nhưng bài lab tập trung INNER/LEFT để dễ đối chiếu. Khi cần mọi user kể cả chưa có task, bắt đầu từ users LEFT JOIN tasks.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Subquery và EXISTS",
+        "content": "Subquery trong WHERE/SELECT có thể diễn tả điều kiện phụ; EXISTS phù hợp hỏi “có ít nhất một row liên quan” và tránh nhân row do JOIN. Correlated subquery tham chiếu row ngoài; kiểm tra query plan và index vì có thể chạy nhiều lần.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "LEFT JOIN rồi đặt điều kiện của bảng phải trong WHERE có thể loại các NULL row, vô tình biến thành INNER JOIN. Nếu muốn giữ row bên trái, đặt điều kiện liên quan bên phải trong ON hoặc xử lý NULL có chủ ý. JOIN có thể làm bùng nổ số row khi quan hệ nhiều-nhiều.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "SELECT u.id,u.email,t.title FROM users u LEFT JOIN tasks t ON t.user_id=u.id ORDER BY u.id,t.id;",
+        "explanation": "INNER JOIN giữ cặp row khớp điều kiện; LEFT JOIN giữ toàn bộ row bên trái và cho NULL ở cột phải khi không khớp. Viết ON users.id=tasks.user_id rõ ràng và chọn cột có prefix/alias để tránh trùng tên. Không JOIN bằng tên hiển thị dễ đổi.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Đặt t.status=\"open\" trong WHERE sau LEFT JOIN",
+        "explanation": "User không có task có t.status NULL và bị loại; đặt filter ở ON nếu muốn giữ họ."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "SQLite SELECT",
+      "url": "https://www.sqlite.org/lang_select.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "JOIN và subquery syntax."
+    },
+    {
+      "title": "PostgreSQL Joined Tables",
+      "url": "https://www.postgresql.org/docs/current/queries-table-expressions.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "JOIN semantics và ON/WHERE."
+    }
+  ],
+  "video": {
+    "videoId": "D2xUEYR-GIY",
+    "url": "https://www.youtube.com/watch?v=D2xUEYR-GIY",
+    "title": "Advanced SQL Full Course | Master Joins, Window Functions, Subqueries, CTEs in SQL",
+    "instructor": "DataCamp",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "LEFT JOIN users với tasks đang mở",
+      "type": "implement",
+      "instructions": "Viết listUsersAndOpenTasks(db) dùng LEFT JOIN users u và tasks t, điều kiện t.status=\"open\" nằm trong ON, trả [{userId,email,taskTitle}] theo u.id,t.id. User không có task open vẫn xuất hiện với taskTitle:null. Dùng db.prepare SQL thật.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function listUsersAndOpenTasks(db){\n  // LEFT JOIN, filter ở ON.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function listUsersAndOpenTasks(db){return db.prepare(\"SELECT u.id AS userId,u.email AS email,t.title AS taskTitle FROM users u LEFT JOIN tasks t ON t.user_id=u.id AND t.status='open' ORDER BY u.id,t.id\").all().map(({userId,email,taskTitle})=>({userId,email,taskTitle}));}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {listUsersAndOpenTasks}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE users(id INTEGER,email TEXT);CREATE TABLE tasks(id INTEGER,user_id INTEGER,title TEXT,status TEXT);INSERT INTO users VALUES(1,'a'),(2,'b');INSERT INTO tasks VALUES(1,1,'x','open')\");assert.deepEqual(listUsersAndOpenTasks(db),[{userId:1,email:\"a\",taskTitle:\"x\"},{userId:2,email:\"b\",taskTitle:null}]);db.close();"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {listUsersAndOpenTasks}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE users(id INTEGER,email TEXT);CREATE TABLE tasks(id INTEGER,user_id INTEGER,title TEXT,status TEXT);INSERT INTO users VALUES(1,'a'),(2,'b');INSERT INTO tasks VALUES(1,1,'x','open')\");assert.deepEqual(listUsersAndOpenTasks(db),[{userId:1,email:\"a\",taskTitle:\"x\"},{userId:2,email:\"b\",taskTitle:null}]);db.close();"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {listUsersAndOpenTasks}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE users(id INTEGER,email TEXT);CREATE TABLE tasks(id INTEGER,user_id INTEGER,title TEXT,status TEXT);INSERT INTO users VALUES(1,'a');INSERT INTO tasks VALUES(1,1,'done','closed')\");assert.deepEqual(listUsersAndOpenTasks(db),[{userId:1,email:\"a\",taskTitle:null}]);db.close();"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {DatabaseSync}=await import(\"node:sqlite\");const {listUsersAndOpenTasks}=await importEntry();const db=new DatabaseSync(\":memory:\");db.exec(\"CREATE TABLE users(id INTEGER,email TEXT);CREATE TABLE tasks(id INTEGER,user_id INTEGER,title TEXT,status TEXT);INSERT INTO users VALUES(1,'a');INSERT INTO tasks VALUES(1,1,'x','open'),(2,1,'y','open')\");assert.deepEqual(listUsersAndOpenTasks(db).map(x=>x.taskTitle),[\"x\",\"y\"]);db.close();"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "sqlite-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết listUsersAndOpenTasks(db) dùng LEFT JOIN users u và tasks t, điều kiện t.status=\"open\" nằm trong ON, trả [{userId,email,taskTitle}] theo u.id,t.id. User không có task open vẫn xuất hiện với taskTitle:null. Dùng db.prepare SQL thật."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "LEFT JOIN giữ row nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tất cả bên trái"
+        },
+        {
+          "id": "b",
+          "text": "Chỉ khớp"
+        },
+        {
+          "id": "c",
+          "text": "Tất cả bên phải"
+        },
+        {
+          "id": "d",
+          "text": "Không row NULL"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "LEFT JOIN bảo toàn bên trái kể cả không có cặp bên phải.",
+      "difficulty": "beginner",
+      "testedConcept": "JOIN theo khóa"
+    },
+    {
+      "id": "q2",
+      "question": "Filter bảng phải trong WHERE sau LEFT JOIN có thể gây gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tăng index tự động"
+        },
+        {
+          "id": "b",
+          "text": "Mất row không khớp"
+        },
+        {
+          "id": "c",
+          "text": "Tạo FK"
+        },
+        {
+          "id": "d",
+          "text": "Tự rollback"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "WHERE loại NULL row nên kết quả có thể giống INNER JOIN.",
+      "difficulty": "beginner",
+      "testedConcept": "RIGHT/FULL và portability"
+    },
+    {
+      "id": "q3",
+      "question": "EXISTS phù hợp hỏi gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tạo bảng"
+        },
+        {
+          "id": "b",
+          "text": "Sắp xếp"
+        },
+        {
+          "id": "c",
+          "text": "Có row liên quan không"
+        },
+        {
+          "id": "d",
+          "text": "Mã hóa row"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "EXISTS trả boolean theo sự tồn tại, không nhân row như JOIN.",
+      "difficulty": "beginner",
+      "testedConcept": "Subquery và EXISTS"
+    },
+    {
+      "id": "q4",
+      "question": "JOIN nhiều-nhiều có thể gây gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ NULL"
+        },
+        {
+          "id": "b",
+          "text": "Luôn một row"
+        },
+        {
+          "id": "c",
+          "text": "Tự UNIQUE"
+        },
+        {
+          "id": "d",
+          "text": "Nhiều row hơn dự tính"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Mỗi cặp khớp tạo row kết quả.",
+      "difficulty": "beginner",
+      "testedConcept": "JOIN theo khóa"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Tại sao lệnh `SELECT u.id, COUNT(o.id) FROM users u LEFT JOIN orders o ON o.user_id = u.id WHERE o.status = \"paid\" GROUP BY u.id` làm mất hết user chưa có đơn nào?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "Vì `COUNT(o.id)` ném lỗi khi gặp `NULL`"
+        },
+        {
+          "id": "b",
+          "text": "Vì `LEFT JOIN` không hỗ trợ `GROUP BY`"
+        },
+        {
+          "id": "c",
+          "text": "Vì ở các dòng chưa có đơn, `o.status` là `NULL` nên điều kiện `WHERE o.status = \"paid\"` lọc bỏ hết; cần chuyển `AND o.status = \"paid\"` lên mệnh đề `ON`"
+        },
+        {
+          "id": "d",
+          "text": "Vì thiếu `RIGHT JOIN`"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Điều kiện trên bảng phải trong `WHERE` biến `LEFT JOIN` thành `INNER JOIN` ngầm; đặt lọc của bảng phải ngay trong `ON` để giữ bảng trái.",
+      "misconceptionNote": "Phân biệt lọc trước khi nối (`ON`) và lọc sau khi nối (`WHERE`) rất quan trọng khi viết báo cáo tổng hợp.",
+      "difficulty": "intermediate",
+      "testedConcept": "LEFT JOIN ON vs WHERE filter trap"
+    }
+  ],
+  "summary": [
+    "INNER JOIN giữ cặp row khớp điều kiện; LEFT JOIN giữ toàn bộ row bên trái và cho NULL ở cột phải khi không khớp.",
+    "RIGHT JOIN giữ bên phải, FULL OUTER JOIN giữ cả hai phía; mức hỗ trợ tùy DB/phiên bản.",
+    "Subquery trong WHERE/SELECT có thể diễn tả điều kiện phụ; EXISTS phù hợp hỏi “có ít nhất một row liên quan” và tránh nhân row do JOIN."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

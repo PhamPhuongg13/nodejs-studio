@@ -1,0 +1,257 @@
+{
+  "id": "realtime-sse-express5",
+  "moduleId": "11-realtime-integrations",
+  "order": 2,
+  "slug": "realtime-sse-express5",
+  "title": "Server-Sent Events (SSE) trong Express 5 & Abort Cleanup",
+  "description": "Triển khai SSE stream trong Express 5 và dọn dẹp timer khi client ngắt kết nối.",
+  "prerequisites": [
+    "realtime-polling-sse-websockets",
+    "js-async-iterators-abortcontroller"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích và áp dụng format sse cần đúng byte trong Node.js.",
+    "Giải thích và áp dụng connection lifecycle trong Node.js.",
+    "Giải thích và áp dụng auth và scale trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Triển khai SSE stream trong Express 5 và dọn dẹp timer khi client ngắt kết nối. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Format SSE cần đúng byte",
+        "content": "Response HTTP đặt Content-Type: text/event-stream, Cache-Control: no-cache và giữ kết nối. Mỗi event có thể gồm id:, event:, data: rồi dòng trống; nhiều dòng data: được ghép bằng newline. Encode dữ liệu JSON vào một data line để tránh newline injection từ input.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Connection lifecycle",
+        "content": "Gửi comment heartbeat `: ping\\n\\n` để proxy không đóng vì idle; dọn timer/listener khi req đóng. res.write trả false nghĩa buffer đầy, cần ngừng/đợi drain hoặc giới hạn queue để tránh RAM tăng. Khi reconnect, Last-Event-ID chỉ có ý nghĩa nếu server có log sự kiện để replay.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Auth và scale",
+        "content": "Endpoint SSE đọc cookie/session hoặc auth được hỗ trợ; EventSource browser không cho set Authorization header tùy ý. CORS/credentials phải cấu hình đúng nếu khác origin. Nhiều worker cần broker để phát event, nhưng lab chỉ tạo frame SSE và test format; không bind socket trong sandbox.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "EventStream là UTF-8 và ranh giới event là dòng trống. Dòng bắt đầu dấu : là comment. id không chứa NUL; event name không nên nhận tùy ý từ client. JSON.stringify giúp đặt data trên một dòng (newline trong string được escape).",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "res.set({\"Content-Type\":\"text/event-stream\",\"Cache-Control\":\"no-cache\"});res.write(`id: ${id}\\nevent: update\\ndata: ${JSON.stringify(payload)}\\n\\n`);",
+        "explanation": "Response HTTP đặt Content-Type: text/event-stream, Cache-Control: no-cache và giữ kết nối. Mỗi event có thể gồm id:, event:, data: rồi dòng trống; nhiều dòng data: được ghép bằng newline. Encode dữ liệu JSON vào một data line để tránh newline injection từ input.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Không cleanup listener/timer khi client đóng",
+        "explanation": "Connection dài tồn tại sẽ rò tài nguyên nếu cleanup bị bỏ quên."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "MDN Using server-sent events",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Format và reconnect."
+    },
+    {
+      "title": "Express response.write",
+      "url": "https://nodejs.org/api/http.html#responsewritechunk-encoding-callback",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Backpressure của HTTP response."
+    }
+  ],
+  "video": {
+    "videoId": "ieUsuDsQY0o",
+    "url": "https://www.youtube.com/watch?v=ieUsuDsQY0o",
+    "title": "Crash Course: Server-Sent Events (SSE) with Express.js & EventSource",
+    "instructor": "Coding With Adam",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Encode SSE frame an toàn",
+      "type": "implement",
+      "instructions": "Export encodeEvent({id,event,data}). id positive safe integer, event chỉ chữ ASCII, số, underscore/hyphen và bắt đầu chữ, data JSON-serializable object (không null/array). Trả chính xác `id: <id>\\nevent: <event>\\ndata: <JSON>\\n\\n`. JSON.stringify để newline trong value không tạo field SSE mới.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function encodeEvent({id,event,data}){\n  // Validate và encode một frame SSE.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function encodeEvent({id,event,data}){if(!Number.isSafeInteger(id)||id<=0||typeof event!==\"string\"||!/^[A-Za-z][A-Za-z0-9_-]*$/.test(event)||!data||typeof data!==\"object\"||Array.isArray(data))throw new TypeError(\"Invalid event\");const json=JSON.stringify(data);if(typeof json!==\"string\")throw new TypeError(\"Invalid data\");return `id: ${id}\\nevent: ${event}\\ndata: ${json}\\n\\n`;}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {encodeEvent}=await importEntry();assert.equal(encodeEvent({id:1,event:\"update\",data:{n:2}}),\"id: 1\\nevent: update\\ndata: {\\\"n\\\":2}\\n\\n\");"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {encodeEvent}=await importEntry();assert.equal(encodeEvent({id:1,event:\"update\",data:{n:2}}),\"id: 1\\nevent: update\\ndata: {\\\"n\\\":2}\\n\\n\");"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {encodeEvent}=await importEntry();const out=encodeEvent({id:2,event:\"task-update\",data:{text:\"a\\nb\"}});assert.equal(out.split(\"\\n\").filter(x=>x.startsWith(\"data:\")).length,1);assert.ok(out.includes(\"a\\\\nb\"));"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {encodeEvent}=await importEntry();assert.throws(()=>encodeEvent({id:0,event:\"x\",data:{}}),TypeError);assert.throws(()=>encodeEvent({id:1,event:\"x\\ndata: evil\",data:{}}),TypeError);assert.throws(()=>encodeEvent({id:1,event:\"x\",data:null}),TypeError);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "express-sandbox",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Export encodeEvent({id,event,data}). id positive safe integer, event chỉ chữ ASCII, số, underscore/hyphen và bắt đầu chữ, data JSON-serializable object (không null/array). Trả chính xác `id: <id>\\nevent: <event>\\ndata: <JSON>\\n\\n`. JSON.stringify để newline trong value không tạo field SSE mới."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "SSE event kết thúc bằng gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Dòng trống"
+        },
+        {
+          "id": "b",
+          "text": "HTTP 201"
+        },
+        {
+          "id": "c",
+          "text": "NUL byte"
+        },
+        {
+          "id": "d",
+          "text": "JSON comma"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Dòng trống phân tách event.",
+      "difficulty": "intermediate",
+      "testedConcept": "Format SSE cần đúng byte"
+    },
+    {
+      "id": "q2",
+      "question": "SSE Content-Type là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "application/json"
+        },
+        {
+          "id": "b",
+          "text": "text/event-stream"
+        },
+        {
+          "id": "c",
+          "text": "text/html"
+        },
+        {
+          "id": "d",
+          "text": "application/octet-stream"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Browser EventSource đọc event stream.",
+      "difficulty": "intermediate",
+      "testedConcept": "Connection lifecycle"
+    },
+    {
+      "id": "q3",
+      "question": "Last-Event-ID tự tạo replay nếu không có store không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ Express 5"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Không"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ Chrome"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Server phải giữ lịch sử để replay.",
+      "difficulty": "intermediate",
+      "testedConcept": "Auth và scale"
+    },
+    {
+      "id": "q4",
+      "question": "res.write trả false báo gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Hết token"
+        },
+        {
+          "id": "b",
+          "text": "Client đã xác thực"
+        },
+        {
+          "id": "c",
+          "text": "Event lỗi cú pháp"
+        },
+        {
+          "id": "d",
+          "text": "Backpressure/buffer đầy"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Cần dừng hoặc giới hạn queue.",
+      "difficulty": "intermediate",
+      "testedConcept": "Format SSE cần đúng byte"
+    }
+  ],
+  "summary": [
+    "Response HTTP đặt Content-Type: text/event-stream, Cache-Control: no-cache và giữ kết nối.",
+    "Gửi comment heartbeat `: ping\\n\\n` để proxy không đóng vì idle; dọn timer/listener khi req đóng.",
+    "Endpoint SSE đọc cookie/session hoặc auth được hỗ trợ; EventSource browser không cho set Authorization header tùy ý."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

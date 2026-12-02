@@ -1,0 +1,218 @@
+{
+  "id": "perf-node-permission-model-sandbox",
+  "moduleId": "16-performance-concurrency-profiling",
+  "order": 7,
+  "slug": "perf-node-permission-model-sandbox",
+  "title": "Node 24 Permission Model (--permission) & Sandboxing Child Processes",
+  "description": "Áp dụng Principle of Least Privilege bằng Node 24 Permission Model (--permission) và kiểm soát chặt chẽ child_process.",
+  "objectives": [
+    "Hiểu cách `--permission`, `--allow-fs-read`, `--allow-fs-write`, `--allow-child-process`, `--allow-worker` hoạt động trong Node 24.",
+    "Biết cách dùng `process.permission.has('fs.read', path)` kiểm tra quyền runtime.",
+    "Nhận diện giới hạn của Node Permission Model (không thay thế hoàn toàn container/OS isolation khi chạy code không tin cậy)."
+  ],
+  "prerequisites": [
+    "node-fs-promises-crud",
+    "sec-ssrf-open-redirect-path-traversal"
+  ],
+  "importance": "P2",
+  "importanceReason": "Permission Model của Node 24 giúp thu hẹp bán kính sát thương (blast radius) khi có lỗ hổng Path Traversal hoặc supply-chain, giống chính kiến trúc bảo vệ Code Runner của Node.js Studio.",
+  "estimatedStudyMinutes": 25,
+  "learnContent": {
+    "whyThisMatters": "Mặc định một tiến trình Node.js có toàn quyền đọc `~/.ssh`, gọi `child_process.exec`, và ghi mọi file mà user hệ điều hành được phép. Từ Node 20+ và ổn định ở Node 24 (`--permission` không còn prefix `--experimental-permission`), bạn có thể khóa chặt quyền truy cập tài nguyên ngay tại tầng runtime!",
+    "sections": [
+      {
+        "id": "permission-flags",
+        "title": "1. Các cờ của Node 24 Permission Model (--permission)",
+        "calloutType": "modern-update",
+        "content": "Trong **Node 24**, cờ `--permission` kích hoạt cơ chế từ chối mặc định (deny-by-default) cho filesystem, child_process, worker_threads và native addons:\n- `--allow-fs-read=/app/data`: Chỉ cho đọc đường dẫn chỉ định (nếu dùng wildcard hoặc relative path phải cẩn thận `fs.realpathSync()` — đặc biệt trên macOS `/tmp` là symlink tới `/private/tmp`).\n- `--allow-fs-write=/app/tmp`: Chỉ cho ghi trong thư mục tạm.\n- Không truyền `--allow-child-process` / `--allow-worker` / `--allow-addons`: Mọi lời gọi `spawn`/`Worker` lập tức ném `ERR_ACCESS_DENIED`."
+      },
+      {
+        "id": "defense-in-depth-limits",
+        "title": "2. Giới hạn bảo mật & Phòng thủ nhiều lớp (Defense-in-Depth)",
+        "calloutType": "note",
+        "content": "Theo tài liệu chính thức của Node.js: Permission Model là tuyến phòng thủ bổ sung tuyệt vời cho code bạn tin tưởng một phần hoặc giảm thiệt hại supply chain, nhưng **không tự thay thế sandbox OS/container** khi chạy code tùy ý từ người dùng lạ. Cần kết hợp:\n1. Child process riêng + `shell: false`.\n2. Xóa `process.env` secrets.\n3. Timeout `SIGKILL` + `--max-old-space-size`.\n4. Symlink check (`fs.realpathSync`) và khóa outbound network."
+      }
+    ],
+    "underTheHood": "Khi bật `--permission`, mọi API của `node:fs` đi qua hàm kiểm tra nội bộ `permission.has('fs.read', resolvedPath)`. Đặc biệt chú ý: nếu truyền `--allow-fs-read=/tmp/run1` trên macOS mà chưa `realpath`, đường dẫn thực tế `/private/tmp/run1` có thể bị từ chối hoặc lệch khớp.",
+    "codeExamples": [
+      {
+        "id": "ex-permission-check",
+        "title": "Kiểm tra quyền runtime bằng process.permission",
+        "language": "javascript",
+        "code": "const hasPermissionApi = Boolean(process.permission);\nconsole.log('Permission API available:', hasPermissionApi);",
+        "explanation": "Khi chạy với `--permission`, `process.permission.has('fs.write', '/etc/hosts')` trả về `false` và mọi thao tác ghi ngoài vùng cấp phép sẽ ném `ERR_ACCESS_DENIED`.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Cấp quyền `--allow-fs-read=*` hoặc cấp ghi toàn bộ repo root",
+        "wrongCode": "node --permission --allow-fs-read=* --allow-fs-write=. runner.js",
+        "rightCode": "node --permission --allow-fs-read=/private/tmp/run-123 --allow-fs-write=/private/tmp/run-123 runner.js",
+        "explanation": "Cấp `*` hoặc thư mục chứa `.env` / `data/` làm vô hiệu hóa mục tiêu cô lập của Permission Model."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js API Reference: Permissions (--permission)",
+      "url": "https://nodejs.org/api/permissions.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Đặc tả chính thức Node 24 Permission Model, flags và các giới hạn bảo mật."
+    },
+    {
+      "title": "Node.js Security Best Practices",
+      "url": "https://nodejs.org/en/learn/getting-started/security-best-practices",
+      "kind": "primary",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Tổng quan defense-in-depth cho tiến trình Node.js."
+    }
+  ],
+  "video": {
+    "videoId": "QOfROjXytok",
+    "url": "https://www.youtube.com/watch?v=QOfROjXytok",
+    "title": "How Node.js Works: V8 Engine, Event Loop, and Worker Threads Explained!",
+    "instructor": "Thapa Technical",
+    "publishedAt": "2025-01-20",
+    "duration": "8:43",
+    "language": "hi",
+    "subtitlesAvailable": true,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Giới thiệu runtime Node.js hiện đại; bài học đi sâu vào Node 24 Permission Model và sandboxing child processes."
+  },
+  "videoSelectionReason": "Củng cố kiến trúc runtime Node.js; phần tài liệu và bài tập tập trung chuyên sâu vào Node 24 `--permission` flags builder & policy audit.",
+  "codeExercises": [
+    {
+      "id": "ex-permission-argv-builder",
+      "title": "Xây dựng Node 24 Permission CLI Builder & Policy Guard",
+      "type": "implement",
+      "instructions": "Hoàn thiện `buildSandboxedNodeArgs(options)` trong `index.js` để tạo mảng `argv` an toàn cho `spawn(process.execPath, args, { shell: false })`:\n- `options`: `{ entryScript, readDirs = [], writeDirs = [], maxHeapMb = 128 }`.\n- Kiểm tra `entryScript` phải là chuỗi khác rỗng và không chứa `\\0`; các path trong `readDirs`/`writeDirs` không được là `'*'` (nếu có `'*'` hoặc đường dẫn rỗng ném `Error('Wildcard permission forbidden')`).\n- Mảng trả về bắt buộc gồm:\n  - `'--permission'`\n  - Với mỗi dir trong `readDirs`: `` `--allow-fs-read=${path.resolve(dir)}` ``\n  - Với mỗi dir trong `writeDirs`: `` `--allow-fs-write=${path.resolve(dir)}` ``\n  - `` `--max-old-space-size=${Math.min(512, Math.max(32, maxHeapMb))}` ``\n  - `path.resolve(entryScript)` ở cuối.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import path from 'node:path';\n\nexport function buildSandboxedNodeArgs(options) {\n  throw new Error('Not implemented yet');\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import path from 'node:path';\n\nfunction sanitizeDirs(dirs) {\n  if (!Array.isArray(dirs)) throw new TypeError('dirs must be an array');\n  return dirs.map((d) => {\n    if (typeof d !== 'string' || d.trim() === '' || d.includes('*') || d.includes('\\0')) {\n      throw new Error('Wildcard permission forbidden');\n    }\n    return path.resolve(d);\n  });\n}\n\nexport function buildSandboxedNodeArgs(options) {\n  if (!options || typeof options.entryScript !== 'string' || options.entryScript.trim() === '' || options.entryScript.includes('\\0')) {\n    throw new TypeError('Invalid entryScript');\n  }\n  const readDirs = sanitizeDirs(options.readDirs ?? []);\n  const writeDirs = sanitizeDirs(options.writeDirs ?? []);\n  const rawHeap = options.maxHeapMb ?? 128;\n  const clampedHeap = Math.min(512, Math.max(32, Math.round(rawHeap)));\n\n  const args = ['--permission'];\n  for (const dir of readDirs) {\n    args.push(`--allow-fs-read=${dir}`);\n  }\n  for (const dir of writeDirs) {\n    args.push(`--allow-fs-write=${dir}`);\n  }\n  args.push(`--max-old-space-size=${clampedHeap}`);\n  args.push(path.resolve(options.entryScript));\n  return args;\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "vis-args-build",
+          "name": "Sinh mảng argv --permission chuẩn với read/write dirs và memory cap",
+          "testCode": "const { buildSandboxedNodeArgs } = await importEntry();\nconst args = buildSandboxedNodeArgs({ entryScript: 'app.js', readDirs: ['.'], writeDirs: ['out'], maxHeapMb: 128 });\nassert.equal(args[0], '--permission');\nassert.ok(args.some(a => a.startsWith('--allow-fs-read=')));\nassert.ok(args.some(a => a.startsWith('--allow-fs-write=')));\nassert.ok(args.includes('--max-old-space-size=128'));"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mand-reject-wildcard",
+          "name": "Chặn wildcard '*' và clamp heap bounds [32..512]",
+          "testCode": "const { buildSandboxedNodeArgs } = await importEntry();\nassert.throws(() => buildSandboxedNodeArgs({ entryScript: 'a.js', readDirs: ['*'] }), /Wildcard/);\nassert.throws(() => buildSandboxedNodeArgs({ entryScript: 'a.js', writeDirs: ['/tmp/*'] }), /Wildcard/);\nconst capped = buildSandboxedNodeArgs({ entryScript: 'a.js', maxHeapMb: 9999 });\nassert.ok(capped.includes('--max-old-space-size=512'));\nassert.ok(!capped.includes('--allow-child-process'));"
+        }
+      ],
+      "hints": [
+        "Luôn cấm dấu `'*'` trong `readDirs`/`writeDirs` để đảm bảo nguyên tắc quyền tối thiểu.",
+        "Giới hạn `maxHeapMb` trong khoảng `[32, 512]`."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Xây dựng danh sách cờ Node 24 Permission Model an toàn không cho phép wildcard."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Trong Node.js 24, khi chạy `node --permission app.js` mà không kèm cờ `--allow-*` nào, hành vi mặc định đối với `fs.readFile('/etc/passwd')` và `child_process.spawn()` là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Tự động mở quyền sau 5 giây"
+        },
+        {
+          "id": "b",
+          "text": "Cho phép đọc nhưng chặn ghi"
+        },
+        {
+          "id": "c",
+          "text": "Hỏi người dùng qua terminal"
+        },
+        {
+          "id": "d",
+          "text": "Từ chối cả hai với mã lỗi `ERR_ACCESS_DENIED`"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Permission Model áp dụng nguyên tắc deny-by-default cho mọi quyền nhạy cảm chưa được cấp tường minh.",
+      "misconceptionNote": "Không có prompt tương tác khi chạy server Node; mọi thao tác chưa cấp phép đều bị từ chối ngay.",
+      "difficulty": "beginner",
+      "testedConcept": "Deny-by-default Permission Model"
+    },
+    {
+      "id": "q2",
+      "question": "Tại sao khi cấp `--allow-fs-read` cho thư mục tạm trên macOS (`/tmp/...`), builder nên gọi `fs.realpathSync()` trước?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Để xóa file cũ tự động"
+        },
+        {
+          "id": "b",
+          "text": "Vì `realpathSync` nén nhỏ thư mục"
+        },
+        {
+          "id": "c",
+          "text": "Vì `/tmp` trên macOS là symlink trỏ tới `/private/tmp`, dùng realpath giúp đường dẫn cấp phép khớp chính xác với đường dẫn thực hệ điều hành"
+        },
+        {
+          "id": "d",
+          "text": "Để bật quyền ghi luôn cho thư mục đọc"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Resolve symlink trước khi truyền vào `--allow-fs-read`/`--allow-fs-write` tránh lỗi `ERR_ACCESS_DENIED` ngoài ý muốn do symlink.",
+      "misconceptionNote": "Không chỉ `path.resolve()`, trên macOS `/tmp` -> `/private/tmp` cần `fs.realpathSync()`.",
+      "difficulty": "advanced",
+      "testedConcept": "Symlink resolution with --permission"
+    },
+    {
+      "id": "q3",
+      "question": "Phát biểu nào ĐÚNG về Node Permission Model?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Thay thế hoàn toàn Docker và OS sandbox ở mọi khía cạnh"
+        },
+        {
+          "id": "b",
+          "text": "Là lớp defense-in-depth tốt, nhưng khi chạy code không tin cậy vẫn phải kết hợp tách process, dọn env, giới hạn thời gian/RAM và kiểm soát network"
+        },
+        {
+          "id": "c",
+          "text": "Tự động chặn mọi request HTTP từ bên ngoài"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ hoạt động với CommonJS"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Tài liệu chính thức Node.js nhấn mạnh Permission Model không phải ranh giới bảo mật tuyệt đối một mình trước code độc hại.",
+      "misconceptionNote": "Luôn kết hợp nhiều lớp cô lập (process, env, memory, time, network, permission).",
+      "difficulty": "intermediate",
+      "testedConcept": "Permission Model threat boundaries"
+    }
+  ],
+  "summary": [
+    "Node 24 `--permission` khóa chặt filesystem, child_process, worker_threads theo nguyên tắc deny-by-default.",
+    "Luôn resolve `realpathSync` và kết hợp defense-in-depth khi chạy code không tin cậy."
+  ],
+  "technologyVersions": {
+    "Node.js": "24.18.0 LTS",
+    "Permission Model": "Stable (--permission)"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

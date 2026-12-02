@@ -1,0 +1,352 @@
+{
+  "id": "js-promise-combinators",
+  "moduleId": "00-js-backend-foundations",
+  "order": 10,
+  "slug": "js-promise-combinators",
+  "title": "Promise Combinators: all, allSettled, race & any",
+  "description": "Chạy song song I/O queries hoặc external API calls đúng cách thay vì await tuần tự.",
+  "objectives": [
+    "`Promise.all(promises)` trả kết quả theo thứ tự input khi tất cả fulfill; reject ngay khi một Promise reject. Các tác vụ đã khởi động không bị tự động hủy. Dùng cho query độc lập đều cần để trả response.",
+    "`Promise.allSettled` chờ mọi tác vụ settle và trả `{status,value}` hoặc `{status,reason}` theo thứ tự input. Dùng khi cần biết mọi kết quả kể cả có lỗi, ví dụ gửi nhiều thông báo độc lập.",
+    "`race` settle theo Promise settle đầu tiên, kể cả reject; `any` fulfill theo Promise thành công đầu tiên và chỉ reject bằng AggregateError khi tất cả reject. `race` không hủy Promise thua, nên timeout cần AbortController hoặc dọn timer.",
+    "`Promise.all(items.map(async ...))` khởi động nhiều tác vụ gần như cùng lúc; danh sách rất lớn cần giới hạn concurrency thay vì tạo hàng nghìn request cùng lúc. `all` fail-fast không có nghĩa các tác vụ còn lại bị dừng."
+  ],
+  "prerequisites": [
+    "js-event-loop-promises"
+  ],
+  "importance": "P0",
+  "importanceReason": "Nền tảng bắt buộc để viết và gỡ lỗi JavaScript backend; hiểu sai sẽ gây lỗi hành vi khó thấy trong nhiều module tiếp theo.",
+  "estimatedStudyMinutes": 25,
+  "learnContent": {
+    "whyThisMatters": "Backend thường phải gọi nhiều nguồn I/O. Chọn đúng combinator quyết định fail-fast, báo cáo lỗi và latency.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "all cho tác vụ cùng cần thành công",
+        "content": "`Promise.all(promises)` trả kết quả theo thứ tự input khi tất cả fulfill; reject ngay khi một Promise reject. Các tác vụ đã khởi động không bị tự động hủy. Dùng cho query độc lập đều cần để trả response.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "allSettled cho báo cáo đầy đủ",
+        "content": "`Promise.allSettled` chờ mọi tác vụ settle và trả `{status,value}` hoặc `{status,reason}` theo thứ tự input. Dùng khi cần biết mọi kết quả kể cả có lỗi, ví dụ gửi nhiều thông báo độc lập.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "race và any",
+        "content": "`race` settle theo Promise settle đầu tiên, kể cả reject; `any` fulfill theo Promise thành công đầu tiên và chỉ reject bằng AggregateError khi tất cả reject. `race` không hủy Promise thua, nên timeout cần AbortController hoặc dọn timer.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-4",
+        "title": "Concurrency và cleanup",
+        "content": "`Promise.all(items.map(async ...))` khởi động nhiều tác vụ gần như cùng lúc; danh sách rất lớn cần giới hạn concurrency thay vì tạo hàng nghìn request cùng lúc. `all` fail-fast không có nghĩa các tác vụ còn lại bị dừng.",
+        "calloutType": "tip"
+      }
+    ],
+    "underTheHood": "`Promise.all(promises)` trả kết quả theo thứ tự input khi tất cả fulfill; reject ngay khi một Promise reject. Các tác vụ đã khởi động không bị tự động hủy. Dùng cho query độc lập đều cần để trả response.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "all và allSettled",
+        "language": "javascript",
+        "code": "const a=await Promise.all([Promise.resolve(1),Promise.resolve(2)]); const b=await Promise.allSettled([Promise.resolve(1),Promise.reject(\"x\")]); console.log(a,b);",
+        "explanation": "all trả giá trị khi tất cả thành công; allSettled báo status từng Promise.",
+        "runnable": true
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Nhầm race với hủy task",
+        "wrongCode": "await Promise.race([job,timeout]); // nghĩ job tự hủy",
+        "rightCode": "const controller=new AbortController(); // truyền signal và cleanup khi cần",
+        "explanation": "race chỉ chọn outcome đầu tiên, không tự hủy tác vụ thua."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Promise.all",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Thứ tự kết quả và fail-fast."
+    },
+    {
+      "title": "Promise.allSettled",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Mọi kết quả fulfilled/rejected."
+    },
+    {
+      "title": "Promise.race",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/race",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Kết quả settle đầu tiên."
+    },
+    {
+      "title": "Promise.any",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/any",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Thành công đầu tiên và AggregateError."
+    }
+  ],
+  "video": {
+    "videoId": "DlTVt1rZjIo",
+    "url": "https://www.youtube.com/watch?v=DlTVt1rZjIo",
+    "title": "Promise APIs + Interview Questions | Namaste JavaScript S.02 Ep.05",
+    "instructor": "Akshay Saini",
+    "publishedAt": "2023-10-19",
+    "duration": "~58 min",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "Video có chương riêng về all, allSettled, race và any với ví dụ."
+  },
+  "videoSelectionReason": "Video có chương riêng về all, allSettled, race và any với ví dụ.",
+  "codeExercises": [
+    {
+      "id": "ex-load-pair",
+      "title": "Chạy hai nguồn song song",
+      "type": "implement",
+      "instructions": "Cài đặt `loadPair(loadUser, loadOrders)` gọi cả hai hàm ngay, dùng Promise.all và trả `{user, orders}`. Nếu một nguồn lỗi, Promise trả về phải reject.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export async function loadPair(loadUser, loadOrders) {\n  // Gọi cả hai nguồn và chờ bằng Promise.all.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export async function loadPair(loadUser, loadOrders) {\n  const [user,orders]=await Promise.all([loadUser(),loadOrders()]);\n  return {user,orders};\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "ex-load-pair-visible-1",
+          "name": "Kết quả đúng thứ tự",
+          "testCode": "const {loadPair}=await importEntry(); assert.deepEqual(await loadPair(()=>Promise.resolve('U'),()=>Promise.resolve(['O'])),{user:'U',orders:['O']});"
+        },
+        {
+          "id": "ex-load-pair-visible-2",
+          "name": "Cả hai được khởi động",
+          "testCode": "const {loadPair}=await importEntry(); const calls=[]; await loadPair(()=>{calls.push('u');return Promise.resolve(1)},()=>{calls.push('o');return Promise.resolve(2)}); assert.deepEqual(calls,['u','o']);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "ex-load-pair-required-1",
+          "name": "Kết quả đúng thứ tự",
+          "testCode": "const {loadPair}=await importEntry(); assert.deepEqual(await loadPair(()=>Promise.resolve('U'),()=>Promise.resolve(['O'])),{user:'U',orders:['O']});"
+        },
+        {
+          "id": "ex-load-pair-required-2",
+          "name": "Cả hai được khởi động",
+          "testCode": "const {loadPair}=await importEntry(); const calls=[]; await loadPair(()=>{calls.push('u');return Promise.resolve(1)},()=>{calls.push('o');return Promise.resolve(2)}); assert.deepEqual(calls,['u','o']);"
+        }
+      ],
+      "hints": [
+        "Gọi các hàm trước khi await kết quả.",
+        "Promise.all giữ thứ tự kết quả theo input."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Cài đặt `loadPair(loadUser, loadOrders)` gọi cả hai hàm ngay, dùng Promise.all và trả `{user, orders}`. Nếu một nguồn lỗi, Promise trả về phải reject."
+    },
+    {
+      "id": "ex-settle-summary",
+      "title": "Tóm tắt allSettled",
+      "type": "implement",
+      "instructions": "Cài đặt `settleSummary(promises)` chờ tất cả bằng Promise.allSettled, trả mảng chuỗi `ok:<value>` hoặc `error:<message>` tương ứng thứ tự input.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export async function settleSummary(promises) {\n  // Trả mảng chuỗi tóm tắt mọi kết quả.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export async function settleSummary(promises) {\n  const results=await Promise.allSettled(promises);\n  return results.map(r=>r.status==='fulfilled'?`ok:${r.value}`:`error:${r.reason.message}`);\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "ex-settle-summary-visible-1",
+          "name": "Kết quả thành công và lỗi",
+          "testCode": "const {settleSummary}=await importEntry(); assert.deepEqual(await settleSummary([Promise.resolve(1),Promise.reject(new Error('bad'))]),['ok:1','error:bad']);"
+        },
+        {
+          "id": "ex-settle-summary-visible-2",
+          "name": "Mảng rỗng",
+          "testCode": "const {settleSummary}=await importEntry(); assert.deepEqual(await settleSummary([]),[]);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "ex-settle-summary-required-1",
+          "name": "Kết quả thành công và lỗi",
+          "testCode": "const {settleSummary}=await importEntry(); assert.deepEqual(await settleSummary([Promise.resolve(1),Promise.reject(new Error('bad'))]),['ok:1','error:bad']);"
+        },
+        {
+          "id": "ex-settle-summary-required-2",
+          "name": "Mảng rỗng",
+          "testCode": "const {settleSummary}=await importEntry(); assert.deepEqual(await settleSummary([]),[]);"
+        }
+      ],
+      "hints": [
+        "Dựa vào status để đọc value hoặc reason.",
+        "allSettled không reject vì một input lỗi."
+      ],
+      "executionProfile": "pure-js",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Cài đặt `settleSummary(promises)` chờ tất cả bằng Promise.allSettled, trả mảng chuỗi `ok:<value>` hoặc `error:<message>` tương ứng thứ tự input."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Promise.all trả thứ tự kết quả theo gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Thứ tự input"
+        },
+        {
+          "id": "b",
+          "text": "Thứ tự hoàn thành"
+        },
+        {
+          "id": "c",
+          "text": "Thứ tự tên Promise"
+        },
+        {
+          "id": "d",
+          "text": "Không xác định"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Kết quả của all giữ thứ tự iterable đầu vào dù task hoàn thành khác nhau.",
+      "difficulty": "intermediate",
+      "testedConcept": "Promise.all ordering"
+    },
+    {
+      "id": "q2",
+      "question": "Promise.allSettled làm gì khi một input reject?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Reject ngay"
+        },
+        {
+          "id": "b",
+          "text": "Chờ mọi input rồi trả status từng cái"
+        },
+        {
+          "id": "c",
+          "text": "Hủy mọi task"
+        },
+        {
+          "id": "d",
+          "text": "Bỏ qua input lỗi"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "allSettled chờ tất cả settle và báo cả fulfilled lẫn rejected.",
+      "difficulty": "intermediate",
+      "testedConcept": "allSettled"
+    },
+    {
+      "id": "q3",
+      "question": "Promise.any reject khi nào?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Promise đầu tiên reject"
+        },
+        {
+          "id": "b",
+          "text": "Có một Promise fulfill"
+        },
+        {
+          "id": "c",
+          "text": "Tất cả Promise reject"
+        },
+        {
+          "id": "d",
+          "text": "Không bao giờ"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "any chờ thành công đầu tiên; nếu không có thành công, nó reject bằng AggregateError.",
+      "difficulty": "intermediate",
+      "testedConcept": "Promise.any"
+    },
+    {
+      "id": "q-extra-1",
+      "question": "Bạn cần gọi song song 3 dịch vụ gửi thông báo (Email, SMS, Push) và muốn ghi log thành công/thất bại của TỪNG kênh ngay cả khi 1 kênh lỗi. Combinator nào phù hợp?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "`Promise.race([...])`"
+        },
+        {
+          "id": "b",
+          "text": "`Promise.all([...])`"
+        },
+        {
+          "id": "c",
+          "text": "`Promise.allSettled([...])` vì nó luôn đợi cả 3 kết thúc và trả `{ status: \"fulfilled\" | \"rejected\" }` cho từng phần tử"
+        },
+        {
+          "id": "d",
+          "text": "`Promise.any([...])`"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "`Promise.all` fail-fast khi có 1 lỗi và bỏ qua kết quả các kênh còn lại; `allSettled` báo đầy đủ từng trạng thái.",
+      "misconceptionNote": "Khi một task lỗi trong `Promise.all`, các Promise anh em vẫn chạy tiếp ở nền chứ không bị hủy.",
+      "difficulty": "intermediate",
+      "testedConcept": "Promise.allSettled vs Promise.all"
+    },
+    {
+      "id": "q-extra-2",
+      "question": "Khác biệt cốt lõi giữa `Promise.race([p1, p2])` và `Promise.any([p1, p2])` khi `p1` reject sau 5ms còn `p2` resolve sau 50ms là gì?",
+      "type": "scenario",
+      "options": [
+        {
+          "id": "a",
+          "text": "`Promise.any` chỉ nhận tối đa 2 promises"
+        },
+        {
+          "id": "b",
+          "text": "Cả hai đều đợi `p2`"
+        },
+        {
+          "id": "c",
+          "text": "Cả hai đều reject sau 5ms"
+        },
+        {
+          "id": "d",
+          "text": "`Promise.race` reject ngay theo `p1` sau 5ms, còn `Promise.any` bỏ qua lỗi của `p1` và fulfill theo `p2` sau 50ms"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "`race` quan tâm kết thúc đầu tiên bất kể thành công hay lỗi; `any` quan tâm lần thành công (fulfilled) đầu tiên.",
+      "misconceptionNote": "`Promise.any` chỉ reject (với `AggregateError`) khi TẤT CẢ các Promise truyền vào đều reject.",
+      "difficulty": "intermediate",
+      "testedConcept": "Promise.race vs Promise.any"
+    }
+  ],
+  "summary": [
+    "`Promise.all(promises)` trả kết quả theo thứ tự input khi tất cả fulfill; reject ngay khi một Promise reject.",
+    "Các tác vụ đã khởi động không bị tự động hủy.",
+    "Dùng cho query độc lập đều cần để trả response."
+  ],
+  "technologyVersions": {
+    "node": "24",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "CONTENT_REVIEWED",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

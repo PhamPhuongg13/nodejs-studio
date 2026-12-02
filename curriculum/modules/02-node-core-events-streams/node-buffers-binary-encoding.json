@@ -1,0 +1,247 @@
+{
+  "id": "node-buffers-binary-encoding",
+  "moduleId": "02-node-core-events-streams",
+  "order": 2,
+  "slug": "node-buffers-binary-encoding",
+  "title": "Buffer, TypedArrays & Binary Encoding (UTF-8, Base64, Hex)",
+  "description": "Thao tác dữ liệu nhị phân qua Buffer và Uint8Array.",
+  "prerequisites": [
+    "node-cjs-vs-esm-interop"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng buffer là bytes trong Node.js.",
+    "Giải thích và áp dụng encoding là biểu diễn trong Node.js.",
+    "Giải thích và áp dụng memory và slice trong Node.js."
+  ],
+  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "learnContent": {
+    "whyThisMatters": "Thao tác dữ liệu nhị phân qua Buffer và Uint8Array. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Buffer là bytes",
+        "content": "Buffer là subclass của Uint8Array dùng để giữ bytes. String JavaScript là ký tự; Buffer.from(text,\"utf8\") mã hóa thành bytes. Số byte có thể lớn hơn số ký tự, đặc biệt với tiếng Việt và emoji.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Encoding là biểu diễn",
+        "content": "toString(\"hex\") hoặc \"base64\" biến bytes thành chuỗi biểu diễn. Base64 không mã hóa bí mật; bất kỳ ai cũng decode. Khi decode input không hợp lệ, Node có thể chấp nhận một số dạng lỏng, nên validate giao thức riêng nếu cần chặt.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Memory và slice",
+        "content": "Buffer.alloc tạo vùng nhớ zero-filled; allocUnsafe không zero và cần ghi đè toàn bộ trước khi đọc. subarray chia sẻ bộ nhớ với Buffer gốc, sửa bên này ảnh hưởng bên kia; Buffer.from(buf) tạo bản sao.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "UTF-8 mã hóa Unicode thành chuỗi byte độ dài biến thiên. Không cắt Buffer ở vị trí bất kỳ rồi toString từng phần vì một ký tự đa byte có thể bị chia giữa chunks; dùng StringDecoder hoặc TextDecoder streaming khi xử lý stream.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "import {Buffer} from \"node:buffer\";const bytes=Buffer.from(\"Xin chào\",\"utf8\");console.log(bytes.length,bytes.toString(\"base64\"));",
+        "explanation": "Buffer là subclass của Uint8Array dùng để giữ bytes. String JavaScript là ký tự; Buffer.from(text,\"utf8\") mã hóa thành bytes. Số byte có thể lớn hơn số ký tự, đặc biệt với tiếng Việt và emoji.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Xem base64 là encryption",
+        "explanation": "Base64 chỉ đổi biểu diễn, decode được không cần khóa."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js Buffer",
+      "url": "https://nodejs.org/api/buffer.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Encoding, Uint8Array, alloc và subarray."
+    }
+  ],
+  "video": {
+    "videoId": "WEGHqsF3xP8",
+    "url": "https://www.youtube.com/watch?v=WEGHqsF3xP8",
+    "title": "Character Sets and Encoding | UTF-8 in Node.js",
+    "instructor": "Sathelli Srikanth",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Mã hóa và kiểm tra byte length",
+      "type": "implement",
+      "instructions": "Import Buffer từ node:buffer. Viết describeText(text) trả {bytes,hex,base64}; bytes là UTF-8 byteLength, hex/base64 mã hóa cùng bytes.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "import {Buffer} from \"node:buffer\";\nexport function describeText(text) {\n  // Tạo Buffer UTF-8.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "import {Buffer} from \"node:buffer\";\nexport function describeText(text) {\n  const buf=Buffer.from(text,\"utf8\");\n  return {bytes:buf.length,hex:buf.toString(\"hex\"),base64:buf.toString(\"base64\")};\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {describeText}=await importEntry();assert.deepEqual(describeText(\"A\"),{bytes:1,hex:\"41\",base64:\"QQ==\"});"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {describeText}=await importEntry();assert.deepEqual(describeText(\"A\"),{bytes:1,hex:\"41\",base64:\"QQ==\"});"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {describeText}=await importEntry();assert.deepEqual(describeText(\"é\"),{bytes:2,hex:\"c3a9\",base64:\"w6k=\"});"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {describeText}=await importEntry();assert.deepEqual(describeText(\"\"),{bytes:0,hex:\"\",base64:\"\"});"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Import Buffer từ node:buffer. Viết describeText(text) trả {bytes,hex,base64}; bytes là UTF-8 byteLength, hex/base64 mã hóa cùng bytes."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Buffer lưu gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "DOM nodes"
+        },
+        {
+          "id": "b",
+          "text": "Bytes"
+        },
+        {
+          "id": "c",
+          "text": "Promise"
+        },
+        {
+          "id": "d",
+          "text": "HTTP headers"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Buffer là một Uint8Array chứa byte; chuỗi cần encoding để chuyển sang byte.",
+      "difficulty": "intermediate",
+      "testedConcept": "Buffer là bytes"
+    },
+    {
+      "id": "q2",
+      "question": "Một ký tự Unicode luôn một byte không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ khi Base64"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ trên Linux"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "UTF-8 dùng nhiều byte cho nhiều ký tự ngoài ASCII.",
+      "difficulty": "intermediate",
+      "testedConcept": "Encoding là biểu diễn"
+    },
+    {
+      "id": "q3",
+      "question": "Base64 có giữ bí mật không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ trong Buffer"
+        },
+        {
+          "id": "b",
+          "text": "Có, cần khóa"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ với HTTPS"
+        },
+        {
+          "id": "d",
+          "text": "Không, decode được"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Base64 là encoding có thể đảo ngược công khai.",
+      "difficulty": "intermediate",
+      "testedConcept": "Memory và slice"
+    },
+    {
+      "id": "q4",
+      "question": "subarray của Buffer làm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Xóa bytes"
+        },
+        {
+          "id": "b",
+          "text": "Luôn copy"
+        },
+        {
+          "id": "c",
+          "text": "Chia sẻ vùng nhớ"
+        },
+        {
+          "id": "d",
+          "text": "Nén dữ liệu"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "subarray tạo view lên bộ nhớ gốc nên sửa view ảnh hưởng gốc.",
+      "difficulty": "intermediate",
+      "testedConcept": "Buffer là bytes"
+    }
+  ],
+  "summary": [
+    "Buffer là subclass của Uint8Array dùng để giữ bytes.toString(\"hex\") hoặc \"base64\" biến bytes thành chuỗi biểu diễn."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

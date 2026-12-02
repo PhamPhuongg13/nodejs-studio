@@ -1,0 +1,277 @@
+{
+  "id": "async-unhandled-rejections-safety",
+  "moduleId": "03-async-libuv-internals",
+  "order": 9,
+  "slug": "async-unhandled-rejections-safety",
+  "title": "UnhandledRejection, UncaughtException & Crash Recovery",
+  "description": "Xử lý lỗi chưa bắt và fail-fast an toàn trước khi restart process.",
+  "prerequisites": [
+    "async-event-loop-6-phases",
+    "js-error-handling-custom-errors"
+  ],
+  "importance": "P0",
+  "estimatedStudyMinutes": 25,
+  "objectives": [
+    "Giải thích và áp dụng unhandled rejection trong Node.js.",
+    "Giải thích và áp dụng uncaught exception trong Node.js.",
+    "Giải thích và áp dụng bắt lỗi ở nơi sở hữu tác vụ trong Node.js."
+  ],
+  "importanceReason": "Xử lý đúng promise bị từ chối và lỗi chưa bắt giúp dịch vụ không rơi vào trạng thái zombie gây rò rỉ dữ liệu hay treo tiến trình.",
+  "learnContent": {
+    "whyThisMatters": "Xử lý lỗi chưa bắt và fail-fast an toàn trước khi restart process. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Unhandled rejection",
+        "content": "Promise bị reject mà không có handler kịp thời tạo unhandledRejection. Trong Node hiện đại, mặc định unhandled rejection có thể thành uncaught exception và kết thúc tiến trình; hành vi chịu ảnh hưởng cấu hình runtime.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Uncaught exception",
+        "content": "Sau lỗi không bắt ở ranh giới tiến trình, trạng thái ứng dụng có thể không còn đáng tin. Log tối thiểu, ngừng nhận việc, đóng tài nguyên có timeout rồi để supervisor khởi động lại; không tiếp tục phục vụ như không có gì.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Bắt lỗi ở nơi sở hữu tác vụ",
+        "content": "Mỗi tác vụ fire-and-forget phải có .catch xử lý, hoặc được await trong scope quản lý. Express 5 chuyển rejection của async route sang error middleware, nhưng background tasks vẫn cần owner riêng.",
+        "calloutType": "concept"
+      }
+    ],
+    "underTheHood": "Unhandled rejection được phát hiện sau khi một lượt event loop trôi qua mà Promise chưa có handler. Thêm .catch quá muộn không đảo ngược side effect đã xảy ra. process.on(\"uncaughtException\") chỉ là cơ hội cleanup đồng bộ/giới hạn, không phải cơ chế phục hồi trạng thái.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Ví dụ thực tế",
+        "language": "javascript",
+        "code": "void sendEmail().catch(err=>logger.error(err)); // task nền có owner xử lý lỗi",
+        "explanation": "Promise bị reject mà không có handler kịp thời tạo unhandledRejection. Trong Node hiện đại, mặc định unhandled rejection có thể thành uncaught exception và kết thúc tiến trình; hành vi chịu ảnh hưởng cấu hình runtime.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Gắn uncaughtException rồi tiếp tục phục vụ mãi",
+        "explanation": "Sau lỗi không bắt, trạng thái có thể hỏng; cần shutdown có kiểm soát và restart bên ngoài."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "Node.js Process",
+      "url": "https://nodejs.org/api/process.html",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "unhandledRejection, uncaughtException và cảnh báo fail-fast."
+    }
+  ],
+  "video": {
+    "videoId": "TKv4aWwiz5Q",
+    "url": "https://www.youtube.com/watch?v=TKv4aWwiz5Q",
+    "title": "Handling Unhandled Promise Rejections Globally in Node.js: Graceful Shutdown Patterns",
+    "instructor": "procademy",
+    "publishedAt": "Chưa xác minh",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+  },
+  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Sở hữu lỗi của background task",
+      "type": "implement",
+      "instructions": "Viết startBackground(task,onError): gọi task() đúng một lần, không await ở caller; luôn gắn catch để chuyển lỗi tới onError(error). Trả Promise của tác vụ đã được xử lý, resolve undefined khi task lỗi; nếu task thành công, trả value.",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function startBackground(task,onError) {\n  // Gắn handler ngay khi tạo Promise.\n}\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function startBackground(task,onError) {\n  return Promise.resolve().then(task).catch(error=>{onError(error);return undefined;});\n}\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Tình huống 1",
+          "testCode": "const {startBackground}=await importEntry();let seen=[];assert.equal(await startBackground(async()=>{throw new Error(\"boom\")},e=>seen.push(e.message)),undefined);assert.deepEqual(seen,[\"boom\"]);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Tình huống 1",
+          "testCode": "const {startBackground}=await importEntry();let seen=[];assert.equal(await startBackground(async()=>{throw new Error(\"boom\")},e=>seen.push(e.message)),undefined);assert.deepEqual(seen,[\"boom\"]);"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Tình huống 1",
+          "testCode": "const {startBackground}=await importEntry();assert.equal(await startBackground(async()=>42,()=>{}),42);"
+        },
+        {
+          "id": "mandatory-3",
+          "name": "Tình huống 2",
+          "testCode": "const {startBackground}=await importEntry();let n=0;await startBackground(()=>{n++;throw new Error(\"x\")},()=>{});assert.equal(n,1);"
+        }
+      ],
+      "hints": [
+        "Xác định hợp đồng đầu vào và đầu ra trước.",
+        "Kiểm tra trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "node-core",
+      "timeLimitMs": 4000,
+      "expectedBehavior": "Viết startBackground(task,onError): gọi task() đúng một lần, không await ở caller; luôn gắn catch để chuyển lỗi tới onError(error). Trả Promise của tác vụ đã được xử lý, resolve undefined khi task lỗi; nếu task thành công, trả value."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Unhandled rejection nghĩa là gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "File không tồn tại"
+        },
+        {
+          "id": "b",
+          "text": "Promise resolve chậm"
+        },
+        {
+          "id": "c",
+          "text": "Timer quá hạn"
+        },
+        {
+          "id": "d",
+          "text": "Promise reject không có handler kịp thời"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Node báo unhandled khi rejection chưa có handler tại checkpoint tương ứng.",
+      "difficulty": "beginner",
+      "testedConcept": "Unhandled rejection"
+    },
+    {
+      "id": "q2",
+      "question": "Sau uncaughtException nên làm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Bỏ log"
+        },
+        {
+          "id": "b",
+          "text": "Tiếp tục phục vụ mãi"
+        },
+        {
+          "id": "c",
+          "text": "Shutdown có kiểm soát rồi restart"
+        },
+        {
+          "id": "d",
+          "text": "Tắt test"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Trạng thái sau lỗi không bắt có thể không đáng tin; tiến trình cần được thay thế.",
+      "difficulty": "beginner",
+      "testedConcept": "Uncaught exception"
+    },
+    {
+      "id": "q3",
+      "question": "Task nền không await cần gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ console.log"
+        },
+        {
+          "id": "b",
+          "text": ".catch tại nơi khởi tạo"
+        },
+        {
+          "id": "c",
+          "text": "Không cần gì"
+        },
+        {
+          "id": "d",
+          "text": "setTimeout"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Owner của background task phải xử lý rejection để không trở thành unhandled.",
+      "difficulty": "beginner",
+      "testedConcept": "Bắt lỗi ở nơi sở hữu tác vụ"
+    },
+    {
+      "id": "q4",
+      "question": "Express 5 có bắt mọi background rejection không?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ với SQLite"
+        },
+        {
+          "id": "d",
+          "text": "Chỉ GET"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Express 5 chuyển rejection từ handler trả Promise, không sở hữu task nền tách rời.",
+      "difficulty": "beginner",
+      "testedConcept": "Unhandled rejection"
+    },
+    {
+      "id": "q5",
+      "question": "process.on uncaughtException có phải phục hồi app?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chỉ Linux"
+        },
+        {
+          "id": "b",
+          "text": "Có"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ dev"
+        },
+        {
+          "id": "d",
+          "text": "Không"
+        }
+      ],
+      "correctAnswer": "d",
+      "explanation": "Listener chỉ hỗ trợ ghi nhận và cleanup; không đảm bảo trạng thái hợp lệ.",
+      "difficulty": "beginner",
+      "testedConcept": "Uncaught exception"
+    }
+  ],
+  "summary": [
+    "Promise bị reject mà không có handler kịp thời tạo unhandledRejection.",
+    "Sau lỗi không bắt ở ranh giới tiến trình, trạng thái ứng dụng có thể không còn đáng tin.",
+    "Mỗi tác vụ fire-and-forget phải có ."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}

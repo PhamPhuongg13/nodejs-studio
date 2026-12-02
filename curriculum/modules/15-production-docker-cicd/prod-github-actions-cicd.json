@@ -1,0 +1,257 @@
+{
+  "id": "prod-github-actions-cicd",
+  "moduleId": "15-production-docker-cicd",
+  "order": 8,
+  "slug": "prod-github-actions-cicd",
+  "title": "GitHub Actions CI/CD: Lint, Typecheck, Test Matrix & Docker Build",
+  "description": "Tự động hóa kiểm tra chất lượng và build image trên mỗi PR.",
+  "prerequisites": [
+    "test-supertest-express5-integration",
+    "prod-docker-multistage-nonroot"
+  ],
+  "importance": "P1",
+  "estimatedStudyMinutes": 30,
+  "objectives": [
+    "Giải thích workflow là cổng chất lượng trong bối cảnh backend production.",
+    "Áp dụng matrix và cache vào một tình huống thực tế.",
+    "Viết và kiểm thử thực hành: github actions ci/cd: lint, typecheck, test matrix & docker build trong SandboxRunner."
+  ],
+  "importanceReason": "P1: CI kiểm lỗi trước khi merge, giúp phát hiện build/test khác nhau giữa máy cá nhân và runner sạch.",
+  "learnContent": {
+    "whyThisMatters": "Một PR có thể compile ở máy tác giả nhưng fail trên máy sạch do lockfile lệch hoặc script thiếu; CI biến chất lượng thành điều kiện lặp lại.",
+    "sections": [
+      {
+        "id": "section-1",
+        "title": "Workflow là cổng chất lượng",
+        "content": "Workflow trong .github/workflows chạy trên pull_request. Job nên checkout, setup-node với Node 24, npm ci, lint, typecheck, test rồi docker build. Mỗi bước fail thì job fail.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-2",
+        "title": "Matrix và cache",
+        "content": "Matrix có thể test các Node LTS mà sản phẩm cam kết. Cache npm tăng tốc nhưng không thay npm ci. Tránh cấp secrets cho PR từ fork và dùng permissions tối thiểu cho GITHUB_TOKEN.",
+        "calloutType": "concept"
+      },
+      {
+        "id": "section-3",
+        "title": "Cập nhật hiện đại (Node 24+ / Express 5)",
+        "content": "Nếu runtime dự kiến Node 24, CI phải chạy trên Node 24. Bài tập dùng validator workflow object trong SandboxRunner; GitHub Actions executable chỉ chạy trên GitHub runner.",
+        "calloutType": "modern-update"
+      }
+    ],
+    "underTheHood": "GitHub Actions tạo job từ event và matrix; mỗi job chạy trong môi trường runner riêng. npm ci từ lockfile giúp cùng dependency graph.",
+    "codeExamples": [
+      {
+        "id": "example-1",
+        "title": "Mẫu áp dụng",
+        "language": "javascript",
+        "code": "const steps=[\"checkout\",\"setup-node\",\"npm ci\",\"npm test\",\"docker build\"];",
+        "explanation": "Matrix có thể test các Node LTS mà sản phẩm cam kết. Cache npm tăng tốc nhưng không thay npm ci. Tránh cấp secrets cho PR từ fork và dùng permissions tối thiểu cho GITHUB_TOKEN.",
+        "runnable": false
+      }
+    ],
+    "commonMistakes": [
+      {
+        "title": "Sai lầm thường gặp",
+        "explanation": "Chạy npm install trong CI rồi commit lockfile lệch; build không còn phản ánh dependency đã review."
+      }
+    ]
+  },
+  "readingSources": [
+    {
+      "title": "GitHub Node.js CI tutorial",
+      "url": "https://docs.github.com/en/actions/tutorials/build-and-test-code/nodejs",
+      "kind": "official",
+      "verifiedAt": "2026-12-02",
+      "selectionRationale": "Hướng dẫn chính thức về setup-node và matrix."
+    }
+  ],
+  "video": {
+    "videoId": "y7S2oSjJ8PA",
+    "url": "https://www.youtube.com/watch?v=y7S2oSjJ8PA",
+    "title": "GitHub Actions Tutorial - Deploy Node.js Application with CI CD and GitHub Actions",
+    "instructor": "Piyush Garg",
+    "publishedAt": "2026-12-02 catalog verification; publication date not recorded",
+    "duration": "33:25",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "METADATA_ONLY",
+    "selectionReason": "Video đã được ghi trong catalog và minh họa chủ đề ci; phần cập nhật dùng tài liệu chính thức."
+  },
+  "videoSelectionReason": "Catalog xác nhận metadata của video; bài học bổ sung thực hành Node 24+/Express 5 bằng tài liệu chính thức.",
+  "codeExercises": [
+    {
+      "id": "exercise-1",
+      "title": "Thực hành: GitHub Actions CI/CD: Lint, Typecheck, Test Matrix & Docker Build",
+      "type": "implement",
+      "instructions": "Viết validateCi(plan) trả array lỗi. plan gồm events, nodeVersions, steps, permissions. Yêu cầu pull_request, Node 24, checkout/setup-node/npm ci/lint/typecheck/test/docker build theo đúng thứ tự, permissions.contents=\"read\".",
+      "entryFile": "index.js",
+      "starterFiles": {
+        "index.js": "export function validateCi(plan){ throw new Error(\"Implement validateCi\"); }\n"
+      },
+      "referenceSolution": {
+        "index.js": "export function validateCi(plan){ const errors=[]; if(!plan?.events?.includes('pull_request')) errors.push('missing pull_request'); if(!plan?.nodeVersions?.includes(24)) errors.push('missing Node 24'); const expected=['checkout','setup-node','npm ci','lint','typecheck','test','docker build']; let last=-1; for(const step of expected){ const i=plan?.steps?.indexOf(step)??-1; if(i<=last) errors.push('missing or unordered '+step); else last=i; } if(plan?.permissions?.contents!=='read') errors.push('contents permission must be read'); return errors; }\n"
+      },
+      "visibleTests": [
+        {
+          "id": "visible-1",
+          "name": "Luồng đúng",
+          "testCode": "const {validateCi}=await importEntry(); assert.deepEqual(validateCi({events:['pull_request'],nodeVersions:[24],steps:['checkout','setup-node','npm ci','lint','typecheck','test','docker build'],permissions:{contents:'read'}}),[]);"
+        }
+      ],
+      "mandatoryTests": [
+        {
+          "id": "mandatory-1",
+          "name": "Trường hợp biên 1",
+          "testCode": "const {validateCi}=await importEntry(); const e=validateCi({events:['push'],nodeVersions:[22],steps:['test','checkout'],permissions:{contents:'write'}}); assert.ok(e.includes('missing pull_request')); assert.ok(e.includes('missing Node 24')); assert.ok(e.includes('contents permission must be read'));"
+        },
+        {
+          "id": "mandatory-2",
+          "name": "Trường hợp biên 2",
+          "testCode": "const {validateCi}=await importEntry(); const e=validateCi({events:['pull_request'],nodeVersions:[24],steps:['checkout','setup-node','npm ci','test','lint','typecheck','docker build'],permissions:{contents:'read'}}); assert.ok(e.some(x=>x.includes('unordered test')));"
+        }
+      ],
+      "hints": [
+        "Xác định contract và các trạng thái đầu vào trước khi code.",
+        "Kiểm lỗi hoặc trường hợp biên trước khi trả kết quả."
+      ],
+      "executionProfile": "local-lab",
+      "timeLimitMs": 6000,
+      "expectedBehavior": "Viết validateCi(plan) trả array lỗi. plan gồm events, nodeVersions, steps, permissions. Yêu cầu pull_request, Node 24, checkout/setup-node/npm ci/lint/typecheck/test/docker build theo đúng thứ tự, permissions.contents=\"read\"."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "question": "Vì sao npm ci thích hợp trong CI?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Bỏ qua scripts"
+        },
+        {
+          "id": "b",
+          "text": "Tự đổi package version"
+        },
+        {
+          "id": "c",
+          "text": "Cài đúng lockfile trên runner sạch"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "npm ci fail khi lockfile không đồng bộ và không sửa lockfile.",
+      "misconceptionNote": "Đáp án khác nhầm vai trò hoặc thời điểm áp dụng của cơ chế này.",
+      "difficulty": "beginner",
+      "testedConcept": "reproducible install"
+    },
+    {
+      "id": "q2",
+      "question": "Sự kiện nào thường chạy gate trước merge?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "pull_request"
+        },
+        {
+          "id": "b",
+          "text": "schedule duy nhất"
+        },
+        {
+          "id": "c",
+          "text": "release duy nhất"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "PR workflow báo lỗi trước khi code được merge.",
+      "misconceptionNote": "Đáp án khác nhầm vai trò hoặc thời điểm áp dụng của cơ chế này.",
+      "difficulty": "intermediate",
+      "testedConcept": "workflow trigger"
+    },
+    {
+      "id": "q3",
+      "question": "Matrix dùng để làm gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Chia secret cho fork"
+        },
+        {
+          "id": "b",
+          "text": "Lặp job với các Node version"
+        },
+        {
+          "id": "c",
+          "text": "Thay Docker"
+        }
+      ],
+      "correctAnswer": "b",
+      "explanation": "Matrix tạo các bản chạy độc lập theo biến cấu hình.",
+      "misconceptionNote": "Đáp án khác nhầm vai trò hoặc thời điểm áp dụng của cơ chế này.",
+      "difficulty": "beginner",
+      "testedConcept": "test matrix"
+    },
+    {
+      "id": "q4",
+      "question": "permissions.contents=read giúp gì?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Bật deploy"
+        },
+        {
+          "id": "b",
+          "text": "Tăng tốc cache"
+        },
+        {
+          "id": "c",
+          "text": "Giới hạn quyền GITHUB_TOKEN"
+        }
+      ],
+      "correctAnswer": "c",
+      "explanation": "Quyền tối thiểu giảm tác động nếu workflow bị lạm dụng.",
+      "misconceptionNote": "Đáp án khác nhầm vai trò hoặc thời điểm áp dụng của cơ chế này.",
+      "difficulty": "intermediate",
+      "testedConcept": "least privilege"
+    },
+    {
+      "id": "q5",
+      "question": "Secret có nên cấp vào workflow PR từ fork?",
+      "type": "multiple-choice",
+      "options": [
+        {
+          "id": "a",
+          "text": "Không"
+        },
+        {
+          "id": "b",
+          "text": "Có, để test đủ"
+        },
+        {
+          "id": "c",
+          "text": "Chỉ nếu log được redact"
+        }
+      ],
+      "correctAnswer": "a",
+      "explanation": "Code từ fork không đáng tin; secret có thể bị đọc bởi step.",
+      "misconceptionNote": "Đáp án khác nhầm vai trò hoặc thời điểm áp dụng của cơ chế này.",
+      "difficulty": "beginner",
+      "testedConcept": "CI secrets"
+    }
+  ],
+  "summary": [
+    "Matrix có thể test các Node LTS mà sản phẩm cam kết.",
+    "Nếu runtime dự kiến Node 24, CI phải chạy trên Node 24."
+  ],
+  "technologyVersions": {
+    "node": "24+",
+    "express": "5",
+    "ecmascript": "ES2025"
+  },
+  "verificationStatus": "METADATA_ONLY",
+  "lastVerifiedAt": "2026-12-02",
+  "contentVersion": "1.0.0"
+}
