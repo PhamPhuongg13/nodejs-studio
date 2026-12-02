@@ -11,48 +11,56 @@
   "importance": "P0",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng rate limit bảo vệ tài nguyên và login trong Node.js.",
-    "Giải thích và áp dụng thuật toán và lưu trữ trong Node.js.",
-    "Giải thích và áp dụng không phá ux và không hứa quá mức trong Node.js."
+    "Hiểu cách Rate Limiting bảo vệ API đăng nhập khỏi brute-force và bảo vệ tài nguyên khỏi spam.",
+    "Phân biệt Fixed Window với Sliding Window/Token Bucket, và hiểu hạn chế của `Map` trong bộ nhớ so với Redis store.",
+    "Biết cách cấu hình `trust proxy` đúng để lấy IP thật, trả `429 Too Many Requests` kèm `Retry-After`."
   ],
-  "importanceReason": "Không có rate limit ở các endpoint auth và công khai khiến hệ thống dễ dàng bị brute-force mật khẩu hoặc đánh sập tài nguyên.",
+  "importanceReason": "Endpoint đăng nhập hoặc quên mật khẩu không có giới hạn tần suất rất dễ bị bot thử hàng nghìn mật khẩu mỗi phút hoặc làm quá tải CPU/database.",
   "learnContent": {
-    "whyThisMatters": "Giới hạn tần suất request bảo vệ login và public endpoints. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Nếu bạn mở một API `POST /login` mà không giới hạn số lần gọi, một con bot đơn giản có thể gửi 500 request/giây để dò mật khẩu (**brute-force / credential stuffing**) hoặc làm sập luôn server của bạn.\n\n**Rate Limiting** giống như người bảo vệ ở cổng: đếm số lượt vào theo từng người (IP hoặc tài khoản) trong một khoảng thời gian (ví dụ tối đa 5 lần thử đăng nhập mỗi phút). Nếu vượt ngưỡng, server từ chối ngay bằng mã **`429 Too Many Requests`** kèm header **`Retry-After`**.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Rate limit bảo vệ tài nguyên và login",
-        "content": "Giới hạn số request theo key trong cửa sổ để giảm brute force, credential stuffing và lạm dụng; trả HTTP 429 và Retry-After hợp lý. Key theo IP cho anonymous, account/email normalized cho login cùng IP với lưu ý không cho attacker khóa account tùy ý. Không dùng client-supplied X-Forwarded-For khi trust proxy cấu hình sai.",
+        "title": "1. Chọn Key đếm và xử lý đúng `trust proxy`",
+        "content": "Chọn khóa (key) để đếm phụ thuộc vào từng endpoint:\n- Với API công khai: giới hạn theo IP.\n- Với `POST /login`: nên kết hợp IP và email đã chuẩn hóa (`lowercase`) để kẻ xấu không thể đổi IP liên tục nhằm dò mật khẩu 1 tài khoản, nhưng cũng cẩn thận không cho phép kẻ xấu cố tình spam làm khóa oan tài khoản của người khác.\n\n**Cái bẫy `trust proxy`**: Khi chạy sau Nginx/Cloudflare, mọi TCP connection tới Node.js đều mang IP của Nginx. Nếu bạn quên cấu hình `app.set('trust proxy', 1)`, mọi user đều dùng chung 1 `req.ip` của Nginx -> 1 người bị rate limit là cả web bị khóa theo! Ngược lại, nếu server nhận traffic trực tiếp mà bật `trust proxy: true`, attacker có thể tự bịa header `X-Forwarded-For` để qua mặt rate limit.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Thuật toán và lưu trữ",
-        "content": "Fixed window đơn giản nhưng burst ở ranh giới; sliding window/token bucket mượt hơn. In-memory Map chỉ bảo vệ một process và mất state khi restart; nhiều instance dùng store chung/edge. TTL/cleanup bắt buộc để tránh memory leak; phân biệt login, reset, API thường với ngưỡng khác.",
+        "title": "2. Thuật toán Fixed Window vs Sliding Window & nơi lưu bộ đếm",
+        "content": "- **Fixed Window**: Chia thời gian thành các ô cố định (ví dụ mỗi phút một ô). Cài đặt cực đơn giản, nhưng có nhược điểm là user có thể dồn request ở cuối phút 1 và đầu phút 2 (burst gấp đôi ngưỡng tại ranh giới).\n- **Sliding Window / Token Bucket**: Mượt hơn, tránh dồn tải ở ranh giới cửa sổ.\n- **In-memory `Map` vs Shared Store (Redis)**: Lưu bộ đếm bằng `Map` chỉ có tác dụng trong 1 process và mất sạch khi restart; nhớ dọn các bucket cũ (TTL) nếu không sẽ bị rò rỉ bộ nhớ! Khi chạy nhiều instance server, phải dùng store chung như Redis.",
         "calloutType": "concept"
       },
       {
         "id": "section-3",
-        "title": "Không phá UX và không hứa quá mức",
-        "content": "Rate limit không thay auth/MFA, WAF hoặc bot defense. Cho phép backoff và thông điệp chung; log metrics 429, false positives. Bài lab triển khai fixed window deterministic bằng now truyền vào để test, không tuyên bố chạy middleware express-rate-limit vì package chưa có.",
-        "calloutType": "concept"
+        "title": "3. Giới hạn của Rate Limit và bài lab",
+        "content": "Rate limit giúp làm chậm kẻ tấn công và giảm tải, nhưng **không thay thế** được mật khẩu mạnh, MFA/2FA hay kiểm tra phân quyền.\n\nTrong bài lab, chúng ta tự viết bộ đếm **Fixed Window deterministic** nhận tham số `now` để unit test chạy tức thì không cần chờ đồng hồ thật.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "Trong cửa sổ [floor(now/windowMs)*windowMs, ...], counter tăng trước khi quyết định. Nếu số lần vượt limit, allowed=false và retryAfterMs tới biên tiếp. Map không tự xóa keys cũ trong demo; production cần TTL/eviction và shared store.",
+    "underTheHood": "Với Fixed Window, chỉ số cửa sổ được tính bằng `bucket = Math.floor(now / windowMs)`. Thời điểm hết cửa sổ hiện tại là `(bucket + 1) * windowMs`, từ đó ta tính chính xác `retryAfterMs = resetAt - now` để điền vào header `Retry-After` (tính bằng giây làm tròn lên).",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Bộ đếm Fixed Window Rate Limiter nhận tham số now",
         "language": "javascript",
-        "code": "const bucket=Math.floor(now/windowMs);const key=`${ip}:${bucket}`;const count=(hits.get(key)||0)+1;",
-        "explanation": "Giới hạn số request theo key trong cửa sổ để giảm brute force, credential stuffing và lạm dụng; trả HTTP 429 và Retry-After hợp lý. Key theo IP cho anonymous, account/email normalized cho login cùng IP với lưu ý không cho attacker khóa account tùy ý. Không dùng client-supplied X-Forwarded-For khi trust proxy cấu hình sai.",
+        "code": "function createFixedWindowLimiter({ limit, windowMs }) {\n  const hits = new Map();\n\n  return function check(key, now) {\n    const bucket = Math.floor(now / windowMs);\n    const bucketKey = `${key}:${bucket}`;\n    const count = (hits.get(bucketKey) || 0) + 1;\n    hits.set(bucketKey, count);\n\n    const resetAt = (bucket + 1) * windowMs;\n    const allowed = count <= limit;\n    return {\n      allowed,\n      remaining: Math.max(0, limit - count),\n      retryAfterMs: allowed ? 0 : Math.max(0, resetAt - now),\n    };\n  };\n}\n\nconst limiter = createFixedWindowLimiter({ limit: 2, windowMs: 60_000 });\nconsole.log(limiter(\"1.2.3.4\", 10_000)); // Output: { allowed: true, remaining: 1, retryAfterMs: 0 }\nconsole.log(limiter(\"1.2.3.4\", 11_000)); // Output: { allowed: true, remaining: 0, retryAfterMs: 0 }\nconsole.log(limiter(\"1.2.3.4\", 12_000)); // Output: { allowed: false, remaining: 0, retryAfterMs: 48000 }",
+        "explanation": "1. `Math.floor(now / windowMs)` gom mọi mốc thời gian trong cùng 1 phút vào cùng một `bucket`.\n2. Hai lần đầu ở giây thứ 10 và 11 được phép đi qua (`allowed: true`).\n3. Lần thứ 3 ở giây thứ 12 vượt ngưỡng `limit = 2` nên bị chặn (`allowed: false`) và báo cần chờ `48000ms` nữa mới sang cửa sổ mới.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Tin X-Forwarded-For từ mọi client",
-        "explanation": "Attacker giả IP để né limit; trust proxy chỉ cho proxy đáng tin."
+        "title": "Quên cấu hình `trust proxy` hoặc bật `trust proxy: true` bừa bãi",
+        "wrongCode": "// Đứng sau Nginx nhưng quên app.set('trust proxy', 1)\n// -> Mọi user dùng chung req.ip của Nginx!",
+        "rightCode": "app.set(\"trust proxy\", 1); // Chỉ tin đúng 1 hop reverse proxy đứng trước",
+        "explanation": "Cấu hình sai `trust proxy` khiến hoặc tất cả user bị khóa oan chung một IP của proxy, hoặc attacker tự giả header `X-Forwarded-For` để né rate limit."
+      },
+      {
+        "title": "Lưu counter vào `Map` mà không bao giờ xóa key cũ",
+        "wrongCode": "hits.set(`${ip}:${bucket}`, count); // Phình to mãi theo thời gian",
+        "rightCode": "// Định kỳ xóa các bucket đã hết hạn hoặc dùng Redis EXPIRE theo windowMs",
+        "explanation": "Key của các phút cũ không tự biến mất trong JavaScript `Map`; chạy vài ngày sẽ gây memory leak."
       }
     ]
   },
@@ -277,9 +285,9 @@
     }
   ],
   "summary": [
-    "Giới hạn số request theo key trong cửa sổ để giảm brute force, credential stuffing và lạm dụng; trả HTTP 429 và Retry-After hợp lý.",
-    "Fixed window đơn giản nhưng burst ở ranh giới; sliding window/token bucket mượt hơn.",
-    "Rate limit không thay auth/MFA, WAF hoặc bot defense."
+    "Rate Limiting trả `429 Too Many Requests` kèm `Retry-After` khi vượt ngưỡng, giúp chặn brute-force đăng nhập và giảm tải cho API.",
+    "Cấu hình `trust proxy` đúng số hop proxy đáng tin để đọc `req.ip` chính xác, tránh khóa oan toàn bộ user hoặc bị giả mạo `X-Forwarded-For`.",
+    "In-memory `Map` cần dọn TTL tránh rò rỉ bộ nhớ; khi chạy nhiều server instance phải dùng shared store như Redis."
   ],
   "technologyVersions": {
     "node": "24+",

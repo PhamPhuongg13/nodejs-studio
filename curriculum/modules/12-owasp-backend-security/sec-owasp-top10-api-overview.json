@@ -12,48 +12,56 @@
   "importance": "P0",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng owasp api top 10 là bản đồ rủi ro trong Node.js.",
-    "Giải thích và áp dụng bola và bopla là lỗi phổ biến trong Node.js.",
-    "Giải thích và áp dụng thiết kế control và test trong Node.js."
+    "Hiểu cách dùng OWASP API Security Top 10 như một bản đồ rủi ro theo trust boundary của hệ thống.",
+    "Phân biệt rõ 3 lỗ hổng phân quyền phổ biến nhất trên API: BOLA, BFLA và BOPLA (Mass Assignment).",
+    "Áp dụng được kiểm quyền ở cấp object, allowlist dữ liệu đầu vào/đầu ra và viết test kiểm chứng."
   ],
-  "importanceReason": "Nắm bản đồ lỗ hổng OWASP giúp lập trình viên chủ động phòng thủ ngay trong lúc thiết kế API thay vì chờ sự cố rò rỉ dữ liệu.",
+  "importanceReason": "Phần lớn sự cố rò rỉ dữ liệu API không đến từ kỹ thuật hack siêu phức tạp mà từ việc quên kiểm tra quyền sở hữu đối tượng (BOLA) hoặc cho phép ghi/đọc thừa trường dữ liệu (BOPLA).",
   "learnContent": {
-    "whyThisMatters": "Tổng quan các lỗ hổng trọng yếu nhất trên REST API hiện đại. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Giả sử bạn đã gắn middleware kiểm tra JWT cho API `GET /tasks/:id`. Người dùng An đăng nhập hợp lệ và mở `GET /tasks/10` của mình. Nhưng nếu An thử đổi URL thành `GET /tasks/11` — bài của Bình — mà server vẫn trả về dữ liệu vì... 'An đã đăng nhập rồi mà!', thì bạn vừa dính lỗ hổng số 1 trong OWASP API Security Top 10.\n\nLàm bảo mật API không phải là học thuộc lòng 10 cái tên cho vui, mà là biết cách đặt rào chắn đúng chỗ ngay từ lúc thiết kế endpoint.",
     "sections": [
       {
         "id": "section-1",
-        "title": "OWASP API Top 10 là bản đồ rủi ro",
-        "content": "OWASP API Security Top 10 2023 liệt kê BOLA, broken authentication, broken object property authorization, unrestricted resource consumption, broken function authorization, sensitive business flows, SSRF, misconfiguration, improper inventory và unsafe consumption. Danh sách không là checklist đủ mọi lỗi; bắt đầu threat model từ tài sản, endpoint và trust boundary cụ thể.",
+        "title": "1. OWASP API Top 10 là bản đồ rủi ro, không phải checklist máy móc",
+        "content": "Danh sách **OWASP API Security Top 10 (2023)** tổng hợp 10 nhóm rủi ro hay gặp nhất trên REST/GraphQL API hiện đại: từ BOLA, Broken Authentication, BOPLA, cạn kiệt tài nguyên, BFLA, lạm dụng luồng nghiệp vụ nhạy cảm, SSRF, sai cấu hình cho tới quản lý phiên bản API lỏng lẻo và tiêu thụ dữ liệu bên thứ ba không an toàn.\n\nThay vì coi đó là checklist máy móc, hãy luôn bắt đầu bằng **threat modeling** đơn giản: Tài sản quý giá nhất ở đây là gì? Ai được phép chạm vào nó? Ranh giới tin cậy (trust boundary) nằm ở đâu?",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "BOLA và BOPLA là lỗi phổ biến",
-        "content": "BOLA: user A đổi /tasks/1 thành /tasks/2 và đọc task của B vì server chỉ kiểm login. BOPLA: API trả field nội bộ/cho sửa field role, price, ownerId do không allowlist properties. Với list, WHERE tenant_id=? và quyền phù hợp; với detail/write, query có owner/tenant scope và kiểm quyền object trước side effect.",
+        "title": "2. Bộ ba lỗ hổng phân quyền: BOLA, BFLA và BOPLA",
+        "content": "Rất nhiều bạn mới học hay nhầm lẫn 3 khái niệm này, nhưng thực ra chúng rất dễ phân biệt:\n- **BOLA (Broken Object Level Authorization)**: Kiểm tra xem user có quyền truy cập **đúng bản ghi (object)** này không. Ví dụ: `WHERE id = ? AND owner_id = ?` thay vì chỉ `WHERE id = ?`.\n- **BFLA (Broken Function Level Authorization)**: Kiểm tra xem user có quyền gọi **hành động/route** này không. Ví dụ: user thường không được gọi `DELETE /admin/users/:id`.\n- **BOPLA (Broken Object Property Level Authorization)**: Kiểm tra **từng trường (property)** được phép đọc hoặc ghi. Gồm 2 mặt: trả thừa trường nhạy cảm trong response (như `passwordHash`, `internalNotes`) và cho phép client ghi đè trường cấm qua Mass Assignment (gửi kèm `role: \"admin\"` hoặc `price: 0` trong body).",
         "calloutType": "concept"
       },
       {
         "id": "section-3",
-        "title": "Thiết kế control và test",
-        "content": "Kiểm quyền server-side từng object/function, input schema và output allowlist, rate limit, bound resources, secret hygiene. Test user A đọc/sửa resource B, user thường gọi admin route, mass assignment, payload lớn, provider response độc hại. Security header/HTTPS không chữa BOLA; validate/test phải gắn với từng flow.",
-        "calloutType": "concept"
+        "title": "3. Thiết kế lớp phòng thủ và viết test kiểm chứng",
+        "content": "Hãy áp dụng nguyên tắc **Deny by default**:\n1. Luôn lấy `actor` (user đang đăng nhập) từ session/JWT đã xác thực ở server, tuyệt đối không tin `userId` hay `role` gửi từ client.\n2. Lọc dữ liệu theo `tenantId`/`ownerId` ngay trong câu truy vấn và trước mọi side-effect.\n3. Dùng **input allowlist** (Zod `strictObject`) và **output allowlist** (chỉ map ra các trường public).\n4. Viết test kiểm chứng: User A đọc/sửa task của B phải bị chặn, user thường gọi route admin phải bị `403`, và gửi thừa `role: \"admin\"` phải bị từ chối.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "BOLA kiểm object ID; BFLA kiểm function/action; BOPLA kiểm properties. Một request có thể mắc nhiều loại. Deny by default và dùng current authenticated user từ server, không dùng userId client như authority. API Top 10 bản 2023 là tài liệu được liên kết; không gán nhầm với OWASP Web Top 10.",
+    "underTheHood": "HTTPS và security headers bảo vệ đường truyền và trình duyệt, nhưng **không hề chữa được BOLA/BFLA/BOPLA**. Nếu logic phân quyền trong controller bị hổng, kẻ tấn công chỉ cần dùng `curl` hoặc Postman gửi một request HTTPS hợp lệ là đủ lấy dữ liệu của người khác.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Chặn cả BOLA và BOPLA khi đọc/cập nhật tài nguyên",
         "language": "javascript",
-        "code": "const visible=tasks.filter(t=>t.tenantId===actor.tenantId&&(actor.role===\"admin\"||t.ownerId===actor.id)).map(({id,title})=>({id,title}));",
-        "explanation": "OWASP API Security Top 10 2023 liệt kê BOLA, broken authentication, broken object property authorization, unrestricted resource consumption, broken function authorization, sensitive business flows, SSRF, misconfiguration, improper inventory và unsafe consumption. Danh sách không là checklist đủ mọi lỗi; bắt đầu threat model từ tài sản, endpoint và trust boundary cụ thể.",
+        "code": "function getVisibleTasks(tasks, actor) {\n  return tasks\n    .filter(\n      (t) =>\n        t.tenantId === actor.tenantId &&\n        (actor.role === \"admin\" || t.ownerId === actor.id)\n    )\n    .map(({ id, title, status }) => ({ id, title, status }));\n}\n\nconst tasks = [\n  { id: 1, tenantId: \"t1\", ownerId: \"u1\", title: \"Viết API\", status: \"done\", internalCost: 500 },\n  { id: 2, tenantId: \"t1\", ownerId: \"u2\", title: \"Duyệt lương\", status: \"open\", internalCost: 900 },\n];\n\nconsole.log(getVisibleTasks(tasks, { id: \"u1\", tenantId: \"t1\", role: \"member\" }));\n// Output: [ { id: 1, title: 'Viết API', status: 'done' } ]",
+        "explanation": "1. Điều kiện `t.tenantId === actor.tenantId` và `t.ownerId === actor.id` chặn **BOLA** (user `u1` không thấy task của `u2`).\n2. Bước `.map(({ id, title, status }) => ...)` là **output allowlist**, chặn **BOPLA** bằng cách loại bỏ trường nội bộ `internalCost` trước khi trả về client.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Chỉ dùng auth middleware rồi coi API an toàn",
-        "explanation": "Authn chứng minh identity, vẫn cần per-object/per-function authorization và output allowlist."
+        "title": "Chỉ gắn `requireAuth` middleware rồi nghĩ API đã an toàn",
+        "wrongCode": "app.get('/tasks/:id', requireAuth, (req, res) => {\n  const task = db.prepare('SELECT * FROM tasks WHERE id = ?').get(req.params.id);\n  res.json(task);\n});",
+        "rightCode": "app.get('/tasks/:id', requireAuth, (req, res) => {\n  const task = db\n    .prepare('SELECT id, title, status FROM tasks WHERE id = ? AND owner_id = ?')\n    .get(req.params.id, req.user.id);\n  if (!task) return res.status(404).json({ error: 'Not found' });\n  res.json(task);\n});",
+        "explanation": "`requireAuth` mới chỉ xác thực danh tính (Authentication), chưa hề kiểm tra quyền sở hữu đối tượng (Authorization). Thiếu `AND owner_id = ?` là dính BOLA ngay lập tức."
+      },
+      {
+        "title": "Gán thẳng `req.body` vào lệnh cập nhật DB",
+        "wrongCode": "await db.updateUser(req.user.id, req.body);",
+        "rightCode": "const { displayName, bio } = updateProfileSchema.parse(req.body);\nawait db.updateUser(req.user.id, { displayName, bio });",
+        "explanation": "Truyền thẳng `req.body` cho phép attacker gửi kèm `{ \"role\": \"admin\" }` để tự nâng quyền (Mass Assignment / BOPLA)."
       }
     ]
   },
@@ -278,9 +286,9 @@
     }
   ],
   "summary": [
-    "OWASP API Security Top 10 2023 liệt kê BOLA, broken authentication, broken object property authorization, unrestricted resource consumption, broken function authorization, sensitive business flows, SSRF, misconfiguration, improper inventory và unsafe consumption.",
-    "BOLA: user A đổi /tasks/1 thành /tasks/2 và đọc task của B vì server chỉ kiểm login.",
-    "Kiểm quyền server-side từng object/function, input schema và output allowlist, rate limit, bound resources, secret hygiene."
+    "OWASP API Security Top 10 (2023) là bản đồ rủi ro giúp bạn làm threat model theo tài sản và trust boundary của hệ thống.",
+    "Phân biệt 3 lỗi phân quyền cốt lõi: BOLA (sai quyền object ID), BFLA (sai quyền route/action) và BOPLA (lộ/ghi đè field cấm).",
+    "Luôn kiểm quyền ở server theo user đã xác thực, dùng allowlist cho cả input lẫn output và viết test cho từng luồng."
   ],
   "technologyVersions": {
     "node": "24+",

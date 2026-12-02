@@ -11,48 +11,50 @@
   "importance": "P2",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng api key nhận diện client, không nhận diện người dùng trong Node.js.",
-    "Giải thích và áp dụng hmac request signing trong Node.js.",
-    "Giải thích và áp dụng phân quyền và vận hành trong Node.js."
+    "Phân biệt API Key (nhận diện dịch vụ/client) với xác thực người dùng và cách lưu trữ an toàn (prefix + hash).",
+    "Hiểu cơ chế ký request service-to-service bằng HMAC-SHA256 kèm timestamp để chống giả mạo và replay.",
+    "Áp dụng được kiểm tra scope/quyền hạn sau khi xác thực chữ ký HMAC."
   ],
-  "importanceReason": "Hữu ích cho công cụ phát triển và thao tác hằng ngày, nhưng không phải nền tảng bắt buộc cho mọi backend.",
+  "importanceReason": "Khi hai hệ thống backend gọi API cho nhau (B2B hoặc microservices), API key tĩnh hoặc HMAC request signing là mô hình phổ biến cần nắm để tránh lộ key và giả mạo request.",
   "learnContent": {
-    "whyThisMatters": "Thiết kế API key prefix + hashed storage cho tích hợp B2B. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Không phải lúc nào người gọi API cũng là người dùng ngồi trước trình duyệt. Đôi khi một dịch vụ đối tác hoặc microservice nội bộ cần gọi API của bạn.\n\nNếu bạn chỉ cấp một chuỗi API key tĩnh gửi qua header, lỡ key đó bị lộ ở đâu đó thì kẻ xấu có thể dùng lại mãi mãi. Để tăng độ an toàn khi tích hợp B2B, nhiều hệ thống dùng **API key có prefix + lưu dạng hash** hoặc yêu cầu ký từng request bằng **HMAC-SHA256**.",
     "sections": [
       {
         "id": "section-1",
-        "title": "API key nhận diện client, không nhận diện người dùng",
-        "content": "Service-to-service có thể dùng key ID để tìm secret, quyền/scope và trạng thái revoke. Không đặt key trong URL/log; gửi qua Authorization/header trên TLS. Hash key khi lưu nếu dùng bearer key; rotate và scope tối thiểu. API key tĩnh bị lộ có thể replay.",
+        "title": "1. API Key: Lưu dạng hash và gắn prefix",
+        "content": "- **API Key nhận diện client/dịch vụ**, không thay thế cho phiên đăng nhập của người dùng cuối.\n- Gửi qua header `Authorization` hoặc header riêng trên HTTPS; tuyệt đối không đặt trong URL query string vì URL sẽ bị ghi lại vào access log.\n- Tốt nhất nên cấp key dạng `<keyId>_<secret>`, lưu bản **hash** (SHA-256) của key vào database giống như mật khẩu để nếu lộ DB cũng không lộ key thật, và gắn sẵn `scopes` (chỉ đọc/ghi tài nguyên nào) + cơ chế revoke/rotate.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "HMAC request signing",
-        "content": "Client và server dùng secret chung ký canonical string gồm method, path, timestamp và raw body hash. Server tra secret theo key ID, kiểm timestamp window, nonce một lần nếu cần chống replay trong cửa sổ, so signature timing-safe. Canonicalization phải thống nhất byte/path/query; không tự áp mẫu lab cho provider có format khác.",
+        "title": "2. Ký request bằng HMAC-SHA256",
+        "content": "Với HMAC signing, secret không bao giờ bị gửi qua mạng! Thay vào đó:\n1. Client ghép một **canonical string** gồm `method`, `path`, `timestamp` và hash của `body`.\n2. Client dùng secret chung tính chữ ký `HMAC-SHA256` rồi gửi kèm `keyId`, `timestamp` và `signature`.\n3. Server tra secret theo `keyId`, kiểm tra `timestamp` còn trong cửa sổ cho phép (ví dụ 5 phút để chống replay cũ), tự tính lại HMAC và so sánh bằng `crypto.timingSafeEqual`.\n\nLưu ý: HTTPS vẫn bắt buộc vì HMAC chỉ chứng minh tính toàn vẹn/xác thực, **không mã hóa** nội dung payload.",
         "calloutType": "concept"
       },
       {
         "id": "section-3",
-        "title": "Phân quyền và vận hành",
-        "content": "Sau xác thực key, kiểm scope/resource/tenant; signature đúng không tự cho admin. Rate limit per key, revoke/rotate secret, lưu audit metadata không log chữ ký/secret. Lab HMAC thật trên canonical string đơn giản với method+path+timestamp+body, không triển khai HTTP transport hay nonce store.",
-        "calloutType": "concept"
+        "title": "3. Chữ ký đúng chưa đồng nghĩa có toàn quyền",
+        "content": "Sau khi xác thực API key hoặc chữ ký HMAC thành công, vẫn phải kiểm tra **scope, tenant và rate limit** của key đó. Trong bài lab, chúng ta thực hành tính và xác minh chữ ký HMAC-SHA256 trên canonical string đơn giản (`method + path + timestamp + body`).",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "HMAC-SHA256 cung cấp message authentication với shared secret. Timestamp chỉ chặn replay ngoài cửa sổ; trong cửa sổ cần nonce/idempotency key store nếu tác vụ nhạy cảm. HTTPS vẫn cần để bảo vệ confidentiality và chống replay trên đường truyền.",
+    "underTheHood": "Kiểm tra `timestamp` giúp chặn các request bị đánh cắp gửi lại sau nhiều giờ/ngày. Nếu tác vụ cực kỳ nhạy cảm (như chuyển tiền), trong khoảng cửa sổ 5 phút đó bạn có thể kết hợp thêm một `nonce` hoặc `Idempotency-Key` dùng 1 lần để chặn replay tức thời.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Tạo và xác minh chữ ký HMAC-SHA256 cho request B2B",
         "language": "javascript",
-        "code": "const canonical=`${method}\\n${path}\\n${timestamp}\\n${body}`;const sig=createHmac(\"sha256\",secret).update(canonical).digest(\"hex\");",
-        "explanation": "Service-to-service có thể dùng key ID để tìm secret, quyền/scope và trạng thái revoke. Không đặt key trong URL/log; gửi qua Authorization/header trên TLS. Hash key khi lưu nếu dùng bearer key; rotate và scope tối thiểu. API key tĩnh bị lộ có thể replay.",
+        "code": "import { createHmac, timingSafeEqual } from \"node:crypto\";\n\nfunction signRequest({ method, path, timestamp, body = \"\" }, secret) {\n  const canonical = `${method.toUpperCase()}\\n${path}\\n${timestamp}\\n${body}`;\n  return createHmac(\"sha256\", secret).update(canonical).digest(\"hex\");\n}\n\nfunction verifySignature(params, secret, providedHex) {\n  const expected = signRequest(params, secret);\n  const a = Buffer.from(expected, \"utf8\");\n  const b = Buffer.from(String(providedHex), \"utf8\");\n  return a.length === b.length && timingSafeEqual(a, b);\n}\n\nconst reqData = { method: \"POST\", path: \"/v1/orders\", timestamp: \"1700000000\", body: '{\"id\":1}' };\nconst sig = signRequest(reqData, \"shared-secret-key\");\nconsole.log(verifySignature(reqData, \"shared-secret-key\", sig));\n// Output: true",
+        "explanation": "1. Hai bên thống nhất cùng một định dạng `canonical` gồm `method`, `path`, `timestamp`, `body`.\n2. `signRequest` tạo chữ ký hex bằng `HMAC-SHA256`.\n3. `verifySignature` tính lại chữ ký và đối chiếu bằng `timingSafeEqual` sau khi kiểm tra độ dài.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Xem HMAC hợp lệ là đủ để bỏ authorization",
-        "explanation": "Key vẫn cần scope/tenant/operation check."
+        "title": "Xác thực HMAC thành công rồi bỏ qua kiểm tra scope/tenant",
+        "wrongCode": "if (!verifySignature(req, key.secret, sig)) return res.sendStatus(401);\n// Cho phép truy cập mọi route admin!",
+        "rightCode": "if (!verifySignature(req, key.secret, sig)) return res.sendStatus(401);\nif (!key.scopes.includes('orders:write')) return res.sendStatus(403);",
+        "explanation": "Chữ ký HMAC hợp lệ chỉ chứng minh request đến từ đối tác đó, không đồng nghĩa đối tác được phép gọi mọi API."
       }
     ]
   },
@@ -249,9 +251,9 @@
     }
   ],
   "summary": [
-    "Service-to-service có thể dùng key ID để tìm secret, quyền/scope và trạng thái revoke.",
-    "Client và server dùng secret chung ký canonical string gồm method, path, timestamp và raw body hash.",
-    "Sau xác thực key, kiểm scope/resource/tenant; signature đúng không tự cho admin."
+    "API Key dùng để nhận diện client/service; gửi qua header trên HTTPS (không đưa lên URL) và lưu dạng hash trong database.",
+    "HMAC-SHA256 ký canonical string (`method`, `path`, `timestamp`, `body`) giúp xác thực request mà không phải truyền secret qua mạng.",
+    "Luôn so sánh chữ ký bằng `timingSafeEqual`, kiểm tra cửa sổ `timestamp` và phân quyền theo `scope`/`tenant`."
   ],
   "technologyVersions": {
     "node": "24+",

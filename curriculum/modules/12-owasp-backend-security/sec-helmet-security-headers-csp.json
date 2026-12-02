@@ -12,48 +12,50 @@
   "importance": "P0",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng headers thêm lớp bảo vệ browser trong Node.js.",
-    "Giải thích và áp dụng csp nên có chính sách cụ thể trong Node.js.",
-    "Giải thích và áp dụng hsts và reverse proxy trong Node.js."
+    "Hiểu tác dụng của các HTTP security headers phổ biến (`X-Content-Type-Options: nosniff`, `Referrer-Policy`, `CSP`, `HSTS`).",
+    "Biết cách thiết lập chính sách `Content-Security-Policy` (CSP) chặt chẽ và mở ngoại lệ tối thiểu khi cần (như nhúng YouTube iframe).",
+    "Hiểu khi nào nên bật HSTS và lý do headers chỉ là lớp bảo vệ bổ sung chứ không thay thế code an toàn."
   ],
-  "importanceReason": "Thiết lập đúng security headers bằng Helmet chặn ngay phần lớn tấn công clickjacking, MIME sniffing và script injection trên trình duyệt.",
+  "importanceReason": "Chỉ với vài dòng cấu hình HTTP security headers (hoặc dùng middleware Helmet), bạn có thể chặn ngay nhiều kiểu tấn công trên trình duyệt như MIME sniffing, clickjacking và giảm tác hại của XSS.",
   "learnContent": {
-    "whyThisMatters": "Thiết lập các security headers chuẩn chống clickjacking, sniffing và XSS. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Khi server Express trả về một trang HTML hoặc file tĩnh, trình duyệt mặc định khá 'dễ tính': nó có thể tự đoán định dạng file ảnh giả mạo thành JavaScript để chạy (MIME sniffing), hoặc cho phép một trang web lạ nhúng trang của bạn vào `<iframe>` để lừa người dùng bấm nhầm (Clickjacking).\n\nThay vì để trình duyệt tự đoán, server có thể gửi kèm các **HTTP Security Headers** để ra lệnh rõ ràng cho trình duyệt: cái gì được phép tải, cái gì bị cấm tuyệt đối. Trong hệ sinh thái Express, thư viện `helmet` giúp thiết lập sẵn bộ header chuẩn này.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Headers thêm lớp bảo vệ browser",
-        "content": "Helmet thiết lập nhiều HTTP security headers cho Express, như X-Content-Type-Options: nosniff, Referrer-Policy, Content-Security-Policy và HSTS tùy cấu hình. CSP giảm tác động của một số XSS bằng giới hạn nguồn script/style; không thay output encoding, input validation hay authorization. API JSON thuần ít cần CSP trên JSON response, nhưng UI học tập cần CSP phù hợp.",
+        "title": "1. Những security header cốt lõi bạn cần biết",
+        "content": "- **`X-Content-Type-Options: nosniff`**: Cấm trình duyệt tự đoán kiểu file; bắt buộc phải tin đúng `Content-Type` mà server trả về (chặn XSS qua file upload).\n- **`Referrer-Policy`**: Kiểm soát lượng thông tin URL được gửi sang trang khác khi user bấm link ngoài, tránh rò rỉ token/ID nằm trên URL.\n- **`Content-Security-Policy` (CSP)**: Bản nội quy quy định trình duyệt chỉ được tải script, style, ảnh, iframe từ các nguồn đáng tin cậy.\n- **`app.disable(\"x-powered-by\")`**: Tắt header mặc định `X-Powered-By: Express` để giảm lộ thông tin công nghệ cho bot quét tự động.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "CSP nên có chính sách cụ thể",
-        "content": "default-src 'self', script-src 'self', object-src 'none', base-uri 'self', frame-ancestors 'none' là điểm đầu cho trang không nhúng/không inline. Nếu cần YouTube iframe, thêm frame-src https://www.youtube.com hoặc youtube-nocookie.com theo app thực; không mở script-src * chỉ để hết lỗi. Nonce/hash cho inline script khi cần, tránh unsafe-inline.",
-        "calloutType": "concept"
+        "title": "2. Viết CSP cụ thể, tránh mở rộng quá tay",
+        "content": "Một chính sách CSP chặt chẽ cho web app thường bắt đầu từ:\n`default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'`\n\nNếu ứng dụng của bạn có nhúng video YouTube qua `<iframe>`, đừng vội tắt sạch CSP hay đặt `script-src *`! Bạn chỉ cần mở đúng một cửa nhỏ cho phép iframe từ YouTube bằng directive `frame-src 'self' https://www.youtube.com`.\n\nPhân biệt nhanh: `frame-src` quy định trang của bạn được phép nhúng ai, còn `frame-ancestors 'none'` cấm mọi trang khác nhúng trang của bạn (chống Clickjacking).",
+        "calloutType": "tip"
       },
       {
         "id": "section-3",
-        "title": "HSTS và reverse proxy",
-        "content": "HSTS chỉ bật khi site HTTPS ổn định; max-age và includeSubDomains phải xét toàn bộ domains. Helmet không tự bật TLS và không làm API chống CSRF. Với Express, app.disable(\"x-powered-by\") giảm fingerprint. Lab tạo policy header deterministic; package Helmet chưa cài trong repo, nên không giả sử middleware chạy.",
-        "calloutType": "concept"
+        "title": "3. HSTS và giới hạn của Security Headers",
+        "content": "**HSTS (`Strict-Transport-Security`)** ra lệnh cho trình duyệt luôn tự động chuyển sang HTTPS trong những lần truy cập sau. Chỉ bật HSTS khi trang web của bạn chạy HTTPS ổn định hoàn toàn trên production (không bật khi đang dev HTTP local), và cân nhắc kỹ trước khi thêm `includeSubDomains`.\n\nQuan trọng: Helmet và security headers **không tự bật HTTPS**, **không chống được SQLi/BOLA**, và **không thay thế được output encoding**.",
+        "calloutType": "note"
       }
     ],
-    "underTheHood": "CSP directive là danh sách nguồn cho từng loại tài nguyên; frame-src điều khiển iframe mà trang tải, frame-ancestors điều khiển ai được nhúng trang của bạn. Cần kiểm thực tế bằng browser console/report-only trước khi enforce, nhất là editor/video embeds.",
+    "underTheHood": "Trước khi ép buộc (`Content-Security-Policy`) một chính sách CSP mới lên production, bạn có thể dùng header `Content-Security-Policy-Report-Only`. Trình duyệt sẽ vẫn chạy bình thường nhưng ghi log cảnh báo mọi tài nguyên vi phạm để bạn kiểm tra trên browser console trước khi khóa chặt.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Tạo bộ Security Headers và CSP cho ứng dụng có nhúng YouTube",
         "language": "javascript",
-        "code": "app.use(helmet({contentSecurityPolicy:{directives:{defaultSrc:[\"'self'\"],frameSrc:[\"'self'\",\"https://www.youtube.com\"]}}}));",
-        "explanation": "Helmet thiết lập nhiều HTTP security headers cho Express, như X-Content-Type-Options: nosniff, Referrer-Policy, Content-Security-Policy và HSTS tùy cấu hình. CSP giảm tác động của một số XSS bằng giới hạn nguồn script/style; không thay output encoding, input validation hay authorization. API JSON thuần ít cần CSP trên JSON response, nhưng UI học tập cần CSP phù hợp.",
+        "code": "function buildSecurityHeaders({ enableHsts = false } = {}) {\n  const csp = [\n    \"default-src 'self'\",\n    \"script-src 'self'\",\n    \"object-src 'none'\",\n    \"base-uri 'self'\",\n    \"frame-ancestors 'none'\",\n    \"frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com\",\n  ].join(\"; \");\n\n  const headers = {\n    \"X-Content-Type-Options\": \"nosniff\",\n    \"Referrer-Policy\": \"strict-origin-when-cross-origin\",\n    \"Content-Security-Policy\": csp,\n  };\n\n  if (enableHsts) {\n    headers[\"Strict-Transport-Security\"] = \"max-age=31536000\";\n  }\n  return headers;\n}\n\nconsole.log(buildSecurityHeaders({ enableHsts: true })[\"X-Content-Type-Options\"]);\n// Output: nosniff",
+        "explanation": "1. Chính sách CSP khóa mặc định về `'self'`, cấm `<object>` và cấm bị nhúng iframe (`frame-ancestors 'none'`).\n2. Chỉ mở riêng `frame-src` cho YouTube thay vì nới lỏng `script-src`.\n3. HSTS chỉ được thêm khi cờ `enableHsts` bật (trên môi trường HTTPS production).",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Tắt CSP hoàn toàn khi YouTube iframe bị chặn",
-        "explanation": "Chỉ mở frame-src tới origin cần thiết và test các panel khác."
+        "title": "Tắt hẳn CSP hoặc đặt `script-src *` chỉ vì bị chặn YouTube iframe",
+        "wrongCode": "helmet({ contentSecurityPolicy: false });",
+        "rightCode": "helmet({\n  contentSecurityPolicy: {\n    directives: {\n      defaultSrc: [\"'self'\"],\n      frameSrc: [\"'self'\", \"https://www.youtube.com\"],\n    },\n  },\n});",
+        "explanation": "Tắt toàn bộ CSP làm mất luôn lớp bảo vệ chống script lạ và clickjacking. Hãy giữ nguyên CSP và chỉ thêm đúng origin cần thiết vào directive tương ứng."
       }
     ]
   },
@@ -278,8 +280,9 @@
     }
   ],
   "summary": [
-    "Helmet thiết lập nhiều HTTP security headers cho Express, như X-Content-Type-Options: nosniff, Referrer-Policy, Content-Security-Policy và HSTS tùy cấu hình.default-src 'self', script-src 'self', object-src 'none', base-uri 'self', frame-ancestors 'none' là điểm đầu cho trang không nhúng/không inline.",
-    "HSTS chỉ bật khi site HTTPS ổn định; max-age và includeSubDomains phải xét toàn bộ domains."
+    "`X-Content-Type-Options: nosniff` chặn MIME sniffing; `frame-ancestors 'none'` chặn clickjacking; `app.disable('x-powered-by')` giảm lộ thông tin server.",
+    "CSP nên bắt đầu chặt với `default-src 'self'`, `script-src 'self'` và chỉ mở ngoại lệ tối thiểu (như `frame-src` cho YouTube) khi cần.",
+    "Chỉ bật HSTS trên môi trường HTTPS ổn định; security headers là lớp bổ trợ, không thay thế validation hay encoding."
   ],
   "technologyVersions": {
     "node": "24+",

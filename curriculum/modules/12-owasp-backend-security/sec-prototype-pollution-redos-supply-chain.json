@@ -12,48 +12,56 @@
   "importance": "P1",
   "estimatedStudyMinutes": 25,
   "objectives": [
-    "Giải thích và áp dụng prototype pollution qua merge động trong Node.js.",
-    "Giải thích và áp dụng redos trên event loop trong Node.js.",
-    "Giải thích và áp dụng supply chain có lifecycle trong Node.js."
+    "Hiểu cơ chế Prototype Pollution qua `__proto__`, `constructor`, `prototype` khi merge object động và cách chặn bằng allowlist + `Object.hasOwn`.",
+    "Nhận diện được nguy cơ ReDoS làm treo Event Loop của Node.js khi dùng biểu thức chính quy lồng lặp phức tạp.",
+    "Biết các biện pháp giữ an toàn chuỗi cung ứng npm (`package-lock.json`, `npm audit`, hạn chế package thừa)."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Ba lỗ hổng đặc thù của hệ sinh thái JavaScript/Node.js — làm biến đổi cấu trúc object toàn cục, treo Event Loop chỉ bằng một chuỗi input, hoặc nhiễm mã độc qua gói npm — thường bị bỏ sót nếu chỉ học bảo mật web truyền thống.",
   "learnContent": {
-    "whyThisMatters": "Phòng chống __proto__ pollution, regex ReDoS và lỗ hổng dependency. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Ngoài SQLi hay XSS, Node.js còn có những cạm bẫy riêng của JavaScript và npm:\n1. Một hàm `deepMerge(config, req.body)` vô tình nhận key `__proto__` có thể gắn thêm thuộc tính `isAdmin = true` lên mọi object trong ứng dụng!\n2. Một đoạn Regex viết vội để kiểm tra email lại khiến CPU chạy 100% suốt vài phút và làm toàn bộ server Node.js đứng hình (**ReDoS**).\n3. Cài một gói npm lạ có script `postinstall` độc hại.\n\nBài học này giúp bạn nhận diện và khóa chặt cả 3 rủi ro đó.",
     "sections": [
       {
         "id": "section-1",
-        "title": "Prototype pollution qua merge động",
-        "content": "Nếu deep merge nhận key __proto__, constructor hoặc prototype từ user, có thể thay Object.prototype hoặc object đặc biệt và đổi hành vi authorization/config. Parse JSON không tự pollute, nhưng gán sâu sai có thể. Dùng schema allowlist, Object.hasOwn và object null-prototype khi cần; reject magic keys ở mọi độ sâu, không dùng spread không kiểm vào config quyền.",
+        "title": "1. Prototype Pollution khi merge dữ liệu động",
+        "content": "Trong JavaScript, các object thường kế thừa từ `Object.prototype`. Nếu bạn tự viết vòng lặp copy hoặc merge sâu các key từ JSON đầu vào vào một object mà không kiểm tra tên key, các key đặc biệt như **`__proto__`**, **`constructor`**, **`prototype`** có thể làm thay đổi prototype chung, ảnh hưởng tới logic kiểm tra quyền ở nơi khác.\n\nCách phòng thủ chuẩn:\n- Dùng schema allowlist (như Zod `strictObject`) để chỉ nhận đúng các field hợp lệ.\n- Từ chối ngay các key cấm (`__proto__`, `constructor`, `prototype`) ở mọi độ sâu.\n- Dùng `Object.hasOwn(obj, key)` thay vì toán tử `in`, hoặc dùng `Object.create(null)` / `Map` cho các dictionary động.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "ReDoS trên event loop",
-        "content": "Regex có backtracking tai hại như `(a+)+$` với input dài có thể khóa một Node event loop. Ưu tiên regex tuyến tính, giới hạn chiều dài input, timeout request không luôn ngắt CPU regex đang chạy. Test worst-case, tránh regex phức tạp trên dữ liệu không tin cậy; cân nhắc parser/library an toàn.",
+        "title": "2. ReDoS: Treo Event Loop chỉ bằng một Regex",
+        "content": "Vì Node.js chạy code JS trên một luồng chính (Event Loop), một phép khớp Regex chậm sẽ chặn đứng mọi request khác.\n\nCác Regex có vòng lặp lồng nhau (catastrophic backtracking) như `/(a+)+$/` khi gặp chuỗi dài kết thúc bằng ký tự không khớp (`\"aaaaaaaaaaaaaaaaaaaaX\"`) sẽ thử hàng triệu tổ hợp và treo CPU!\n\nCách phòng tránh:\n- Luôn giới hạn độ dài chuỗi đầu vào (ví dụ `max(256)`) trước khi chạy Regex.\n- Tránh các pattern lồng `+` hoặc `*` trên cùng một nhóm ký tự; ưu tiên các hàm xử lý chuỗi chuẩn hoặc validator uy tín như Zod.",
         "calloutType": "concept"
       },
       {
         "id": "section-3",
-        "title": "Supply chain có lifecycle",
-        "content": "Dependency có thể bị chiếm tài khoản/phiên bản ác ý; pin lockfile, review package scripts, `npm audit`/advisory, cập nhật có test và giảm dependency không cần. `npm audit` có false positives/không phát hiện mọi thứ; không tự động chạy untrusted postinstall trên hệ nhạy cảm. Lab thực thi hàm merge allowlist và test key độc, không giả kiểm toàn bộ supply chain.",
-        "calloutType": "concept"
+        "title": "3. An toàn chuỗi cung ứng npm (Supply Chain)",
+        "content": "Mỗi package bạn cài từ npm là code người khác viết chạy trực tiếp với toàn bộ quyền của server bạn:\n- Luôn commit `package-lock.json` để khóa chính xác phiên bản và hash gói.\n- Giảm thiểu dependency không cần thiết; chỉ cài thư viện thực sự uy tín.\n- Chạy `npm audit` định kỳ trong CI, xem xét kỹ các gói có `postinstall` script, và luôn chạy test sau khi nâng cấp phiên bản.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "Object.hasOwn khác `in`: thuộc tính trên prototype không được coi là input sở hữu. JSON.parse(`{\"__proto__\":...}`) tạo own property, còn assignment `target[key]` có thể kích hoạt setter đặc biệt. Null-prototype object giảm bề mặt nhưng authorization vẫn cần allowlist.",
+    "underTheHood": "`JSON.parse('{\"__proto__\": {\"admin\": true}}')` tự nó không làm bẩn `Object.prototype` vì `JSON.parse` tạo own property. Rủi ro chỉ xảy ra khi code của bạn dùng vòng lặp gán `target[key] = value` cho `key === '__proto__'`.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Merge cấu hình an toàn bằng allowlist và chặn magic keys",
         "language": "javascript",
-        "code": "for(const [key,value] of Object.entries(input)){if(!allowed.has(key))throw new TypeError(\"Unknown key\");target[key]=value;}",
-        "explanation": "Nếu deep merge nhận key __proto__, constructor hoặc prototype từ user, có thể thay Object.prototype hoặc object đặc biệt và đổi hành vi authorization/config. Parse JSON không tự pollute, nhưng gán sâu sai có thể. Dùng schema allowlist, Object.hasOwn và object null-prototype khi cần; reject magic keys ở mọi độ sâu, không dùng spread không kiểm vào config quyền.",
+        "code": "const FORBIDDEN_KEYS = new Set([\"__proto__\", \"constructor\", \"prototype\"]);\n\nfunction safePickConfig(input, allowedKeys) {\n  const out = Object.create(null);\n  for (const [key, value] of Object.entries(input)) {\n    if (FORBIDDEN_KEYS.has(key) || !allowedKeys.has(key)) {\n      throw new TypeError(`Key không hợp lệ: ${key}`);\n    }\n    out[key] = value;\n  }\n  return out;\n}\n\nconst allowed = new Set([\"theme\", \"pageSize\"]);\nconsole.log(safePickConfig({ theme: \"dark\", pageSize: 20 }, allowed));\n// Output: [Object: null prototype] { theme: 'dark', pageSize: 20 }",
+        "explanation": "1. Chặn dứt khoát 3 magic keys (`__proto__`, `constructor`, `prototype`) và chỉ cho phép các key nằm trong `allowedKeys`.\n2. Dùng `Object.create(null)` để object kết quả không kế thừa `Object.prototype`, loại bỏ hoàn toàn bề mặt tấn công prototype.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Deep merge mọi key từ JSON vào config",
-        "explanation": "Magic keys hoặc field quyền có thể thay hành vi; schema allowlist và reject nested unknown."
+        "title": "Tự viết hàm `deepMerge(target, req.body)` cho mọi key từ JSON",
+        "wrongCode": "for (const key in source) {\n  target[key] = source[key];\n}",
+        "rightCode": "// Validate với Zod strictObject hoặc chỉ copy các key trong allowlist",
+        "explanation": "Vòng lặp `for...in` không kiểm tra `Object.hasOwn` và không chặn `__proto__`/`constructor`, mở đường cho Prototype Pollution."
+      },
+      {
+        "title": "Dùng Regex phức tạp trên input không giới hạn độ dài",
+        "wrongCode": "const isValid = /^([a-zA-Z0-9]+)+$/.test(req.body.tag);",
+        "rightCode": "if (req.body.tag.length > 64) throw new Error('Too long');\nconst isValid = /^[a-zA-Z0-9]+$/.test(req.body.tag);",
+        "explanation": "Pattern `([a-zA-Z0-9]+)+` bị ReDoS khi chuỗi dài không khớp ở cuối; bỏ nhóm lặp lồng nhau và giới hạn độ dài sẽ an toàn tuyệt đối."
       }
     ]
   },
@@ -250,9 +258,9 @@
     }
   ],
   "summary": [
-    "Nếu deep merge nhận key __proto__, constructor hoặc prototype từ user, có thể thay Object.",
-    "Regex có backtracking tai hại như `(a+)+$` với input dài có thể khóa một Node event loop.",
-    "Dependency có thể bị chiếm tài khoản/phiên bản ác ý; pin lockfile, review package scripts, `npm audit`/advisory, cập nhật có test và giảm dependency không cần."
+    "Chặn Prototype Pollution bằng allowlist key, loại bỏ `__proto__`/`constructor`/`prototype` ở mọi độ sâu và ưu tiên `Object.hasOwn`.",
+    "Phòng ReDoS treo Event Loop bằng cách tránh Regex lồng lặp backtracking và luôn giới hạn độ dài input trước khi khớp.",
+    "Bảo vệ chuỗi cung ứng npm bằng `package-lock.json`, `npm audit` và hạn chế cài đặt các gói không cần thiết."
   ],
   "technologyVersions": {
     "node": "24+",

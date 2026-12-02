@@ -12,48 +12,56 @@
   "importance": "P0",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng sqli đi qua dữ liệu vào câu lệnh trong Node.js.",
-    "Giải thích và áp dụng nosql injection khác cú pháp nhưng cùng trust boundary trong Node.js.",
-    "Giải thích và áp dụng test bằng dữ liệu độc hại trong Node.js."
+    "Hiểu bản chất lỗ hổng SQL Injection (dữ liệu người dùng biến thành cấu trúc câu lệnh) và cách chặn bằng prepared statements.",
+    "Biết cách dùng allowlist cố định cho tên cột `ORDER BY` hoặc hướng sắp xếp vì placeholder không bind được identifier.",
+    "Hiểu cơ chế NoSQL Injection qua operator object (`$ne`, `$gt`) và cách chặn bằng Zod strict schema ở biên API."
   ],
-  "importanceReason": "Injection cho phép kẻ tấn công đọc/xóa toàn bộ database; prepared statements kết hợp Zod strict schema triệt tiêu nguy cơ này từ gốc.",
+  "importanceReason": "Lỗi Injection cho phép kẻ tấn công vượt qua đăng nhập hoặc đọc, sửa, xóa toàn bộ dữ liệu trong database; đây là lỗ hổng nghiêm trọng bậc nhất mà mọi backend developer bắt buộc phải chặn triệt để.",
   "learnContent": {
-    "whyThisMatters": "Chặn injection bằng prepared statements và Zod strict schema. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Giả sử bạn viết câu truy vấn tìm người dùng bằng cách nối chuỗi: `` `SELECT * FROM users WHERE name = '${name}'` ``. Nếu người dùng nhập bình thường là `An`, mọi thứ chạy êm. Nhưng nếu kẻ xấu nhập `' OR '1'='1`, câu SQL lập tức biến thành `SELECT * FROM users WHERE name = '' OR '1'='1'` — trả về toàn bộ bảng users!\n\nBản chất của **Injection** là: **dữ liệu đầu vào bị nhầm thành câu lệnh điều khiển**. Dù bạn dùng SQL (SQLite/PostgreSQL) hay NoSQL (MongoDB), nguyên tắc phòng thủ đều giống nhau: tách bạch hoàn toàn cấu trúc truy vấn khỏi dữ liệu người dùng.",
     "sections": [
       {
         "id": "section-1",
-        "title": "SQLi đi qua dữ liệu vào câu lệnh",
-        "content": "Ghép input vào SQL cho attacker đổi cấu trúc truy vấn, ví dụ `ORDER BY ${sort}` hoặc `WHERE name='${name}'`. Bind parameters cho values, map identifiers/direction bằng allowlist cố định. Chỉ escape string không thay prepared statements; tránh lỗi khi encoding/driver thay đổi.",
+        "title": "1. Chặn SQL Injection bằng Prepared Statements & Allowlist",
+        "content": "Với giá trị (values) trong `WHERE`, `INSERT`, `UPDATE`, luôn dùng **parameterized queries / prepared statements** (`?` trong SQLite hoặc `$1, $2` trong PostgreSQL). Database sẽ biên dịch khung câu lệnh trước, rồi mới nhét giá trị vào đúng ô dữ liệu — dù input có chứa dấu nháy đơn `'` hay `; DROP TABLE`, nó vẫn chỉ là một chuỗi văn bản thuần túy.\n\n**Lưu ý cực kỳ quan trọng**: Placeholder `?` **chỉ bind được giá trị (value)**, không bind được tên cột (`ORDER BY ?`) hay hướng sắp xếp (`ASC`/`DESC`). Với những phần định danh này, bắt buộc phải ánh xạ qua một **allowlist cố định** trong code!",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "NoSQL injection khác cú pháp nhưng cùng trust boundary",
-        "content": "MongoDB query nhận object; nếu API cho `{email:{$ne:null}}` đi vào filter thay vì string email, operator được thực thi. Validate kiểu primitive/schema ở biên, xây query object từ fields allowlisted; không spread req.body vào filter/update. Cẩn thận operator keys trong nested objects và mass assignment.",
+        "title": "2. NoSQL Injection: Cùng bản chất, khác cú pháp",
+        "content": "Nhiều bạn tưởng dùng MongoDB là miễn nhiễm với Injection vì không viết chuỗi SQL. Sai lầm! Trong MongoDB, filter là một JavaScript object. Nếu bạn viết `users.findOne({ email: req.body.email })` mà không kiểm tra kiểu dữ liệu, kẻ xấu chỉ cần gửi JSON:\n`{ \"email\": { \"$ne\": null } }`\n\nLúc này `{ $ne: null }` trở thành toán tử truy vấn (`email != null`), khớp ngay với user đầu tiên trong collection (thường là Admin)!\n\nCách chặn triệt để: validate ở biên API bằng **Zod strict schema** (`z.string().email()`) để ép buộc `email` phải là string nguyên thủy, và tự tay dựng query object từ các field đã allowlist thay vì truyền thẳng `req.body`.",
         "calloutType": "concept"
       },
       {
         "id": "section-3",
-        "title": "Test bằng dữ liệu độc hại",
-        "content": "Test SQL input có quote/semicolon vẫn là value; sort injection bị reject; Mongo email object bị reject; update không nhận role/ownerId. DB least privilege và log không chứa secrets giảm tác động nhưng không thay query construction đúng. Bài lab chạy SQLite thật, và kiểm filter NoSQL ở mức JS vì Mongo server không cài.",
-        "calloutType": "concept"
+        "title": "3. Kiểm thử với dữ liệu độc hại",
+        "content": "Đừng chỉ test với dữ liệu đẹp. Hãy viết test truyền:\n- Chuỗi chứa `' OR 1=1 --` vào tham số tìm kiếm để xác nhận nó trả về rỗng chứ không lộ dữ liệu.\n- Tên cột lạ vào tham số `sort` để xác nhận allowlist từ chối bằng lỗi.\n- Object `{ \"$ne\": null }` vào hàm validate NoSQL filter để xác nhận schema chặn ngay từ đầu.\n\nTrong bài lab, phần SQL chạy trực tiếp trên SQLite thật, còn phần NoSQL được kiểm tra ở tầng cấu trúc JS filter.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "SQLite placeholders chỉ thay values, không thay identifiers. Một query tốt: SQL fragment từ code cố định, values từ input qua bind. Mongoose sanitizeFilter có thể hỗ trợ nhưng không thay validate shape/authorization; MongoDB server chưa có trong lab.",
+    "underTheHood": "Tại sao tự viết hàm escape dấu nháy `'` (kiểu `str.replace(\"'\", \"''\")`) vẫn không an toàn? Vì tùy vào bộ mã ký tự (encoding) hoặc cấu hình database driver, vẫn có những cách lách qua ký tự escape. Prepared statements an toàn tuyệt đối vì SQL parser của database không bao giờ parse nội dung bên trong parameter.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Kết hợp Prepared Statement cho value và Allowlist cho ORDER BY",
         "language": "javascript",
-        "code": "const sortMap={id:\"id\",title:\"title\"};if(!Object.hasOwn(sortMap,sort))throw Error(\"sort\");db.prepare(`SELECT id FROM tasks WHERE title=? ORDER BY ${sortMap[sort]}`).all(title);",
-        "explanation": "Ghép input vào SQL cho attacker đổi cấu trúc truy vấn, ví dụ `ORDER BY ${sort}` hoặc `WHERE name='${name}'`. Bind parameters cho values, map identifiers/direction bằng allowlist cố định. Chỉ escape string không thay prepared statements; tránh lỗi khi encoding/driver thay đổi.",
+        "code": "const SORT_MAP = {\n  id: \"id\",\n  title: \"title\",\n  createdAt: \"created_at\",\n};\n\nfunction searchTasks(db, { title, sort = \"id\", dir = \"asc\" }) {\n  if (!Object.hasOwn(SORT_MAP, sort)) {\n    throw new Error(\"Invalid sort column\");\n  }\n  const safeDir = dir.toLowerCase() === \"desc\" ? \"DESC\" : \"ASC\";\n  const safeCol = SORT_MAP[sort];\n\n  const sql = `SELECT id, title FROM tasks WHERE title = ? ORDER BY ${safeCol} ${safeDir}`;\n  return db.prepare(sql).all(title);\n}",
+        "explanation": "1. `SORT_MAP` dùng `Object.hasOwn` để đảm bảo `sort` chỉ có thể là một trong các cột được phép (`id`, `title`, `createdAt`), chặn injection ở mệnh đề `ORDER BY`.\n2. `safeDir` chỉ nhận `'ASC'` hoặc `'DESC'` cố định từ code.\n3. Giá trị `title` do người dùng nhập đi qua placeholder `?`, hoàn toàn tách biệt khỏi cú pháp SQL.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Dùng placeholders cho value nhưng nội suy sort raw",
-        "explanation": "Identifier không bind được; sort phải allowlist."
+        "title": "Dùng placeholder `?` cho `WHERE`, nhưng lại nội suy thẳng `req.query.sort` vào `ORDER BY`",
+        "wrongCode": "db.prepare(`SELECT id, title FROM tasks WHERE status = ? ORDER BY ${req.query.sort}`).all(status);",
+        "rightCode": "const col = SORT_MAP[req.query.sort] ?? \"id\";\ndb.prepare(`SELECT id, title FROM tasks WHERE status = ? ORDER BY ${col}`).all(status);",
+        "explanation": "Chỉ cần một chỗ nội suy raw input trong câu SQL (như `ORDER BY` hay `LIMIT`) là đủ để kẻ tấn công chèn câu lệnh phụ hoặc trích xuất dữ liệu."
+      },
+      {
+        "title": "Kiểm tra `if (!req.body.email)` mà không kiểm tra `typeof === 'string'`",
+        "wrongCode": "if (!req.body.email) return res.status(400).end();\nconst user = await users.findOne({ email: req.body.email });",
+        "rightCode": "const { email } = z.object({ email: z.string().email() }).parse(req.body);\nconst user = await users.findOne({ email });",
+        "explanation": "Object `{ \"$ne\": null }` là truthy nên vượt qua được `if (!req.body.email)`, biến thành truy vấn NoSQL Injection."
       }
     ]
   },
@@ -278,9 +286,9 @@
     }
   ],
   "summary": [
-    "Bind parameters cho values, map identifiers/direction bằng allowlist cố định.",
-    "Chỉ escape string không thay prepared statements; tránh lỗi khi encoding/driver thay đổi.",
-    "MongoDB query nhận object; nếu API cho `{email:{$ne:null}}` đi vào filter thay vì string email, operator được thực thi."
+    "Dùng prepared statements (`?` / `$1`) cho mọi giá trị đầu vào để tách biệt hoàn toàn dữ liệu khỏi cú pháp SQL.",
+    "Tên cột `ORDER BY` và hướng `ASC/DESC` không bind được bằng placeholder nên phải đi qua allowlist cố định.",
+    "Với NoSQL, validate chặt kiểu dữ liệu nguyên thủy ở biên (như Zod `z.string()`) để chặn operator object kiểu `{ \"$ne\": null }`."
   ],
   "technologyVersions": {
     "node": "24+",

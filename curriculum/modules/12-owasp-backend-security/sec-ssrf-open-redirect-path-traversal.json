@@ -12,48 +12,56 @@
   "importance": "P1",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng ssrf dùng server làm http client trong Node.js.",
-    "Giải thích và áp dụng open redirect và path traversal trong Node.js.",
-    "Giải thích và áp dụng ràng buộc tại điểm dùng trong Node.js."
+    "Hiểu cơ chế tấn công SSRF khi server đi fetch URL do người dùng cung cấp và cách khóa theo allowlist + chặn IP nội bộ.",
+    "Biết cách phòng chống Open Redirect khi chuyển hướng người dùng sau đăng nhập.",
+    "Biết cách chặn Path Traversal (`../`) khi đọc/tải file bằng ID mapping và `path.resolve`."
   ],
-  "importanceReason": "Quan trọng để dùng API Node.js đúng và tránh lỗi bảo mật hoặc dữ liệu.",
+  "importanceReason": "Cho phép người dùng truyền tự do URL hoặc đường dẫn file vào server mà không kiểm tra có thể dẫn tới lộ dữ liệu mạng nội bộ, metadata cloud hoặc file cấu hình hệ thống.",
   "learnContent": {
-    "whyThisMatters": "Chặn đọc file hệ thống và gọi địa chỉ IP nội bộ qua URL/path đầu vào. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Giả sử web của bạn có tính năng 'Nhập ảnh đại diện từ URL' hoặc 'Tải hóa đơn theo tên file'. Nghe rất vô hại, đúng không?\n\nNhưng nếu kẻ xấu nhập URL là `http://127.0.0.1:8080/admin` hoặc `http://169.254.169.254/latest/meta-data/` (địa chỉ metadata của cloud), chính server của bạn sẽ dùng quyền mạng nội bộ của nó để gọi vào hệ thống bên trong và trả kết quả về cho kẻ xấu (**SSRF**). Tương tự, nếu nhập tên file là `../../.env`, server có thể đọc nhầm file chứa mật khẩu DB (**Path Traversal**).\n\nNguyên tắc vàng: **không bao giờ tin URL hay đường dẫn file do người dùng gửi lên**.",
     "sections": [
       {
         "id": "section-1",
-        "title": "SSRF dùng server làm HTTP client",
-        "content": "Nếu API fetch URL do user nhập, attacker có thể truy cập localhost, metadata service hoặc mạng nội bộ qua server. URL allowlist theo exact origin là một lớp, nhưng DNS rebinding/redirect vẫn có thể chuyển tới IP nội bộ. Với production, resolve và kiểm mọi IP, pin địa chỉ cho kết nối, tắt/tự kiểm redirect, egress firewall và timeout/size limit. Bài lab chỉ kiểm URL policy trước fetch, không tự nhận là phòng SSRF hoàn chỉnh.",
+        "title": "1. SSRF: Khi server bị biến thành công cụ dò mạng nội bộ",
+        "content": "Khi backend nhận một URL từ user rồi gọi `fetch(url)`, attacker có thể nhắm tới `localhost`, mạng LAN riêng (`10.x`, `172.16.x`, `192.168.x`) hoặc cloud metadata.\n\nĐể phòng thủ đúng chuẩn:\n- Parse URL bằng `new URL(input)`, **chặn userinfo** (`user:pass@host`), chỉ cho phép `https:` và **exact origin allowlist**.\n- **Không tự động follow redirect** (`redirect: 'manual'` hoặc `'error'`), vì đối tác hợp lệ có thể redirect sang `http://127.0.0.1`.\n- Ở môi trường production hoàn chỉnh, cần resolve DNS -> kiểm tra IP không thuộc dải private/loopback -> kết nối thẳng tới IP đã kiểm (tránh DNS rebinding TOCTOU) và đặt egress firewall + timeout.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Open redirect và path traversal",
-        "content": "Redirect tới URL input có thể dẫn user tới phishing; ưu tiên relative path trong app, reject //evil, backslash và control chars, hoặc allowlist origin. Path traversal dùng ../, encoded variants/symlink để vượt thư mục; dùng ID-to-file mapping, resolve path và kiểm nằm trong root, kiểm symlink/TOCTOU khi mở file.",
+        "title": "2. Open Redirect và Path Traversal",
+        "content": "- **Open Redirect**: Lỗi hay gặp ở link `?next=...` sau khi đăng nhập. Nếu không kiểm tra, link `https://app.example/login?next=https://evil.example` sẽ lừa người dùng sang trang giả mạo. Cách an toàn: chỉ chấp nhận đường dẫn tương đối nội bộ bắt đầu bằng một dấu `/` (nhưng **từ chối `//evil.com`**, dấu `\\` và ký tự điều khiển), hoặc đối chiếu exact `URL.origin` trong allowlist.\n- **Path Traversal**: Kẻ xấu dùng `../` hoặc ký tự mã hóa `%2e%2e%2f` để leo ra khỏi thư mục chứa file. Cách an toàn nhất là **lưu mapping ID -> tên file an toàn** trong DB; nếu bắt buộc nhận tên file, hãy `path.resolve(rootDir, filename)` và kiểm tra đường dẫn kết quả phải bắt đầu bằng `rootDir + path.sep` (để `/safe2` không lọt vào `/safe`), kèm kiểm tra symlink bằng `fs.realpath` khi mở file thật.",
         "calloutType": "concept"
       },
       {
         "id": "section-3",
-        "title": "Ràng buộc tại điểm dùng",
-        "content": "Parse URL một lần bằng URL API, reject credentials, port/protocol bất ngờ và redirect. Với file, path.resolve plus prefix có separator để tránh /safe2 lọt /safe; nhưng symlink cần realpath/open strategy. Không coi regex blacklist là đủ. Test localhost, 127.0.0.1, @host trick, //evil, ../ và encoding.",
-        "calloutType": "concept"
+        "title": "3. Kiểm tra tại điểm dùng và phạm vi bài lab",
+        "content": "Đừng viết regex blacklist kiểu `input.includes('..')` vì rất dễ bị lách qua bằng encoding. Luôn chuẩn hóa (`new URL()` hoặc `path.resolve()`) rồi mới kiểm tra.\n\nTrong bài lab, chúng ta thực hành viết bộ kiểm tra URL policy (allowlist origin, chặn credentials) và kiểm tra đường dẫn redirect/file an toàn ở mức hàm JS.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "SSRF TOCTOU xảy ra khi validate DNS lần đầu rồi HTTP client resolve lại lần sau. Origin allowlist chỉ mạnh khi kết nối buộc tới IP đã kiểm và redirect cũng được kiểm. Lab không thực hiện DNS/network, cố ý giới hạn vào URL validation và redirect path.",
+    "underTheHood": "Tại sao `resolved.startsWith(rootDir)` thôi chưa đủ mà phải là `resolved.startsWith(rootDir + path.sep)`? Vì nếu `rootDir` là `/var/uploads` và attacker leo sang `/var/uploads-secret/key.txt`, chuỗi `/var/uploads-secret/...` vẫn bắt đầu bằng `/var/uploads`! Thêm `path.sep` ở cuối (`/` trên Linux/macOS) mới khóa chặt ranh giới thư mục.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Kiểm tra URL an toàn (chặn SSRF cơ bản) và Path Traversal",
         "language": "javascript",
-        "code": "const u=new URL(input);if(u.origin!==\"https://api.partner.example\"||u.username||u.password)throw Error(\"blocked\");",
-        "explanation": "Nếu API fetch URL do user nhập, attacker có thể truy cập localhost, metadata service hoặc mạng nội bộ qua server. URL allowlist theo exact origin là một lớp, nhưng DNS rebinding/redirect vẫn có thể chuyển tới IP nội bộ. Với production, resolve và kiểm mọi IP, pin địa chỉ cho kết nối, tắt/tự kiểm redirect, egress firewall và timeout/size limit. Bài lab chỉ kiểm URL policy trước fetch, không tự nhận là phòng SSRF hoàn chỉnh.",
+        "code": "import path from \"node:path\";\n\nconst ALLOWED_ORIGINS = new Set([\"https://cdn.example.com\"]);\n\nfunction validatePartnerUrl(rawUrl) {\n  const parsed = new URL(rawUrl);\n  if (parsed.username || parsed.password) {\n    throw new Error(\"Credentials in URL are not allowed\");\n  }\n  if (!ALLOWED_ORIGINS.has(parsed.origin)) {\n    throw new Error(\"Origin not allowed\");\n  }\n  return parsed.toString();\n}\n\nfunction resolveSafeFile(rootDir, userFile) {\n  const base = path.resolve(rootDir);\n  const target = path.resolve(base, userFile);\n  if (target !== base && !target.startsWith(base + path.sep)) {\n    throw new Error(\"Path traversal detected\");\n  }\n  return target;\n}",
+        "explanation": "1. `validatePartnerUrl` từ chối URL chứa `user:pass@` và bắt buộc `origin` phải nằm trong `ALLOWED_ORIGINS`.\n2. `resolveSafeFile` chuẩn hóa cả thư mục gốc lẫn đường dẫn đích bằng `path.resolve`, sau đó kiểm tra tiền tố kèm `path.sep` để chặn `../` và bẫy trùng tên thư mục.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Chỉ kiểm hostname trước fetch rồi cho redirect/DNS tự do",
-        "explanation": "Redirect hoặc rebinding có thể tới nội bộ; kiểm/pin kết nối và egress policy."
+        "title": "Chỉ kiểm tra `startsWith('/uploads')` trước khi nối chuỗi hoặc không có `path.sep`",
+        "wrongCode": "const fullPath = path.join(rootDir, req.query.file);\nif (!fullPath.startsWith(rootDir)) throw new Error('Invalid');",
+        "rightCode": "const base = path.resolve(rootDir);\nconst target = path.resolve(base, req.query.file);\nif (!target.startsWith(base + path.sep)) throw new Error('Invalid');",
+        "explanation": "Thiếu `path.sep` khiến thư mục anh em kiểu `/uploads-private` bị nhận nhầm là nằm trong `/uploads`."
+      },
+      {
+        "title": "Cho phép redirect chỉ vì chuỗi bắt đầu bằng `/`",
+        "wrongCode": "if (next.startsWith('/')) res.redirect(next);",
+        "rightCode": "if (next.startsWith('/') && !next.startsWith('//') && !next.includes('\\\\')) {\n  res.redirect(next);\n}",
+        "explanation": "Trong trình duyệt, `//evil.com` (protocol-relative URL) bắt đầu bằng `/` nhưng lại điều hướng người dùng sang hẳn domain `evil.com`."
       }
     ]
   },
@@ -250,8 +258,9 @@
     }
   ],
   "summary": [
-    "Nếu API fetch URL do user nhập, attacker có thể truy cập localhost, metadata service hoặc mạng nội bộ qua server.Redirect tới URL input có thể dẫn user tới phishing; ưu tiên relative path trong app, reject //evil, backslash và control chars, hoặc allowlist origin.",
-    "Parse URL một lần bằng URL API, reject credentials, port/protocol bất ngờ và redirect."
+    "SSRF xảy ra khi server fetch URL do user nhập và vô tình gọi vào mạng nội bộ; hãy dùng exact origin allowlist, chặn userinfo và tắt tự động redirect.",
+    "Chống Open Redirect bằng đường dẫn tương đối bắt đầu bằng `/` (từ chối `//` và `\\`) hoặc allowlist origin.",
+    "Chống Path Traversal bằng mapping ID sang file, hoặc `path.resolve` và kiểm tra tiền tố `base + path.sep`."
   ],
   "technologyVersions": {
     "node": "24+",

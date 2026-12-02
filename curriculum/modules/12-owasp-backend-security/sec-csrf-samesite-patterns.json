@@ -12,48 +12,56 @@
   "importance": "P0",
   "estimatedStudyMinutes": 30,
   "objectives": [
-    "Giải thích và áp dụng csrf dựa vào cookie tự động trong Node.js.",
-    "Giải thích và áp dụng token và origin check trong Node.js.",
-    "Giải thích và áp dụng cookie cấu hình đúng trong Node.js."
+    "Hiểu vì sao xác thực bằng cookie tự động dễ bị tấn công CSRF và phân biệt rõ CSRF với XSS.",
+    "Nắm cách hoạt động của `SameSite=Lax`/`Strict`/`None` và lý do `SameSite` chưa đủ bảo vệ mọi kịch bản.",
+    "Biết cách kết hợp kiểm tra `Origin` chính xác (`URL.origin`) với Anti-CSRF token so sánh bằng `timingSafeEqual`."
   ],
-  "importanceReason": "Khi xác thực dựa trên cookie tự gửi của trình duyệt, hiểu cơ chế CSRF và phòng thủ bằng SameSite + Anti-CSRF token là yêu cầu bảo mật tối thiểu.",
+  "importanceReason": "Nếu ứng dụng dùng cookie để lưu phiên đăng nhập, trình duyệt sẽ tự động đính kèm cookie đó vào mọi request gửi tới domain của bạn — kể cả khi request xuất phát từ một trang web độc hại khác.",
   "learnContent": {
-    "whyThisMatters": "Ngăn giả mạo request chéo trang khi backend xác thực bằng cookie. Bài học gắn trực tiếp với thao tác backend và cách tránh lỗi thực tế.",
+    "whyThisMatters": "Giả sử bạn vừa đăng nhập vào trang ngân hàng `bank.example` (lưu phiên bằng cookie) rồi mở thêm một tab đọc tin tức ở `evil.example`. Trên trang `evil.example`, kẻ xấu đặt một form ẩn tự động submit `POST https://bank.example/transfer` chuyển tiền cho hắn.\n\nVì trình duyệt có thói quen **tự động gửi kèm cookie của `bank.example`** theo request đó, server `bank.example` tưởng rằng chính bạn vừa bấm chuyển tiền! Đây chính là **CSRF (Cross-Site Request Forgery)**.\n\nLàm sao để server phân biệt được request thật từ giao diện của mình với request giả mạo từ một trang web khác?",
     "sections": [
       {
         "id": "section-1",
-        "title": "CSRF dựa vào cookie tự động",
-        "content": "Browser có thể gửi session cookie khi truy cập site khác, làm request thay đổi state nếu server chỉ nhìn cookie. CSRF khác XSS; XSS trong origin có thể vượt một số phòng vệ CSRF. GET không được đổi state, vì top-level navigation có thể mang cookie trong SameSite=Lax.",
+        "title": "1. Nguyên tắc đầu tiên: `GET` không được phép thay đổi dữ liệu",
+        "content": "Trước khi nói đến token, hãy giữ một quy tắc vàng: mọi thao tác thay đổi trạng thái (tạo, sửa, xóa, chuyển tiền, đổi mật khẩu) đều phải dùng `POST`, `PUT`, `PATCH` hoặc `DELETE` — **không bao giờ dùng `GET`**.\n\nLý do là khi người dùng bấm vào một link điều hướng top-level (`<a href=\"...\">`), ngay cả cookie `SameSite=Lax` vẫn được trình duyệt gửi kèm theo request `GET`. Và lưu ý: CSRF khác hoàn toàn với XSS; nếu trang của bạn bị dính XSS, attacker đã chạy code ngay trong origin của bạn rồi thì cơ chế chống CSRF sẽ bị vô hiệu.",
         "calloutType": "concept"
       },
       {
         "id": "section-2",
-        "title": "Token và Origin check",
-        "content": "Synchronizer token ngẫu nhiên lưu trong session, gửi trong form/header và so timing-safe tại POST/PATCH/DELETE. Origin/Referer validation với allowlist origin là defense bổ sung; custom header hợp với SPA cùng origin. SameSite=Lax/Strict giảm cross-site request, nhưng subdomain cùng site hoặc client-side CSRF vẫn là rủi ro.",
+        "title": "2. Lớp phòng thủ: `SameSite` Cookie + `Origin` Check + CSRF Token",
+        "content": "Một hệ thống dùng cookie chuẩn nên kết hợp cả 3 lớp:\n- **`SameSite` Cookie**: `SameSite=Lax` (mặc định tốt nhất cho đa số web app) chặn gửi cookie ở các request `POST`/XHR từ site khác, nhưng vẫn giữ cookie khi user bấm link từ Google/Email vào trang của bạn (khác với `SameSite=Strict` sẽ làm user tưởng bị đăng xuất).\n- **Kiểm tra `Origin` / `Referer`**: Với các request thay đổi state, đối chiếu chính xác `new URL(origin).origin === appOrigin` (tuyệt đối không dùng `.startsWith()`, vì `https://app.example.evil` sẽ lọt qua!).\n- **Anti-CSRF Token (Synchronizer Token)**: Server sinh token ngẫu nhiên gắn vào session và yêu cầu client gửi kèm trong header (như `X-CSRF-Token`) hoặc hidden field. Trang ngoài không thể đọc được token này do chính sách Same-Origin. Khi kiểm tra ở server, dùng `crypto.timingSafeEqual`.",
         "calloutType": "concept"
       },
       {
         "id": "section-3",
-        "title": "Cookie cấu hình đúng",
-        "content": "Session cookie dùng HttpOnly, Secure, SameSite, __Host- khi phù hợp; SameSite=None đòi Secure và cần CSRF token cho cross-site flow. Token không đặt trong URL/log; rotate theo session khi cần. Lab kiểm Origin chính xác và double-submit token bằng timingSafeEqual, không gọi browser trong sandbox.",
-        "calloutType": "concept"
+        "title": "3. Cấu hình cookie an toàn đi kèm",
+        "content": "Cookie phiên đăng nhập nên bật đủ: `HttpOnly`, `Secure`, `SameSite=Lax` (hoặc `Strict` cho tác vụ nội bộ nhạy cảm), và cân nhắc tiền tố `__Host-` để khóa chặt vào đúng domain hiện tại.\n\nNếu bạn bắt buộc phải dùng `SameSite=None; Secure` (ví dụ app nhúng trong iframe của đối tác), bạn **bắt buộc** phải dùng Anti-CSRF token và kiểm tra `Origin` vì lúc này trình duyệt không còn chặn cookie cross-site nữa.",
+        "calloutType": "tip"
       }
     ],
-    "underTheHood": "Origin so theo URL.origin, không dùng startsWith vì https://app.example.evil sẽ qua. Token và cookie token cùng giá trị trong naive double-submit dễ cookie injection ở subdomain; dùng synchronizer session token hoặc signed double-submit gắn session. Lab giả định token expected đến từ server session.",
+    "underTheHood": "Tại sao không dùng `stringA === stringB` để so sánh CSRF token? Toán tử `===` dừng ngay ở ký tự đầu tiên khác nhau, tạo ra sự chênh lệch thời gian siêu nhỏ (timing side-channel). `crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b))` (sau khi kiểm tra `length` bằng nhau) luôn tốn thời gian như nhau để tránh rò rỉ thông tin.",
     "codeExamples": [
       {
         "id": "example-1",
-        "title": "Ví dụ thực tế",
+        "title": "Middleware kiểm tra Origin và Anti-CSRF token bằng timingSafeEqual",
         "language": "javascript",
-        "code": "if(req.method!==\"GET\"&&(!sameOrigin(req.headers.origin,appOrigin)||!safeEqual(req.headers[\"x-csrf-token\"],req.session.csrfToken)))res.sendStatus(403);",
-        "explanation": "Browser có thể gửi session cookie khi truy cập site khác, làm request thay đổi state nếu server chỉ nhìn cookie. CSRF khác XSS; XSS trong origin có thể vượt một số phòng vệ CSRF. GET không được đổi state, vì top-level navigation có thể mang cookie trong SameSite=Lax.",
+        "code": "import { timingSafeEqual } from \"node:crypto\";\n\nfunction safeEqual(a, b) {\n  if (typeof a !== \"string\" || typeof b !== \"string\") return false;\n  const bufA = Buffer.from(a);\n  const bufB = Buffer.from(b);\n  if (bufA.length !== bufB.length) return false;\n  return timingSafeEqual(bufA, bufB);\n}\n\nfunction isSameOrigin(originHeader, allowedOrigin) {\n  if (!originHeader) return false;\n  try {\n    return new URL(originHeader).origin === allowedOrigin;\n  } catch {\n    return false;\n  }\n}\n\nfunction verifyCsrf(req, appOrigin) {\n  if (req.method === \"GET\" || req.method === \"HEAD\") return true;\n  const originOk = isSameOrigin(req.headers.origin, appOrigin);\n  const tokenOk = safeEqual(req.headers[\"x-csrf-token\"], req.session?.csrfToken);\n  return originOk && tokenOk;\n}",
+        "explanation": "1. Các method đọc an toàn (`GET`, `HEAD`) được bỏ qua (với điều kiện không bao giờ gây mutation).\n2. `isSameOrigin` parse bằng `new URL()` và so khớp tuyệt đối `.origin` để tránh bẫy `startsWith`.\n3. `safeEqual` dùng `timingSafeEqual` để đối chiếu header `x-csrf-token` với token lưu trong session phía server.",
         "runnable": false
       }
     ],
     "commonMistakes": [
       {
-        "title": "Tin SameSite là phòng vệ CSRF đầy đủ mọi trường hợp",
-        "explanation": "Cùng site subdomain/client-side CSRF và flow cross-site cần token/Origin theo threat model."
+        "title": "Kiểm tra `Origin` bằng `.startsWith()`",
+        "wrongCode": "if (req.headers.origin?.startsWith('https://app.example')) { /* OK */ }",
+        "rightCode": "if (new URL(req.headers.origin).origin === 'https://app.example') { /* OK */ }",
+        "explanation": "Domain giả mạo `https://app.example.attacker.com` cũng bắt đầu bằng `https://app.example` nên sẽ vượt qua kiểm tra `.startsWith()`."
+      },
+      {
+        "title": "Nghĩ rằng chỉ cần `SameSite=Lax` là miễn nhiễm CSRF ở mọi nơi",
+        "wrongCode": "// Bỏ qua CSRF token và Origin check vì đã set SameSite=Lax",
+        "rightCode": "// Kết hợp SameSite=Lax + Origin check + Anti-CSRF token cho các hành động đổi state",
+        "explanation": "`SameSite` vẫn xem các subdomain cùng site là 'same-site'; nếu một subdomain bị chiếm hoặc có lỗ hổng, chỉ mình `SameSite` sẽ không đủ bảo vệ."
       }
     ]
   },
@@ -278,9 +286,9 @@
     }
   ],
   "summary": [
-    "Browser có thể gửi session cookie khi truy cập site khác, làm request thay đổi state nếu server chỉ nhìn cookie.",
-    "Synchronizer token ngẫu nhiên lưu trong session, gửi trong form/header và so timing-safe tại POST/PATCH/DELETE.",
-    "Session cookie dùng HttpOnly, Secure, SameSite, __Host- khi phù hợp; SameSite=None đòi Secure và cần CSRF token cho cross-site flow."
+    "CSRF xảy ra khi trình duyệt tự động gửi cookie phiên theo một request phát sinh từ trang web khác; luôn đảm bảo `GET` không bao giờ thay đổi dữ liệu.",
+    "Kết hợp `SameSite=Lax`, kiểm tra `Origin` chính xác qua `new URL().origin` và Anti-CSRF token so sánh bằng `timingSafeEqual`.",
+    "Cookie phiên cần đặt đủ `HttpOnly`, `Secure` và `SameSite` phù hợp."
   ],
   "technologyVersions": {
     "node": "24+",
