@@ -209,9 +209,9 @@
     }
   ],
   "summary": [
-    "- **Transferables (`port.postMessage(ab, [ab])`)**: Chuyển hẳn quyền sở hữu `ArrayBuffer` sang bên nhận trong O(1).",
-    "Sau khi gửi, `ab.byteLength` ở bên gửi trở thành `0` (detached) — an toàn tuyệt đối không sợ race condition! - **`SharedArrayBuffer` + `Atomics`**: Cả hai thread cùng đọc/ghi chung một vùng nhớ.",
-    "BẮT BUỘC dùng `Atomics.add`, `Atomics.compareExchange`, `Atomics.load` để đảm bảo tính nguyên tử (atomic) và thứ tự bộ nhớ."
+    "Dùng Transferables (`postMessage(ab, [ab])`) để chuyển quyền sở hữu `ArrayBuffer` zero-copy trong O(1) mà không sợ race condition.",
+    "Khi nhiều luồng cùng ghi `SharedArrayBuffer`, bắt buộc dùng `Atomics.add` / `Atomics.load` để tránh data race.",
+    "Thiết kế Worker Pool với `poolSize` cố định và `maxQueue` giới hạn để tạo backpressure, tránh tràn RAM khi quá tải."
   ],
   "technologyVersions": {
     "Node.js": "24.18.0 LTS",

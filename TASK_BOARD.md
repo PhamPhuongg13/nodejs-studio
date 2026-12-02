@@ -4,7 +4,7 @@
 
 | Task | Status | Evidence |
 | --- | --- | --- |
-| Rewrite remaining 215 lessons | IN_PROGRESS (171/218 V2) | Educational Director conditionally approved V2 method; Closure lesson is reference |
+| Rewrite remaining 215 lessons | IN_PROGRESS (180/218 V2) | Educational Director conditionally approved V2 method; Closure lesson is reference |
 | Module 00-js-backend-foundations (13 lessons) | DONE | `97fa0c5`; verify-all-lessons 93 tests, 0 failed |
 | Module 01-web-node-runtime (11 lessons) | DONE | `ce4b86b`; verify-all-lessons 48 tests, 0 failed |
 | Module 02-node-core-events-streams (11 lessons) | DONE | `1b80b3a`; verify-all-lessons 46 tests, 0 failed |
@@ -20,7 +20,8 @@
 | Module 12-owasp-backend-security (11 lessons) | DONE | `a10bebf`; verify-all-lessons 44 tests, 0 failed |
 | Module 13-typescript-for-backend (10 lessons) | DONE | `ab3bf9d`; verify-all-lessons 38 tests, 0 failed |
 | Module 14-automated-testing (11 lessons) | DONE | `7f1b461`; verify-all-lessons 22 tests, 0 failed |
-| Module 15-production-docker-cicd (10 lessons) | DONE | `verify-all-lessons` 10/10 lessons, 31 tests, 0 failed. NEXT MODULE: `16-performance-concurrency-profiling` |
+| Module 15-production-docker-cicd (10 lessons) | DONE | `b675f47`; verify-all-lessons 31 tests, 0 failed |
+| Module 16-performance-concurrency-profiling (9 lessons) | DONE | `verify-all-lessons` 9/9 lessons, 24 tests, 0 failed (pre-rich V2 verified + summaries cleaned). NEXT MODULE: `17-redis-bullmq-scaling` |
 
 ## V2 calibration revision — 2026-12-02
 

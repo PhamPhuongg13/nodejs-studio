@@ -238,9 +238,9 @@
     }
   ],
   "summary": [
-    "Trong JavaScript, `Map` ghi nhớ thứ tự chèn của các keys: - Khi **`get(key)`** thành công (và chưa quá TTL): xóa `key` rồi `set` lại để đẩy nó lên vị trí *mới dùng nhất* (Most Recently Used). - Khi **`set(key, val)`** mà đầy `maxSize`: xóa `map.keys().next().value` (*Least Recently Used* — ít dùng gần đây nhất). - Luôn gắn **`ttlMs`** để dữ liệu không bao giờ cũ vĩnh viễn.",
-    "Thay vì để 500 request đồng thời chạy lại `loaderFn()` khi cache miss, ta lưu Promise đang chạy vào một `inFlight = new Map()` theo `key`: - Request #1 thấy miss -> gọi `loaderFn()`, lưu `promise` vào `inFlight.set(key, promise)`, dọn trong `.finally(() => inFlight.delete(key))`. - Request #2..#500 đến trong lúc #1 chưa xong -> thấy `inFlight.has(key)` -> **dùng chung chính Promise đó**!",
-    "Chỉ có đúng 1 query DB được thực thi."
+    "Dùng JavaScript `Map` (xóa rồi `set` lại khi `get` hit) kết hợp `maxSize` và `ttlMs` để tạo LRU Cache O(1).",
+    "Chống Cache Stampede bằng Single-Flight (`inFlight = new Map()`) để các request trùng cùng đợi một Promise và luôn xóa trong `.finally()`.",
+    "Kết hợp `ETag` + `If-None-Match` để trả `304 Not Modified`, tiết kiệm băng thông."
   ],
   "technologyVersions": {
     "Node.js": "24.18.0 LTS",
