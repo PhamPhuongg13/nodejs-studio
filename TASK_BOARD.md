@@ -1,5 +1,16 @@
 # TASK_BOARD.md — Node.js Studio Task Board
 
+## V2 calibration revision — 2026-12-02
+
+| Task | Status | Evidence |
+| --- | --- | --- |
+| Apply Educational Director feedback to 3 samples | READY_FOR_REVIEW | Learn/Code/Quiz aligned; advanced timeout is optional |
+| Unify teaching guidelines | DONE | Both guidelines use 2–4 objectives and the same review gate |
+| Roadmap data and wording check | DONE, desktop verification pending | Dynamic curriculum/progress counts; prerequisite described as guidance |
+| Production Neon verification | PARTIAL | Live PostgreSQL/Neon adapter verified; count-only data check requires Product Owner in Neon SQL Editor |
+| Rewrite remaining 215 lessons | BLOCKED_BY_REVIEW | Must wait for Educational Director approval |
+
+
 ## V2 educational quality checkpoint — 2026-12-02
 
 | Task | Status | Evidence |

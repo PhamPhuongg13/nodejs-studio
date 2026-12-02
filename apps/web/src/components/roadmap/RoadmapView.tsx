@@ -32,7 +32,7 @@ export function RoadmapView() {
         <header className="space-y-3">
           <div className="flex items-center gap-2 text-[var(--accent-nav)] text-sm font-semibold"><Compass className="h-4 w-4" /> Lộ trình học</div>
           <h1 className="text-3xl font-bold tracking-tight">Từ JavaScript đến Backend Engineering</h1>
-          <p className="max-w-3xl text-[var(--text-secondary)]">21 module · {curriculum.totalLessons} bài học. Đi theo thứ tự để xây nền tảng, hoặc mở một bài đã đủ kiến thức trước. P0 là kiến thức cốt lõi; P1 nên thành thạo trước khi đi tiếp.</p>
+          <p className="max-w-3xl text-[var(--text-secondary)]">{curriculum.totalModules} module · {curriculum.totalLessons} bài học. Đi theo thứ tự để xây nền tảng, hoặc mở bài bạn muốn tìm hiểu. “Nên học trước” là gợi ý, không khóa bài. P0 là kiến thức cốt lõi; P1 nên thành thạo trước khi đi tiếp.</p>
           <p className="text-sm text-[var(--text-secondary)]">Vị trí hiện tại: <strong className="text-[var(--text-primary)]">{curriculum.modules.flatMap((mod) => mod.lessons).find((lesson) => lesson.id === currentId)?.title ?? 'Chưa bắt đầu'}</strong></p>
         </header>
 

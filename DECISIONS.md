@@ -1,5 +1,12 @@
 # DECISIONS.md — Technical & Product Decisions Log
 
+## DEC-011: Calibration revision and production data boundary — 2026-12-02
+- **Status:** READY_FOR_REVIEW.
+- **Decision:** Required Event Loop work tests only the foundational order model. Timeout and `Promise.race` remain optional advanced material. All curriculum objectives use the 2–4 range and must map to taught examples or required practice.
+- **Production evidence:** Vercel is configured with Neon/PostgreSQL variables and live health reports the PostgreSQL adapter. Do not inspect learner backup contents for verification; use count-only SQL supplied in `EDUCATIONAL_REVIEW.md`.
+- **Isolation:** Keep single-owner storage for the personal deployment. Before multiuser access, backfill existing records to a legacy owner and scope every table, query, and backup by authenticated `owner_id`.
+
+
 ## DEC-010: Educational Director gate for V2 — 2026-12-02
 - **Status:** CHANGES REQUESTED; mass rewrite remains on hold.
 - **Decision:** Keep the three calibration lessons as drafts. Align objectives, runnable examples, exercises and quizzes for beginners before using them as templates. Closure is closest; Execution Context needs a function declaration example and stack trace; Event Loop needs a staged exercise and corrected `Promise.race` hint. Roadmap may keep its shared curriculum/progress source, while desktop validation and fixed stage boundaries remain follow-up checks. Neon production remains unverified; PostgreSQL health alone does not identify the provider.

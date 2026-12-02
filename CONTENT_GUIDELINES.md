@@ -8,7 +8,7 @@
 
 ## 2. Mandatory 4-Part Structure per Lesson
 1. **PART 1 — LEARN**:
-   - `objectives`: 3–5 concrete measurable goals.
+   - `objectives`: 2–4 concrete, concise, measurable goals. Do not copy lesson paragraphs into objectives.
    - `whyThisMatters`: Backend engineering motivation + why this lesson has its `P0`–`P3` tag.
    - `prerequisites`: Validated lesson IDs (empty only for entry lessons).
    - `conceptExplanation`: Structured sections with mental models, `underTheHood` runtime mechanics when applicable, runnable `codeExamples`, optional clean diagram schematic, `commonMistakes`, and `summary` ("Chốt kiến thức – Ghi vào vở").
@@ -19,10 +19,18 @@
 3. **PART 3 — CODE**:
    - Real executable exercise (`predict-output`, `implement`, `complete-code`, `debug`, `refactor`, `build-module`, `build-api`, `database-lab`, `integration`).
    - `starterFiles`, `referenceSolution`, `visibleTests`, `mandatoryTests`, `hints`, `executionProfile`, `timeLimitMs`, `expectedBehavior`.
-   - Must test understanding and application, never trivial copy-paste.
+   - Must test understanding and application, never trivial copy-paste. Mandatory exercises may only require concepts already taught in Learn.
 4. **PART 4 — QUIZ**:
    - P0: 5–7 questions (passing mastery threshold ≥ 90%).
    - P1: 4–5 questions (passing mastery threshold ≥ 80%).
    - P2/P3: 2–4 questions.
    - Types: `multiple-choice`, `multiple-answer`, `predict-output`, `debugging`, `scenario`.
-   - Every question must include `explanation` (why right + common misconception) and `testedConcept`.
+   - Every question must include `explanation` (why right + common misconception) and `testedConcept`. Quiz questions may only assess concepts already taught in Learn.
+
+## 3. V2 Educational Review Gate
+
+- Introduce each new concept through a problem or question, intuition, a short explanation, simple code, expected output, and a step-by-step reason for that output.
+- Every lesson must include **“Chốt kiến thức – Ghi vào vở”** and selected reading resources.
+- Label material beyond the required path **“Thử thách nâng cao, không bắt buộc”**. Do not test it in mandatory Code or Quiz.
+- P0/P1 lessons can be deep, but difficulty must rise in small steps across Learn, Code, and Quiz.
+- Use diagrams, tables, or interactive demonstrations only when they materially improve understanding. The schema is a container, not a reason to repeat content or force unnecessary sections.

@@ -4,9 +4,10 @@
   "order": 1,
   "slug": "js-execution-context-hoisting",
   "title": "JavaScript thực thi code như thế nào?",
-  "description": "Theo dõi lời gọi hàm, tìm nguồn của biến và hiểu lỗi khi dùng biến quá sớm.",
+  "description": "Theo dõi JavaScript qua từng bước: lời gọi hàm, phạm vi biến và cách khai báo được chuẩn bị.",
   "objectives": [
-    "Theo dõi thứ tự gọi hàm trên call stack.",
+    "Theo dõi hàm vào và rời call stack.",
+    "Đọc các dòng chính trong một stack trace.",
     "Giải thích hàm tìm biến theo nơi được viết.",
     "Phân biệt function, var và let/const trước khai báo."
   ],
@@ -19,28 +20,33 @@
     "sections": [
       {
         "id": "section-1",
-        "title": "Mở đầu: chương trình đang ở hàm nào?",
-        "content": "Hãy tưởng tượng mỗi lời gọi hàm là một tờ giấy đặt lên chồng. Hàm chạy xong thì lấy tờ trên cùng ra. Chồng này gọi là call stack (ngăn xếp lời gọi). Mỗi lần gọi có tham số và biến cục bộ riêng; đó là execution context (ngữ cảnh thực thi). Gọi cùng hàm hai lần vẫn tạo hai ngữ cảnh."
+        "title": "Bước 1: JavaScript chạy dòng nào trước?",
+        "content": "JavaScript chạy từng câu lệnh đồng bộ theo thứ tự. Khi gặp lời gọi hàm, nó tạm dừng hàm hiện tại để chạy hàm vừa được gọi. Ví dụ đầu tiên cho bạn nhìn thấy thứ tự đó qua ba dòng log."
       },
       {
         "id": "section-2",
-        "title": "Đi theo từng bước",
-        "content": "Trong ví dụ chao() bên dưới: chao vào stack và in dòng đầu; ten vào trên chao và in tên; ten rời stack; chao in dòng cuối rồi rời stack. Nếu ten gây lỗi, stack trace cho thấy ten ở trên và chao ở dưới. Hãy thử đoán ba dòng in ra trước khi nhìn chú thích trong code."
+        "title": "Bước 2: Call Stack là chồng lời gọi hàm",
+        "content": "Mỗi lời gọi hàm được đặt lên một chồng gọi là call stack. Hàm đang chạy nằm trên cùng. Khi hàm đó hoàn thành, nó rời stack và JavaScript quay lại hàm bên dưới. Mỗi lần gọi cũng có tham số và biến cục bộ riêng; phần trạng thái ấy được gọi là execution context."
       },
       {
         "id": "section-3",
-        "title": "Biến được tìm ở đâu?",
-        "content": "Hàm tìm tên biến trong chính nó, rồi trong những phạm vi bao quanh nơi hàm được viết. Đó là lexical scope (phạm vi theo vị trí viết). Nơi gọi hàm không đổi được quy tắc này. Nếu biến trong và ngoài trùng tên, biến trong che biến ngoài. Trong ES module của Node.js, biến ở đầu tệp thuộc phạm vi module."
+        "title": "Bước 3: Đọc stack trace khi có lỗi",
+        "content": "Khi một lỗi xảy ra, stack trace ghi lại đường gọi hàm. Đọc từ trên xuống: dòng đầu cho biết loại lỗi và thông báo. Dòng at layHoSo là nơi lỗi được tạo. Dòng at xuLyDon cho biết hàm nào đã gọi layHoSo. Số dòng thực tế có thể khác khi bạn chạy trong trình soạn thảo."
       },
       {
         "id": "section-4",
-        "title": "Vì sao có thể dùng tên trước khai báo?",
-        "content": "Trước khi chạy các dòng trong một phạm vi, JavaScript chuẩn bị tên khai báo. Function declaration gọi được trước dòng khai báo. var có giá trị ban đầu undefined. let, const và class chưa đọc được trước dòng khởi tạo: đọc sớm gây ReferenceError; khoảng ấy gọi là TDZ. Hoisting chỉ là tên mô tả hành vi, không có dòng code nào được chuyển chỗ."
+        "title": "Bước 4: Hàm tìm biến ở đâu?",
+        "content": "Trước tiên, hàm tìm biến trong phạm vi của chính nó. Nếu chưa thấy, JavaScript đi ra các phạm vi bao quanh nơi hàm được viết. Quy tắc này gọi là lexical scope. Nơi gọi hàm không đổi được phạm vi ấy."
       },
       {
         "id": "section-5",
-        "title": "Ứng dụng và ghi vào vở",
-        "content": "Khi handler Node.js lỗi, đọc stack trace để biết đường gọi; xem chỗ viết hàm để biết biến đến từ đâu; kiểm tra biến đã được khởi tạo chưa. Ghi nhớ: stack trả lời đang chạy hàm nào; scope trả lời hàm nhìn thấy biến nào. Khai báo trước khi dùng giúp code dễ đọc."
+        "title": "Bước 5: Hoisting có nghĩa là gì?",
+        "content": "Trước khi chạy một phạm vi, JavaScript chuẩn bị các tên khai báo. Vì vậy function declaration có thể được gọi trước dòng viết hàm. var cũng tồn tại sớm nhưng có giá trị undefined. let, const và class chưa đọc được trước dòng khởi tạo; đọc sớm gây ReferenceError. Hoisting mô tả cách chuẩn bị binding, không phải việc JavaScript chuyển dòng code."
+      },
+      {
+        "id": "section-6",
+        "title": "Chốt kiến thức – Ghi vào vở",
+        "content": "Call stack trả lời: chương trình đang ở hàm nào? Stack trace cho biết: lỗi đi qua những lời gọi nào? Scope trả lời: hàm nhìn thấy biến nào? Hoisting giải thích: tên khai báo được chuẩn bị ra sao trước khi code chạy."
       }
     ],
     "underTheHood": "Call stack chứa các lời gọi đang hoạt động. Execution context giữ trạng thái của từng lần gọi. Lexical scope theo cấu trúc mã nguồn, không theo thứ tự gọi.",
@@ -54,11 +60,27 @@
         "runnable": true
       },
       {
+        "id": "example-stack-trace",
+        "title": "Đọc một stack trace thật",
+        "language": "javascript",
+        "code": "function layHoSo() {\n  throw new Error('Không tìm thấy hồ sơ');\n}\nfunction xuLyDon() {\n  layHoSo();\n}\ntry {\n  xuLyDon();\n} catch (error) {\n  console.log(error.stack.split('\\n').slice(0, 3).join('\\n'));\n}\n// Error: Không tìm thấy hồ sơ\n//     at layHoSo (...:2:9)\n//     at xuLyDon (...:5:3)",
+        "explanation": "1. xuLyDon được gọi. 2. xuLyDon gọi layHoSo. 3. layHoSo tạo lỗi. 4. Dòng đầu của trace là thông báo; hai dòng tiếp theo lần ngược từ nơi lỗi về hàm gọi nó.",
+        "runnable": true
+      },
+      {
         "id": "example-2",
         "title": "Scope theo nơi viết",
         "language": "javascript",
         "code": "const mon = 'JavaScript';\nfunction xem() { console.log(mon); }\nfunction goi() { const mon = 'Node.js'; xem(); }\ngoi(); // JavaScript",
         "explanation": "xem được viết ngoài goi, nên nó dùng mon bên ngoài. Biến mon trong goi không ảnh hưởng.",
+        "runnable": true
+      },
+      {
+        "id": "example-function-hoisting",
+        "title": "Gọi function declaration trước dòng khai báo",
+        "language": "javascript",
+        "code": "console.log(chao('An'));\n\nfunction chao(ten) {\n  return `Xin chào, ${ten}`;\n}\n// Xin chào, An",
+        "explanation": "1. JavaScript chuẩn bị binding chao trước khi chạy dòng đầu. 2. chao được gọi với An. 3. Hàm trả chuỗi Xin chào, An. Cách này áp dụng cho function declaration, không áp dụng giống hệt cho function expression gán vào let hoặc const.",
         "runnable": true
       },
       {
@@ -341,9 +363,10 @@
     }
   ],
   "summary": [
-    "Stack cho biết hàm nào đang chạy và ai đã gọi nó.",
-    "Scope theo nơi viết hàm, không theo nơi gọi.",
-    "Function, var và let/const có hành vi khác nhau trước khai báo; hãy khai báo trước khi dùng."
+    "Call stack lưu các lời gọi đang hoạt động; hàm trên cùng chạy trước.",
+    "Đọc stack trace từ lỗi ở trên xuống các hàm đã gọi nó.",
+    "Lexical scope theo nơi hàm được viết.",
+    "Function declaration gọi được sớm; var là undefined; let/const có TDZ."
   ],
   "technologyVersions": {
     "node": "24",

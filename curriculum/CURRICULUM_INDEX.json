@@ -16,7 +16,7 @@
           "order": 1,
           "slug": "js-execution-context-hoisting",
           "title": "JavaScript thực thi code như thế nào?",
-          "description": "Hiểu cách V8 thực thi hàm, cấp phát lexical scope và trace call stack khi debug backend.",
+          "description": "Theo dõi JavaScript qua từng bước: lời gọi hàm, phạm vi biến và cách khai báo được chuẩn bị.",
           "importance": "P0",
           "prerequisites": [],
           "estimatedStudyMinutes": 25,
@@ -28,8 +28,8 @@
           "moduleId": "00-js-backend-foundations",
           "order": 2,
           "slug": "js-closures-factories",
-          "title": "Closure",
-          "description": "Ứng dụng closures xây dựng middleware factories, memoization và private state an toàn.",
+          "title": "Hàm nhớ biến (Closure)",
+          "description": "Hiểu vì sao một hàm nhớ được biến nơi nó được tạo và cách dùng điều đó an toàn.",
           "importance": "P0",
           "prerequisites": [
             "js-execution-context-hoisting"

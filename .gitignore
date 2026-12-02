@@ -24,3 +24,5 @@ data/*.db-shm
 coverage/
 .vitest/
 tmp/
+.vercel
+.env*

@@ -3,8 +3,8 @@
   "moduleId": "00-js-backend-foundations",
   "order": 2,
   "slug": "js-closures-factories",
-  "title": "Closure",
-  "description": "Hiểu vì sao hàm nhớ được biến nơi nó được tạo và cách tạo trạng thái riêng.",
+  "title": "Hàm nhớ biến (Closure)",
+  "description": "Hiểu vì sao một hàm nhớ được biến nơi nó được tạo và cách dùng điều đó an toàn.",
   "objectives": [
     "Nhận ra hàm dùng biến của phạm vi bao quanh.",
     "Tạo hai bộ đếm độc lập bằng factory.",
@@ -61,6 +61,14 @@
         "language": "javascript",
         "code": "function taoKiemTraVaiTro(vaiTroCanCo) {\n  return (nguoiDung) => nguoiDung.vaiTro === vaiTroCanCo;\n}\nconst laAdmin = taoKiemTraVaiTro('admin');\nconsole.log(laAdmin({ vaiTro: 'admin' })); // true\nconsole.log(laAdmin({ vaiTro: 'guest' })); // false",
         "explanation": "Hàm laAdmin nhớ vaiTroCanCo là admin. Mỗi lần kiểm tra chỉ cần truyền người dùng.",
+        "runnable": true
+      },
+      {
+        "id": "example-var-let-loop",
+        "title": "var và let trong vòng lặp",
+        "language": "javascript",
+        "code": "const voiVar = [];\nfor (var i = 0; i < 3; i++) {\n  voiVar.push(() => i);\n}\nconsole.log(voiVar.map((doc) => doc()).join(', '));\n// 3, 3, 3\n\nconst voiLet = [];\nfor (let j = 0; j < 3; j++) {\n  voiLet.push(() => j);\n}\nconsole.log(voiLet.map((doc) => doc()).join(', '));\n// 0, 1, 2",
+        "explanation": "1. Ba hàm trong vòng lặp var cùng đọc một binding i. Khi gọi chúng, vòng lặp đã kết thúc và i bằng 3. 2. Vòng lặp let tạo binding j mới cho mỗi lượt. Ba hàm vì thế đọc lần lượt 0, 1 và 2.",
         "runnable": true
       }
     ],
@@ -324,16 +332,17 @@
         }
       ],
       "correctAnswer": "d",
-      "explanation": "Giữ chỉ những trường nguyên thủy cần thiết (`userId`, `requestId`) thay vì cả request/buffer giúp tránh memory leak ngầm.",
-      "misconceptionNote": "Không phải mọi closure đều leak, nhưng giữ object lớn vượt quá vòng đời request sẽ giữ RAM không giải phóng.",
+      "explanation": "Closure giữ object còn được tham chiếu. Nếu listener sống lâu hơn request, giữ riêng userId hoặc requestId giúp phần dữ liệu còn lại được thu hồi sớm hơn.",
+      "misconceptionNote": "Giữ req không tự động là memory leak. Vấn đề là giữ một object lớn lâu hơn nhu cầu thực tế, làm bộ nhớ bị chiếm lâu ngoài ý muốn.",
       "difficulty": "intermediate",
-      "testedConcept": "Closure memory retention"
+      "testedConcept": "Closure và thời gian giữ bộ nhớ"
     }
   ],
   "summary": [
-    "Closure giữ quyền truy cập binding ở nơi hàm được tạo.",
+    "Closure là hàm còn truy cập được biến ở nơi nó được tạo.",
     "Mỗi lần gọi factory tạo trạng thái riêng.",
-    "Dùng let cho callback trong vòng lặp và chỉ giữ dữ liệu cần thiết."
+    "var trong vòng lặp dùng chung binding; let tạo binding cho từng lượt.",
+    "Chỉ giữ dữ liệu cần thiết trong closure sống lâu."
   ],
   "technologyVersions": {
     "node": "24",
