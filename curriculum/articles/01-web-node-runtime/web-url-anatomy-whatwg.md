@@ -69,56 +69,6 @@ console.log(new URL('/x', base).href);
 
 Đường dẫn không có dấu slash đầu được resolve theo thư mục hiện tại; dấu slash đầu bắt đầu từ root của host. Cách này tương tự việc trình duyệt giải quyết link tương đối.
 
-## Bài Code — giữ nguyên ID
-
-**`exercise-1` — Viết getPage(input).** Đọc tham số `page` từ URL tuyệt đối. Trả số nguyên dương; nếu thiếu hoặc không hợp lệ thì mặc định là 1. Tệp `index.js`:
-
-```js
-export function getPage(input) {
-  // Đọc URLSearchParams.
-}
-```
-
-Gợi ý: dùng `new URL(input)` và `searchParams`. Hãy xét chuỗi rỗng, số thập phân, số âm và giá trị không phải số trước khi chấp nhận kết quả.
-
-## Quiz — ID và đáp án theo lộ trình
-
-### q1 · Hash của URL có gửi trong HTTP request không?
-
-- a. Không **(đúng)**
-- b. Luôn có
-- c. Chỉ POST
-- d. Chỉ HTTPS
-
-Giải thích: fragment sau # được xử lý phía client và thường không nằm trong request target gửi server.
-
-### q2 · Đọc query nên dùng gì?
-
-- a. split("&")
-- b. URLSearchParams **(đúng)**
-- c. JSON.parse
-- d. path.join
-
-Giải thích: URLSearchParams xử lý mã hóa phần trăm và khóa lặp; split thủ công dễ sai.
-
-### q3 · Origin gồm những phần nào?
-
-- a. Query và hash
-- b. Path và hash
-- c. Scheme, host và port **(đúng)**
-- d. Chỉ hostname
-
-Giải thích: path và query không thuộc origin.
-
-### q4 · new URL(relative, base) làm gì?
-
-- a. Mã hóa body
-- b. Tạo DNS record
-- c. Gửi request
-- d. Resolve relative theo base **(đúng)**
-
-Giải thích: base cho phép giải quyết đường dẫn tương đối thành URL tuyệt đối.
-
 ## Chốt kiến thức – Ghi vào vở
 
 - URL có scheme, hostname, port, pathname, query và hash; hash xử lý ở client.
