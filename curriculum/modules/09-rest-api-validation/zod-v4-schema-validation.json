@@ -82,11 +82,11 @@
     "publishedAt": "Chưa xác minh",
     "duration": "Chưa xác minh",
     "language": "en",
-    "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+    "subtitlesAvailable": true,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Supplementary] Verified EN source (Type-Safe Express APIs with Zod v4: One Schema, No Duplicate Types)."
   },
-  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "videoSelectionReason": "[Supplementary] Verified EN source (Type-Safe Express APIs with Zod v4: One Schema, No Duplicate Types).",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -281,5 +281,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

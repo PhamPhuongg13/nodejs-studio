@@ -76,18 +76,20 @@
     }
   ],
   "video": {
-    "videoId": "BHqjEjzAicA",
-    "url": "https://www.youtube.com/watch?v=BHqjEjzAicA",
-    "title": "CAP Theorem Simplified",
-    "instructor": "ByteByteGo",
-    "publishedAt": "2023-03-01",
-    "duration": "5:33",
+    "videoId": "_PipiJ_i6Pk",
+    "url": "https://www.youtube.com/watch?v=_PipiJ_i6Pk",
+    "title": "System Design Full Course 2026 | Learn Backend System Design in One Video",
+    "instructor": "Sangam Mukherjee",
+    "publishedAt": "2026-09-08",
+    "duration": "1h 28m",
     "language": "en",
     "subtitlesAvailable": true,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Giải thích trực quan định lý CAP và các kịch bản CP vs AP chỉ trong 5 phút."
+    "startSeconds": 614,
+    "endSeconds": 5877,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Ace System Design 2026: NFRs, Latency/Throughput, QPS & Concurrency Estimation"
   },
-  "videoSelectionReason": "Video ngắn gọn, trực quan của ByteByteGo minh họa chính xác CP vs AP khi xảy ra network partition.",
+  "videoSelectionReason": "[Course-First] Ace System Design 2026: NFRs, Latency/Throughput, QPS & Concurrency Estimation",
   "codeExercises": [
     {
       "id": "ex-cap-quorum-littles-law",
@@ -250,5 +252,6 @@
   ],
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

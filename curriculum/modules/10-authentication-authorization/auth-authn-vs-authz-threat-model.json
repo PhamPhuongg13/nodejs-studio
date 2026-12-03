@@ -82,18 +82,20 @@
     }
   ],
   "video": {
-    "videoId": "fUWkVxCv4IQ",
-    "url": "https://www.youtube.com/watch?v=fUWkVxCv4IQ",
-    "title": "How to Authorize User Roles and Permissions | Node.js & Express Authorization Tutorial",
-    "instructor": "Dave Gray",
-    "publishedAt": "Chưa xác minh",
-    "duration": "Chưa xác minh",
+    "videoId": "_PipiJ_i6Pk",
+    "url": "https://www.youtube.com/watch?v=_PipiJ_i6Pk",
+    "title": "System Design Full Course 2026 | Learn Backend System Design in One Video",
+    "instructor": "Sangam Mukherjee",
+    "publishedAt": "2026-09-08",
+    "duration": "12m",
     "language": "en",
-    "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+    "subtitlesAvailable": true,
+    "startSeconds": 9033,
+    "endSeconds": 9750,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Ace System Design 2026: Authentication, Authorization & HTTP Status Codes"
   },
-  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "videoSelectionReason": "[Course-First] Ace System Design 2026: Authentication, Authorization & HTTP Status Codes",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -288,5 +290,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

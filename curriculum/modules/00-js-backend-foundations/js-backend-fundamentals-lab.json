@@ -120,11 +120,11 @@
     "publishedAt": "2019",
     "duration": "2:12",
     "language": "en",
-    "subtitlesAvailable": false,
-    "verificationLevel": "CONTENT_REVIEWED",
-    "selectionReason": "Dùng filter, map và reduce trong một pipeline xử lý dữ liệu; các nội dung xử lý lỗi và bất đồng bộ nằm trong bài đọc."
+    "subtitlesAvailable": true,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Supplementary] Verified EN source (8 Must Know JavaScript Array Methods). Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn."
   },
-  "videoSelectionReason": "Dùng filter, map và reduce trong một pipeline xử lý dữ liệu; các nội dung xử lý lỗi và bất đồng bộ nằm trong bài đọc.",
+  "videoSelectionReason": "[Supplementary] Verified EN source (8 Must Know JavaScript Array Methods). Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn.",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -399,5 +399,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

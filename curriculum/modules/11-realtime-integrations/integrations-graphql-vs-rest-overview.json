@@ -83,18 +83,20 @@
     }
   ],
   "video": {
-    "videoId": "2wz19HOyu1w",
-    "url": "https://www.youtube.com/watch?v=2wz19HOyu1w",
-    "title": "GraphQL vs REST: What’s the Difference and When Should You Use Each?",
-    "instructor": "Postman",
-    "publishedAt": "Chưa xác minh",
-    "duration": "Chưa xác minh",
+    "videoId": "_PipiJ_i6Pk",
+    "url": "https://www.youtube.com/watch?v=_PipiJ_i6Pk",
+    "title": "System Design Full Course 2026 | Learn Backend System Design in One Video",
+    "instructor": "Sangam Mukherjee",
+    "publishedAt": "2026-09-08",
+    "duration": "17m",
     "language": "en",
-    "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+    "subtitlesAvailable": true,
+    "startSeconds": 9750,
+    "endSeconds": 10757,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Ace System Design 2026: REST vs gRPC vs GraphQL"
   },
-  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "videoSelectionReason": "[Course-First] Ace System Design 2026: REST vs gRPC vs GraphQL",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -262,5 +264,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

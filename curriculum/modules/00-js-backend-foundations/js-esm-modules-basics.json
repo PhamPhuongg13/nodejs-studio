@@ -106,16 +106,16 @@
     "url": "https://www.youtube.com/watch?v=32M1al-Y6Ag",
     "title": "Node.js Crash Course",
     "instructor": "Traversy Media",
-    "publishedAt": "2024-04",
-    "duration": "2:06:34",
+    "publishedAt": "2024-04-23",
+    "duration": "5m",
     "language": "en",
-    "subtitlesAvailable": false,
-    "verificationLevel": "CONTENT_REVIEWED",
-    "selectionReason": "Đoạn 23:13–27:20 giới thiệu ES modules trong Node.js; dùng bài đọc cho chi tiết kỹ thuật hiện đại.",
+    "subtitlesAvailable": true,
     "startSeconds": 1393,
-    "endSeconds": 1640
+    "endSeconds": 1640,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Traversy Media Node.js 2024: ES Modules (23:13–27:20)"
   },
-  "videoSelectionReason": "Đoạn 23:13–27:20 giới thiệu ES modules trong Node.js; dùng bài đọc cho chi tiết kỹ thuật hiện đại.",
+  "videoSelectionReason": "[Course-First] Traversy Media Node.js 2024: ES Modules (23:13–27:20)",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -307,5 +307,6 @@
   },
   "verificationStatus": "CONTENT_REVIEWED",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

@@ -118,11 +118,11 @@
     "publishedAt": "2018-05-07",
     "duration": "Chưa xác minh",
     "language": "en",
-    "subtitlesAvailable": false,
+    "subtitlesAvailable": true,
     "verificationLevel": "DESCRIPTION_VERIFIED",
-    "selectionReason": "Video mô tả async iterator và for await; AbortController được bổ sung từ tài liệu chính thức."
+    "selectionReason": "[Supplementary] Verified EN source (Async iterators (for await ... of) in JavaScript). Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn."
   },
-  "videoSelectionReason": "Video mô tả async iterator và for await; AbortController được bổ sung từ tài liệu chính thức.",
+  "videoSelectionReason": "[Supplementary] Verified EN source (Async iterators (for await ... of) in JavaScript). Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn.",
   "codeExercises": [
     {
       "id": "ex-collect",
@@ -335,5 +335,6 @@
   },
   "verificationStatus": "CONTENT_REVIEWED",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

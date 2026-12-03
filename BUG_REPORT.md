@@ -40,3 +40,11 @@
 - **`UIUX-04` (Low — Partially Mitigated)**: `CodeTab.tsx` provides `Ẩn đề bài` and `max-h-36 sm:max-h-44 overflow-y-auto`, starts expanded (~150px) above Monaco, and renders `exercise.instructions` as plain text (`CodeTab.tsx:228`) with literal backticks.
 - **`UIUX-05` (Low)**: `RichProse.tsx:96` uses `text-[15px]` instead of `16px` for long-form Vietnamese reading prose.
 - **`UIUX-06` (Low)**: `apps/web/src/index.css` does not include a `@media (prefers-reduced-motion: reduce)` rule for transitions/shimmer animation.
+
+---
+
+## Video V3 checkpoint — 2026-12-03
+
+- **`VIDEO-V3-01` (Low, metadata gap):** 44 verified supplementary sources display `Chưa xác minh` for duration. V3 provides no duration for these sources, and the previous lesson records lack a known value. Exact durations need source verification before replacing the label. This does not imply a broken or rejected video.
+- No wrong video ID, retained video in a pending lesson, or non-video lesson field change was found in the independent 218-file scan.
+- **Environment verification gap:** The original tsx CLI launcher hit IPC EPERM; after switching the package script to `node --import tsx`, the exact `npm run validate:curriculum` command passed. Six of 27 tests could not pass local bind operations (four API, two sandbox HTTP). No source defect was inferred from those failures.

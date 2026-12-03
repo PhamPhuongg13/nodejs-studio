@@ -77,17 +77,17 @@
   ],
   "video": {
     "videoId": "cgHcOaTCpIk",
+    "url": "https://www.youtube.com/watch?v=cgHcOaTCpIk",
     "title": "Node.js Native Test Runner Tutorial for Beginners",
     "instructor": "ProgrammingKnowledge",
+    "publishedAt": "Chưa xác minh",
     "duration": "52:44",
     "language": "en",
-    "url": "https://www.youtube.com/watch?v=cgHcOaTCpIk",
-    "publishedAt": "Chưa xác minh",
-    "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video Node.js Native Test Runner Tutorial for Beginners minh họa công cụ kiểm thử liên quan; phần Built-in Node Test Runner (node:test & node:assert/strict) được đối chiếu với tài liệu chính thức, nhất là điểm khác với Node 24 và Express 5."
+    "subtitlesAvailable": true,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Supplementary] Verified EN source (Node.js Native Test Runner Tutorial for Beginners)."
   },
-  "videoSelectionReason": "Video đã có metadata trong playlists-catalog.md; tài liệu chính thức bổ sung chi tiết hiện đại cho Built-in Node Test Runner (node:test & node:assert/strict).",
+  "videoSelectionReason": "[Supplementary] Verified EN source (Node.js Native Test Runner Tutorial for Beginners).",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -273,5 +273,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

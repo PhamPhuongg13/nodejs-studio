@@ -102,18 +102,20 @@
     }
   ],
   "video": {
-    "videoId": "PANUQGHgxCI",
-    "url": "https://www.youtube.com/watch?v=PANUQGHgxCI",
-    "title": "How the Web Really Works! DNS, HTTP & HTTPS",
-    "instructor": "Thapa Technical",
-    "publishedAt": "Chưa xác minh",
-    "duration": "Chưa xác minh",
-    "language": "hi",
-    "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video theo đúng chủ đề; dùng tài liệu đọc để cập nhật hành vi Node.js hiện đại."
+    "videoId": "_PipiJ_i6Pk",
+    "url": "https://www.youtube.com/watch?v=_PipiJ_i6Pk",
+    "title": "System Design Full Course 2026 | Learn Backend System Design in One Video",
+    "instructor": "Sangam Mukherjee",
+    "publishedAt": "2026-09-08",
+    "duration": "22m",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "startSeconds": 6504,
+    "endSeconds": 7799,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Ace System Design 2026: DNS, IP, TCP, UDP, HTTPS, TLS, HTTP Request/Response & Status Codes"
   },
-  "videoSelectionReason": "Video theo đúng chủ đề; tài liệu đọc là nguồn cho chi tiết kỹ thuật hiện đại.",
+  "videoSelectionReason": "[Course-First] Ace System Design 2026: DNS, IP, TCP, UDP, HTTPS, TLS, HTTP Request/Response & Status Codes",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -313,5 +315,6 @@
   },
   "verificationStatus": "CONTENT_REVIEWED",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

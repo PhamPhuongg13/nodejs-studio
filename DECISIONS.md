@@ -153,3 +153,9 @@ TypeScript lessons use real `.ts` entry files where appropriate. Node 24 sandbox
 
 - Confirmed ByteMonk worker-threads video title, 2025-04-12 publish date and 05:44/07:19 chapters from its YouTube description; corrected lesson metadata, kept pending because spoken language/embed playback are not confirmed.
 - Logged four more 2025 candidate video IDs. Five BullMQ pending lessons now share a Node.js/Redis candidate with explicit content/audio gaps; no pending lesson was counted as verified.
+
+## 2026-12-03 — Video V3 integration
+
+- Use V3 for video IDs, URLs, language, status, and segment bounds; use primary course metadata for course titles and durations.
+- Clear rejected videos from the three pending lessons and preserve every non-video lesson field and learner progress.
+- Label unknown supplementary durations `Chưa xác minh`. Preserve transcript-level verification only when the mapped ID matches the existing video.

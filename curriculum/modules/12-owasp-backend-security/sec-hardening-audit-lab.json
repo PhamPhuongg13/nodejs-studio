@@ -85,18 +85,20 @@
     }
   ],
   "video": {
-    "videoId": "-6PPHXdn3Ts",
-    "url": "https://www.youtube.com/watch?v=-6PPHXdn3Ts",
-    "title": "Node.js Security in Production & Deployment Full Course 2026",
-    "instructor": "Sangam Mukherjee",
-    "publishedAt": "Chưa xác minh",
-    "duration": "Chưa xác minh",
+    "videoId": "R-4_DbV1Su4",
+    "url": "https://www.youtube.com/watch?v=R-4_DbV1Su4",
+    "title": "API Security Fundamentals – Course for Beginners",
+    "instructor": "freeCodeCamp.org",
+    "publishedAt": "2025-01-30",
+    "duration": "13m",
     "language": "en",
-    "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+    "subtitlesAvailable": true,
+    "startSeconds": 5763,
+    "endSeconds": 6543,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] freeCodeCamp API Security 2025: Security Landscape & Best Practices (1:36:03–end)"
   },
-  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "videoSelectionReason": "[Course-First] freeCodeCamp API Security 2025: Security Landscape & Best Practices (1:36:03–end)",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -264,5 +266,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

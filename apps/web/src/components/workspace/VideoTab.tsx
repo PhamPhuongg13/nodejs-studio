@@ -30,13 +30,27 @@ export function VideoTab({ lesson }: VideoTabProps) {
   const toggleVideoWatched = useStudioStore((s) => s.toggleVideoWatched);
 
   const [seekSeconds, setSeekSeconds] = useState<number | undefined>(
-    lesson.video.startSeconds,
+    lesson.video?.startSeconds,
   );
   const [autoplay, setAutoplay] = useState(false);
   const [embedFallback, setEmbedFallback] = useState(false);
 
   const video = lesson.video;
   const watched = progress?.videoWatched ?? false;
+
+  if (!video) {
+    return (
+      <div className="studio-scroll h-full overflow-y-auto p-4 sm:p-5">
+        <div className="rounded-lg border p-4 space-y-2" style={{ backgroundColor: 'var(--bg-surface-subtle)', borderColor: 'var(--border-subtle)' }}>
+          <div className="flex items-center gap-2 text-[var(--text-primary)]">
+            <VideoOff className="h-4 w-4" />
+            <h2 className="text-[15px] font-semibold">Video đang được cập nhật (VIDEO_PENDING)</h2>
+          </div>
+          <p className="text-[13px] leading-[1.6] text-[var(--text-secondary)]">{lesson.videoSelectionReason}</p>
+        </div>
+      </div>
+    );
+  }
 
   const embedParams = new URLSearchParams({
     rel: '0',

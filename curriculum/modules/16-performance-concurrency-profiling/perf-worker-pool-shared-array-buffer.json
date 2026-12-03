@@ -69,18 +69,20 @@
     }
   ],
   "video": {
-    "videoId": "Vej327jN8WI",
-    "url": "https://www.youtube.com/watch?v=Vej327jN8WI",
-    "title": "Worker Threads in Node.js: The Secret to High-Performance Backends 🔥",
-    "instructor": "ByteMonk",
-    "publishedAt": "2024-03-01",
-    "duration": "7:52",
+    "videoId": "IWF_fXIX31A",
+    "url": "https://www.youtube.com/watch?v=IWF_fXIX31A",
+    "title": "Advanced Node.js Full Course 2026 | Internals, Performance & Architecture",
+    "instructor": "Sangam Mukherjee",
+    "publishedAt": "2026-09-28",
+    "duration": "45m",
     "language": "en",
     "subtitlesAvailable": true,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Giới thiệu mô hình worker threads và tối ưu truyền thông điệp giữa các luồng."
+    "startSeconds": 3209,
+    "endSeconds": 5900,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Ace Advanced Node.js 2026: Worker Threads & Child Processes Verified English original audio (defaultAudio=en-US.4, audioIsDefault=true)."
   },
-  "videoSelectionReason": "Củng cố nền tảng worker threads trước khi đi sâu vào hàng đợi Bounded Worker Pool, Transferables và SharedArrayBuffer.",
+  "videoSelectionReason": "[Course-First] Ace Advanced Node.js 2026: Worker Threads & Child Processes Verified English original audio (defaultAudio=en-US.4, audioIsDefault=true).",
   "codeExercises": [
     {
       "id": "ex-bounded-task-pool",
@@ -219,5 +221,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

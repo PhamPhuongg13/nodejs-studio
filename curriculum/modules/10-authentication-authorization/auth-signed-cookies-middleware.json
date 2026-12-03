@@ -76,18 +76,20 @@
     }
   ],
   "video": {
-    "videoId": "325TH1ZjioI",
-    "url": "https://www.youtube.com/watch?v=325TH1ZjioI",
-    "title": "ExpressJS & NodeJS Cookie Tutorial (Signed Cookie section)",
-    "instructor": "YOOBABA",
-    "publishedAt": "Chưa xác minh",
-    "duration": "Chưa xác minh",
-    "language": "hi",
-    "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+    "videoId": "qhnRgGZS4XQ",
+    "url": "https://www.youtube.com/watch?v=qhnRgGZS4XQ",
+    "title": "verified English ASR, 2021-12-23",
+    "instructor": "Error 404: Lazy Dev Found",
+    "publishedAt": "2021-12-23",
+    "duration": "6m",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "startSeconds": 0,
+    "endSeconds": 344,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Supplementary] Error 404 Lazy Dev Found: How to set and get httpOnly and signed Cookies in ExpressJS (verified English ASR, 2021-12-23) Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn."
   },
-  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "videoSelectionReason": "[Supplementary] Error 404 Lazy Dev Found: How to set and get httpOnly and signed Cookies in ExpressJS (verified English ASR, 2021-12-23) Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn.",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -254,5 +256,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

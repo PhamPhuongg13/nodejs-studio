@@ -110,20 +110,20 @@
     }
   ],
   "video": {
-    "videoId": "32M1al-Y6Ag",
-    "url": "https://www.youtube.com/watch?v=32M1al-Y6Ag",
-    "title": "Node.js Crash Course",
-    "instructor": "Traversy Media",
-    "publishedAt": "2024-04",
-    "duration": "2:06:34",
+    "videoId": "XdH3gpcwnoA",
+    "url": "https://www.youtube.com/watch?v=XdH3gpcwnoA",
+    "title": "Node JS Full Course 2026 | Complete Backend Development Course | 17 Hours",
+    "instructor": "Sangam Mukherjee",
+    "publishedAt": "2026-07-13",
+    "duration": "20m",
     "language": "en",
-    "subtitlesAvailable": false,
-    "verificationLevel": "CONTENT_REVIEWED",
-    "selectionReason": "Replaces Thapa Technical (Hindi) with Traversy Media 2024 Path Module & OS Module chapters (1:33:43-1:42:13).",
-    "startSeconds": 5623,
-    "endSeconds": 6133
+    "subtitlesAvailable": true,
+    "startSeconds": 4313,
+    "endSeconds": 5483,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Ace Node.js 2026: OS module & Path module"
   },
-  "videoSelectionReason": "Replaces Thapa Technical (Hindi) with Traversy Media 2024 Path Module & OS Module chapters (1:33:43-1:42:13).",
+  "videoSelectionReason": "[Course-First] Ace Node.js 2026: OS module & Path module",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -286,5 +286,6 @@
   },
   "verificationStatus": "CONTENT_REVIEWED",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

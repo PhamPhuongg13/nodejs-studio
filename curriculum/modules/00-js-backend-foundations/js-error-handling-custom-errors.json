@@ -108,14 +108,14 @@
     "url": "https://www.youtube.com/watch?v=blBoIyNhGvY",
     "title": "Javascript Error Handling | Handle Errors in Javascript | Try Catch Finally",
     "instructor": "Dave Gray",
-    "publishedAt": "2020",
+    "publishedAt": "2020-10-05",
     "duration": "Chưa xác minh",
     "language": "en",
-    "subtitlesAvailable": false,
+    "subtitlesAvailable": true,
     "verificationLevel": "DESCRIPTION_VERIFIED",
-    "selectionReason": "Video giới thiệu try/catch/finally và custom error; metadata thời lượng chưa xác minh."
+    "selectionReason": "[Supplementary] Verified EN source (Javascript Error Handling | Handle Errors in Javascript | Try Catch Finally). Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn."
   },
-  "videoSelectionReason": "Video giới thiệu try/catch/finally và custom error; metadata thời lượng chưa xác minh.",
+  "videoSelectionReason": "[Supplementary] Verified EN source (Javascript Error Handling | Handle Errors in Javascript | Try Catch Finally). Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn.",
   "codeExercises": [
     {
       "id": "ex-validation-error",
@@ -356,5 +356,6 @@
   },
   "verificationStatus": "CONTENT_REVIEWED",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

@@ -83,18 +83,20 @@
     }
   ],
   "video": {
-    "videoId": "EcAILAzY54U",
-    "url": "https://www.youtube.com/watch?v=EcAILAzY54U",
-    "title": "Socket.IO Rooms - NODEJS - PART 3",
-    "instructor": "SWIK",
-    "publishedAt": "Chưa xác minh",
-    "duration": "Chưa xác minh",
+    "videoId": "ZKEqqIO7n-k",
+    "url": "https://www.youtube.com/watch?v=ZKEqqIO7n-k",
+    "title": "verified English ASR, 613K views, 12 chapters",
+    "instructor": "Web Dev Simplified",
+    "publishedAt": "2021-05-29",
+    "duration": "28m",
     "language": "en",
-    "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+    "subtitlesAvailable": true,
+    "startSeconds": 0,
+    "endSeconds": 1647,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Supplementary] Web Dev Simplified: Learn Socket.io In 30 Minutes (verified English ASR, 613K views, 12 chapters) Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn."
   },
-  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "videoSelectionReason": "[Supplementary] Web Dev Simplified: Learn Socket.io In 30 Minutes (verified English ASR, 613K views, 12 chapters) Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn.",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -261,5 +263,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

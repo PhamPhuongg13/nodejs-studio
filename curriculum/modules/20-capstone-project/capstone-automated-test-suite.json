@@ -72,16 +72,18 @@
   "video": {
     "videoId": "r5L1XRZaCR0",
     "url": "https://www.youtube.com/watch?v=r5L1XRZaCR0",
-    "title": "Testing Express REST API With Integration Tests",
+    "title": "Testing Express REST API With Jest & Supertest",
     "instructor": "TomDoesTech",
-    "publishedAt": "2024-02-01",
-    "duration": "55:43",
+    "publishedAt": "2021-10-12",
+    "duration": "56m",
     "language": "en",
     "subtitlesAvailable": true,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Trình bày cách viết bộ Integration Tests đầy đủ bao phủ cả happy path và error paths."
+    "startSeconds": 0,
+    "endSeconds": 3343,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] TomDoesTech: Complete Express API Test Suite Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn."
   },
-  "videoSelectionReason": "Minh họa toàn diện quy trình viết Automated Test Suite chuyên nghiệp cho Backend API.",
+  "videoSelectionReason": "[Course-First] TomDoesTech: Complete Express API Test Suite Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn.",
   "codeExercises": [
     {
       "id": "ex-capstone-isolated-test-runner",
@@ -269,5 +271,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

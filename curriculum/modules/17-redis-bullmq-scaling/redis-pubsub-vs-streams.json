@@ -69,18 +69,20 @@
     }
   ],
   "video": {
-    "videoId": "Vx2zPMPvmug",
-    "url": "https://www.youtube.com/watch?v=Vx2zPMPvmug",
-    "title": "Redis Crash Course",
-    "instructor": "Piyush Garg",
-    "publishedAt": "2024-02-01",
-    "duration": "1:16:32",
+    "videoId": "XdH3gpcwnoA",
+    "url": "https://www.youtube.com/watch?v=XdH3gpcwnoA",
+    "title": "Node JS Full Course 2026 | Complete Backend Development Course | 17 Hours",
+    "instructor": "Sangam Mukherjee",
+    "publishedAt": "2026-07-13",
+    "duration": "40m",
     "language": "en",
     "subtitlesAvailable": true,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Giới thiệu Redis Pub/Sub và Redis Streams thực chiến với Node.js."
+    "startSeconds": 50588,
+    "endSeconds": 52973,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Ace Node.js 2026: Redis Pub/Sub concept & implementation"
   },
-  "videoSelectionReason": "Minh họa trực tiếp Redis Pub/Sub và Streams; bài học tập trung cài đặt mô hình Consumer Group + PEL + XACK.",
+  "videoSelectionReason": "[Course-First] Ace Node.js 2026: Redis Pub/Sub concept & implementation",
   "codeExercises": [
     {
       "id": "ex-stream-consumer-group",
@@ -213,5 +215,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

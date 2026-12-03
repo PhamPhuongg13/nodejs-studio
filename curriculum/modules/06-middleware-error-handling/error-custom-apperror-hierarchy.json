@@ -75,18 +75,20 @@
     }
   ],
   "video": {
-    "videoId": "nO58SPp8pmM",
-    "url": "https://www.youtube.com/watch?v=nO58SPp8pmM",
-    "title": "Creating a Custom Error Class in Express.js for Global Error Handling",
-    "instructor": "procademy",
-    "publishedAt": "Chưa xác minh",
-    "duration": "Chưa xác minh",
+    "videoId": "1341ei0Y8Rk",
+    "url": "https://www.youtube.com/watch?v=1341ei0Y8Rk",
+    "title": "Node JS Microservices Full Course 2026 | Neon Postgres, Docker, Kafka",
+    "instructor": "Sangam Mukherjee",
+    "publishedAt": "2026-08-03",
+    "duration": "12m",
     "language": "en",
-    "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+    "subtitlesAvailable": true,
+    "startSeconds": 1218,
+    "endSeconds": 1892,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Ace Microservices 2026: Database pool, error handlers & AppError"
   },
-  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "videoSelectionReason": "[Course-First] Ace Microservices 2026: Database pool, error handlers & AppError",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -282,5 +284,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

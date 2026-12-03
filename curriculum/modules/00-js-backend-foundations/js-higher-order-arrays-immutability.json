@@ -118,11 +118,11 @@
     "publishedAt": "2021-06-08",
     "duration": "23:25",
     "language": "en",
-    "subtitlesAvailable": false,
+    "subtitlesAvailable": true,
     "verificationLevel": "DESCRIPTION_VERIFIED",
-    "selectionReason": "Video giải thích HOF và map; bài học bổ sung filter, reduce và bất biến cho dữ liệu API."
+    "selectionReason": "[Supplementary] Verified EN source (Higher-Order Functions ft. Functional Programming | Namaste JavaScript Ep.18). Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn."
   },
-  "videoSelectionReason": "Video giải thích HOF và map; bài học bổ sung filter, reduce và bất biến cho dữ liệu API.",
+  "videoSelectionReason": "[Supplementary] Verified EN source (Higher-Order Functions ft. Functional Programming | Namaste JavaScript Ep.18). Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn.",
   "codeExercises": [
     {
       "id": "ex-active-summary",
@@ -363,5 +363,6 @@
   },
   "verificationStatus": "CONTENT_REVIEWED",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

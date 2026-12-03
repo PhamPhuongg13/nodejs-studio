@@ -70,17 +70,17 @@
   ],
   "video": {
     "videoId": "r5L1XRZaCR0",
+    "url": "https://www.youtube.com/watch?v=r5L1XRZaCR0",
     "title": "Testing Express REST API With Jest & Supertest",
     "instructor": "TomDoesTech",
+    "publishedAt": "2021-10-12",
     "duration": "55:43",
     "language": "en",
-    "url": "https://www.youtube.com/watch?v=r5L1XRZaCR0",
-    "publishedAt": "Chưa xác minh",
-    "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video Testing Express REST API With Jest & Supertest minh họa công cụ kiểm thử liên quan; phần E2E API & Smoke Testing với Playwright APIRequestContext được đối chiếu với tài liệu chính thức, nhất là điểm khác với Node 24 và Express 5."
+    "subtitlesAvailable": true,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Supplementary] Verified EN source (Testing Express REST API With Jest & Supertest). Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn."
   },
-  "videoSelectionReason": "Video đã có metadata trong playlists-catalog.md; tài liệu chính thức bổ sung chi tiết hiện đại cho E2E API & Smoke Testing với Playwright APIRequestContext.",
+  "videoSelectionReason": "[Supplementary] Verified EN source (Testing Express REST API With Jest & Supertest). Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn.",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -211,5 +211,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

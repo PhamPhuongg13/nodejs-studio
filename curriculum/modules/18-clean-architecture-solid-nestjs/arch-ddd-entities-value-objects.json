@@ -67,14 +67,16 @@
     "url": "https://www.youtube.com/watch?v=f7Su4KoqSio",
     "title": "Clean Architecture in TypeScript",
     "instructor": "Donny Roufs",
-    "publishedAt": "2023-06-01",
-    "duration": "58:19",
+    "publishedAt": "2023-10-26",
+    "duration": "5m",
     "language": "en",
     "subtitlesAvailable": true,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Trình bày cách mô hình hóa Domain Entities và Value Objects sạch trong TypeScript."
+    "startSeconds": 100,
+    "endSeconds": 385,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Donny Roufs: Domain Modeling in Clean Architecture Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn."
   },
-  "videoSelectionReason": "Củng cố đặt Domain Entities và Value Objects làm lõi bên trong Clean Architecture.",
+  "videoSelectionReason": "[Course-First] Donny Roufs: Domain Modeling in Clean Architecture Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn.",
   "codeExercises": [
     {
       "id": "ex-ddd-money-order-aggregate",
@@ -207,5 +209,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

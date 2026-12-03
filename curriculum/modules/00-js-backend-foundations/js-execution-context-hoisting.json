@@ -138,11 +138,11 @@
     "publishedAt": "2020",
     "duration": "Chưa xác minh",
     "language": "en",
-    "subtitlesAvailable": false,
+    "subtitlesAvailable": true,
     "verificationLevel": "DESCRIPTION_VERIFIED",
-    "selectionReason": "Video mô tả execution context và giai đoạn tạo binding; bài học bổ sung TDZ và module scope hiện đại."
+    "selectionReason": "[Supplementary] Verified EN source (How JavaScript Works & Execution Context | Namaste JavaScript Ep.1). Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn."
   },
-  "videoSelectionReason": "Video mô tả execution context và giai đoạn tạo binding; bài học bổ sung TDZ và module scope hiện đại.",
+  "videoSelectionReason": "[Supplementary] Verified EN source (How JavaScript Works & Execution Context | Namaste JavaScript Ep.1). Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn.",
   "codeExercises": [
     {
       "id": "ex-scope-report",
@@ -374,5 +374,6 @@
   },
   "verificationStatus": "CONTENT_REVIEWED",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

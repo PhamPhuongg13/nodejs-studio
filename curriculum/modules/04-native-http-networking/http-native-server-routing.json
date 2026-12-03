@@ -117,18 +117,20 @@
     }
   ],
   "video": {
-    "videoId": "GV_tdIbbGeY",
-    "url": "https://www.youtube.com/watch?v=GV_tdIbbGeY",
-    "title": "#12. Hello world với Node.js (Advance) | Backend RESTFul Server Node.JS (SQL/MongoDB)",
-    "instructor": "Hỏi Dân IT",
-    "publishedAt": "2023-02-01",
-    "duration": "13:00",
-    "language": "vi",
-    "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video tiếng Việt trực quan từ Hỏi Dân IT hướng dẫn khởi tạo Web Server đầu tiên với node:http và cách cấu hình header/response cơ bản."
+    "videoId": "XdH3gpcwnoA",
+    "url": "https://www.youtube.com/watch?v=XdH3gpcwnoA",
+    "title": "Node JS Full Course 2026 | Complete Backend Development Course | 17 Hours",
+    "instructor": "Sangam Mukherjee",
+    "publishedAt": "2026-07-13",
+    "duration": "9m",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "startSeconds": 13440,
+    "endSeconds": 13977,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Ace Node.js 2026: HTTP routing concepts"
   },
-  "videoSelectionReason": "Video tiếng Việt dễ tiếp cận của Hỏi Dân IT giới thiệu trực quan HTTP server thuần Node.js; kết hợp mục Cập nhật hiện đại (Node 24+) để thay url.parse() và req.on('data') kiểu cũ bằng WHATWG URL và async iterator.",
+  "videoSelectionReason": "[Course-First] Ace Node.js 2026: HTTP routing concepts",
   "codeExercises": [
     {
       "id": "ex-native-http-items-router",
@@ -341,5 +343,6 @@
   },
   "verificationStatus": "SOURCE_CODE_VERIFIED",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

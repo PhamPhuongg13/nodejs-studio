@@ -70,18 +70,20 @@
     }
   ],
   "video": {
-    "videoId": "90WGktxfNUw",
-    "url": "https://www.youtube.com/watch?v=90WGktxfNUw",
-    "title": "BullMQ Tutorial in Node.js: Step-by-Step with Redis & Docker | Real Project & Microservice Usage",
-    "instructor": "Code Architecture",
-    "publishedAt": "2024-06-01",
-    "duration": "44:42",
+    "videoId": "_PipiJ_i6Pk",
+    "url": "https://www.youtube.com/watch?v=_PipiJ_i6Pk",
+    "title": "System Design Full Course 2026 | Learn Backend System Design in One Video",
+    "instructor": "Sangam Mukherjee",
+    "publishedAt": "2026-09-08",
+    "duration": "12m",
     "language": "en",
     "subtitlesAvailable": true,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Thực hành cấu hình BullMQ retries, backoff và xử lý lỗi job thực tế với Redis."
+    "startSeconds": 17681,
+    "endSeconds": 18394,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Ace System Design 2026: Retries, DLQ & Duplicate Delivery"
   },
-  "videoSelectionReason": "Hướng dẫn thực tế retry/backoff trong BullMQ; bài học bổ sung `UnrecoverableError`, DLQ replay và `upsertJobScheduler`.",
+  "videoSelectionReason": "[Course-First] Ace System Design 2026: Retries, DLQ & Duplicate Delivery",
   "codeExercises": [
     {
       "id": "ex-retry-dlq-engine",
@@ -242,5 +244,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

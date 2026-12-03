@@ -118,12 +118,12 @@
     "publishedAt": "2022-11-26",
     "duration": "Chưa xác minh",
     "language": "en",
-    "subtitlesAvailable": false,
-    "verificationLevel": "CONTENT_REVIEWED",
-    "selectionReason": "Starts at 00:28, where the video introduces Zod; SQLite details remain in Learn.",
-    "startSeconds": 28
+    "subtitlesAvailable": true,
+    "startSeconds": 28,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Supplementary] Verified EN source (Zod Makes TypeScript Even Better) with exact timestamps. Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn."
   },
-  "videoSelectionReason": "Video hướng dẫn trực quan cách thiết lập Zod schemas và safeParse() trong Node.js 2025; phần Cập nhật hiện đại (Node 24+) mở rộng sang Zod v4 và tích hợp thẳng với built-in node:sqlite DatabaseSync prepared statements.",
+  "videoSelectionReason": "[Supplementary] Verified EN source (Zod Makes TypeScript Even Better) with exact timestamps. Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn.",
   "codeExercises": [
     {
       "id": "ex-zod-v4-sqlite-products",
@@ -344,5 +344,6 @@
   },
   "verificationStatus": "SOURCE_CODE_VERIFIED",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

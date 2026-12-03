@@ -19,7 +19,7 @@
     "test": "vitest run",
     "lint": "eslint .",
     "typecheck": "npm run typecheck -w @nodejs-studio/shared && npm run typecheck -w @nodejs-studio/server && npm run typecheck -w @nodejs-studio/web && tsc --noEmit -p tsconfig.scripts.json",
-    "validate:curriculum": "tsx scripts/validate-curriculum.ts"
+    "validate:curriculum": "node --import tsx scripts/validate-curriculum.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

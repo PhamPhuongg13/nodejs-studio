@@ -68,14 +68,16 @@
     "url": "https://www.youtube.com/watch?v=f7Su4KoqSio",
     "title": "Clean Architecture in TypeScript",
     "instructor": "Donny Roufs",
-    "publishedAt": "2023-06-01",
-    "duration": "58:19",
+    "publishedAt": "2023-10-26",
+    "duration": "59m",
     "language": "en",
     "subtitlesAvailable": true,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Tổng kết cách nối UseCases với DB Adapter và HTTP Framework theo Clean Architecture."
+    "startSeconds": 0,
+    "endSeconds": 3499,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Donny Roufs: Complete Clean Architecture in TypeScript Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn."
   },
-  "videoSelectionReason": "Hướng dẫn thực tế tách UseCase khỏi framework/DB; bài lab thực hành 3 file nối UseCase thuần với `node:sqlite` + Express 5.",
+  "videoSelectionReason": "[Course-First] Donny Roufs: Complete Clean Architecture in TypeScript Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn.",
   "codeExercises": [
     {
       "id": "ex-clean-wallet-feature",
@@ -213,5 +215,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

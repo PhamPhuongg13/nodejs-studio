@@ -89,18 +89,20 @@
     }
   ],
   "video": {
-    "videoId": "YYe0FdfdgDU",
-    "url": "https://www.youtube.com/watch?v=YYe0FdfdgDU",
-    "title": "OWASP API Security Top 10 Course – Secure Your Web Apps",
+    "videoId": "R-4_DbV1Su4",
+    "url": "https://www.youtube.com/watch?v=R-4_DbV1Su4",
+    "title": "API Security Fundamentals – Course for Beginners",
     "instructor": "freeCodeCamp.org",
-    "publishedAt": "Chưa xác minh",
-    "duration": "Chưa xác minh",
+    "publishedAt": "2025-01-30",
+    "duration": "47m",
     "language": "en",
-    "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+    "subtitlesAvailable": true,
+    "startSeconds": 940,
+    "endSeconds": 3710,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] freeCodeCamp API Security 2025: OWASP API Security Top 10 (15:40–1:01:50)"
   },
-  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "videoSelectionReason": "[Course-First] freeCodeCamp API Security 2025: OWASP API Security Top 10 (15:40–1:01:50)",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -296,5 +298,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

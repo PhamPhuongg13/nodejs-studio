@@ -34,7 +34,7 @@
         "title": "Prototype chain: method 'mượn' từ đâu?",
         "content": "Quay lại `nguoiDung.chao()`. Method `chao` không nằm trong object `nguoiDung` — vậy nó ở đâu?\n\nMọi object literal có một 'người cha' tên là prototype. Khi bạn đọc `nguoiDung.chao`, JavaScript tìm `chao` theo thứ tự:\n\n1. Có ngay trong `nguoiDung` không? Không.\n2. Có trong prototype của `nguoiDung` không? Có → dùng nó.\n3. Không có thì đi tiếp lên 'ông' của prototype, cho tới khi hết chuỗi (null).\n\nChuỗi liên kết này gọi là **prototype chain**. Bạn có thể quan sát bằng `Object.getPrototypeOf(nguoiDung)`. Khi gán thuộc tính, nó luôn ghi vào object hiện tại, không ghi lên prototype — nên `nguoiDung.ten = 'Bình'` không ảnh hưởng object khác. Ngược lại, sửa method trên prototype chung sẽ đổi hành vi của mọi object cùng dùng nó."
       },
-  {
+      {
         "id": "section-4",
         "title": "Class: cách viết gọn của constructor + prototype",
         "content": "Viết nhiều object cùng hình dạng bằng object literal thì dài. `class` là cú pháp gọn hơn cho cùng ý tưởng đó:\n\nclass User {\n  constructor(ten) { this.ten = ten; }\n  chao() { return `Xin chào, ${this.ten}`; }\n}\nconst an = new User('An');\nan.chao(); // 'Xin chào, An'\n\nĐiều quan trọng cần nhớ:\n- `new` tạo một object mới và chạy `constructor` với `this` là object đó.\n- `chao` được đặt lên `User.prototype`, không nằm trong từng instance — nên `Object.hasOwn(an, 'chao')` là `false`, còn `Object.hasOwn(User.prototype, 'chao')` là `true`.\n- Method class **không tự bind** `this`. Truyền `an.chao` làm callback vẫn mất receiver như ví dụ section 2 — phải `bind` hoặc dùng arrow.\n- `static` method thuộc về class (`User.taoMacDinh()`), không thuộc instance."
@@ -123,11 +123,11 @@
     "publishedAt": "2023",
     "duration": "53:29",
     "language": "en",
-    "subtitlesAvailable": false,
+    "subtitlesAvailable": true,
     "verificationLevel": "DESCRIPTION_VERIFIED",
-    "selectionReason": "Video tập trung vào quy tắc this theo cách gọi; bài học bổ sung prototype và Error class theo MDN."
+    "selectionReason": "[Supplementary] Verified EN source (this keyword in JavaScript | Namaste JavaScript Season 2 Ep.06). Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn."
   },
-  "videoSelectionReason": "Video tập trung vào quy tắc this theo cách gọi; bài học bổ sung prototype và Error class theo MDN.",
+  "videoSelectionReason": "[Supplementary] Verified EN source (this keyword in JavaScript | Namaste JavaScript Season 2 Ep.06). Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn.",
   "codeExercises": [
     {
       "id": "ex-service-class",
@@ -341,5 +341,6 @@
   },
   "verificationStatus": "CONTENT_REVIEWED",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

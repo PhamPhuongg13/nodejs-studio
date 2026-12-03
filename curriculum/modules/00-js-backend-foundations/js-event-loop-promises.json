@@ -144,15 +144,15 @@
     "videoId": "8aGhZQkoFbQ",
     "url": "https://www.youtube.com/watch?v=8aGhZQkoFbQ",
     "title": "What the heck is the event loop anyway? | Philip Roberts | JSConf EU",
-    "instructor": "Philip Roberts (JSConf EU)",
+    "instructor": "JSConf",
     "publishedAt": "2014-10-09",
     "duration": "26:52",
     "language": "en",
     "subtitlesAvailable": true,
     "verificationLevel": "DESCRIPTION_VERIFIED",
-    "selectionReason": "Bài giảng kinh điển nhất về trực quan hóa Call Stack, Web/Host APIs, Callback Queue và Event Loop giúp người học hình dung chính xác điều gì xảy ra từng mili-giây khi JS chạy bất đồng bộ."
+    "selectionReason": "[Supplementary] Verified EN source (What the heck is the event loop anyway? | Philip Roberts | JSConf EU). Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn."
   },
-  "videoSelectionReason": "Video kinh điển của Philip Roberts xây dựng trực giác chuẩn xác về Call Stack và Event Loop qua công cụ Loupe; kết hợp cùng mục Cập nhật hiện đại (Node 24+) trong phần Learn để bổ sung đầy đủ Microtask Queue, Promises và async/await.",
+  "videoSelectionReason": "[Supplementary] Verified EN source (What the heck is the event loop anyway? | Philip Roberts | JSConf EU). Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn.",
   "codeExercises": [
     {
       "id": "ex-event-loop-microtask-order",
@@ -384,5 +384,6 @@
   },
   "verificationStatus": "SOURCE_CODE_VERIFIED",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

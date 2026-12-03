@@ -80,7 +80,7 @@ export function RightWorkspace({
       id: 'video',
       label: 'Video',
       icon: PlaySquare,
-      badge: lesson?.video.duration,
+      badge: lesson?.video?.duration ?? (lesson?.videoStatus === 'VIDEO_PENDING' ? 'Đang cập nhật' : undefined),
       dotColor: lessonProgress?.videoWatched
         ? 'var(--status-success-text)'
         : undefined,

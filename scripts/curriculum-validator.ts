@@ -301,21 +301,25 @@ export function validateCurriculum(
       }
 
       // Check video URL embeds matching videoId when pointing to YouTube
-      try {
-        const videoUrl = new URL(lesson.video.url);
-        if (
-          videoUrl.hostname.includes('youtube.com') ||
-          videoUrl.hostname.includes('youtu.be')
-        ) {
-          const urlContainsId = lesson.video.url.includes(lesson.video.videoId);
-          if (!urlContainsId) {
-            errors.push(
-              `Lesson "${lesson.id}" video.url does not contain videoId "${lesson.video.videoId}"`,
-            );
+      if (lesson.video) {
+        try {
+          const videoUrl = new URL(lesson.video.url);
+          if (
+            videoUrl.hostname.includes('youtube.com') ||
+            videoUrl.hostname.includes('youtu.be')
+          ) {
+            const urlContainsId = lesson.video.url.includes(lesson.video.videoId);
+            if (!urlContainsId) {
+              errors.push(
+                `Lesson "${lesson.id}" video.url does not contain videoId "${lesson.video.videoId}"`,
+              );
+            }
           }
+        } catch {
+          errors.push(`Lesson "${lesson.id}" has invalid video.url`);
         }
-      } catch {
-        errors.push(`Lesson "${lesson.id}" has invalid video.url`);
+      } else if (lesson.videoStatus !== 'VIDEO_PENDING') {
+        errors.push(`Lesson "${lesson.id}" has no video and is not VIDEO_PENDING`);
       }
 
       // Check reading sources are specific topic URLs (not bare root domain)

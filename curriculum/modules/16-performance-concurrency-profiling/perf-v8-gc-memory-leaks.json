@@ -80,14 +80,14 @@
     "url": "https://www.youtube.com/watch?v=hliOMEQRqf8",
     "title": "Understanding and Debugging Memory Leaks in Your Node.js Applications [I]",
     "instructor": "node.js",
-    "publishedAt": "2020-06-01",
+    "publishedAt": "2017-10-16",
     "duration": "30:48",
     "language": "en",
     "subtitlesAvailable": true,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video từ kênh chính thức Node.js hướng dẫn đọc V8 Heap và debug memory leaks bằng Heap Snapshots."
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Supplementary] Verified EN source (Understanding and Debugging Memory Leaks in Your Node.js Applications [I]). Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn."
   },
-  "videoSelectionReason": "Video chính thức của Node.js giải thích tường tận V8 memory layout và phương pháp tìm leak; bài học cập nhật thêm API `node:v8` trên Node 24.",
+  "videoSelectionReason": "[Supplementary] Verified EN source (Understanding and Debugging Memory Leaks in Your Node.js Applications [I]). Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn.",
   "codeExercises": [
     {
       "id": "ex-memory-leak-detector",
@@ -253,5 +253,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

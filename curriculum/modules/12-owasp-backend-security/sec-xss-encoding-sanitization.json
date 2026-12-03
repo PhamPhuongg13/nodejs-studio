@@ -88,18 +88,20 @@
     }
   ],
   "video": {
-    "videoId": "uVEMmtjeB1w",
-    "url": "https://www.youtube.com/watch?v=uVEMmtjeB1w",
-    "title": "XSS Explained — How Hackers Inject Code Into Your Website",
-    "instructor": "GyanByte",
-    "publishedAt": "Chưa xác minh",
-    "duration": "Chưa xác minh",
+    "videoId": "R-4_DbV1Su4",
+    "url": "https://www.youtube.com/watch?v=R-4_DbV1Su4",
+    "title": "API Security Fundamentals – Course for Beginners",
+    "instructor": "freeCodeCamp.org",
+    "publishedAt": "2025-01-30",
+    "duration": "12m",
     "language": "en",
-    "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+    "subtitlesAvailable": true,
+    "startSeconds": 3710,
+    "endSeconds": 4413,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] freeCodeCamp API Security 2025: API Attack Analysis (1:01:50–1:13:33)"
   },
-  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "videoSelectionReason": "[Course-First] freeCodeCamp API Security 2025: API Attack Analysis (1:01:50–1:13:33)",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -295,5 +297,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

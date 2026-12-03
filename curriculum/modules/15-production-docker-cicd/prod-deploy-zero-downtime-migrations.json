@@ -63,18 +63,20 @@
     }
   ],
   "video": {
-    "videoId": "I2FlBe3DBis",
-    "url": "https://www.youtube.com/watch?v=I2FlBe3DBis",
-    "title": "#125. Deploy Backend Node.JS With Render",
-    "instructor": "Hỏi Dân IT",
-    "publishedAt": "2026-12-02 catalog verification; publication date not recorded",
-    "duration": "18:15",
-    "language": "vi",
-    "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video đã được ghi trong catalog và minh họa chủ đề deploy; phần cập nhật dùng tài liệu chính thức."
+    "videoId": "_PipiJ_i6Pk",
+    "url": "https://www.youtube.com/watch?v=_PipiJ_i6Pk",
+    "title": "System Design Full Course 2026 | Learn Backend System Design in One Video",
+    "instructor": "Sangam Mukherjee",
+    "publishedAt": "2026-09-08",
+    "duration": "37m",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "startSeconds": 13227,
+    "endSeconds": 15403,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Ace System Design 2026: Scaling, Replicas & Production Rollout ace-sysdesign-2026 ch.20-21 covers adjacent DB scaling, read replicas & replication lag; this lesson expands on Expand-Migrate-Contract schema migrations."
   },
-  "videoSelectionReason": "Catalog xác nhận metadata của video; bài học bổ sung thực hành Node 24+/Express 5 bằng tài liệu chính thức.",
+  "videoSelectionReason": "[Course-First] Ace System Design 2026: Scaling, Replicas & Production Rollout ace-sysdesign-2026 ch.20-21 covers adjacent DB scaling, read replicas & replication lag; this lesson expands on Expand-Migrate-Contract schema migrations.",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -225,5 +227,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

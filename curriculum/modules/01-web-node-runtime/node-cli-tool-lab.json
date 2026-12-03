@@ -119,18 +119,20 @@
     }
   ],
   "video": {
-    "videoId": "bsDxlkx2aoU",
-    "url": "https://www.youtube.com/watch?v=bsDxlkx2aoU",
-    "title": "Project #1: CLI Todo App in Node.js",
-    "instructor": "Thapa Technical",
-    "publishedAt": "Chưa xác minh",
-    "duration": "Chưa xác minh",
-    "language": "hi",
-    "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+    "videoId": "XdH3gpcwnoA",
+    "url": "https://www.youtube.com/watch?v=XdH3gpcwnoA",
+    "title": "Node JS Full Course 2026 | Complete Backend Development Course | 17 Hours",
+    "instructor": "Sangam Mukherjee",
+    "publishedAt": "2026-07-13",
+    "duration": "52m",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "startSeconds": 2402,
+    "endSeconds": 5483,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Ace Node.js 2026: Process, Crypto, OS & Path modules combined for CLI tools"
   },
-  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "videoSelectionReason": "[Course-First] Ace Node.js 2026: Process, Crypto, OS & Path modules combined for CLI tools",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -271,5 +273,6 @@
   },
   "verificationStatus": "CONTENT_REVIEWED",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

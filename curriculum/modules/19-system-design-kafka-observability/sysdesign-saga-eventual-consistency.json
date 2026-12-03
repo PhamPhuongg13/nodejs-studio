@@ -79,14 +79,14 @@
     "url": "https://www.youtube.com/watch?v=217EO1KZfH4",
     "title": "Learn Microservices and Kafka with an E-commerce Example",
     "instructor": "Lama Dev",
-    "publishedAt": "2025-07-01",
+    "publishedAt": "2025-06-19",
     "duration": "21:19",
     "language": "en",
     "subtitlesAvailable": true,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Trình diễn quy trình phân tán Order -> Payment -> Email qua các event bất đồng bộ."
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Supplementary] Verified EN source (Learn Microservices and Kafka with an E-commerce Example | Kafka Tutorial for beginners)."
   },
-  "videoSelectionReason": "Minh họa chuỗi giao dịch nhiều bước giữa các service e-commerce tách rời qua event broker.",
+  "videoSelectionReason": "[Supplementary] Verified EN source (Learn Microservices and Kafka with an E-commerce Example | Kafka Tutorial for beginners).",
   "codeExercises": [
     {
       "id": "ex-saga-orchestrator",
@@ -218,5 +218,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

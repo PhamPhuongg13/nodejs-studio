@@ -5,7 +5,7 @@
   "reviewer": "Agent E (independent-qa-tester)",
   "status": "APPROVED",
   "overallVerdict": "APPROVED — Score 96.0/100; Curriculum 24.0/25, UI/UX 23.5/25, 0 Hard Failures, 0 Critical/High defects.",
-  "totalScore": 96.0,
+  "totalScore": 96,
   "maxScore": 100,
   "hardFailures": [],
   "fullCurriculumStatus": {
@@ -31,7 +31,7 @@
   },
   "categories": {
     "curriculumQuality": {
-      "score": 24.0,
+      "score": 24,
       "max": 25,
       "status": "PASSED",
       "evidence": [
@@ -54,7 +54,7 @@
       ]
     },
     "featuresLearningExperience": {
-      "score": 15.0,
+      "score": 15,
       "max": 15,
       "status": "PASSED",
       "evidence": [
@@ -63,7 +63,7 @@
       ]
     },
     "codeEditorExecution": {
-      "score": 10.0,
+      "score": 10,
       "max": 10,
       "status": "PASSED",
       "evidence": [
@@ -72,7 +72,7 @@
       ]
     },
     "quizAssessment": {
-      "score": 5.0,
+      "score": 5,
       "max": 5,
       "status": "PASSED",
       "evidence": [
@@ -81,7 +81,7 @@
       ]
     },
     "architectureCodeQuality": {
-      "score": 5.0,
+      "score": 5,
       "max": 5,
       "status": "PASSED",
       "evidence": [
@@ -91,7 +91,7 @@
       ]
     },
     "performance": {
-      "score": 4.0,
+      "score": 4,
       "max": 5,
       "status": "PARTIAL",
       "evidence": [
@@ -100,7 +100,7 @@
       ]
     },
     "security": {
-      "score": 5.0,
+      "score": 5,
       "max": 5,
       "status": "PASSED",
       "evidence": [
@@ -155,5 +155,36 @@
       "Educational Director has not approved calibration lessons"
     ],
     "note": "V1 release score remains historical and is not a V2 approval."
+  },
+  "videoV3Checkpoint": {
+    "reviewedAt": "2026-12-03",
+    "reviewer": "Agent E (independent-qa-tester)",
+    "status": "DATA_CHECKED_UI_UNVERIFIED",
+    "score": null,
+    "verified": {
+      "lessonFiles": 218,
+      "mappingRows": 218,
+      "verifiedVideos": 215,
+      "pendingLessons": 3,
+      "mappedFieldMismatches": 0,
+      "nonVideoFieldChanges": 0,
+      "englishOriginalAudioNotes": 6,
+      "pre2024VersionNotes": 48,
+      "migrationCaveats": 1,
+      "unknownSupplementaryDurations": 44
+    },
+    "limitations": [
+      "44 supplementary source durations are not supplied by V3 or known in prior lesson records",
+      "No independent live browser playback check was run",
+      "Command results were reported by the integrating agent and not rerun by independent QA"
+    ],
+    "note": "Historical release approval above does not approve the Video V3 batch.",
+    "integratingAgentCommands": {
+      "integration": "PASS: 215 VERIFIED, 3 VIDEO_PENDING",
+      "curriculumValidation": "PASS: npm run validate:curriculum, 21 modules and 218 lessons (package script uses node --import tsx)",
+      "typecheck": "PASS",
+      "build": "PASS; existing large-chunk warning",
+      "tests": "21/27 PASS; four API bind and two sandbox HTTP bind failures"
+    }
   }
 }

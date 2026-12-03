@@ -83,17 +83,19 @@
   ],
   "video": {
     "videoId": "qtm3wjM2eGI",
-    "title": "Vitest Crash Course",
-    "instructor": "Web Dev Simplified",
-    "duration": "27:32",
-    "language": "en",
     "url": "https://www.youtube.com/watch?v=qtm3wjM2eGI",
-    "publishedAt": "Chưa xác minh",
-    "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video Vitest Crash Course minh họa công cụ kiểm thử liên quan; phần Vitest cho TypeScript Backend: Describe, Expect, Spies & Watch được đối chiếu với tài liệu chính thức, nhất là điểm khác với Node 24 và Express 5."
+    "title": "Vitest Crash Course",
+    "instructor": "MasterDotDev",
+    "publishedAt": "2026-03-26T06:01:31-07:00",
+    "duration": "41m",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "startSeconds": 0,
+    "endSeconds": 2406,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Supplementary] WebDevSimplified / MasterDotDev (2026): Vitest Crash Course (verified English ASR, 2026-03-26)"
   },
-  "videoSelectionReason": "Video đã có metadata trong playlists-catalog.md; tài liệu chính thức bổ sung chi tiết hiện đại cho Vitest cho TypeScript Backend: Describe, Expect, Spies & Watch.",
+  "videoSelectionReason": "[Supplementary] WebDevSimplified / MasterDotDev (2026): Vitest Crash Course (verified English ASR, 2026-03-26)",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -279,5 +281,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

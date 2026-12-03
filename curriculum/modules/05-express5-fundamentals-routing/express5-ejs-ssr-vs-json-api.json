@@ -73,15 +73,15 @@
     "title": "Express Crash Course",
     "instructor": "Traversy Media",
     "publishedAt": "2024-05-07",
-    "duration": "Chưa xác minh",
+    "duration": "9m",
     "language": "en",
-    "subtitlesAvailable": false,
-    "verificationLevel": "CONTENT_REVIEWED",
-    "selectionReason": "1:36:00–1:44:20 demonstrates EJS views and partials; JSON endpoint comparison and Express 5 differences remain in Learn.",
+    "subtitlesAvailable": true,
     "startSeconds": 5760,
-    "endSeconds": 6260
+    "endSeconds": 6260,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Supplementary] Verified EN source (Express Crash Course) with exact timestamps."
   },
-  "videoSelectionReason": "1:36:00–1:44:20 demonstrates EJS views and partials; JSON endpoint comparison and Express 5 differences remain in Learn.",
+  "videoSelectionReason": "[Supplementary] Verified EN source (Express Crash Course) with exact timestamps.",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -248,5 +248,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

@@ -87,15 +87,15 @@
     "title": "Learn Prisma In 60 Minutes",
     "instructor": "Web Dev Simplified",
     "publishedAt": "2022-07-05",
-    "duration": "Chưa xác minh",
+    "duration": "30m",
     "language": "en",
-    "subtitlesAvailable": false,
-    "verificationLevel": "CONTENT_REVIEWED",
-    "selectionReason": "6:38–14:10 covers schema/model setup, migrations, and Prisma Client; Prisma 7 details remain in Learn.",
-    "startSeconds": 398,
-    "endSeconds": 850
+    "subtitlesAvailable": true,
+    "startSeconds": 0,
+    "endSeconds": 1795,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Web Dev Simplified: Prisma Schema, Migrations & Client Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn."
   },
-  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "videoSelectionReason": "[Course-First] Web Dev Simplified: Prisma Schema, Migrations & Client Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn.",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -262,5 +262,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

@@ -85,15 +85,15 @@
     "videoId": "NQ1li804gWk",
     "url": "https://www.youtube.com/watch?v=NQ1li804gWk",
     "title": "11 Guidelines for Embedding or Referencing in MongoDB",
-    "instructor": "MongoDB",
-    "publishedAt": "Chưa xác minh",
+    "instructor": "MongoDB for Developers",
+    "publishedAt": "2026-03-27",
     "duration": "Chưa xác minh",
     "language": "en",
-    "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+    "subtitlesAvailable": true,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Supplementary] Verified EN source (11 Guidelines for Embedding or Referencing in MongoDB | Schema Design for Beginners)."
   },
-  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "videoSelectionReason": "[Supplementary] Verified EN source (11 Guidelines for Embedding or Referencing in MongoDB | Schema Design for Beginners).",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -260,5 +260,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

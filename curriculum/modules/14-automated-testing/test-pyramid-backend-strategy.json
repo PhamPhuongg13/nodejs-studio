@@ -76,17 +76,17 @@
   ],
   "video": {
     "videoId": "eXv_fxoc8UM",
+    "url": "https://www.youtube.com/watch?v=eXv_fxoc8UM",
     "title": "Node.js has a built-in test runner!",
     "instructor": "Daniel Bergholz",
+    "publishedAt": "Chưa xác minh",
     "duration": "11:37",
     "language": "en",
-    "url": "https://www.youtube.com/watch?v=eXv_fxoc8UM",
-    "publishedAt": "Chưa xác minh",
-    "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video Node.js has a built-in test runner! minh họa công cụ kiểm thử liên quan; phần Testing Pyramid & Chiến lược Test Backend (Unit vs Integration vs E2E) được đối chiếu với tài liệu chính thức, nhất là điểm khác với Node 24 và Express 5."
+    "subtitlesAvailable": true,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Supplementary] Verified EN source (Node.js has a built-in test runner!)."
   },
-  "videoSelectionReason": "Video đã có metadata trong playlists-catalog.md; tài liệu chính thức bổ sung chi tiết hiện đại cho Testing Pyramid & Chiến lược Test Backend (Unit vs Integration vs E2E).",
+  "videoSelectionReason": "[Supplementary] Verified EN source (Node.js has a built-in test runner!).",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -271,5 +271,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

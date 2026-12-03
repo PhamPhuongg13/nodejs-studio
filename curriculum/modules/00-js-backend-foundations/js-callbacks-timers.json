@@ -111,11 +111,11 @@
     "publishedAt": "2022-08-18",
     "duration": "Chưa xác minh",
     "language": "en",
-    "subtitlesAvailable": false,
+    "subtitlesAvailable": true,
     "verificationLevel": "DESCRIPTION_VERIFIED",
-    "selectionReason": "Video nói rõ callback hell và inversion of control; timer và error-first bổ sung từ Node docs."
+    "selectionReason": "[Supplementary] Verified EN source (Callback Hell | Namaste JavaScript Season 2 Ep.01). Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn."
   },
-  "videoSelectionReason": "Video nói rõ callback hell và inversion of control; timer và error-first bổ sung từ Node docs.",
+  "videoSelectionReason": "[Supplementary] Verified EN source (Callback Hell | Namaste JavaScript Season 2 Ep.01). Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn.",
   "codeExercises": [
     {
       "id": "ex-delay",
@@ -328,5 +328,6 @@
   },
   "verificationStatus": "CONTENT_REVIEWED",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

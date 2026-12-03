@@ -75,18 +75,20 @@
     }
   ],
   "video": {
-    "videoId": "217EO1KZfH4",
-    "url": "https://www.youtube.com/watch?v=217EO1KZfH4",
-    "title": "Learn Microservices and Kafka with an E-commerce Example",
-    "instructor": "Lama Dev",
-    "publishedAt": "2025-07-01",
-    "duration": "21:19",
+    "videoId": "_PipiJ_i6Pk",
+    "url": "https://www.youtube.com/watch?v=_PipiJ_i6Pk",
+    "title": "System Design Full Course 2026 | Learn Backend System Design in One Video",
+    "instructor": "Sangam Mukherjee",
+    "publishedAt": "2026-09-08",
+    "duration": "25m",
     "language": "en",
     "subtitlesAvailable": true,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Minh họa rõ kịch bản tách service e-commerce và sự phức tạp giao tiếp đi kèm so với monolith."
+    "startSeconds": 18394,
+    "endSeconds": 19848,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Ace System Design 2026: Monolith, Modular Monolith, Microservices & Distributed Monolith"
   },
-  "videoSelectionReason": "Lama Dev minh họa cụ thể bài toán e-commerce khi tách các service độc lập qua broker.",
+  "videoSelectionReason": "[Course-First] Ace System Design 2026: Monolith, Modular Monolith, Microservices & Distributed Monolith",
   "codeExercises": [
     {
       "id": "ex-boundary-coupling-analyzer",
@@ -246,5 +248,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

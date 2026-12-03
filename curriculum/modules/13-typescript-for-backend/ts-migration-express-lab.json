@@ -89,18 +89,20 @@
     }
   ],
   "video": {
-    "videoId": "f7Su4KoqSio",
-    "url": "https://www.youtube.com/watch?v=f7Su4KoqSio",
-    "title": "Clean Architecture in TypeScript",
-    "instructor": "Donny Roufs",
-    "publishedAt": "Chưa xác minh trong catalog",
-    "duration": "58:19",
+    "videoId": "W3G4DuchKFY",
+    "url": "https://www.youtube.com/watch?v=W3G4DuchKFY",
+    "title": "TypeScript Full Course 2026 | Learn TypeScript in One Video",
+    "instructor": "Sangam Mukherjee",
+    "publishedAt": "2025-10-27",
+    "duration": "47m",
     "language": "en",
-    "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video minh họa tách TypeScript domain khỏi adapter; tài liệu Express 5 và Zod chính thức bổ sung chi tiết migration route."
+    "subtitlesAvailable": true,
+    "startSeconds": 6867,
+    "endSeconds": 9652,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Ace TypeScript 2026: Interfaces, Type Aliases & Practical TS"
   },
-  "videoSelectionReason": "Video minh họa tách TypeScript domain khỏi adapter; tài liệu Express 5 và Zod chính thức bổ sung chi tiết migration route.",
+  "videoSelectionReason": "[Course-First] Ace TypeScript 2026: Interfaces, Type Aliases & Practical TS",
   "codeExercises": [
     {
       "id": "exercise-express-ts-migration",
@@ -264,5 +266,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

@@ -64,18 +64,20 @@
     }
   ],
   "video": {
-    "videoId": "QOfROjXytok",
-    "url": "https://www.youtube.com/watch?v=QOfROjXytok",
-    "title": "How Node.js Works: V8 Engine, Event Loop, and Worker Threads Explained!",
-    "instructor": "Thapa Technical",
-    "publishedAt": "2025-01-20",
-    "duration": "8:43",
-    "language": "hi",
+    "videoId": "IWF_fXIX31A",
+    "url": "https://www.youtube.com/watch?v=IWF_fXIX31A",
+    "title": "Advanced Node.js Full Course 2026 | Internals, Performance & Architecture",
+    "instructor": "Sangam Mukherjee",
+    "publishedAt": "2026-09-28",
+    "duration": "36m",
+    "language": "en",
     "subtitlesAvailable": true,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Tổng kết kiến trúc V8, Event Loop và Worker Threads áp dụng vào bài lab tối ưu hiệu năng."
+    "startSeconds": 2523,
+    "endSeconds": 4676,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Ace Advanced Node.js 2026: Performance Hooks & Worker Threads Verified English original audio (defaultAudio=en-US.4, audioIsDefault=true)."
   },
-  "videoSelectionReason": "Ôn lại tổng quan kiến trúc hiệu năng Node.js trước khi hoàn thiện bài Mini-Lab.",
+  "videoSelectionReason": "[Course-First] Ace Advanced Node.js 2026: Performance Hooks & Worker Threads Verified English original audio (defaultAudio=en-US.4, audioIsDefault=true).",
   "codeExercises": [
     {
       "id": "ex-perf-endpoint-lab",
@@ -212,5 +214,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

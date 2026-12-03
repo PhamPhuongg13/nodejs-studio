@@ -97,3 +97,21 @@
 8. Mobile optimization `DEFERRED_BY_OWNER` (and `UIUX-01` verified fixed): **PASS**
 
 **Final Verdict: `APPROVED` (96.0 / 100).**
+
+---
+
+## Video V3 independent QA checkpoint — 2026-12-03
+
+**Scope:** The new 218-lesson video mapping only. Prior release verdicts above are historical and do not approve this batch.
+
+| Check | Observed result |
+| --- | --- |
+| Mapping coverage | Independently compared every lesson JSON to `VIDEO_MAPPING_V3.json`: 218/218 IDs and module IDs match; 215 verified videos and 3 pending lessons. |
+| Metadata and special notes | All 215 verified rows match mapped ID, URL, instructor, publication date, language, segment bounds, and status; both rationale fields match. The 6 uses of `IWF_fXIX31A` carry the English original audio note; the migration lesson carries the Expand-Migrate-Contract caveat; 48 pre-2024 mappings carry the version note. |
+| Pending lessons | All 3 have `video: null`, `videoStatus: VIDEO_PENDING`, and an explanation. No rejected video remains in those rows. |
+| Change boundary | Compared every lesson object against `HEAD` after removing only `video`, `videoStatus`, and `videoSelectionReason`: 0 differences across 218 files. |
+| Source duration gap | 44 verified supplementary rows retain `Chưa xác minh` duration. The V3 mapping has no duration for those sources, and prior lesson metadata has no known duration. No value was invented. |
+| UI and runtime | Static source review found a pending card and optional video ID access in `verify-all-lessons.ts`; no independent live browser playback check was run. |
+| Integrating agent commands | `node scripts/integrate-video-v3.mjs` passed (215 verified, 3 pending); `npm run validate:curriculum` passed (21 modules, 218 indexed and loaded lessons) after its package script used `node --import tsx`; `npm run typecheck` passed; `npm run build` passed with an existing large-chunk warning. `npm test`: 21/27 passed, with 4 API bind failures and 2 sandbox HTTP bind failures in the restricted environment. These command outcomes were reported by the integrating agent; this QA scan did not rerun them concurrently. |
+
+**Batch status:** Data integrity checks passed. Duration metadata remains incomplete for 44 supplementary sources; live UI and playback are unverified in this checkpoint.

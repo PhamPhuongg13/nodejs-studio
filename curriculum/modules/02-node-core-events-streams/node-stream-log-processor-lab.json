@@ -82,12 +82,12 @@
     "publishedAt": "Chưa xác minh",
     "duration": "Chưa xác minh",
     "language": "en",
-    "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Bắt đầu tại đoạn NDJSON streaming (18:48).",
-    "startSeconds": 1128
+    "subtitlesAvailable": true,
+    "startSeconds": 1128,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Supplementary] Verified EN source (Read 30GB+ Data in the Browser Without Blocking the Screen || Webstreams 101) with exact timestamps."
   },
-  "videoSelectionReason": "Bắt đầu tại đoạn NDJSON streaming (18:48).",
+  "videoSelectionReason": "[Supplementary] Verified EN source (Read 30GB+ Data in the Browser Without Blocking the Screen || Webstreams 101) with exact timestamps.",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -255,5 +255,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

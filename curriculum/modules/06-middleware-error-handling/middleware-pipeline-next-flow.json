@@ -75,18 +75,20 @@
     }
   ],
   "video": {
-    "videoId": "neD4Jfd7ttk",
-    "url": "https://www.youtube.com/watch?v=neD4Jfd7ttk",
-    "title": "Create Your First Custom Middleware in Express JS",
-    "instructor": "procademy",
-    "publishedAt": "Chưa xác minh",
-    "duration": "Chưa xác minh",
+    "videoId": "XdH3gpcwnoA",
+    "url": "https://www.youtube.com/watch?v=XdH3gpcwnoA",
+    "title": "Node JS Full Course 2026 | Complete Backend Development Course | 17 Hours",
+    "instructor": "Sangam Mukherjee",
+    "publishedAt": "2026-07-13",
+    "duration": "31m",
     "language": "en",
-    "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+    "subtitlesAvailable": true,
+    "startSeconds": 37019,
+    "endSeconds": 38832,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Ace Node.js 2026: Express middleware pipeline & server setup"
   },
-  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "videoSelectionReason": "[Course-First] Ace Node.js 2026: Express middleware pipeline & server setup",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -282,5 +284,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

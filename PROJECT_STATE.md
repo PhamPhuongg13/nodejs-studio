@@ -84,3 +84,10 @@
 
 - Confirmed ByteMonk worker-threads video title, 2025-04-12 publish date and 05:44/07:19 chapters from its YouTube description; corrected lesson metadata, kept pending because spoken language/embed playback are not confirmed.
 - Logged four more 2025 candidate video IDs. Five BullMQ pending lessons now share a Node.js/Redis candidate with explicit content/audio gaps; no pending lesson was counted as verified.
+
+## Video V3 integration — 2026-12-03
+
+- Integrated the V3 mapping into all 218 lessons: 215 `VERIFIED`, 3 `VIDEO_PENDING` with `video: null`.
+- Independent QA found 0 mapping mismatches and 0 non-video field changes. The pending UI and validator now handle absent videos.
+- `npm run validate:curriculum` passed (21 modules, 218 lessons) after switching its runner from the blocked `tsx` CLI IPC path to `node --import tsx`; typecheck and build passed. Tests passed 21/27, with six server/sandbox bind failures.
+- 44 supplementary durations remain `Chưa xác minh` because no verified duration was supplied. Live playback was not checked.

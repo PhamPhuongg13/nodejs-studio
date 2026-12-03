@@ -70,18 +70,20 @@
     }
   ],
   "video": {
-    "videoId": "QOfROjXytok",
-    "url": "https://www.youtube.com/watch?v=QOfROjXytok",
-    "title": "How Node.js Works: V8 Engine, Event Loop, and Worker Threads Explained!",
-    "instructor": "Thapa Technical",
-    "publishedAt": "2025-01-20",
-    "duration": "8:43",
-    "language": "hi",
+    "videoId": "GeUI3Asdk0k",
+    "url": "https://www.youtube.com/watch?v=GeUI3Asdk0k",
+    "title": "verified English manual+ASR, 2026-11-29",
+    "instructor": "The Interview Loop",
+    "publishedAt": "2026-11-29",
+    "duration": "10m",
+    "language": "en",
     "subtitlesAvailable": true,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Giới thiệu runtime Node.js hiện đại; bài học đi sâu vào Node 24 Permission Model và sandboxing child processes."
+    "startSeconds": 0,
+    "endSeconds": 553,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Supplementary] The Interview Loop: Node.js Security - Permission Model, Prototype Pollution, Path Traversal (verified English manual+ASR, 2026-11-29)"
   },
-  "videoSelectionReason": "Củng cố kiến trúc runtime Node.js; phần tài liệu và bài tập tập trung chuyên sâu vào Node 24 `--permission` flags builder & policy audit.",
+  "videoSelectionReason": "[Supplementary] The Interview Loop: Node.js Security - Permission Model, Prototype Pollution, Path Traversal (verified English manual+ASR, 2026-11-29)",
   "codeExercises": [
     {
       "id": "ex-permission-argv-builder",
@@ -214,5 +216,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

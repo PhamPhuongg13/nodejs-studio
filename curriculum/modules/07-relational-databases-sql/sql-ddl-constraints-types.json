@@ -75,20 +75,20 @@
     }
   ],
   "video": {
-    "videoId": "HXV3zeQKqGY",
-    "url": "https://www.youtube.com/watch?v=HXV3zeQKqGY",
-    "title": "SQL Tutorial - Full Database Course for Beginners",
-    "instructor": "freeCodeCamp.org (Mike Dane)",
-    "publishedAt": "2018-07-02",
-    "duration": "4:20:39",
+    "videoId": "XdH3gpcwnoA",
+    "url": "https://www.youtube.com/watch?v=XdH3gpcwnoA",
+    "title": "Node JS Full Course 2026 | Complete Backend Development Course | 17 Hours",
+    "instructor": "Sangam Mukherjee",
+    "publishedAt": "2026-07-13",
+    "duration": "50m",
     "language": "en",
-    "subtitlesAvailable": false,
-    "verificationLevel": "CONTENT_REVIEWED",
-    "selectionReason": "1:15:49–1:38:17 creates tables and introduces constraints; SQL syntax is foundational.",
-    "startSeconds": 4549,
-    "endSeconds": 5897
+    "subtitlesAvailable": true,
+    "startSeconds": 20434,
+    "endSeconds": 23412,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Ace Node.js 2026: Tables, SQL data types, NULL, constraints & primary key"
   },
-  "videoSelectionReason": "1:15:49–1:38:17 creates tables and introduces constraints; SQL syntax is foundational.",
+  "videoSelectionReason": "[Course-First] Ace Node.js 2026: Tables, SQL data types, NULL, constraints & primary key",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -283,5 +283,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

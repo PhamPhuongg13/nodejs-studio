@@ -70,18 +70,20 @@
     }
   ],
   "video": {
-    "videoId": "jgpVdJB2sKQ",
-    "url": "https://www.youtube.com/watch?v=jgpVdJB2sKQ",
-    "title": "Redis Crash Course",
-    "instructor": "Web Dev Simplified",
-    "publishedAt": "2021-07-01",
-    "duration": "27:31",
+    "videoId": "_PipiJ_i6Pk",
+    "url": "https://www.youtube.com/watch?v=_PipiJ_i6Pk",
+    "title": "System Design Full Course 2026 | Learn Backend System Design in One Video",
+    "instructor": "Sangam Mukherjee",
+    "publishedAt": "2026-09-08",
+    "duration": "21m",
     "language": "en",
     "subtitlesAvailable": true,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Giới thiệu tư duy caching TTL và cache-aside; bài học mở rộng với cài đặt LRU in-memory và Single-Flight chống stampede."
+    "startSeconds": 15403,
+    "endSeconds": 16605,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Ace System Design 2026: Caching, Cache-Aside, TTL, Cache Failure"
   },
-  "videoSelectionReason": "Cung cấp tư duy cache hit/miss và TTL; bài học bổ sung cài đặt LRU O(1) và Single-Flight coalescing trong Node.js.",
+  "videoSelectionReason": "[Course-First] Ace System Design 2026: Caching, Cache-Aside, TTL, Cache Failure",
   "codeExercises": [
     {
       "id": "ex-lru-singleflight-cache",
@@ -248,5 +250,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

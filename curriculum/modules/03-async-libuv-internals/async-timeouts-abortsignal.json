@@ -75,18 +75,20 @@
     }
   ],
   "video": {
-    "videoId": "li84i6U2rBA",
-    "url": "https://www.youtube.com/watch?v=li84i6U2rBA",
-    "title": "fetch 요청에 취소 기능과 타임아웃 동시에 달기(AbortController, AbortSignal, any, timeout)",
-    "instructor": "ZeroCho TV",
-    "publishedAt": "Chưa xác minh",
-    "duration": "Chưa xác minh",
-    "language": "ko",
-    "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video trình bày đồng thời AbortController, AbortSignal.any và timeout; tài liệu chính thức cung cấp chi tiết Node."
+    "videoId": "XdH3gpcwnoA",
+    "url": "https://www.youtube.com/watch?v=XdH3gpcwnoA",
+    "title": "Node JS Full Course 2026 | Complete Backend Development Course | 17 Hours",
+    "instructor": "Sangam Mukherjee",
+    "publishedAt": "2026-07-13",
+    "duration": "18m",
+    "language": "en",
+    "subtitlesAvailable": true,
+    "startSeconds": 15316,
+    "endSeconds": 16340,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Ace Node.js 2026: Working with external APIs and AbortController"
   },
-  "videoSelectionReason": "Video trình bày đồng thời AbortController, AbortSignal.any và timeout; tài liệu chính thức cung cấp chi tiết Node.",
+  "videoSelectionReason": "[Course-First] Ace Node.js 2026: Working with external APIs and AbortController",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -254,5 +256,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

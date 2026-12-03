@@ -73,19 +73,8 @@
       "selectionRationale": "mkdir, readdir, stat, rename và writeFile."
     }
   ],
-  "video": {
-    "videoId": "JPoAHqTkcIs",
-    "url": "https://www.youtube.com/watch?v=JPoAHqTkcIs",
-    "title": "FS Module with Async/Await",
-    "instructor": "Thapa Technical",
-    "publishedAt": "Chưa xác minh",
-    "duration": "Chưa xác minh",
-    "language": "hi",
-    "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
-  },
-  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "video": null,
+  "videoSelectionReason": "Chưa xác minh được video tiếng Anh hoặc tiếng Việt phù hợp cho bài học này. Video đang được cập nhật (VIDEO_PENDING).",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -226,5 +215,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VIDEO_PENDING"
 }

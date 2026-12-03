@@ -89,18 +89,20 @@
     }
   ],
   "video": {
-    "videoId": "OOFFzVuLPuE",
-    "url": "https://www.youtube.com/watch?v=OOFFzVuLPuE",
-    "title": "How Cross-Site Request Forgery (CSRF) Works & How to Prevent It",
-    "instructor": "Aikido Security",
-    "publishedAt": "Chưa xác minh",
-    "duration": "Chưa xác minh",
+    "videoId": "R-4_DbV1Su4",
+    "url": "https://www.youtube.com/watch?v=R-4_DbV1Su4",
+    "title": "API Security Fundamentals – Course for Beginners",
+    "instructor": "freeCodeCamp.org",
+    "publishedAt": "2025-01-30",
+    "duration": "23m",
     "language": "en",
-    "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+    "subtitlesAvailable": true,
+    "startSeconds": 4413,
+    "endSeconds": 5763,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] freeCodeCamp API Security 2025: The 3 Pillars of API Security (1:13:33–1:36:03)"
   },
-  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "videoSelectionReason": "[Course-First] freeCodeCamp API Security 2025: The 3 Pillars of API Security (1:13:33–1:36:03)",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -296,5 +298,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

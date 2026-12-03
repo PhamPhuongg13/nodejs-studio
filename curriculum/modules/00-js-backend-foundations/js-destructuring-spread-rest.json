@@ -118,11 +118,11 @@
     "publishedAt": "2019-07-20",
     "duration": "13:24",
     "language": "en",
-    "subtitlesAvailable": false,
+    "subtitlesAvailable": true,
     "verificationLevel": "DESCRIPTION_VERIFIED",
-    "selectionReason": "Video có ví dụ array/object destructuring và spread; bài học bổ sung optional chaining, ?? và DTO backend."
+    "selectionReason": "[Supplementary] Verified EN source (Why Is Array/Object Destructuring So Useful And How To Use It). Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn."
   },
-  "videoSelectionReason": "Video có ví dụ array/object destructuring và spread; bài học bổ sung optional chaining, ?? và DTO backend.",
+  "videoSelectionReason": "[Supplementary] Verified EN source (Why Is Array/Object Destructuring So Useful And How To Use It). Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn.",
   "codeExercises": [
     {
       "id": "ex-public-profile",
@@ -335,5 +335,6 @@
   },
   "verificationStatus": "CONTENT_REVIEWED",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

@@ -76,18 +76,20 @@
     }
   ],
   "video": {
-    "videoId": "BHqjEjzAicA",
-    "url": "https://www.youtube.com/watch?v=BHqjEjzAicA",
-    "title": "CAP Theorem Simplified",
-    "instructor": "ByteByteGo",
-    "publishedAt": "2023-03-01",
-    "duration": "5:33",
+    "videoId": "_PipiJ_i6Pk",
+    "url": "https://www.youtube.com/watch?v=_PipiJ_i6Pk",
+    "title": "System Design Full Course 2026 | Learn Backend System Design in One Video",
+    "instructor": "Sangam Mukherjee",
+    "publishedAt": "2026-09-08",
+    "duration": "37m",
     "language": "en",
     "subtitlesAvailable": true,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Giải thích rõ đánh đổi nhất quán khi nhân bản dữ liệu trên nhiều node database."
+    "startSeconds": 13227,
+    "endSeconds": 15403,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Ace System Design 2026: DB Scaling, Read Replicas, Replication Lag, Partitioning & Sharding"
   },
-  "videoSelectionReason": "Video liên kết chặt giữa định lý CAP và bài toán replication lag khi đọc từ các bản sao database.",
+  "videoSelectionReason": "[Course-First] Ace System Design 2026: DB Scaling, Read Replicas, Replication Lag, Partitioning & Sharding",
   "codeExercises": [
     {
       "id": "ex-shard-and-replica-router",
@@ -219,5 +221,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

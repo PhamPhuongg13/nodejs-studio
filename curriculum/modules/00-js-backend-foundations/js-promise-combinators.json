@@ -125,11 +125,11 @@
     "publishedAt": "2023-10-19",
     "duration": "~58 min",
     "language": "en",
-    "subtitlesAvailable": false,
+    "subtitlesAvailable": true,
     "verificationLevel": "DESCRIPTION_VERIFIED",
-    "selectionReason": "Video có chương riêng về all, allSettled, race và any với ví dụ."
+    "selectionReason": "[Supplementary] Verified EN source (Promise APIs + Interview Questions | Namaste JavaScript S.02 Ep.05). Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn."
   },
-  "videoSelectionReason": "Video có chương riêng về all, allSettled, race và any với ví dụ.",
+  "videoSelectionReason": "[Supplementary] Verified EN source (Promise APIs + Interview Questions | Namaste JavaScript S.02 Ep.05). Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn.",
   "codeExercises": [
     {
       "id": "ex-load-pair",
@@ -370,5 +370,6 @@
   },
   "verificationStatus": "CONTENT_REVIEWED",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

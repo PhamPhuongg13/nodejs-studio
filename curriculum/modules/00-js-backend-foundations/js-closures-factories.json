@@ -104,11 +104,11 @@
     "publishedAt": "2020-11-30",
     "duration": "Chưa xác minh",
     "language": "en",
-    "subtitlesAvailable": false,
+    "subtitlesAvailable": true,
     "verificationLevel": "DESCRIPTION_VERIFIED",
-    "selectionReason": "Giải thích closure và vòng đời lexical environment qua ví dụ trực quan."
+    "selectionReason": "[Supplementary] Verified EN source (Closures in JS | Namaste JavaScript Episode 10). Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn."
   },
-  "videoSelectionReason": "Giải thích closure và vòng đời lexical environment qua ví dụ trực quan.",
+  "videoSelectionReason": "[Supplementary] Verified EN source (Closures in JS | Namaste JavaScript Episode 10). Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn.",
   "codeExercises": [
     {
       "id": "ex-counter-factory",
@@ -350,5 +350,6 @@
   },
   "verificationStatus": "CONTENT_REVIEWED",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

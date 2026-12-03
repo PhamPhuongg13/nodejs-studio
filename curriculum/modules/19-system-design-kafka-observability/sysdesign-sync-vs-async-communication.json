@@ -75,18 +75,20 @@
     }
   ],
   "video": {
-    "videoId": "gTwXG8lC2GM",
-    "url": "https://www.youtube.com/watch?v=gTwXG8lC2GM",
-    "title": "The Ultimate Guide of Using Kafka with Node.js",
-    "instructor": "Florian Ludewig",
-    "publishedAt": "2024-04-01",
-    "duration": "9:10",
+    "videoId": "_PipiJ_i6Pk",
+    "url": "https://www.youtube.com/watch?v=_PipiJ_i6Pk",
+    "title": "System Design Full Course 2026 | Learn Backend System Design in One Video",
+    "instructor": "Sangam Mukherjee",
+    "publishedAt": "2026-09-08",
+    "duration": "13m",
     "language": "en",
     "subtitlesAvailable": true,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Giải thích rõ sự khác nhau giữa gọi HTTP đồng bộ và phát/nhận sự kiện bất đồng bộ qua broker."
+    "startSeconds": 16932,
+    "endSeconds": 17681,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Ace System Design 2026: Sync vs Async Jobs & Queues"
   },
-  "videoSelectionReason": "Hướng dẫn thực tế lý do chuyển các tác vụ liên service sang event-driven thay vì HTTP đồng bộ dây chuyền.",
+  "videoSelectionReason": "[Course-First] Ace System Design 2026: Sync vs Async Jobs & Queues",
   "codeExercises": [
     {
       "id": "ex-circuit-breaker-fsm",
@@ -218,5 +220,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

@@ -76,18 +76,20 @@
     }
   ],
   "video": {
-    "videoId": "Dr7kzOAO1U8",
-    "url": "https://www.youtube.com/watch?v=Dr7kzOAO1U8",
-    "title": "node js CPU profiling using chrome! Learn to attach the chrome debugger to profile the CPU usage.",
-    "instructor": "High Voice Computing",
-    "publishedAt": "2023-05-01",
-    "duration": "13:20",
+    "videoId": "IWF_fXIX31A",
+    "url": "https://www.youtube.com/watch?v=IWF_fXIX31A",
+    "title": "Advanced Node.js Full Course 2026 | Internals, Performance & Architecture",
+    "instructor": "Sangam Mukherjee",
+    "publishedAt": "2026-09-28",
+    "duration": "12m",
     "language": "en",
     "subtitlesAvailable": true,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Hướng dẫn trực tiếp cách gắn Chrome DevTools / CPU profiler để tìm hàm chiếm CPU trong Node.js."
+    "startSeconds": 2523,
+    "endSeconds": 3209,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Ace Advanced Node.js 2026: Node.js Built-in Performance Hooks Verified English original audio (defaultAudio=en-US.4, audioIsDefault=true)."
   },
-  "videoSelectionReason": "Video minh họa trực quan quy trình CPU profiling Node.js với Chrome DevTools; bài học bổ sung `monitorEventLoopDelay` và `--cpu-prof` tích hợp sẵn.",
+  "videoSelectionReason": "[Course-First] Ace Advanced Node.js 2026: Node.js Built-in Performance Hooks Verified English original audio (defaultAudio=en-US.4, audioIsDefault=true).",
   "codeExercises": [
     {
       "id": "ex-event-loop-lag-probe",
@@ -253,5 +255,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

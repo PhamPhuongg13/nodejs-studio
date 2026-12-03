@@ -80,14 +80,14 @@
     "url": "https://www.youtube.com/watch?v=NbVVZlSsvvM",
     "title": "OpenTelemetry in Node.js - Traces, Metrics and Logs",
     "instructor": "Better Stack",
-    "publishedAt": "2024-08-01",
+    "publishedAt": "2024-11-08",
     "duration": "38:04",
     "language": "en",
     "subtitlesAvailable": true,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Hướng dẫn chi tiết 3 trụ cột OpenTelemetry (Traces, Metrics, Logs) trong Node.js hiện đại."
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Supplementary] Verified EN source (OpenTelemetry in Node.js - Traces, Metrics and Logs)."
   },
-  "videoSelectionReason": "Better Stack trình bày trọn vẹn cách gắn Traces, Metrics và Correlated Logs trong một ứng dụng Node.js.",
+  "videoSelectionReason": "[Supplementary] Verified EN source (OpenTelemetry in Node.js - Traces, Metrics and Logs).",
   "codeExercises": [
     {
       "id": "ex-metrics-and-traceparent",
@@ -247,5 +247,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

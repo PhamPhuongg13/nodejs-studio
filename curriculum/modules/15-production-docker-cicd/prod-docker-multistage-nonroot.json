@@ -67,14 +67,16 @@
     "url": "https://www.youtube.com/watch?v=9zUHg7xjIqQ",
     "title": "Learn Docker - DevOps with Node.js & Express",
     "instructor": "freeCodeCamp.org",
-    "publishedAt": "2026-12-02 catalog verification; publication date not recorded",
-    "duration": "4:38:00",
+    "publishedAt": "2021-04-29",
+    "duration": "2h 13m",
     "language": "en",
-    "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video đã được ghi trong catalog và minh họa chủ đề docker; phần cập nhật dùng tài liệu chính thức."
+    "subtitlesAvailable": true,
+    "startSeconds": 6287,
+    "endSeconds": 14264,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] freeCodeCamp: Multi-stage Docker builds & production images Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn."
   },
-  "videoSelectionReason": "Catalog xác nhận metadata của video; bài học bổ sung thực hành Node 24+/Express 5 bằng tài liệu chính thức.",
+  "videoSelectionReason": "[Course-First] freeCodeCamp: Multi-stage Docker builds & production images Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn.",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -249,5 +251,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

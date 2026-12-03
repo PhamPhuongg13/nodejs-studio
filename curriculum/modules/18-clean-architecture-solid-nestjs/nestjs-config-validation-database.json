@@ -73,14 +73,14 @@
     "url": "https://www.youtube.com/watch?v=21_I-12f5JE",
     "title": "NestJS Course for Beginners - Build Server-Side Applications",
     "instructor": "freeCodeCamp.org",
-    "publishedAt": "2022-05-01",
+    "publishedAt": "2025-12-02",
     "duration": "1:27:39",
     "language": "en",
     "subtitlesAvailable": true,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Khóa học đầy đủ của freeCodeCamp về ConfigModule, ValidationPipe và kết nối DB trong NestJS."
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Supplementary] Verified EN source (NestJS Course for Beginners - Build Server-Side Applications)."
   },
-  "videoSelectionReason": "Minh họa toàn diện ConfigModule, ValidationPipe và DB module trong NestJS; bài học cập nhật tích hợp Zod v4 + `node:sqlite`.",
+  "videoSelectionReason": "[Supplementary] Verified EN source (NestJS Course for Beginners - Build Server-Side Applications).",
   "codeExercises": [
     {
       "id": "ex-nestjs-config-zod-pipe",
@@ -214,5 +214,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

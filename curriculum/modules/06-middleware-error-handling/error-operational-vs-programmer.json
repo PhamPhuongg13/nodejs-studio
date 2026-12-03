@@ -79,14 +79,14 @@
     "url": "https://www.youtube.com/watch?v=gD2P4IzyK1E",
     "title": "Environment Specific Error Handling: Development vs Production Errors in Express",
     "instructor": "procademy",
-    "publishedAt": "Chưa xác minh",
+    "publishedAt": "2026-04-26",
     "duration": "Chưa xác minh",
     "language": "en",
-    "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+    "subtitlesAvailable": true,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Supplementary] Verified EN source (Environment Specific Error Handling: Development vs Production Errors in Express | Part #138)."
   },
-  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "videoSelectionReason": "[Supplementary] Verified EN source (Environment Specific Error Handling: Development vs Production Errors in Express | Part #138).",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -281,5 +281,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

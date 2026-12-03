@@ -80,14 +80,14 @@
     "url": "https://www.youtube.com/watch?v=0hx17FfzrKM",
     "title": "How to design & test APIs with OpenAPI & Swagger",
     "instructor": "SmartBear",
-    "publishedAt": "Chưa xác minh",
+    "publishedAt": "2026-07-15",
     "duration": "Chưa xác minh",
     "language": "en",
-    "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+    "subtitlesAvailable": true,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Supplementary] Verified EN source (How to design & test APIs with OpenAPI & Swagger | What's changed in 3.1 & 3.2)."
   },
-  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "videoSelectionReason": "[Supplementary] Verified EN source (How to design & test APIs with OpenAPI & Swagger | What's changed in 3.1 & 3.2).",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -254,5 +254,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

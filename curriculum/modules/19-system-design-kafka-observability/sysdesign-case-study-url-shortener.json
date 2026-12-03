@@ -77,18 +77,20 @@
     }
   ],
   "video": {
-    "videoId": "r8gyqmsET3s",
-    "url": "https://www.youtube.com/watch?v=r8gyqmsET3s",
-    "title": "Build a URL Shortener in Node.js (Architecture & Implementation)",
-    "instructor": "Thapa Technical",
-    "publishedAt": "2025-01-01",
-    "duration": "13:47",
-    "language": "hi",
+    "videoId": "_PipiJ_i6Pk",
+    "url": "https://www.youtube.com/watch?v=_PipiJ_i6Pk",
+    "title": "System Design Full Course 2026 | Learn Backend System Design in One Video",
+    "instructor": "Sangam Mukherjee",
+    "publishedAt": "2026-09-08",
+    "duration": "37m",
+    "language": "en",
     "subtitlesAvailable": true,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Xây dựng trực tiếp dịch vụ URL Shortener bằng Node.js làm nền cho kiến trúc 10k RPS."
+    "startSeconds": 20949,
+    "endSeconds": 23116,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Ace System Design 2026: End-to-end System Design Case Study"
   },
-  "videoSelectionReason": "Minh họa trực tiếp mô hình tạo mã rút gọn và chuyển hướng trong Node.js, làm bàn đạp mở rộng sang Redis + Async Queue.",
+  "videoSelectionReason": "[Course-First] Ace System Design 2026: End-to-end System Design Case Study",
   "codeExercises": [
     {
       "id": "ex-url-shortener-engine",
@@ -220,5 +222,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

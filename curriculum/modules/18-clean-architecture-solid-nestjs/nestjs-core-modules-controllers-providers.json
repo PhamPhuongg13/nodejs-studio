@@ -69,18 +69,20 @@
     }
   ],
   "video": {
-    "videoId": "0M8AYU_hPas",
-    "url": "https://www.youtube.com/watch?v=0M8AYU_hPas",
-    "title": "NestJS in 100 Seconds",
-    "instructor": "Fireship",
-    "publishedAt": "2022-03-01",
-    "duration": "2:33",
+    "videoId": "21_I-12f5JE",
+    "url": "https://www.youtube.com/watch?v=21_I-12f5JE",
+    "title": "NestJS Course for Beginners - Build Server-Side Applications",
+    "instructor": "freeCodeCamp.org",
+    "publishedAt": "2025-12-02",
+    "duration": "48m",
     "language": "en",
     "subtitlesAvailable": true,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Tổng quan nhanh sắc nét về kiến trúc Modules, Controllers và Providers của NestJS."
+    "startSeconds": 441,
+    "endSeconds": 3287,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] freeCodeCamp NestJS 2025: Modules, Decorators, Controllers & Services (7:21–54:47)"
   },
-  "videoSelectionReason": "Giới thiệu cô đọng kiến trúc cốt lõi của NestJS; kết hợp bài tập kiểm tra module encapsulation & DI graph.",
+  "videoSelectionReason": "[Course-First] freeCodeCamp NestJS 2025: Modules, Decorators, Controllers & Services (7:21–54:47)",
   "codeExercises": [
     {
       "id": "ex-nestjs-module-resolver",
@@ -214,5 +216,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

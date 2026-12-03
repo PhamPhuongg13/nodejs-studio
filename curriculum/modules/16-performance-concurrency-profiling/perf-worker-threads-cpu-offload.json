@@ -75,18 +75,20 @@
     }
   ],
   "video": {
-    "videoId": "Vej327jN8WI",
-    "url": "https://www.youtube.com/watch?v=Vej327jN8WI",
-    "title": "Worker Threads in Node.js: The Secret to High-Performance Backends 🔥",
-    "instructor": "ByteMonk",
-    "publishedAt": "2025-04-12",
-    "duration": "7:52",
+    "videoId": "IWF_fXIX31A",
+    "url": "https://www.youtube.com/watch?v=IWF_fXIX31A",
+    "title": "Advanced Node.js Full Course 2026 | Internals, Performance & Architecture",
+    "instructor": "Sangam Mukherjee",
+    "publishedAt": "2026-09-28",
+    "duration": "25m",
     "language": "en",
     "subtitlesAvailable": true,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "ByteMonk 2025 có chapter 05:44 và ví dụ code 07:19 về worker_threads; tiếng nói và phát trong embed chưa xác minh."
+    "startSeconds": 3209,
+    "endSeconds": 4676,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Ace Advanced Node.js 2026: Worker Threads Verified English original audio (defaultAudio=en-US.4, audioIsDefault=true)."
   },
-  "videoSelectionReason": "ByteMonk 2025 có chapter 05:44 và ví dụ code 07:19 về worker_threads; tiếng nói và phát trong embed chưa xác minh.",
+  "videoSelectionReason": "[Course-First] Ace Advanced Node.js 2026: Worker Threads Verified English original audio (defaultAudio=en-US.4, audioIsDefault=true).",
   "codeExercises": [
     {
       "id": "ex-messageport-worker-rpc",
@@ -247,5 +249,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

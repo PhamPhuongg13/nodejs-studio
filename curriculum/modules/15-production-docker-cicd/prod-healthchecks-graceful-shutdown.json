@@ -63,18 +63,20 @@
     }
   ],
   "video": {
-    "videoId": "-OjPhPV6Rjs",
-    "url": "https://www.youtube.com/watch?v=-OjPhPV6Rjs",
-    "title": "Here's how to Gracefully Shutdown your apps (with Node.js examples)",
-    "instructor": "Software Developer Diaries",
-    "publishedAt": "2026-12-02 catalog verification; publication date not recorded",
-    "duration": "12:14",
+    "videoId": "XdH3gpcwnoA",
+    "url": "https://www.youtube.com/watch?v=XdH3gpcwnoA",
+    "title": "Node JS Full Course 2026 | Complete Backend Development Course | 17 Hours",
+    "instructor": "Sangam Mukherjee",
+    "publishedAt": "2026-07-13",
+    "duration": "8m",
     "language": "en",
-    "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video đã được ghi trong catalog và minh họa chủ đề shutdown; phần cập nhật dùng tài liệu chính thức."
+    "subtitlesAvailable": true,
+    "startSeconds": 38393,
+    "endSeconds": 38832,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Ace Node.js 2026: Health route & Express server lifecycle"
   },
-  "videoSelectionReason": "Catalog xác nhận metadata của video; bài học bổ sung thực hành Node 24+/Express 5 bằng tài liệu chính thức.",
+  "videoSelectionReason": "[Course-First] Ace Node.js 2026: Health route & Express server lifecycle",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -273,5 +275,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

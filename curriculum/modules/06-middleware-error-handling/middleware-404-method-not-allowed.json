@@ -74,19 +74,8 @@
       "selectionRationale": "Route order và fallback."
     }
   ],
-  "video": {
-    "videoId": "DyqVqaf1KnA",
-    "url": "https://www.youtube.com/watch?v=DyqVqaf1KnA",
-    "title": "Error Handling in Express",
-    "instructor": "Jan Goebel",
-    "publishedAt": "Chưa xác minh",
-    "duration": "Chưa xác minh",
-    "language": "en",
-    "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
-  },
-  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "video": null,
+  "videoSelectionReason": "Chưa xác minh được video tiếng Anh hoặc tiếng Việt phù hợp cho bài học này. Video đang được cập nhật (VIDEO_PENDING).",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -253,5 +242,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VIDEO_PENDING"
 }

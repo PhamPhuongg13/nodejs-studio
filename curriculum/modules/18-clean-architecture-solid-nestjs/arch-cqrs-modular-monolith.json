@@ -69,18 +69,20 @@
     }
   ],
   "video": {
-    "videoId": "VmY22KuRDbk",
-    "url": "https://www.youtube.com/watch?v=VmY22KuRDbk",
-    "title": "How to implement Clean Architecture in Node.js (and why it's important)",
-    "instructor": "Web Dev Cody",
-    "publishedAt": "2023-02-01",
-    "duration": "19:31",
+    "videoId": "_PipiJ_i6Pk",
+    "url": "https://www.youtube.com/watch?v=_PipiJ_i6Pk",
+    "title": "System Design Full Course 2026 | Learn Backend System Design in One Video",
+    "instructor": "Sangam Mukherjee",
+    "publishedAt": "2026-09-08",
+    "duration": "25m",
     "language": "en",
     "subtitlesAvailable": true,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Trình bày tổ chức module boundaries rõ ràng trong Node.js backend."
+    "startSeconds": 18394,
+    "endSeconds": 19848,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Ace System Design 2026: Monolith, Modular Monolith & Microservices"
   },
-  "videoSelectionReason": "Củng cố thiết kế ranh giới module trong Node.js; bài học bổ sung CQRS Command/Query dispatch và Domain Events.",
+  "videoSelectionReason": "[Course-First] Ace System Design 2026: Monolith, Modular Monolith & Microservices",
   "codeExercises": [
     {
       "id": "ex-cqrs-command-query-bus",
@@ -213,5 +215,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

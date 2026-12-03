@@ -76,20 +76,20 @@
     }
   ],
   "video": {
-    "videoId": "R8_veQiYBjI",
-    "url": "https://www.youtube.com/watch?v=R8_veQiYBjI",
-    "title": "GitHub Actions Tutorial - Basic Concepts and CI/CD Pipeline with Docker",
-    "instructor": "TechWorld with Nana",
-    "publishedAt": "2020-10-08",
-    "duration": "Chưa xác minh",
+    "videoId": "Xwpi0ITkL3U",
+    "url": "https://www.youtube.com/watch?v=Xwpi0ITkL3U",
+    "title": "Complete GitHub Actions Course - From BEGINNER to PRO",
+    "instructor": "DevOps Directive",
+    "publishedAt": "2025-09-24",
+    "duration": "1h 08m",
     "language": "en",
-    "subtitlesAvailable": false,
-    "verificationLevel": "CONTENT_REVIEWED",
-    "selectionReason": "9:50–24:35 covers CI workflow syntax, runner, and Docker image build/push; demo project is Java/Gradle.",
-    "startSeconds": 590,
-    "endSeconds": 1475
+    "subtitlesAvailable": true,
+    "startSeconds": 7996,
+    "endSeconds": 12024,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] DevOps Directive (2025): Test & Build/Push Docker CI/CD Workflows"
   },
-  "videoSelectionReason": "Minh họa rõ cách kết nối test, build Docker và kiểm soát chất lượng trên GitHub Actions CI.",
+  "videoSelectionReason": "[Course-First] DevOps Directive (2025): Test & Build/Push Docker CI/CD Workflows",
   "codeExercises": [
     {
       "id": "ex-capstone-release-auditor",
@@ -249,5 +249,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

@@ -75,20 +75,20 @@
     }
   ],
   "video": {
-    "videoId": "EcCTIExsqmI",
-    "url": "https://www.youtube.com/watch?v=EcCTIExsqmI",
-    "title": "Learn TypeScript Generics In 13 Minutes",
-    "instructor": "Web Dev Simplified",
-    "publishedAt": "2023-12-26",
-    "duration": "Chưa xác minh",
+    "videoId": "W3G4DuchKFY",
+    "url": "https://www.youtube.com/watch?v=W3G4DuchKFY",
+    "title": "TypeScript Full Course 2026 | Learn TypeScript in One Video",
+    "instructor": "Sangam Mukherjee",
+    "publishedAt": "2025-10-27",
+    "duration": "57m",
     "language": "en",
-    "subtitlesAvailable": false,
-    "verificationLevel": "CONTENT_REVIEWED",
-    "selectionReason": "0:49–9:24 covers generic use and types; utility types remain in Learn.",
-    "startSeconds": 49,
-    "endSeconds": 564
+    "subtitlesAvailable": true,
+    "startSeconds": 10215,
+    "endSeconds": 13600,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Ace TypeScript 2026: Generics 101, Constraints & Utility Types"
   },
-  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "videoSelectionReason": "[Course-First] Ace TypeScript 2026: Generics 101, Constraints & Utility Types",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -284,5 +284,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

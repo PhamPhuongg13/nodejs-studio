@@ -89,18 +89,20 @@
     }
   ],
   "video": {
-    "videoId": "fC6CFSN9BPI",
-    "url": "https://www.youtube.com/watch?v=fC6CFSN9BPI",
-    "title": "How to prevent SSRF Attacks in Node.js",
-    "instructor": "Snyk",
-    "publishedAt": "Chưa xác minh",
-    "duration": "Chưa xác minh",
+    "videoId": "YYe0FdfdgDU",
+    "url": "https://www.youtube.com/watch?v=YYe0FdfdgDU",
+    "title": "OWASP API Security Top 10 Course – Secure Your Web Apps",
+    "instructor": "freeCodeCamp.org",
+    "publishedAt": "2023-08-30",
+    "duration": "6m",
     "language": "en",
-    "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+    "subtitlesAvailable": true,
+    "startSeconds": 3108,
+    "endSeconds": 3409,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] freeCodeCamp OWASP API Top 10: API7:2023 SSRF (51:48–56:49) Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn."
   },
-  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "videoSelectionReason": "[Course-First] freeCodeCamp OWASP API Top 10: API7:2023 SSRF (51:48–56:49) Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn.",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -268,5 +270,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

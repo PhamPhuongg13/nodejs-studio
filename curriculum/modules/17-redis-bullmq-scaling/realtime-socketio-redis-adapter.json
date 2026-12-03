@@ -78,10 +78,10 @@
     "duration": "13:56",
     "language": "en",
     "subtitlesAvailable": true,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Giới thiệu Socket.IO và cơ chế rooms/events; bài học mở rộng kiến trúc multi-node bằng Redis Adapter."
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Supplementary] Verified EN source (Real-Time Apps with WebSockets (Socket.IO))."
   },
-  "videoSelectionReason": "Nền tảng Socket.IO rooms/events; bài tập lập trình xây dựng trực tiếp Multi-Node Room Bus bằng Pub/Sub deduplication.",
+  "videoSelectionReason": "[Supplementary] Verified EN source (Real-Time Apps with WebSockets (Socket.IO)).",
   "codeExercises": [
     {
       "id": "ex-multinode-ws-adapter",
@@ -214,5 +214,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

@@ -69,18 +69,20 @@
     }
   ],
   "video": {
-    "videoId": "jgpVdJB2sKQ",
-    "url": "https://www.youtube.com/watch?v=jgpVdJB2sKQ",
-    "title": "Redis Crash Course",
-    "instructor": "Web Dev Simplified",
-    "publishedAt": "2021-07-01",
-    "duration": "27:31",
+    "videoId": "XdH3gpcwnoA",
+    "url": "https://www.youtube.com/watch?v=XdH3gpcwnoA",
+    "title": "Node JS Full Course 2026 | Complete Backend Development Course | 17 Hours",
+    "instructor": "Sangam Mukherjee",
+    "publishedAt": "2026-07-13",
+    "duration": "16m",
     "language": "en",
     "subtitlesAvailable": true,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Trình bày trực quan String, Hash, List, Set, TTL và thực hành tích hợp Redis caching trong Node.js/Express."
+    "startSeconds": 47971,
+    "endSeconds": 48928,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Ace Node.js 2026: Redis intro, data types (Strings, Hashes, Lists, Sets, TTL)"
   },
-  "videoSelectionReason": "Minh họa rõ từng kiểu dữ liệu Redis và tích hợp thực tế vào Node.js; bài học bổ sung `maxmemory-policy` cho cache vs BullMQ.",
+  "videoSelectionReason": "[Course-First] Ace Node.js 2026: Redis intro, data types (Strings, Hashes, Lists, Sets, TTL)",
   "codeExercises": [
     {
       "id": "ex-redis-inmemory-engine",
@@ -270,5 +272,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

@@ -69,18 +69,20 @@
     }
   ],
   "video": {
-    "videoId": "VmY22KuRDbk",
-    "url": "https://www.youtube.com/watch?v=VmY22KuRDbk",
-    "title": "How to implement Clean Architecture in Node.js (and why it's important)",
-    "instructor": "Web Dev Cody",
-    "publishedAt": "2023-02-01",
-    "duration": "19:31",
+    "videoId": "f7Su4KoqSio",
+    "url": "https://www.youtube.com/watch?v=f7Su4KoqSio",
+    "title": "Clean Architecture in TypeScript",
+    "instructor": "Donny Roufs",
+    "publishedAt": "2023-10-26",
+    "duration": "52m",
     "language": "en",
     "subtitlesAvailable": true,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Trình bày thực tế cách tiêm dependencies vào UseCases và Repositories trong Node.js."
+    "startSeconds": 385,
+    "endSeconds": 3499,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Donny Roufs: Dependency Injection in Clean Architecture Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn."
   },
-  "videoSelectionReason": "Củng cố thực hành Dependency Injection trong Node.js trước khi tự cài đặt IoC Container có kiểm tra vòng lặp.",
+  "videoSelectionReason": "[Course-First] Donny Roufs: Dependency Injection in Clean Architecture Lưu ý phiên bản: video quay trên phiên bản cũ hơn; đối chiếu cú pháp mới trong phần Learn.",
   "codeExercises": [
     {
       "id": "ex-ioc-container-ts",
@@ -241,5 +243,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

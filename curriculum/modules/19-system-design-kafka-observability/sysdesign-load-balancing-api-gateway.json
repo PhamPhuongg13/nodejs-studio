@@ -76,18 +76,20 @@
     }
   ],
   "video": {
-    "videoId": "7-6F3b14baA",
-    "url": "https://www.youtube.com/watch?v=7-6F3b14baA",
-    "title": "API Gateways in System Design Interviews",
-    "instructor": "Hello Interview",
-    "publishedAt": "2024-06-01",
-    "duration": "6:25",
+    "videoId": "_PipiJ_i6Pk",
+    "url": "https://www.youtube.com/watch?v=_PipiJ_i6Pk",
+    "title": "System Design Full Course 2026 | Learn Backend System Design in One Video",
+    "instructor": "Sangam Mukherjee",
+    "publishedAt": "2026-09-08",
+    "duration": "10m",
     "language": "en",
     "subtitlesAvailable": true,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Trình bày rõ ràng vai trò thực tế của Load Balancer, Reverse Proxy và API Gateway trong kiến trúc backend."
+    "startSeconds": 7799,
+    "endSeconds": 8368,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Ace System Design 2026: Reverse Proxy, Load Balancing & API Gateway"
   },
-  "videoSelectionReason": "Hello Interview giải thích cô đọng cách Load Balancer và API Gateway phối hợp định tuyến, bảo vệ và cân tải hệ thống.",
+  "videoSelectionReason": "[Course-First] Ace System Design 2026: Reverse Proxy, Load Balancing & API Gateway",
   "codeExercises": [
     {
       "id": "ex-l7-router-least-conn",
@@ -247,5 +249,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

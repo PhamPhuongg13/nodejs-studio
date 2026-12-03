@@ -76,18 +76,20 @@
     }
   ],
   "video": {
-    "videoId": "VmY22KuRDbk",
-    "url": "https://www.youtube.com/watch?v=VmY22KuRDbk",
-    "title": "How to implement Clean Architecture in Node.js (and why it's important)",
-    "instructor": "Web Dev Cody",
-    "publishedAt": "2023-07-01",
-    "duration": "19:31",
+    "videoId": "_PipiJ_i6Pk",
+    "url": "https://www.youtube.com/watch?v=_PipiJ_i6Pk",
+    "title": "System Design Full Course 2026 | Learn Backend System Design in One Video",
+    "instructor": "Sangam Mukherjee",
+    "publishedAt": "2026-09-08",
+    "duration": "19m",
     "language": "en",
     "subtitlesAvailable": true,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Tổng quan cách phân tầng Entities, UseCases và Adapters trước khi khởi tạo dự án Capstone."
+    "startSeconds": 19848,
+    "endSeconds": 20949,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Ace System Design 2026: Production-Ready Architecture Mindset"
   },
-  "videoSelectionReason": "Hướng dẫn thực tế cách chia lớp Clean Architecture trong Node.js phù hợp làm kiến trúc khung cho Capstone.",
+  "videoSelectionReason": "[Course-First] Ace System Design 2026: Production-Ready Architecture Mindset",
   "codeExercises": [
     {
       "id": "ex-capstone-spec-validator",
@@ -275,5 +277,6 @@
   },
   "verificationStatus": "METADATA_ONLY",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }

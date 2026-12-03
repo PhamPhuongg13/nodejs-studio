@@ -102,16 +102,16 @@
     "url": "https://www.youtube.com/watch?v=32M1al-Y6Ag",
     "title": "Node.js Crash Course",
     "instructor": "Traversy Media",
-    "publishedAt": "2024-04",
-    "duration": "2:06:34",
+    "publishedAt": "2024-04-23",
+    "duration": "8m",
     "language": "en",
-    "subtitlesAvailable": false,
-    "verificationLevel": "CONTENT_REVIEWED",
-    "selectionReason": "Replaces Thapa Technical (Hindi) with Traversy Media 2024 CommonJS & ES Modules chapters (19:36-27:20).",
+    "subtitlesAvailable": true,
     "startSeconds": 1176,
-    "endSeconds": 1640
+    "endSeconds": 1640,
+    "verificationLevel": "DESCRIPTION_VERIFIED",
+    "selectionReason": "[Course-First] Traversy Media Node.js 2024: CommonJS Modules & ES Modules (19:36–27:20)"
   },
-  "videoSelectionReason": "Replaces Thapa Technical (Hindi) with Traversy Media 2024 CommonJS & ES Modules chapters (19:36-27:20).",
+  "videoSelectionReason": "[Course-First] Traversy Media Node.js 2024: CommonJS Modules & ES Modules (19:36–27:20)",
   "codeExercises": [
     {
       "id": "exercise-1",
@@ -303,5 +303,6 @@
   },
   "verificationStatus": "CONTENT_REVIEWED",
   "lastVerifiedAt": "2026-12-02",
-  "contentVersion": "1.0.0"
+  "contentVersion": "1.0.0",
+  "videoStatus": "VERIFIED"
 }
