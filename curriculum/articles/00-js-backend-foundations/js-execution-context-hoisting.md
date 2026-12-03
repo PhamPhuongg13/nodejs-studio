@@ -35,24 +35,25 @@ JavaScript chạy từng câu lệnh đồng bộ từ trên xuống dưới. Kh
 Để không bị lạc giữa các lời gọi lồng nhau như vậy, JavaScript dùng một cấu trúc gọi là **Call Stack** (ngăn xếp lời gọi). Bạn có thể hình dung nó như một chồng đĩa: hàm nào mới được gọi sẽ được đặt (**push**) lên trên cùng; hàm nào chạy xong sẽ được lấy (**pop**) ra khỏi đỉnh. Hàm vào sau cùng sẽ ra trước tiên — quy tắc này gọi là **LIFO** (*Last-In, First-Out*):
 
 ```diagram
-1. Gọi printSquare(4)        -> Push printSquare
-   ┌──────────────────┐
-   │ printSquare(4)   │  <- Đỉnh stack (đang chạy)
-   └──────────────────┘
+1. Gọi printSquare(4) -> Push printSquare
+┌──────────────────┐
+│ printSquare(4)   │ <- đỉnh (đang chạy)
+└──────────────────┘
 
-2. Gặp square(4)             -> Push square lên trên (printSquare tạm dừng)
-   ┌──────────────────┐
-   │ square(4)        │  <- Đỉnh stack (vào sau, chạy trước - LIFO)
-   ├──────────────────┤
-   │ printSquare(4)   │  <- Tạm dừng, chờ square trả về
-   └──────────────────┘
+2. Gặp square(4) -> Push square lên trên
+┌──────────────────┐
+│ square(4)        │ <- đỉnh (LIFO)
+├──────────────────┤
+│ printSquare(4)   │ <- tạm dừng, chờ
+└──────────────────┘
 
-3. square(4) return 16       -> Pop square, quay lại printSquare
-   ┌──────────────────┐
-   │ printSquare(4)   │  <- Chạy tiếp console.log('2. Kết quả:', 16)
-   └──────────────────┘
+3. square trả về 16 -> Pop square
+┌──────────────────┐
+│ printSquare(4)   │ <- chạy tiếp dòng 2
+└──────────────────┘
 
-4. printSquare(4) xong       -> Pop printSquare -> Stack trống -> In '3. Hoàn tất'
+4. printSquare xong -> Pop -> Stack trống
+   Chạy tiếp dòng '3. Hoàn tất'
 ```
 
 ## Execution Context: Tại sao mỗi lần gọi có không gian riêng?

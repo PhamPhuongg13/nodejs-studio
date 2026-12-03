@@ -62,7 +62,7 @@ export function SafeMarkdown({ text, className = '' }: { text: string; className
       } else if (language === 'diagram') {
         add(<div key={key} className="overflow-hidden rounded-lg border" style={{ backgroundColor: 'var(--bg-surface-subtle)', borderColor: 'var(--border-subtle)' }}>
           <div className="border-b px-3.5 py-2 font-mono text-[10.5px] font-semibold tracking-wider text-[var(--text-muted)]" style={{ borderColor: 'var(--border-subtle)' }}>DIAGRAM</div>
-          <pre className="studio-scroll m-0 overflow-x-auto whitespace-pre p-4 text-center font-mono text-[13px] leading-[1.55]"><code className="inline-block text-left">{code}</code></pre>
+          <pre className="studio-scroll m-0 overflow-x-auto whitespace-pre p-4 text-center font-mono text-[12.5px] leading-[1.25]"><code className="inline-block text-left">{code}</code></pre>
         </div>);
         previousCode = false;
       } else {
@@ -96,7 +96,7 @@ export function SafeMarkdown({ text, className = '' }: { text: string; className
       const rows: string[][] = [];
       while (i < lines.length && (lines[i] ?? '').trim().startsWith('|')) rows.push(cells(lines[i++] ?? ''));
       add(<div key={blocks.length} className="studio-scroll overflow-x-auto rounded-lg border" style={{ borderColor: 'var(--border-subtle)' }}>
-        <table className="w-full min-w-max border-collapse text-left text-[13.5px] leading-[1.6]">
+        <table className="w-full border-collapse text-left text-[12.5px] leading-[1.55]">
           <thead style={{ backgroundColor: 'var(--bg-surface-subtle)' }}><tr>{headers.map((cell, index) => <th key={index} className="border-b px-3 py-2 font-semibold" style={{ borderColor: 'var(--border-subtle)' }}>{inline(cell)}</th>)}</tr></thead>
           <tbody>{rows.map((row, rowIndex) => <tr key={rowIndex} className="border-b last:border-b-0" style={{ borderColor: 'var(--border-subtle)' }}>{headers.map((_, cellIndex) => <td key={cellIndex} className="px-3 py-2 align-top">{inline(row[cellIndex] ?? '')}</td>)}</tr>)}</tbody>
         </table>
