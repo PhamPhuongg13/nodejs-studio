@@ -62,7 +62,7 @@ export function SafeMarkdown({ text, className = '' }: { text: string; className
       } else if (language === 'diagram') {
         add(<div key={key} className="overflow-hidden rounded-lg border" style={{ backgroundColor: 'var(--bg-surface-subtle)', borderColor: 'var(--border-subtle)' }}>
           <div className="border-b px-3.5 py-2 font-mono text-[10.5px] font-semibold tracking-wider text-[var(--text-muted)]" style={{ borderColor: 'var(--border-subtle)' }}>DIAGRAM</div>
-          <pre className="studio-scroll m-0 overflow-x-auto whitespace-pre p-4 text-center font-mono text-[13px] leading-[1.7]"><code>{code}</code></pre>
+          <pre className="studio-scroll m-0 overflow-x-auto whitespace-pre p-4 text-center font-mono text-[13px] leading-[1.55]"><code className="inline-block text-left">{code}</code></pre>
         </div>);
         previousCode = false;
       } else {
