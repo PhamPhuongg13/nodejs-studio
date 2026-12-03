@@ -79,14 +79,14 @@
     "url": "https://www.youtube.com/watch?v=Vej327jN8WI",
     "title": "Worker Threads in Node.js: The Secret to High-Performance Backends 🔥",
     "instructor": "ByteMonk",
-    "publishedAt": "2024-03-01",
+    "publishedAt": "2025-04-12",
     "duration": "7:52",
     "language": "en",
     "subtitlesAvailable": true,
     "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Trình bày súc tích vai trò của Worker Threads để offload CPU-bound tasks trong backend Node.js."
+    "selectionReason": "ByteMonk 2025 có chapter 05:44 và ví dụ code 07:19 về worker_threads; tiếng nói và phát trong embed chưa xác minh."
   },
-  "videoSelectionReason": "Giải thích trực quan lý do cần Worker Threads khi gặp CPU-bound workloads; bài học kết hợp thực hành giao thức MessagePort RPC.",
+  "videoSelectionReason": "ByteMonk 2025 có chapter 05:44 và ví dụ code 07:19 về worker_threads; tiếng nói và phát trong embed chưa xác minh.",
   "codeExercises": [
     {
       "id": "ex-messageport-worker-rpc",

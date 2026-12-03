@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T14:00:00+07:00",
+  "generatedAt": "2026-12-03T14:35:00+07:00",
   "policy": {
     "allowedSpokenLanguages": [
       "en",
@@ -5210,7 +5210,7 @@
       "startSeconds": null,
       "endSeconds": null,
       "verificationStatus": "VIDEO_PENDING",
-      "verificationGap": "Original video metadata is disputed: current YouTube search index identifies ByteMonk worker threads talk with 05:44 worker thread and 07:19 code example, while prior audit reported a system-design title. Spoken audio and actual watch-page identity remain unverified.",
+      "verificationGap": "YouTube publisher metadata confirms title, 2025-04-12 date and 05:44/07:19 chapters; spoken language and embedded playback remain unverified.",
       "rationale": "Requires verified English Node.js worker_threads tutorial.",
       "candidates": [
         {
@@ -5219,7 +5219,7 @@
           "startSeconds": 344,
           "endSeconds": null,
           "status": "VIDEO_PENDING",
-          "evidence": "YouTube search index lists worker-thread chapters; conflicting earlier title, no direct audio/watch-page verification."
+          "evidence": "Publisher YouTube description confirms title/date/chapter; spoken language and embedded playback remain unverified."
         }
       ]
     },
@@ -5235,7 +5235,15 @@
       "endSeconds": null,
       "verificationStatus": "VIDEO_PENDING",
       "verificationGap": "Original Code Architecture ID (90WGktxfNUw) is Hinglish (mislabeled en).",
-      "rationale": "Requires verified English BullMQ FlowProducer & monitoring video."
+      "rationale": "Requires verified English BullMQ FlowProducer & monitoring video.",
+      "candidates": [
+        {
+          "videoId": "bdj33b7k_5U",
+          "url": "https://www.youtube.com/watch?v=bdj33b7k_5U",
+          "status": "VIDEO_PENDING",
+          "evidence": "Publisher description confirms Node.js/BullMQ/Redis producer-worker and retry/backoff; lesson-specific coverage and spoken audio not yet verified."
+        }
+      ]
     },
     {
       "lessonId": "bullmq-queues-workers-concurrency",
@@ -5258,6 +5266,12 @@
           "endSeconds": 1360,
           "status": "VIDEO_PENDING",
           "evidence": "YouTube description: enqueue 07:57, worker 15:04, concurrency 19:05; NestJS example, spoken audio and embed unverified."
+        },
+        {
+          "videoId": "bdj33b7k_5U",
+          "url": "https://www.youtube.com/watch?v=bdj33b7k_5U",
+          "status": "VIDEO_PENDING",
+          "evidence": "Publisher description confirms Node.js/BullMQ/Redis producer-worker and retry/backoff; lesson-specific coverage and spoken audio not yet verified."
         }
       ]
     },
@@ -5282,6 +5296,12 @@
           "endSeconds": null,
           "status": "VIDEO_PENDING",
           "evidence": "YouTube description: retries 22:40; no evidence for DLQ or cron; spoken audio and embed unverified."
+        },
+        {
+          "videoId": "bdj33b7k_5U",
+          "url": "https://www.youtube.com/watch?v=bdj33b7k_5U",
+          "status": "VIDEO_PENDING",
+          "evidence": "Publisher description confirms Node.js/BullMQ/Redis producer-worker and retry/backoff; lesson-specific coverage and spoken audio not yet verified."
         }
       ]
     },
@@ -5297,7 +5317,15 @@
       "endSeconds": null,
       "verificationStatus": "VIDEO_PENDING",
       "verificationGap": "Original Code Architecture ID (90WGktxfNUw) is Hinglish (mislabeled en).",
-      "rationale": "Requires verified English Transactional Outbox & idempotent worker video."
+      "rationale": "Requires verified English Transactional Outbox & idempotent worker video.",
+      "candidates": [
+        {
+          "videoId": "bdj33b7k_5U",
+          "url": "https://www.youtube.com/watch?v=bdj33b7k_5U",
+          "status": "VIDEO_PENDING",
+          "evidence": "Publisher description confirms Node.js/BullMQ/Redis producer-worker and retry/backoff; lesson-specific coverage and spoken audio not yet verified."
+        }
+      ]
     },
     {
       "lessonId": "realtime-socketio-redis-adapter",
@@ -5339,7 +5367,15 @@
       "endSeconds": null,
       "verificationStatus": "VIDEO_PENDING",
       "verificationGap": "Original Piyush Garg ID (Vx2zPMPvmug) is Hinglish; no verified English BullMQ video ID confirmed.",
-      "rationale": "Requires verified English Redis + BullMQ background export pipeline video."
+      "rationale": "Requires verified English Redis + BullMQ background export pipeline video.",
+      "candidates": [
+        {
+          "videoId": "bdj33b7k_5U",
+          "url": "https://www.youtube.com/watch?v=bdj33b7k_5U",
+          "status": "VIDEO_PENDING",
+          "evidence": "Publisher description confirms Node.js/BullMQ/Redis producer-worker and retry/backoff; lesson-specific coverage and spoken audio not yet verified."
+        }
+      ]
     },
     {
       "lessonId": "redis-caching-patterns-invalidation",
@@ -5846,6 +5882,26 @@
           "videoId": "kxgO32H0jmc",
           "topic": "2026 BullMQ 6 Postgres queues, retries, DLQ",
           "gap": "Project Redis-based BullMQ lessons differ; use only relevant conceptual segments."
+        },
+        {
+          "videoId": "WwxSNIrW8bk",
+          "topic": "2025 Node.js Docker GitHub Actions pipeline",
+          "gap": "English audio and actual playback not verified; AWS EC2 deployment is optional relative to lesson."
+        },
+        {
+          "videoId": "zpkj9Z-JWKQ",
+          "topic": "2025 BullMQ and Redis queue/worker in Next.js",
+          "gap": "English audio and exact lesson range not verified; framework differs from Express."
+        },
+        {
+          "videoId": "bdj33b7k_5U",
+          "topic": "2025 BullMQ Redis Node.js email queue/retries",
+          "gap": "English audio, chapter ranges and playback not verified."
+        },
+        {
+          "videoId": "Vej327jN8WI",
+          "topic": "2025 Node.js worker threads/CPU offload",
+          "gap": "Publisher title/date/chapters verified; spoken language and playback not yet confirmed."
         }
       ],
       "note": "New publisher descriptions and chapters found; these are research candidates, not verified or integrated."
