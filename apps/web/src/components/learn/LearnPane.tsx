@@ -25,9 +25,15 @@ import {
 import { ImportanceBadge } from '../common/ImportanceBadge.tsx';
 import { CodeBlock } from '../common/CodeBlock.tsx';
 import { RichInline, RichProse } from '../common/RichProse.tsx';
+import { SafeMarkdown } from '../common/SafeMarkdown.tsx';
 import { DiagramViewer } from './DiagramViewer.tsx';
 import { NotesBookmarkBar } from './NotesBookmarkBar.tsx';
 import { BlueprintLessonView } from './BlueprintLessonView.tsx';
+
+const markdownArticles = import.meta.glob<string>(
+  '../../../../curriculum/articles/**/*.md',
+  { query: '?raw', import: 'default', eager: true },
+);
 
 function renderSectionCallout(section: LearnSection) {
   const type = section.calloutType ?? 'concept';
@@ -144,6 +150,9 @@ export function LearnPane() {
 
   const lesson = activeLessonId ? lessonCache[activeLessonId] : undefined;
   const progressMap = progress?.lessons ?? {};
+  const markdownArticle = current && lesson
+    ? Object.entries(markdownArticles).find(([file]) => file.endsWith(`/${current.module.dirName}/${lesson.id}.md`))?.[1]
+    : undefined;
 
   return (
     <div
@@ -389,6 +398,10 @@ export function LearnPane() {
               )}
             </div>
 
+            {markdownArticle ? (
+              <SafeMarkdown text={markdownArticle.replace(/^# .+\r?\n/, '')} />
+            ) : (
+            <>
             {/* Why This Matters */}
             <section
               className="rounded-lg border p-4 mb-6"
@@ -585,6 +598,8 @@ export function LearnPane() {
                 ))}
               </div>
             </section>
+            </>
+            )}
 
             {/* Personal Notes */}
             <NotesBookmarkBar lessonId={lesson.id} />

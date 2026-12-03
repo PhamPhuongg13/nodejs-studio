@@ -64,3 +64,12 @@
 | `T-010` | Agent E + F | Vertical Slice & intermediate QA checkpoints | `T-007`, `T-008`, `T-009` | Intermediate reports | Superseded by final 218/218 gate | `DONE` | Archived into final QA gate |
 | `T-011` | AGY / Codex | Author full Modules 00–20 curriculum (218 lessons), sync index & remediate audit items | `T-005` | 218 lesson JSONs (`00`–`20`), Capstone 1–8 | 218/218 schema valid, 803/803 sandbox tests pass, 947 balanced quizzes | `DONE` | `verify-all-lessons.ts`: `failedExercises: 0` |
 | `T-012` | Agent E + F | Final Independent Curriculum Audit & Release QA Gate | `T-011` | `QA_REPORT.md`, `BUG_REPORT.md`, `QUALITY_SCORECARD.json` | Score >= 90/100, >= 90% Curriculum & UI/UX, 0 Hard Failures | `DONE` | **Agent F: `APPROVED` (`91/100` pre-minor-cleanup)**; **Agent E: `APPROVED` (`96.0/100`, 0 Hard Failures)** |
+
+## Drive Markdown integration — 2026-12-03
+
+| Task | Status | Evidence |
+| --- | --- | --- |
+| Safe Markdown reader in Learn pane | DONE | React node renderer; only HTTP(S) links become anchors; HTML remains text |
+| Private Drive export → repo sync script | DONE | Manifest ID/path checks, complete preflight, atomic replacement, idempotent run |
+| Sync existing completed lessons | DONE (17) | Drive articles 1–15 copied into `curriculum/articles/`; repeat sync reports 0 changes |
+| Production publish | NOT STARTED | Requires pushed source commit and deployment approval path |

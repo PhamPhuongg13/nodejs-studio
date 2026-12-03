@@ -37,3 +37,10 @@
   - `npx tsx scripts/verify-all-lessons.ts --check-urls`: `checkedLessons: 218`, **`totalTestsExecuted: 803` (`failedExercises: 0`)**, `badVideosCount: 0`, `badUrlsCount: 0`
   - Live Browser E2E (`http://127.0.0.1:3458`): Desktop Light/Dark `1440×900`, `1280×800`, Dashboard, Mobile `390×844`, Monaco Run/Test, Quiz grading & SQLite reload persistence, Backup Export, `BUG-006` inline code pills — `0` console/page errors, `0` network errors `>= 400`.
 - **Remaining Non-Blocking Backlog**: `UIUX-04` (CodeTab instructions collapsible prompt plain text), `UIUX-05` (`15px` prose vs `16px`), `UIUX-06` (`prefers-reduced-motion` media query in `index.css`).
+
+## Drive lesson integration — 2026-12-03
+
+- Safe Markdown renderer is wired to the Learn pane and keyed by module + lesson ID; existing JSON remains authoritative for Video, Code, Quiz, and progress.
+- Private Drive export importer added at `scripts/sync-drive-lessons.mjs`; it copies complete manifest rows into `curriculum/articles/` after path, duplicate, and content checks. Re-running an unchanged export is a no-op.
+- As of this update, 17 complete Markdown lessons were fetched from the authorized Drive folder and synced to the repo. The user's Drive→repo integration is functional through a private export, while direct API automation is not configured.
+- `npm run build` passed with 15 Markdown articles bundled. Bundle analyzer warns existing CodeTab chunk exceeds 500 kB; deployment not attempted from this task.

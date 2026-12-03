@@ -113,3 +113,9 @@ Security lessons use real sandbox logic but do not claim full network/production
 
 ## Handoff update — 2026-12-02
 TypeScript lessons use real `.ts` entry files where appropriate. Node 24 sandbox executes type stripping for runtime mandatory tests; seven TypeScript reference solutions were also checked separately with strict `tsc --noEmit`. The tsconfig lesson is a configuration exercise and not a `.ts` source file.
+
+## 2026-12-03 — Drive Markdown rendering and sync
+- Keep each full lesson JSON authoritative for its stable lesson ID, progress key, Video, Code, Quiz, importance, and runtime metadata. Drive Markdown supplements only the Learn pane.
+- Render Markdown as React elements with no HTML interpretation. Permit links only for `http:` and `https:` and add `noopener noreferrer` to new tabs.
+- Mirror only manifest rows marked `complete`, into `curriculum/articles/<module>/<lesson_id>.md`. The sync script accepts a private Drive export and manifest, validates all files before writing, and is idempotent. It never reads credentials or changes the manifest.
+- Automated Drive API access is not configured in the repository. Export with the authenticated Drive connector; keep it private. Do not add a service account or publish the Drive folder to remove that manual export step without an explicit secure setup.
