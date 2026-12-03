@@ -104,18 +104,20 @@
     }
   ],
   "video": {
-    "videoId": "vw0rb1EnEvQ",
-    "url": "https://www.youtube.com/watch?v=vw0rb1EnEvQ",
-    "title": "Node.js Event Emitters: Practical Examples & Argument Handling Explained",
-    "instructor": "Thapa Technical",
-    "publishedAt": "Chưa xác minh",
-    "duration": "Chưa xác minh",
-    "language": "hi",
+    "videoId": "32M1al-Y6Ag",
+    "url": "https://www.youtube.com/watch?v=32M1al-Y6Ag",
+    "title": "Node.js Crash Course",
+    "instructor": "Traversy Media",
+    "publishedAt": "2024-04",
+    "duration": "2:06:34",
+    "language": "en",
     "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+    "verificationLevel": "CONTENT_REVIEWED",
+    "selectionReason": "Replaces Thapa Technical (Hindi) with Traversy Media 2024 Emitting Events chapter (1:54:08-1:59:04).",
+    "startSeconds": 6848,
+    "endSeconds": 7144
   },
-  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "videoSelectionReason": "Replaces Thapa Technical (Hindi) with Traversy Media 2024 Emitting Events chapter (1:54:08-1:59:04).",
   "codeExercises": [
     {
       "id": "exercise-1",

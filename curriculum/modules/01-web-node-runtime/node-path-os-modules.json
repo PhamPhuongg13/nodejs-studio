@@ -110,18 +110,20 @@
     }
   ],
   "video": {
-    "videoId": "arSL-XLxvFU",
-    "url": "https://www.youtube.com/watch?v=arSL-XLxvFU",
-    "title": "Path Module in Node.js",
-    "instructor": "Thapa Technical",
-    "publishedAt": "Chưa xác minh",
-    "duration": "Chưa xác minh",
-    "language": "hi",
+    "videoId": "32M1al-Y6Ag",
+    "url": "https://www.youtube.com/watch?v=32M1al-Y6Ag",
+    "title": "Node.js Crash Course",
+    "instructor": "Traversy Media",
+    "publishedAt": "2024-04",
+    "duration": "2:06:34",
+    "language": "en",
     "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video theo đúng chủ đề; dùng tài liệu đọc để cập nhật hành vi Node.js hiện đại."
+    "verificationLevel": "CONTENT_REVIEWED",
+    "selectionReason": "Replaces Thapa Technical (Hindi) with Traversy Media 2024 Path Module & OS Module chapters (1:33:43-1:42:13).",
+    "startSeconds": 5623,
+    "endSeconds": 6133
   },
-  "videoSelectionReason": "Video theo đúng chủ đề; tài liệu đọc là nguồn cho chi tiết kỹ thuật hiện đại.",
+  "videoSelectionReason": "Replaces Thapa Technical (Hindi) with Traversy Media 2024 Path Module & OS Module chapters (1:33:43-1:42:13).",
   "codeExercises": [
     {
       "id": "exercise-1",

@@ -109,18 +109,20 @@
     }
   ],
   "video": {
-    "videoId": "mvtxWAe1-WA",
-    "url": "https://www.youtube.com/watch?v=mvtxWAe1-WA",
-    "title": "Node.js Versioning Explained (SemVer)",
-    "instructor": "Thapa Technical",
-    "publishedAt": "Chưa xác minh",
-    "duration": "Chưa xác minh",
-    "language": "hi",
+    "videoId": "32M1al-Y6Ag",
+    "url": "https://www.youtube.com/watch?v=32M1al-Y6Ag",
+    "title": "Node.js Crash Course",
+    "instructor": "Traversy Media",
+    "publishedAt": "2024-04",
+    "duration": "2:06:34",
+    "language": "en",
     "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video giải thích SemVer; package.json và npm ci được bổ sung bằng tài liệu npm/Node."
+    "verificationLevel": "CONTENT_REVIEWED",
+    "selectionReason": "Replaces Thapa Technical (Hindi) with Traversy Media 2024 NPM scripts & modules chapters (35:06-41:06).",
+    "startSeconds": 2106,
+    "endSeconds": 2466
   },
-  "videoSelectionReason": "Video giải thích SemVer; package.json và npm ci được bổ sung bằng tài liệu npm/Node.",
+  "videoSelectionReason": "Replaces Thapa Technical (Hindi) with Traversy Media 2024 NPM scripts & modules chapters (35:06-41:06).",
   "codeExercises": [
     {
       "id": "exercise-1",

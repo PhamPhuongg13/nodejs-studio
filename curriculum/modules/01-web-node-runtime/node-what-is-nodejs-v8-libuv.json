@@ -98,18 +98,18 @@
     }
   ],
   "video": {
-    "videoId": "QOfROjXytok",
-    "url": "https://www.youtube.com/watch?v=QOfROjXytok",
-    "title": "How Node.js Works: V8 Engine, Event Loop, and Worker Threads",
-    "instructor": "Thapa Technical",
-    "publishedAt": "Chưa xác minh",
-    "duration": "Chưa xác minh",
-    "language": "hi",
+    "videoId": "ENrzD9HAZK4",
+    "url": "https://www.youtube.com/watch?v=ENrzD9HAZK4",
+    "title": "Node.js Ultimate Beginner's Guide in 7 Easy Steps",
+    "instructor": "Fireship",
+    "publishedAt": "2020",
+    "duration": "16:19",
+    "language": "en",
     "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video theo đúng chủ đề; dùng tài liệu đọc để cập nhật hành vi Node.js hiện đại."
+    "verificationLevel": "CONTENT_REVIEWED",
+    "selectionReason": "Replaces Thapa Technical (Hindi) with Fireship 'Node.js Ultimate Beginner's Guide in 7 Easy Steps' (English)."
   },
-  "videoSelectionReason": "Video theo đúng chủ đề; tài liệu đọc là nguồn cho chi tiết kỹ thuật hiện đại.",
+  "videoSelectionReason": "Replaces Thapa Technical (Hindi) with Fireship 'Node.js Ultimate Beginner's Guide in 7 Easy Steps' (English).",
   "codeExercises": [
     {
       "id": "exercise-1",

@@ -104,18 +104,20 @@
     }
   ],
   "video": {
-    "videoId": "fu4cnZ9LbNQ",
-    "url": "https://www.youtube.com/watch?v=fu4cnZ9LbNQ",
-    "title": "Node.js Installation Step By Step in 2025",
-    "instructor": "Thapa Technical",
-    "publishedAt": "Chưa xác minh",
-    "duration": "Chưa xác minh",
-    "language": "hi",
+    "videoId": "32M1al-Y6Ag",
+    "url": "https://www.youtube.com/watch?v=32M1al-Y6Ag",
+    "title": "Node.js Crash Course",
+    "instructor": "Traversy Media",
+    "publishedAt": "2024-04",
+    "duration": "2:06:34",
+    "language": "en",
     "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video hướng dẫn cài Node; REPL và --watch được cập nhật bằng tài liệu Node chính thức."
+    "verificationLevel": "CONTENT_REVIEWED",
+    "selectionReason": "Replaces Thapa Technical (Hindi) with Traversy Media 2024 Installation, REPL & running files chapters (12:18-19:36).",
+    "startSeconds": 738,
+    "endSeconds": 1176
   },
-  "videoSelectionReason": "Video hướng dẫn cài Node; REPL và --watch được cập nhật bằng tài liệu Node chính thức.",
+  "videoSelectionReason": "Replaces Thapa Technical (Hindi) with Traversy Media 2024 Installation, REPL & running files chapters (12:18-19:36).",
   "codeExercises": [
     {
       "id": "exercise-1",

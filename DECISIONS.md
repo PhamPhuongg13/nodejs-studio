@@ -123,3 +123,9 @@ TypeScript lessons use real `.ts` entry files where appropriate. Node 24 sandbox
 - Render Markdown as React elements with no HTML interpretation. Permit links only for `http:` and `https:` and add `noopener noreferrer` to new tabs.
 - Mirror only manifest rows marked `complete`, into `curriculum/articles/<module>/<lesson_id>.md`. The sync script accepts a private Drive export and manifest, validates all files before writing, and is idempotent. It never reads credentials or changes the manifest.
 - Automated Drive API access is not configured in the repository. Export with the authenticated Drive connector; keep it private. Do not add a service account or publish the Drive folder to remove that manual export step without an explicit secure setup.
+
+
+## 2026-12-03 — Video replacement integration
+- Integrate only `VERIFIED` replacements with specific lesson IDs and supported timestamp ranges; use whole-video playback only when the lesson fits the complete video.
+- Reuse existing chapter evidence for `32M1al-Y6Ag`; record integration status in the mapping so later batches skip completed rows.
+- Keep Module 03 candidates out of this batch while timestamp evidence is missing. Preserve Learn, UI, Code, Quiz, and database content.

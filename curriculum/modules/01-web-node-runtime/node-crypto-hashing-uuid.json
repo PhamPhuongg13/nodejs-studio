@@ -103,18 +103,20 @@
     }
   ],
   "video": {
-    "videoId": "La_UIv7jDDI",
-    "url": "https://www.youtube.com/watch?v=La_UIv7jDDI",
-    "title": "Day 5 | Node.js Crypto Module | randomBytes, randomUUID & createHash | Advanced Backend Course",
-    "instructor": "Nabarun Biswas",
-    "publishedAt": "Chưa xác minh",
-    "duration": "Chưa xác minh",
+    "videoId": "32M1al-Y6Ag",
+    "url": "https://www.youtube.com/watch?v=32M1al-Y6Ag",
+    "title": "Node.js Crash Course",
+    "instructor": "Traversy Media",
+    "publishedAt": "2024-04",
+    "duration": "2:06:34",
     "language": "en",
     "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+    "verificationLevel": "CONTENT_REVIEWED",
+    "selectionReason": "Replaces unindexed Nabarun Biswas ID with Traversy Media 2024 Crypto Module chapter (1:47:46-1:54:08).",
+    "startSeconds": 6466,
+    "endSeconds": 6848
   },
-  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "videoSelectionReason": "Replaces unindexed Nabarun Biswas ID with Traversy Media 2024 Crypto Module chapter (1:47:46-1:54:08).",
   "codeExercises": [
     {
       "id": "exercise-1",

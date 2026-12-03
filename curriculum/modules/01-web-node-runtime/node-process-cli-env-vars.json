@@ -103,18 +103,20 @@
     }
   ],
   "video": {
-    "videoId": "ciEftYTz3cY",
-    "url": "https://www.youtube.com/watch?v=ciEftYTz3cY",
-    "title": "Environment Variables in Node.js & Express.js",
-    "instructor": "Thapa Technical",
-    "publishedAt": "Chưa xác minh",
-    "duration": "Chưa xác minh",
-    "language": "hi",
+    "videoId": "32M1al-Y6Ag",
+    "url": "https://www.youtube.com/watch?v=32M1al-Y6Ag",
+    "title": "Node.js Crash Course",
+    "instructor": "Traversy Media",
+    "publishedAt": "2024-04",
+    "duration": "2:06:34",
+    "language": "en",
     "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video theo đúng chủ đề; dùng tài liệu đọc để cập nhật hành vi Node.js hiện đại."
+    "verificationLevel": "CONTENT_REVIEWED",
+    "selectionReason": "Replaces Thapa Technical (Hindi) with Traversy Media 2024 Environment Variables & Process chapter (41:06-44:00; also Process at 1:59:04).",
+    "startSeconds": 2466,
+    "endSeconds": 2640
   },
-  "videoSelectionReason": "Video theo đúng chủ đề; tài liệu đọc là nguồn cho chi tiết kỹ thuật hiện đại.",
+  "videoSelectionReason": "Replaces Thapa Technical (Hindi) with Traversy Media 2024 Environment Variables & Process chapter (41:06-44:00; also Process at 1:59:04).",
   "codeExercises": [
     {
       "id": "exercise-1",

@@ -49,3 +49,11 @@
 - Private Drive export importer added at `scripts/sync-drive-lessons.mjs`; it copies complete manifest rows into `curriculum/articles/` after path, duplicate, and content checks. Re-running an unchanged export is a no-op.
 - As of this update, 17 complete Markdown lessons were fetched from the authorized Drive folder and synced to the repo. The user's Drive→repo integration is functional through a private export, while direct API automation is not configured.
 - `npm run build` passed with 15 Markdown articles bundled. Bundle analyzer warns existing CodeTab chunk exceeds 500 kB; deployment not attempted from this task.
+
+
+## Video audit integration — 2026-12-03
+
+- Integrated 11 verified replacement lessons across Modules 00–02: 2 already present from `df1091e` and 9 added in this batch.
+- Replacement IDs: `R8rmfD9Y5-c`, `32M1al-Y6Ag`, and `ENrzD9HAZK4`. Traversy chapter ranges reuse the existing audit and source-repository timestamps; Fireship metadata and short playback were checked.
+- Validation: 218/218 lesson JSONs pass; focused validator tests 3/3 pass. Full suite: 21/27 pass; 6 server/sandbox tests could not bind under the execution environment.
+- No Learn, UI, Code, Quiz, database, or lesson progress fields changed.

@@ -79,3 +79,13 @@
 | Private Drive export → repo sync script | DONE | Manifest ID/path checks, complete preflight, atomic replacement, idempotent run |
 | Sync existing completed lessons | DONE (17) | Drive articles 1–15 copied into `curriculum/articles/`; repeat sync reports 0 changes |
 | Production publish | NOT STARTED | Requires pushed source commit and deployment approval path |
+
+
+## Video audit batch — 2026-12-03
+
+| Batch | Status | Evidence |
+| --- | --- | --- |
+| Modules 00–02 verified replacement videos | DONE (11 lessons) | 9 new lesson video fields; 2 previously integrated in `df1091e`; map synchronized |
+| Validation | DONE | 218/218 curriculum rows; focused tests 3/3 |
+| Full suite | PARTIAL (21/27) | 6 failures require localhost/sandbox binds blocked by execution environment |
+| Modules 03+ | NOT INTEGRATED | Candidate timestamps/evidence incomplete |

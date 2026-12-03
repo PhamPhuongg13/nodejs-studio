@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T04:26:52.299Z",
+  "generatedAt": "2026-12-03T12:50:00+07:00",
   "policy": {
     "allowedSpokenLanguages": [
       "en",
@@ -31,7 +31,10 @@
     "uniqueVerifiedReplacementVideosCount": 12,
     "videoPendingLessonsCount": 37,
     "verifiedKeepLessonsCount": 55,
-    "likelySuitableKeepLessonsCount": 78
+    "likelySuitableKeepLessonsCount": 78,
+    "integratedReplacementLessonsCount": 11,
+    "integratedUniqueReplacementVideoIdsCount": 3,
+    "verifiedReplacementLessonsRemainingCount": 13
   },
   "videos": {
     "I5oDbp_U-fQ": {
@@ -2641,7 +2644,9 @@
       "endSeconds": null,
       "verificationStatus": "VERIFIED",
       "verificationGap": "Direct iframe embeddability check not performed.",
-      "rationale": "Replaces Coder Army (Hindi) with Web Dev Simplified '8 Must Know JavaScript Array Methods' (filter/map/reduce)."
+      "rationale": "Replaces Coder Army (Hindi) with Web Dev Simplified '8 Must Know JavaScript Array Methods' (filter/map/reduce).",
+      "integrationStatus": "INTEGRATED",
+      "integratedAt": "2026-12-03"
     },
     {
       "lessonId": "js-callbacks-timers",
@@ -2711,7 +2716,9 @@
       "endSeconds": 1640,
       "verificationStatus": "VERIFIED",
       "verificationGap": "Direct iframe embeddability check not performed.",
-      "rationale": "Replaces Thapa Technical (Hindi) with Traversy Media 2024 Node.js Crash Course ES Modules chapter (23:13-27:20)."
+      "rationale": "Replaces Thapa Technical (Hindi) with Traversy Media 2024 Node.js Crash Course ES Modules chapter (23:13-27:20).",
+      "integrationStatus": "INTEGRATED",
+      "integratedAt": "2026-12-03"
     },
     {
       "lessonId": "js-event-loop-promises",
@@ -2809,7 +2816,9 @@
       "endSeconds": 1640,
       "verificationStatus": "VERIFIED",
       "verificationGap": "Direct iframe embeddability check not performed.",
-      "rationale": "Replaces Thapa Technical (Hindi) with Traversy Media 2024 CommonJS & ES Modules chapters (19:36-27:20)."
+      "rationale": "Replaces Thapa Technical (Hindi) with Traversy Media 2024 CommonJS & ES Modules chapters (19:36-27:20).",
+      "integrationStatus": "INTEGRATED",
+      "integratedAt": "2026-12-03"
     },
     {
       "lessonId": "node-cli-tool-lab",
@@ -2837,7 +2846,9 @@
       "endSeconds": 6848,
       "verificationStatus": "VERIFIED",
       "verificationGap": "Direct iframe embeddability check not performed.",
-      "rationale": "Replaces unindexed Nabarun Biswas ID with Traversy Media 2024 Crypto Module chapter (1:47:46-1:54:08)."
+      "rationale": "Replaces unindexed Nabarun Biswas ID with Traversy Media 2024 Crypto Module chapter (1:47:46-1:54:08).",
+      "integrationStatus": "INTEGRATED",
+      "integratedAt": "2026-12-03"
     },
     {
       "lessonId": "node-debugging-inspector",
@@ -2865,7 +2876,9 @@
       "endSeconds": 1176,
       "verificationStatus": "VERIFIED",
       "verificationGap": "Direct iframe embeddability check not performed.",
-      "rationale": "Replaces Thapa Technical (Hindi) with Traversy Media 2024 Installation, REPL & running files chapters (12:18-19:36)."
+      "rationale": "Replaces Thapa Technical (Hindi) with Traversy Media 2024 Installation, REPL & running files chapters (12:18-19:36).",
+      "integrationStatus": "INTEGRATED",
+      "integratedAt": "2026-12-03"
     },
     {
       "lessonId": "node-npm-package-json-semver",
@@ -2879,7 +2892,9 @@
       "endSeconds": 2466,
       "verificationStatus": "VERIFIED",
       "verificationGap": "Direct iframe embeddability check not performed; SemVer rules supplemented in Learn.",
-      "rationale": "Replaces Thapa Technical (Hindi) with Traversy Media 2024 NPM scripts & modules chapters (35:06-41:06)."
+      "rationale": "Replaces Thapa Technical (Hindi) with Traversy Media 2024 NPM scripts & modules chapters (35:06-41:06).",
+      "integrationStatus": "INTEGRATED",
+      "integratedAt": "2026-12-03"
     },
     {
       "lessonId": "node-path-os-modules",
@@ -2893,7 +2908,9 @@
       "endSeconds": 6133,
       "verificationStatus": "VERIFIED",
       "verificationGap": "Direct iframe embeddability check not performed.",
-      "rationale": "Replaces Thapa Technical (Hindi) with Traversy Media 2024 Path Module & OS Module chapters (1:33:43-1:42:13)."
+      "rationale": "Replaces Thapa Technical (Hindi) with Traversy Media 2024 Path Module & OS Module chapters (1:33:43-1:42:13).",
+      "integrationStatus": "INTEGRATED",
+      "integratedAt": "2026-12-03"
     },
     {
       "lessonId": "node-process-cli-env-vars",
@@ -2907,7 +2924,9 @@
       "endSeconds": 2640,
       "verificationStatus": "VERIFIED",
       "verificationGap": "Direct iframe embeddability check not performed.",
-      "rationale": "Replaces Thapa Technical (Hindi) with Traversy Media 2024 Environment Variables & Process chapter (41:06-44:00; also Process at 1:59:04)."
+      "rationale": "Replaces Thapa Technical (Hindi) with Traversy Media 2024 Environment Variables & Process chapter (41:06-44:00; also Process at 1:59:04).",
+      "integrationStatus": "INTEGRATED",
+      "integratedAt": "2026-12-03"
     },
     {
       "lessonId": "node-what-is-nodejs-v8-libuv",
@@ -2921,7 +2940,9 @@
       "endSeconds": null,
       "verificationStatus": "VERIFIED",
       "verificationGap": "Direct iframe embeddability check not performed.",
-      "rationale": "Replaces Thapa Technical (Hindi) with Fireship 'Node.js Ultimate Beginner's Guide in 7 Easy Steps' (English)."
+      "rationale": "Replaces Thapa Technical (Hindi) with Fireship 'Node.js Ultimate Beginner's Guide in 7 Easy Steps' (English).",
+      "integrationStatus": "INTEGRATED",
+      "integratedAt": "2026-12-03"
     },
     {
       "lessonId": "web-client-server-dns-http",
@@ -2977,7 +2998,9 @@
       "endSeconds": 7144,
       "verificationStatus": "VERIFIED",
       "verificationGap": "Direct iframe embeddability check not performed.",
-      "rationale": "Replaces Thapa Technical (Hindi) with Traversy Media 2024 Emitting Events chapter (1:54:08-1:59:04)."
+      "rationale": "Replaces Thapa Technical (Hindi) with Traversy Media 2024 Emitting Events chapter (1:54:08-1:59:04).",
+      "integrationStatus": "INTEGRATED",
+      "integratedAt": "2026-12-03"
     },
     {
       "lessonId": "node-fs-directories-atomic-writes",
@@ -3033,7 +3056,9 @@
       "endSeconds": 5623,
       "verificationStatus": "VERIFIED",
       "verificationGap": "Direct iframe embeddability check not performed.",
-      "rationale": "Replaces Thapa Technical (Hindi) with Traversy Media 2024 File System Module chapter (1:24:20-1:33:43)."
+      "rationale": "Replaces Thapa Technical (Hindi) with Traversy Media 2024 File System Module chapter (1:24:20-1:33:43).",
+      "integrationStatus": "INTEGRATED",
+      "integratedAt": "2026-12-03"
     },
     {
       "lessonId": "node-stream-log-processor-lab",
@@ -5722,6 +5747,30 @@
     "scoringNote": "No new 85/100 score awarded where pedagogy, spoken language, or topic coverage cannot be sampled.",
     "pendingCandidateLessonsResearched": 4,
     "pendingCandidatePolicy": "Candidates remain VIDEO_PENDING until direct spoken-language, availability, topic completeness, and rubric evidence support a promotion.",
-    "affectedKeepLessonsDowngraded": 13
+    "affectedKeepLessonsDowngraded": 13,
+    "videoIntegration": {
+      "date": "2026-12-03",
+      "sourceCommit": "df1091e57a7456d94f869077be2f3e9807c4eac5",
+      "integratedLessonIds": [
+        "js-backend-fundamentals-lab",
+        "js-esm-modules-basics",
+        "node-cjs-vs-esm-interop",
+        "node-crypto-hashing-uuid",
+        "node-install-repl-watch-mode",
+        "node-npm-package-json-semver",
+        "node-path-os-modules",
+        "node-process-cli-env-vars",
+        "node-what-is-nodejs-v8-libuv",
+        "node-event-emitter-pattern",
+        "node-fs-sync-vs-callback"
+      ],
+      "uniqueReplacementVideoIds": [
+        "R8rmfD9Y5-c",
+        "32M1al-Y6Ag",
+        "ENrzD9HAZK4"
+      ],
+      "verification": "Traversy chapter ranges reused from the audited source/repository evidence; both existing Module 00 embeds were production-rendered. Fireship watch page metadata and short playback were checked.",
+      "scope": "Modules 00–02 only; no Learn, UI, Code, Quiz, or database changes."
+    }
   }
 }
