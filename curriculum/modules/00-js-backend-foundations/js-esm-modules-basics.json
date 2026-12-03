@@ -102,18 +102,20 @@
     }
   ],
   "video": {
-    "videoId": "lY8lz_Pzm78",
-    "url": "https://www.youtube.com/watch?v=lY8lz_Pzm78",
-    "title": "ESModules in Node.js",
-    "instructor": "Thapa Technical",
-    "publishedAt": "Chưa xác minh",
-    "duration": "Chưa xác minh",
-    "language": "hi",
+    "videoId": "32M1al-Y6Ag",
+    "url": "https://www.youtube.com/watch?v=32M1al-Y6Ag",
+    "title": "Node.js Crash Course",
+    "instructor": "Traversy Media",
+    "publishedAt": "2024-04",
+    "duration": "2:06:34",
+    "language": "en",
     "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video theo đúng chủ đề; dùng tài liệu đọc để cập nhật hành vi Node.js hiện đại."
+    "verificationLevel": "CONTENT_REVIEWED",
+    "selectionReason": "Đoạn 23:13–27:20 giới thiệu ES modules trong Node.js; dùng bài đọc cho chi tiết kỹ thuật hiện đại.",
+    "startSeconds": 1393,
+    "endSeconds": 1640
   },
-  "videoSelectionReason": "Video theo đúng chủ đề; tài liệu đọc là nguồn cho chi tiết kỹ thuật hiện đại.",
+  "videoSelectionReason": "Đoạn 23:13–27:20 giới thiệu ES modules trong Node.js; dùng bài đọc cho chi tiết kỹ thuật hiện đại.",
   "codeExercises": [
     {
       "id": "exercise-1",

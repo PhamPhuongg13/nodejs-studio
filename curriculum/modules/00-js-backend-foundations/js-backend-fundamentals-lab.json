@@ -113,18 +113,18 @@
     }
   ],
   "video": {
-    "videoId": "UByPRYaMEkI",
-    "url": "https://www.youtube.com/watch?v=UByPRYaMEkI",
-    "title": "Map, Filter, Reduce, Set & Map in Javascript | Javascript Full Course #12",
-    "instructor": "Coder Army",
-    "publishedAt": "Chưa xác minh",
-    "duration": "Chưa xác minh",
-    "language": "hi",
+    "videoId": "R8rmfD9Y5-c",
+    "url": "https://www.youtube.com/watch?v=R8rmfD9Y5-c",
+    "title": "8 Must Know JavaScript Array Methods",
+    "instructor": "Web Dev Simplified",
+    "publishedAt": "2019",
+    "duration": "2:12",
+    "language": "en",
     "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video minh họa map/filter/Set là lõi của pipeline bài lab; phần xử lý lỗi và async nằm ở tài liệu đọc."
+    "verificationLevel": "CONTENT_REVIEWED",
+    "selectionReason": "Dùng filter, map và reduce trong một pipeline xử lý dữ liệu; các nội dung xử lý lỗi và bất đồng bộ nằm trong bài đọc."
   },
-  "videoSelectionReason": "Video minh họa map/filter/Set là lõi của pipeline bài lab; phần xử lý lỗi và async nằm ở tài liệu đọc.",
+  "videoSelectionReason": "Dùng filter, map và reduce trong một pipeline xử lý dữ liệu; các nội dung xử lý lỗi và bất đồng bộ nằm trong bài đọc.",
   "codeExercises": [
     {
       "id": "exercise-1",
