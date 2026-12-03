@@ -1,5 +1,17 @@
 # PROJECT_STATE.md — Shared Source of Truth
 
+## Final release QA — 2026-12-03
+
+- Mapping integrity passed for all 218 lessons (215 verified, 3 pending); Learn, Code, Quiz, and lesson IDs unchanged by V3 integration.
+- Validation, typecheck, and build passed. Tests: 21/27; six localhost-dependent failures remain under `EPERM` binding restriction. GitHub main matches integration commit `54409a3`.
+- Initial browser checkpoint could confirm rendering only; the follow-up below supersedes that provisional result.
+
+### Follow-up result
+
+- Final verdict: **READY FOR LEARNING WITH LIMITATIONS**. Chrome verified four short playback instances (two Ace segments sharing one video ID, two supplementary videos), all three pending cards, and Learn/Code/Quiz rendering. Product Owner progress was not changed.
+- Six localhost-dependent tests remain unverified under `EPERM` (21/27 pass). Audio language, automatic segment end, code execution and persisted progress were not checked in this session. Vercel reported a successful deployment of `54409a3`; production alias identity was not independently proven.
+- Product Owner accepted this verdict. Curriculum production and Video V3 integration are closed; outstanding verification is retained as backlog, not active development. No product code was changed for final QA.
+
 ## Learn reading presentation — 2026-12-03
 
 - Golden Sample Lesson 1 now uses framed examples, output, diagrams, tables, callouts, and a summary card in the Learn pane. Approved article content and lesson IDs remain untouched by this batch.

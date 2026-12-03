@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Golden Sample Lesson 1 Learn presentation | IMPLEMENTED, browser QA pending | Typecheck pass; renderer test pass; full Vitest 19/25 with six sandbox HTTP binding failures; independent read-only QA completed |
 
-## V2 continuous curriculum rewrite — in progress (AGY)
+## V2 continuous curriculum rewrite — CLOSED
 
 | Task | Status | Evidence |
 | --- | --- | --- |
@@ -124,5 +124,12 @@
 | --- | --- | --- |
 | Integrate V3 lesson videos | DONE | 218 files: 215 verified, 3 pending; rerun is a no-op |
 | Schema, pending UI, validator | DONE | `npm run validate:curriculum` 218/218; typecheck and build pass |
-| Independent QA | DATA CHECKED | 0 mapping mismatches and 0 non-video field changes; see `QA_REPORT.md` |
-| Duration and playback | OPEN | 44 supplementary durations unknown; live playback not checked |
+| Independent QA | DONE WITH LIMITATIONS | 0 mapping mismatches; 4 playback instances across 3 video IDs; see `QA_REPORT.md` |
+| Duration and playback | BACKLOG | 44 supplementary durations unknown; actual spoken audio and automatic segment end not confirmed |
+
+# Final release QA — 2026-12-03
+
+- DONE: 218-lesson V3 mapping integrity, technical validation/typecheck/build, GitHub commit verification.
+- CLOSED: curriculum production and Video V3 integration; Product Owner accepted **READY FOR LEARNING WITH LIMITATIONS**.
+
+Verification backlog: six `EPERM` tests in a bind-capable environment; actual spoken audio and automatic segment end; Code execution and progress persistence with isolated test data; production alias deployment ID. See `QA_REPORT.md`.

@@ -159,3 +159,9 @@ TypeScript lessons use real `.ts` entry files where appropriate. Node 24 sandbox
 - Use V3 for video IDs, URLs, language, status, and segment bounds; use primary course metadata for course titles and durations.
 - Clear rejected videos from the three pending lessons and preserve every non-video lesson field and learner progress.
 - Label unknown supplementary durations `Chưa xác minh`. Preserve transcript-level verification only when the mapped ID matches the existing video.
+
+# Final QA decision — 2026-12-03
+
+- Keep release verdict BLOCKED until actual production video playback, segment switching, pending UI and Learn/Code/Quiz/Progress have been observed. Do not treat six `EPERM` localhost test failures as confirmed product regressions or alter tests to hide them.
+
+Follow-up: With four observed playback instances, shared-video segment starts, three pending cards and Learn/Code/Quiz rendering, the Product Owner accepted **READY FOR LEARNING WITH LIMITATIONS** and closed curriculum and Video V3 development. Avoid changing real learner progress to prove persistence; retain unverified audio, segment end, Code execution, progress persistence, production alias deployment ID and six sandbox-bound tests in the verification backlog.
