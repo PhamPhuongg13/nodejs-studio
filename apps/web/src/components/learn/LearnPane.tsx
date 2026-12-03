@@ -31,7 +31,7 @@ import { NotesBookmarkBar } from './NotesBookmarkBar.tsx';
 import { BlueprintLessonView } from './BlueprintLessonView.tsx';
 
 const markdownArticles = import.meta.glob<string>(
-  '../../../../curriculum/articles/**/*.md',
+  '../../../../../curriculum/articles/**/*.md',
   { query: '?raw', import: 'default', eager: true },
 );
 
