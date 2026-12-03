@@ -35,6 +35,44 @@ const markdownArticles = import.meta.glob<string>(
   { query: '?raw', import: 'default', eager: true },
 );
 
+function extractLearnMarkdown(markdown: string): string {
+  const lines = markdown.replace(/\r\n?/g, '\n').replace(/^# .+\n/, '').split('\n');
+  let inFence = false;
+  let cutAt = -1;
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i] ?? '';
+    if (/^\s*\x60\x60\x60/.test(line)) {
+      inFence = !inFence;
+      continue;
+    }
+    if (!inFence && /^##\s+(?:Bài Code|Bài tập|Code(?:\s|—|$)|Video(?:\s|—|$)|Quiz(?:\s|—|$)|Tài liệu video)\b/i.test(line)) {
+      cutAt = i;
+      break;
+    }
+  }
+
+  if (cutAt < 0) return lines.join('\n').trim();
+
+  const learn = lines.slice(0, cutAt);
+  let inLaterFence = false;
+  for (let i = cutAt; i < lines.length; i += 1) {
+    const line = lines[i] ?? '';
+    if (/^\s*\x60\x60\x60/.test(line)) {
+      inLaterFence = !inLaterFence;
+      continue;
+    }
+    if (inLaterFence || !/^##\s+/.test(line)) continue;
+    const heading = line.replace(/^##\s+/, '').toLocaleLowerCase('vi');
+    if (!heading.startsWith('chốt kiến thức') && !heading.startsWith('đọc thêm')) continue;
+    const section = [line];
+    for (let j = i + 1; j < lines.length && !/^##\s+/.test(lines[j] ?? ''); j += 1) section.push(lines[j] ?? '');
+    learn.push('', ...section);
+  }
+
+  return learn.join('\n').trim();
+}
+
 function renderSectionCallout(section: LearnSection) {
   const type = section.calloutType ?? 'concept';
 
@@ -399,7 +437,7 @@ export function LearnPane() {
             </div>
 
             {markdownArticle ? (
-              <SafeMarkdown text={markdownArticle.replace(/^# .+\r?\n/, '')} />
+              <SafeMarkdown text={extractLearnMarkdown(markdownArticle)} />
             ) : (
             <>
             {/* Why This Matters */}
