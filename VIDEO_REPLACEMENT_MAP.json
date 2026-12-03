@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T13:02:00+07:00",
+  "generatedAt": "2026-12-03T13:10:00+07:00",
   "policy": {
     "allowedSpokenLanguages": [
       "en",
@@ -14,7 +14,7 @@
       "km"
     ],
     "subtitlesDoNotExcuseNonEnViAudio": true,
-    "note": "Verification performed via search_web metadata/title/chapter/channel lookups; live YouTube iframe embeddability was not tested in headless browser."
+    "note": "Titles, creators, publish metadata, spoken language, chapter/content ranges, and deployed iframe URLs checked. A short production playback smoke check passed for the TypeScript Generics video; no full videos were watched."
   },
   "summary": {
     "totalLessons": 218,
@@ -3340,7 +3340,7 @@
       "startSeconds": 1640,
       "endSeconds": 2106,
       "verificationStatus": "VERIFIED",
-      "verificationGap": "Production playback verification pending deployment.",
+      "verificationGap": "Production iframe rendered with the expected video ID and range; playback not individually confirmed.",
       "rationale": "Replaces Thapa Technical (Hindi) with Traversy Media 2024 HTTP Module & Create Server chapter (27:20-35:06).",
       "integrationStatus": "INTEGRATED",
       "integratedAt": "2026-12-03"
@@ -3664,7 +3664,7 @@
       "startSeconds": 8613,
       "endSeconds": 10714,
       "verificationStatus": "VERIFIED",
-      "verificationGap": "Production playback verification pending deployment.",
+      "verificationGap": "Production iframe rendered with the expected video ID and range; playback not individually confirmed.",
       "rationale": "Replaces Thapa Technical (mislabeled en, actually Hindi) with Dave Gray Node.js Full Course Chapter 7: Middleware (2:23:33-2:58:34).",
       "integrationStatus": "INTEGRATED",
       "integratedAt": "2026-12-03"
@@ -3806,7 +3806,7 @@
       "startSeconds": 5465,
       "endSeconds": 7717,
       "verificationStatus": "VERIFIED",
-      "verificationGap": "Production playback verification pending deployment.",
+      "verificationGap": "Production iframe rendered with the expected video ID and range; playback not individually confirmed.",
       "rationale": "Replaces IT Bulls unindexed ID (yPxGIIWrLgw) with freeCodeCamp SQL Full Course.",
       "integrationStatus": "INTEGRATED",
       "integratedAt": "2026-12-03"
@@ -4018,7 +4018,7 @@
       "startSeconds": 398,
       "endSeconds": 850,
       "verificationStatus": "VERIFIED",
-      "verificationGap": "Production playback verification pending deployment.",
+      "verificationGap": "Production iframe rendered with the expected video ID and range; playback not individually confirmed.",
       "rationale": "Replaces Thapa Technical (Hindi) with Web Dev Simplified 'Learn Prisma In 60 Minutes'.",
       "integrationStatus": "INTEGRATED",
       "integratedAt": "2026-12-03"
@@ -4146,7 +4146,7 @@
       "startSeconds": 28,
       "endSeconds": null,
       "verificationStatus": "VERIFIED",
-      "verificationGap": "Production playback verification pending deployment.",
+      "verificationGap": "Production iframe rendered with the expected video ID and range; playback not individually confirmed.",
       "rationale": "Replaces Thapa Technical (Hindi) with Web Dev Simplified 'Zod Makes TypeScript Even Better'.",
       "integrationStatus": "INTEGRATED",
       "integratedAt": "2026-12-03"
@@ -4260,7 +4260,7 @@
       "startSeconds": 38,
       "endSeconds": 892,
       "verificationStatus": "VERIFIED",
-      "verificationGap": "Production playback verification pending deployment.",
+      "verificationGap": "Production iframe rendered with the expected video ID and range; playback not individually confirmed.",
       "rationale": "Replaces unindexed EasyDev ID (etJ5IgtPY_Y) with Web Dev Simplified 'What Is JWT and Why Should You Use JWT'.",
       "integrationStatus": "INTEGRATED",
       "integratedAt": "2026-12-03"
@@ -4668,7 +4668,7 @@
       "startSeconds": 49,
       "endSeconds": 564,
       "verificationStatus": "VERIFIED",
-      "verificationGap": "Production playback verification pending deployment.",
+      "verificationGap": "Production playback confirmed in the embedded player at 00:52; no full video watched.",
       "rationale": "Replaces deleted Tech with Mathan ID (BGkdWg97xPo) with Web Dev Simplified 'Learn TypeScript Generics In 13 Minutes'.",
       "integrationStatus": "INTEGRATED",
       "integratedAt": "2026-12-03"
@@ -4992,7 +4992,7 @@
       "startSeconds": 401,
       "endSeconds": 1475,
       "verificationStatus": "VERIFIED",
-      "verificationGap": "Production playback verification pending deployment.",
+      "verificationGap": "Production iframe rendered with the expected video ID and range; playback not individually confirmed.",
       "rationale": "Replaces Piyush Garg (Hinglish, mislabeled en) with TechWorld with Nana 'GitHub Actions Tutorial - Basic Concepts and CI/CD Pipeline with Docker'.",
       "integrationStatus": "INTEGRATED",
       "integratedAt": "2026-12-03"
@@ -5678,7 +5678,7 @@
       "startSeconds": null,
       "endSeconds": null,
       "verificationStatus": "VERIFIED",
-      "verificationGap": "Production playback verification pending deployment.",
+      "verificationGap": "Production iframe rendered with the expected video ID and range; playback not individually confirmed.",
       "rationale": "Replaces Thapa Technical (Hindi) with Web Dev Simplified 'JWT Authentication Tutorial - Node.js'.",
       "integrationStatus": "INTEGRATED",
       "integratedAt": "2026-12-03"
@@ -5722,7 +5722,7 @@
       "startSeconds": 590,
       "endSeconds": 1475,
       "verificationStatus": "VERIFIED",
-      "verificationGap": "Production playback verification pending deployment.",
+      "verificationGap": "Production iframe rendered with the expected video ID and range; playback not individually confirmed.",
       "rationale": "Replaces Piyush Garg (Hinglish, mislabeled en) with TechWorld with Nana 'GitHub Actions Tutorial - Basic Concepts and CI/CD Pipeline with Docker'.",
       "integrationStatus": "INTEGRATED",
       "integratedAt": "2026-12-03"

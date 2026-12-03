@@ -97,3 +97,10 @@
 | --- | --- | --- |
 | Integrate verified replacement videos in Modules 04, 06–10, 13, 15, 20 | DONE (10 lessons) | Curriculum validation 218/218; focused validator 3/3; full suite 21/27 with 6 sandbox bind/network failures; production playback pending |
 | Resolve remaining verified candidates | BLOCKED (3 lessons, Module 03) | Candidate content lacks reliable lesson-specific timestamp boundaries; no guessed ranges added |
+
+
+## Production playback verification — 2026-12-03
+
+| Task | Status | Evidence |
+| --- | --- | --- |
+| Production smoke check for batch 2 embeds | PARTIAL | Vercel success; Generics playback observed at 00:52; Middleware iframe rendered, playback not confirmed; remaining IDs unconfirmed |

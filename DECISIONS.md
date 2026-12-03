@@ -135,3 +135,8 @@ TypeScript lessons use real `.ts` entry files where appropriate. Node 24 sandbox
 
 - **Decision:** Integrate 10 evidence-backed replacements in one batch and preserve uncertainty explicitly. Keep three Module 03 candidates unintegrated until reliable lesson-specific timestamps are available; do not guess offsets.
 - **Validation:** Curriculum validator 218/218 and focused tests 3/3 pass. Full test run is 21/27; six failures are sandbox test-server binding and isolated-network expectations. Production playback checks remain pending deployment.
+
+
+## 2026-12-03 — Playback evidence boundary
+
+- **Decision:** Treat a rendered iframe as evidence of URL/title wiring only. Mark actual playback confirmed only when the player advances; one short playback was confirmed for TypeScript Generics. Do not claim other batch videos passed playback without that signal.

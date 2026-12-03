@@ -65,3 +65,9 @@
 - Curriculum validation passed (21 modules, 218/218 lessons); focused curriculum validator tests passed (3/3).
 - Full test suite: 21/27 passed. Six failures are environment-related in this sandbox: four API tests cannot bind a test server, and two isolated-runner tests fail their local-network/bind expectations.
 - Metadata, English audio, and chapter ranges were checked against the existing source evidence. Production playback checks for this batch are pending deployment; no full videos were watched.
+
+
+## Production playback verification — 2026-12-03
+
+- Commit `f064093` is deployed successfully to Vercel. Production displays the corrected TypeScript Generics video ID and 00:49–09:24 range; playback was observed at 00:52 in the “When To Use Generics” section.
+- The Middleware lesson rendered its expected video ID and 143:33–178:34 range. Its player controls did not expose a playback result during the short check, so the remaining new video IDs are recorded as unconfirmed for playback.
