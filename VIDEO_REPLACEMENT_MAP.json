@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T12:50:00+07:00",
+  "generatedAt": "2026-12-03T13:02:00+07:00",
   "policy": {
     "allowedSpokenLanguages": [
       "en",
@@ -32,9 +32,9 @@
     "videoPendingLessonsCount": 37,
     "verifiedKeepLessonsCount": 55,
     "likelySuitableKeepLessonsCount": 78,
-    "integratedReplacementLessonsCount": 11,
-    "integratedUniqueReplacementVideoIdsCount": 3,
-    "verifiedReplacementLessonsRemainingCount": 13
+    "integratedReplacementLessonsCount": 21,
+    "integratedUniqueReplacementVideoIdsCount": 11,
+    "verifiedReplacementLessonsRemainingCount": 3
   },
   "videos": {
     "I5oDbp_U-fQ": {
@@ -2489,12 +2489,13 @@
       "url": "https://www.youtube.com/watch?v=HXV3zeQKqGY",
       "title": "SQL Tutorial - Full Database Course for Beginners",
       "instructor": "freeCodeCamp.org (Mike Dane)",
-      "publishedAt": "2018",
+      "publishedAt": "2018-07-02",
+      "duration": "4:20:39",
       "language": "en",
       "status": "VERIFIED",
       "spokenLanguageVerified": true,
       "availabilityVerified": true,
-      "verificationNotes": "Verified via search_web with key timestamps (17:03 Creating Tables, 1:24:50 Joins); English audio."
+      "verificationNotes": "YouTube title, creator, publish date, and relevant chapter/content metadata verified; English audio."
     },
     "qw--VYLpxG4": {
       "videoId": "qw--VYLpxG4",
@@ -2525,72 +2526,62 @@
       "url": "https://www.youtube.com/watch?v=RebA5J-rlwg",
       "title": "Learn Prisma In 60 Minutes",
       "instructor": "Web Dev Simplified",
-      "publishedAt": "2022",
+      "publishedAt": "2022-07-05",
       "language": "en",
       "status": "VERIFIED",
       "spokenLanguageVerified": true,
       "availabilityVerified": true,
-      "verificationNotes": "Verified via search_web; English audio."
+      "verificationNotes": "YouTube title, creator, publish date, and relevant chapter/content metadata verified; English audio."
     },
     "9UVPk0Ulm6U": {
       "videoId": "9UVPk0Ulm6U",
       "url": "https://www.youtube.com/watch?v=9UVPk0Ulm6U",
       "title": "Zod Makes TypeScript Even Better",
       "instructor": "Web Dev Simplified",
-      "publishedAt": "2022",
+      "publishedAt": "2022-11-26",
       "language": "en",
       "status": "VERIFIED",
       "spokenLanguageVerified": true,
       "availabilityVerified": true,
-      "verificationNotes": "Verified via search_web; English audio."
+      "verificationNotes": "YouTube title, creator, publish date, and relevant chapter/content metadata verified; English audio."
     },
     "mbsmsi7l3r4": {
       "videoId": "mbsmsi7l3r4",
       "url": "https://www.youtube.com/watch?v=mbsmsi7l3r4",
       "title": "JWT Authentication Tutorial - Node.js",
       "instructor": "Web Dev Simplified",
-      "publishedAt": "2019",
+      "publishedAt": "2019-09-21",
+      "duration": "27:36",
       "language": "en",
       "status": "VERIFIED",
       "spokenLanguageVerified": true,
       "availabilityVerified": true,
-      "verificationNotes": "Verified via search_web + GitHub WebDevSimplified/JWT-Authentication; English audio."
+      "verificationNotes": "YouTube title, creator, publish date, and relevant chapter/content metadata verified; English audio."
     },
     "7Q17ubqLfaM": {
       "videoId": "7Q17ubqLfaM",
       "url": "https://www.youtube.com/watch?v=7Q17ubqLfaM",
       "title": "What Is JWT and Why Should You Use JWT",
       "instructor": "Web Dev Simplified",
-      "publishedAt": "2019",
+      "publishedAt": "2019-07-27",
+      "duration": "14:52",
       "language": "en",
       "status": "VERIFIED",
       "spokenLanguageVerified": true,
       "availabilityVerified": true,
-      "verificationNotes": "Verified via search_web; English audio."
-    },
-    "EcCTIExsqml": {
-      "videoId": "EcCTIExsqml",
-      "url": "https://www.youtube.com/watch?v=EcCTIExsqml",
-      "title": "Learn TypeScript Generics In 13 Minutes",
-      "instructor": "Web Dev Simplified",
-      "publishedAt": "2023",
-      "language": "en",
-      "status": "VERIFIED",
-      "spokenLanguageVerified": true,
-      "availabilityVerified": true,
-      "verificationNotes": "Verified via search_web; English audio."
+      "verificationNotes": "YouTube title, creator, publish date, and relevant chapter/content metadata verified; English audio."
     },
     "R8_veQiYBjI": {
       "videoId": "R8_veQiYBjI",
       "url": "https://www.youtube.com/watch?v=R8_veQiYBjI",
       "title": "GitHub Actions Tutorial - Basic Concepts and CI/CD Pipeline with Docker",
       "instructor": "TechWorld with Nana",
-      "publishedAt": "2021",
+      "publishedAt": "2020-10-08",
       "language": "en",
       "status": "VERIFIED",
       "spokenLanguageVerified": true,
       "availabilityVerified": true,
-      "verificationNotes": "Verified via search_web + DEV article; English audio."
+      "verificationNotes": "YouTube title, creator, publish date, and relevant chapter/content metadata verified; English audio."
     },
     "Gjnup-PuquQ": {
       "videoId": "Gjnup-PuquQ",
@@ -2615,6 +2606,18 @@
       "spokenLanguageVerified": true,
       "availabilityVerified": false,
       "verificationNotes": "Web Dev Simplified is English; direct ID query returned bare URL without metadata summary, so availability/embeddability needs playback check."
+    },
+    "EcCTIExsqmI": {
+      "videoId": "EcCTIExsqmI",
+      "url": "https://www.youtube.com/watch?v=EcCTIExsqmI",
+      "title": "Learn TypeScript Generics In 13 Minutes",
+      "instructor": "Web Dev Simplified",
+      "publishedAt": "2023-12-26",
+      "language": "en",
+      "status": "VERIFIED",
+      "spokenLanguageVerified": true,
+      "availabilityVerified": true,
+      "verificationNotes": "YouTube title, creator, publish date, and chapters verified; English audio."
     }
   },
   "lessons": [
@@ -3337,8 +3340,10 @@
       "startSeconds": 1640,
       "endSeconds": 2106,
       "verificationStatus": "VERIFIED",
-      "verificationGap": "Direct iframe embeddability check not performed.",
-      "rationale": "Replaces Thapa Technical (Hindi) with Traversy Media 2024 HTTP Module & Create Server chapter (27:20-35:06)."
+      "verificationGap": "Production playback verification pending deployment.",
+      "rationale": "Replaces Thapa Technical (Hindi) with Traversy Media 2024 HTTP Module & Create Server chapter (27:20-35:06).",
+      "integrationStatus": "INTEGRATED",
+      "integratedAt": "2026-12-03"
     },
     {
       "lessonId": "http-native-fetch-client",
@@ -3659,8 +3664,10 @@
       "startSeconds": 8613,
       "endSeconds": 10714,
       "verificationStatus": "VERIFIED",
-      "verificationGap": "Direct iframe embeddability check not performed.",
-      "rationale": "Replaces Thapa Technical (mislabeled en, actually Hindi) with Dave Gray Node.js Full Course Chapter 7: Middleware (2:23:33-2:58:34)."
+      "verificationGap": "Production playback verification pending deployment.",
+      "rationale": "Replaces Thapa Technical (mislabeled en, actually Hindi) with Dave Gray Node.js Full Course Chapter 7: Middleware (2:23:33-2:58:34).",
+      "integrationStatus": "INTEGRATED",
+      "integratedAt": "2026-12-03"
     },
     {
       "lessonId": "middleware-validation-factory",
@@ -3796,11 +3803,13 @@
       "action": "REPLACE",
       "originalVideoId": "yPxGIIWrLgw",
       "replacementVideoId": "HXV3zeQKqGY",
-      "startSeconds": null,
-      "endSeconds": null,
+      "startSeconds": 5465,
+      "endSeconds": 7717,
       "verificationStatus": "VERIFIED",
-      "verificationGap": "Exact chapter offsets for INSERT/SELECT/UPDATE/DELETE within HXV3zeQKqGY need playback check.",
-      "rationale": "Replaces IT Bulls unindexed ID (yPxGIIWrLgw) with freeCodeCamp SQL Full Course."
+      "verificationGap": "Production playback verification pending deployment.",
+      "rationale": "Replaces IT Bulls unindexed ID (yPxGIIWrLgw) with freeCodeCamp SQL Full Course.",
+      "integrationStatus": "INTEGRATED",
+      "integratedAt": "2026-12-03"
     },
     {
       "lessonId": "sql-ddl-constraints-types",
@@ -4006,11 +4015,13 @@
       "action": "REPLACE",
       "originalVideoId": "-_nz4q_Cyr4",
       "replacementVideoId": "RebA5J-rlwg",
-      "startSeconds": null,
-      "endSeconds": null,
+      "startSeconds": 398,
+      "endSeconds": 850,
       "verificationStatus": "VERIFIED",
-      "verificationGap": "Covers Prisma 4/5 conventions; Prisma 7/modern updates supplemented in Learn. Direct iframe embed check not run.",
-      "rationale": "Replaces Thapa Technical (Hindi) with Web Dev Simplified 'Learn Prisma In 60 Minutes'."
+      "verificationGap": "Production playback verification pending deployment.",
+      "rationale": "Replaces Thapa Technical (Hindi) with Web Dev Simplified 'Learn Prisma In 60 Minutes'.",
+      "integrationStatus": "INTEGRATED",
+      "integratedAt": "2026-12-03"
     },
     {
       "lessonId": "rest-filtering-sorting-query-builder",
@@ -4132,11 +4143,13 @@
       "action": "REPLACE",
       "originalVideoId": "ogVEqykJs_o",
       "replacementVideoId": "9UVPk0Ulm6U",
-      "startSeconds": null,
+      "startSeconds": 28,
       "endSeconds": null,
       "verificationStatus": "VERIFIED",
-      "verificationGap": "Direct iframe embeddability check not performed.",
-      "rationale": "Replaces Thapa Technical (Hindi) with Web Dev Simplified 'Zod Makes TypeScript Even Better'."
+      "verificationGap": "Production playback verification pending deployment.",
+      "rationale": "Replaces Thapa Technical (Hindi) with Web Dev Simplified 'Zod Makes TypeScript Even Better'.",
+      "integrationStatus": "INTEGRATED",
+      "integratedAt": "2026-12-03"
     },
     {
       "lessonId": "zod-v4-schema-validation",
@@ -4244,11 +4257,13 @@
       "action": "REPLACE",
       "originalVideoId": "etJ5IgtPY_Y",
       "replacementVideoId": "7Q17ubqLfaM",
-      "startSeconds": null,
-      "endSeconds": null,
+      "startSeconds": 38,
+      "endSeconds": 892,
       "verificationStatus": "VERIFIED",
-      "verificationGap": "Direct iframe embeddability check not performed.",
-      "rationale": "Replaces unindexed EasyDev ID (etJ5IgtPY_Y) with Web Dev Simplified 'What Is JWT and Why Should You Use JWT'."
+      "verificationGap": "Production playback verification pending deployment.",
+      "rationale": "Replaces unindexed EasyDev ID (etJ5IgtPY_Y) with Web Dev Simplified 'What Is JWT and Why Should You Use JWT'.",
+      "integrationStatus": "INTEGRATED",
+      "integratedAt": "2026-12-03"
     },
     {
       "lessonId": "auth-oauth2-oidc-google-github",
@@ -4649,12 +4664,14 @@
       "title": "Tạo kiểu tái sử dụng",
       "action": "REPLACE",
       "originalVideoId": "BGkdWg97xPo",
-      "replacementVideoId": "EcCTIExsqml",
-      "startSeconds": null,
-      "endSeconds": null,
+      "replacementVideoId": "EcCTIExsqmI",
+      "startSeconds": 49,
+      "endSeconds": 564,
       "verificationStatus": "VERIFIED",
-      "verificationGap": "Direct iframe embeddability check not performed.",
-      "rationale": "Replaces deleted Tech with Mathan ID (BGkdWg97xPo) with Web Dev Simplified 'Learn TypeScript Generics In 13 Minutes'."
+      "verificationGap": "Production playback verification pending deployment.",
+      "rationale": "Replaces deleted Tech with Mathan ID (BGkdWg97xPo) with Web Dev Simplified 'Learn TypeScript Generics In 13 Minutes'.",
+      "integrationStatus": "INTEGRATED",
+      "integratedAt": "2026-12-03"
     },
     {
       "lessonId": "ts-migration-express-lab",
@@ -4972,11 +4989,13 @@
       "action": "REPLACE",
       "originalVideoId": "y7S2oSjJ8PA",
       "replacementVideoId": "R8_veQiYBjI",
-      "startSeconds": null,
-      "endSeconds": null,
+      "startSeconds": 401,
+      "endSeconds": 1475,
       "verificationStatus": "VERIFIED",
-      "verificationGap": "Demo uses Gradle/Docker rather than Node.js specifically, though GitHub Actions YAML, runners, and Docker CI/CD concepts apply directly.",
-      "rationale": "Replaces Piyush Garg (Hinglish, mislabeled en) with TechWorld with Nana 'GitHub Actions Tutorial - Basic Concepts and CI/CD Pipeline with Docker'."
+      "verificationGap": "Production playback verification pending deployment.",
+      "rationale": "Replaces Piyush Garg (Hinglish, mislabeled en) with TechWorld with Nana 'GitHub Actions Tutorial - Basic Concepts and CI/CD Pipeline with Docker'.",
+      "integrationStatus": "INTEGRATED",
+      "integratedAt": "2026-12-03"
     },
     {
       "lessonId": "prod-healthchecks-graceful-shutdown",
@@ -5659,8 +5678,10 @@
       "startSeconds": null,
       "endSeconds": null,
       "verificationStatus": "VERIFIED",
-      "verificationGap": "Covers JWT access/refresh auth in Node.js; RBAC & Zod validation supplemented in Learn.",
-      "rationale": "Replaces Thapa Technical (Hindi) with Web Dev Simplified 'JWT Authentication Tutorial - Node.js'."
+      "verificationGap": "Production playback verification pending deployment.",
+      "rationale": "Replaces Thapa Technical (Hindi) with Web Dev Simplified 'JWT Authentication Tutorial - Node.js'.",
+      "integrationStatus": "INTEGRATED",
+      "integratedAt": "2026-12-03"
     },
     {
       "lessonId": "capstone-automated-test-suite",
@@ -5698,11 +5719,13 @@
       "action": "REPLACE",
       "originalVideoId": "y7S2oSjJ8PA",
       "replacementVideoId": "R8_veQiYBjI",
-      "startSeconds": null,
-      "endSeconds": null,
+      "startSeconds": 590,
+      "endSeconds": 1475,
       "verificationStatus": "VERIFIED",
-      "verificationGap": "Direct iframe embeddability check not performed.",
-      "rationale": "Replaces Piyush Garg (Hinglish, mislabeled en) with TechWorld with Nana 'GitHub Actions Tutorial - Basic Concepts and CI/CD Pipeline with Docker'."
+      "verificationGap": "Production playback verification pending deployment.",
+      "rationale": "Replaces Piyush Garg (Hinglish, mislabeled en) with TechWorld with Nana 'GitHub Actions Tutorial - Basic Concepts and CI/CD Pipeline with Docker'.",
+      "integrationStatus": "INTEGRATED",
+      "integratedAt": "2026-12-03"
     },
     {
       "lessonId": "capstone-security-logging-shutdown",

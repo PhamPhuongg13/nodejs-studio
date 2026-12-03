@@ -82,16 +82,18 @@
     }
   ],
   "video": {
-    "videoId": "-_nz4q_Cyr4",
-    "url": "https://www.youtube.com/watch?v=-_nz4q_Cyr4",
-    "title": "Prisma ORM in One Video: Setup, Migrations, CRUD & Best Practices",
-    "instructor": "Thapa Technical",
-    "publishedAt": "Chưa xác minh",
+    "videoId": "RebA5J-rlwg",
+    "url": "https://www.youtube.com/watch?v=RebA5J-rlwg",
+    "title": "Learn Prisma In 60 Minutes",
+    "instructor": "Web Dev Simplified",
+    "publishedAt": "2022-07-05",
     "duration": "Chưa xác minh",
-    "language": "hi",
+    "language": "en",
     "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+    "verificationLevel": "CONTENT_REVIEWED",
+    "selectionReason": "6:38–14:10 covers schema/model setup, migrations, and Prisma Client; Prisma 7 details remain in Learn.",
+    "startSeconds": 398,
+    "endSeconds": 850
   },
   "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
   "codeExercises": [

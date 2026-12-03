@@ -76,16 +76,18 @@
     }
   ],
   "video": {
-    "videoId": "y7S2oSjJ8PA",
-    "url": "https://www.youtube.com/watch?v=y7S2oSjJ8PA",
-    "title": "GitHub Actions Tutorial - Deploy Node.js Application with CI CD",
-    "instructor": "Piyush Garg",
-    "publishedAt": "2024-05-01",
-    "duration": "33:25",
+    "videoId": "R8_veQiYBjI",
+    "url": "https://www.youtube.com/watch?v=R8_veQiYBjI",
+    "title": "GitHub Actions Tutorial - Basic Concepts and CI/CD Pipeline with Docker",
+    "instructor": "TechWorld with Nana",
+    "publishedAt": "2020-10-08",
+    "duration": "Chưa xác minh",
     "language": "en",
-    "subtitlesAvailable": true,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Hướng dẫn xây dựng quy trình CI/CD GitHub Actions hoàn chỉnh cho ứng dụng Node.js."
+    "subtitlesAvailable": false,
+    "verificationLevel": "CONTENT_REVIEWED",
+    "selectionReason": "9:50–24:35 covers CI workflow syntax, runner, and Docker image build/push; demo project is Java/Gradle.",
+    "startSeconds": 590,
+    "endSeconds": 1475
   },
   "videoSelectionReason": "Minh họa rõ cách kết nối test, build Docker và kiểm soát chất lượng trên GitHub Actions CI.",
   "codeExercises": [

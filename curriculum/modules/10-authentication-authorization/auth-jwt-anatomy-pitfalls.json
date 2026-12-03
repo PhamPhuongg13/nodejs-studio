@@ -82,16 +82,18 @@
     }
   ],
   "video": {
-    "videoId": "etJ5IgtPY_Y",
-    "url": "https://www.youtube.com/watch?v=etJ5IgtPY_Y",
-    "title": "JWT Explained Simply | JSON Web Token Architecture, Flow & Security Pitfalls",
-    "instructor": "EasyDev",
-    "publishedAt": "Chưa xác minh",
-    "duration": "Chưa xác minh",
+    "videoId": "7Q17ubqLfaM",
+    "url": "https://www.youtube.com/watch?v=7Q17ubqLfaM",
+    "title": "What Is JWT and Why Should You Use JWT",
+    "instructor": "Web Dev Simplified",
+    "publishedAt": "2019-07-27",
+    "duration": "14:52",
     "language": "en",
     "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+    "verificationLevel": "CONTENT_REVIEWED",
+    "selectionReason": "0:38–14:52 explains JWT structure, signatures, use cases, and comparison with sessions.",
+    "startSeconds": 38,
+    "endSeconds": 892
   },
   "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
   "codeExercises": [

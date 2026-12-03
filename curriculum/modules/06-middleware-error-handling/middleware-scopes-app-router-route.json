@@ -76,16 +76,18 @@
     }
   ],
   "video": {
-    "videoId": "VbwWM4kFwk4",
-    "url": "https://www.youtube.com/watch?v=VbwWM4kFwk4",
-    "title": "Express Router Separating routes in separate modules",
-    "instructor": "Thapa Technical",
-    "publishedAt": "Chưa xác minh",
-    "duration": "Chưa xác minh",
+    "videoId": "f2EqECiTBL8",
+    "url": "https://www.youtube.com/watch?v=f2EqECiTBL8",
+    "title": "Node.js Full Course for Beginners | Complete All-in-One Tutorial | 7 Hours",
+    "instructor": "Dave Gray",
+    "publishedAt": "2021-12-03",
+    "duration": "6:50:42",
     "language": "en",
     "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+    "verificationLevel": "CONTENT_REVIEWED",
+    "selectionReason": "Chapter 7, 2:23:33–2:58:34, covers Express middleware.",
+    "startSeconds": 8613,
+    "endSeconds": 10714
   },
   "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
   "codeExercises": [

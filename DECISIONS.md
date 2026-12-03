@@ -129,3 +129,9 @@ TypeScript lessons use real `.ts` entry files where appropriate. Node 24 sandbox
 - Integrate only `VERIFIED` replacements with specific lesson IDs and supported timestamp ranges; use whole-video playback only when the lesson fits the complete video.
 - Reuse existing chapter evidence for `32M1al-Y6Ag`; record integration status in the mapping so later batches skip completed rows.
 - Keep Module 03 candidates out of this batch while timestamp evidence is missing. Preserve Learn, UI, Code, Quiz, and database content.
+
+
+## 2026-12-03 — Video Audit & Replacement batch 2
+
+- **Decision:** Integrate 10 evidence-backed replacements in one batch and preserve uncertainty explicitly. Keep three Module 03 candidates unintegrated until reliable lesson-specific timestamps are available; do not guess offsets.
+- **Validation:** Curriculum validator 218/218 and focused tests 3/3 pass. Full test run is 21/27; six failures are sandbox test-server binding and isolated-network expectations. Production playback checks remain pending deployment.

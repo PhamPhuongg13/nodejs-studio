@@ -82,16 +82,18 @@
     }
   ],
   "video": {
-    "videoId": "yPxGIIWrLgw",
-    "url": "https://www.youtube.com/watch?v=yPxGIIWrLgw",
-    "title": "SQL DML Tutorial - CRUD, SELECT, INSERT, UPDATE, DELETE with Examples",
-    "instructor": "IT Bulls",
-    "publishedAt": "Chưa xác minh",
-    "duration": "Chưa xác minh",
+    "videoId": "HXV3zeQKqGY",
+    "url": "https://www.youtube.com/watch?v=HXV3zeQKqGY",
+    "title": "SQL Tutorial - Full Database Course for Beginners",
+    "instructor": "freeCodeCamp.org (Mike Dane)",
+    "publishedAt": "2018-07-02",
+    "duration": "4:20:39",
     "language": "en",
     "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+    "verificationLevel": "CONTENT_REVIEWED",
+    "selectionReason": "1:31:05–2:08:37 covers inserting data, update/delete, and basic queries.",
+    "startSeconds": 5465,
+    "endSeconds": 7717
   },
   "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
   "codeExercises": [

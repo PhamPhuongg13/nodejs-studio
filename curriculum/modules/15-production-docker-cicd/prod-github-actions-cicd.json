@@ -63,16 +63,18 @@
     }
   ],
   "video": {
-    "videoId": "y7S2oSjJ8PA",
-    "url": "https://www.youtube.com/watch?v=y7S2oSjJ8PA",
-    "title": "GitHub Actions Tutorial - Deploy Node.js Application with CI CD and GitHub Actions",
-    "instructor": "Piyush Garg",
-    "publishedAt": "2026-12-02 catalog verification; publication date not recorded",
-    "duration": "33:25",
+    "videoId": "R8_veQiYBjI",
+    "url": "https://www.youtube.com/watch?v=R8_veQiYBjI",
+    "title": "GitHub Actions Tutorial - Basic Concepts and CI/CD Pipeline with Docker",
+    "instructor": "TechWorld with Nana",
+    "publishedAt": "2020-10-08",
+    "duration": "Chưa xác minh",
     "language": "en",
     "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video đã được ghi trong catalog và minh họa chủ đề ci; phần cập nhật dùng tài liệu chính thức."
+    "verificationLevel": "CONTENT_REVIEWED",
+    "selectionReason": "6:41–24:35 covers GitHub Actions CI/CD, runners, and Docker image publishing; demo project is Java/Gradle.",
+    "startSeconds": 401,
+    "endSeconds": 1475
   },
   "videoSelectionReason": "Catalog xác nhận metadata của video; bài học bổ sung thực hành Node 24+/Express 5 bằng tài liệu chính thức.",
   "codeExercises": [

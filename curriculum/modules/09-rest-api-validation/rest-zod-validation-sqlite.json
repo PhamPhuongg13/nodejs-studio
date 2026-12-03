@@ -111,16 +111,17 @@
     }
   ],
   "video": {
-    "videoId": "ogVEqykJs_o",
-    "url": "https://www.youtube.com/watch?v=ogVEqykJs_o",
-    "title": "Zod Validation in Node.js – Secure Forms, Handle Errors & Improve UX!",
-    "instructor": "Thapa Technical",
-    "publishedAt": "2025-03-10",
-    "duration": "21:37",
-    "language": "hi",
-    "subtitlesAvailable": true,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video thuộc series Node.js 2025 hướng dẫn chi tiết cách tạo schema Zod, sử dụng safeParse() và format thông báo lỗi sạch cho Node.js API."
+    "videoId": "9UVPk0Ulm6U",
+    "url": "https://www.youtube.com/watch?v=9UVPk0Ulm6U",
+    "title": "Zod Makes TypeScript Even Better",
+    "instructor": "Web Dev Simplified",
+    "publishedAt": "2022-11-26",
+    "duration": "Chưa xác minh",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "CONTENT_REVIEWED",
+    "selectionReason": "Starts at 00:28, where the video introduces Zod; SQLite details remain in Learn.",
+    "startSeconds": 28
   },
   "videoSelectionReason": "Video hướng dẫn trực quan cách thiết lập Zod schemas và safeParse() trong Node.js 2025; phần Cập nhật hiện đại (Node 24+) mở rộng sang Zod v4 và tích hợp thẳng với built-in node:sqlite DatabaseSync prepared statements.",
   "codeExercises": [

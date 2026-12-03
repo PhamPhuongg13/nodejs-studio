@@ -76,16 +76,18 @@
     }
   ],
   "video": {
-    "videoId": "FsLW4v9Jk5A",
-    "url": "https://www.youtube.com/watch?v=FsLW4v9Jk5A",
-    "title": "Creating a Web Server in Node.js (HTTP Module)",
-    "instructor": "Thapa Technical",
-    "publishedAt": "Chưa xác minh",
-    "duration": "Chưa xác minh",
-    "language": "hi",
+    "videoId": "32M1al-Y6Ag",
+    "url": "https://www.youtube.com/watch?v=32M1al-Y6Ag",
+    "title": "Node.js Crash Course",
+    "instructor": "Traversy Media",
+    "publishedAt": "2024-04",
+    "duration": "2:06:34",
+    "language": "en",
     "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+    "verificationLevel": "CONTENT_REVIEWED",
+    "selectionReason": "Chapter 27:20–35:06 covers the Node HTTP module and creating a server.",
+    "startSeconds": 1640,
+    "endSeconds": 2106
   },
   "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
   "codeExercises": [

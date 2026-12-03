@@ -75,16 +75,18 @@
     }
   ],
   "video": {
-    "videoId": "BGkdWg97xPo",
-    "url": "https://www.youtube.com/watch?v=BGkdWg97xPo",
-    "title": "TypeScript Utility Types Explained Simply",
-    "instructor": "Tech with Mathan ",
-    "publishedAt": "Chưa xác minh",
+    "videoId": "EcCTIExsqmI",
+    "url": "https://www.youtube.com/watch?v=EcCTIExsqmI",
+    "title": "Learn TypeScript Generics In 13 Minutes",
+    "instructor": "Web Dev Simplified",
+    "publishedAt": "2023-12-26",
     "duration": "Chưa xác minh",
     "language": "en",
     "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+    "verificationLevel": "CONTENT_REVIEWED",
+    "selectionReason": "0:49–9:24 covers generic use and types; utility types remain in Learn.",
+    "startSeconds": 49,
+    "endSeconds": 564
   },
   "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
   "codeExercises": [

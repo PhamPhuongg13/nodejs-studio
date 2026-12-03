@@ -57,3 +57,11 @@
 - Replacement IDs: `R8rmfD9Y5-c`, `32M1al-Y6Ag`, and `ENrzD9HAZK4`. Traversy chapter ranges reuse the existing audit and source-repository timestamps; Fireship metadata and short playback were checked.
 - Validation: 218/218 lesson JSONs pass; focused validator tests 3/3 pass. Full suite: 21/27 pass; 6 server/sandbox tests could not bind under the execution environment.
 - No Learn, UI, Code, Quiz, database, or lesson progress fields changed.
+
+
+## Video Audit & Replacement — 2026-12-03 batch 2
+
+- Integrated 10 verified replacements across Modules 04, 06–10, 13, 15, and 20. Mapping records 21/24 verified replacement lessons integrated across 11 unique replacement video IDs; 3 Module 03 candidates remain unintegrated because lesson-specific timestamps are not established.
+- Curriculum validation passed (21 modules, 218/218 lessons); focused curriculum validator tests passed (3/3).
+- Full test suite: 21/27 passed. Six failures are environment-related in this sandbox: four API tests cannot bind a test server, and two isolated-runner tests fail their local-network/bind expectations.
+- Metadata, English audio, and chapter ranges were checked against the existing source evidence. Production playback checks for this batch are pending deployment; no full videos were watched.

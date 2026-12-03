@@ -89,3 +89,11 @@
 | Validation | DONE | 218/218 curriculum rows; focused tests 3/3 |
 | Full suite | PARTIAL (21/27) | 6 failures require localhost/sandbox binds blocked by execution environment |
 | Modules 03+ | NOT INTEGRATED | Candidate timestamps/evidence incomplete |
+
+
+## Video Audit & Replacement — 2026-12-03 batch 2
+
+| Task | Status | Evidence |
+| --- | --- | --- |
+| Integrate verified replacement videos in Modules 04, 06–10, 13, 15, 20 | DONE (10 lessons) | Curriculum validation 218/218; focused validator 3/3; full suite 21/27 with 6 sandbox bind/network failures; production playback pending |
+| Resolve remaining verified candidates | BLOCKED (3 lessons, Module 03) | Candidate content lacks reliable lesson-specific timestamp boundaries; no guessed ranges added |

@@ -77,16 +77,16 @@
     }
   ],
   "video": {
-    "videoId": "5qPQXftnlZA",
-    "url": "https://www.youtube.com/watch?v=5qPQXftnlZA",
-    "title": "Hybrid Authentication: Sessions + JWT (Access & Refresh Token)",
-    "instructor": "Thapa Technical",
-    "publishedAt": "2025-03-01",
-    "duration": "17:54",
-    "language": "hi",
-    "subtitlesAvailable": true,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Giải thích kiến trúc Access + Refresh Token rotation và thu hồi phiên khi phát hiện bất thường."
+    "videoId": "mbsmsi7l3r4",
+    "url": "https://www.youtube.com/watch?v=mbsmsi7l3r4",
+    "title": "JWT Authentication Tutorial - Node.js",
+    "instructor": "Web Dev Simplified",
+    "publishedAt": "2019-09-21",
+    "duration": "27:36",
+    "language": "en",
+    "subtitlesAvailable": false,
+    "verificationLevel": "CONTENT_REVIEWED",
+    "selectionReason": "Full video covers Node.js JWT access/refresh auth; RBAC and validation remain in Learn."
   },
   "videoSelectionReason": "Hướng dẫn kiến trúc kết hợp ngắn hạn JWT Access Token và Refresh Token có khả năng thu hồi trong database.",
   "codeExercises": [
