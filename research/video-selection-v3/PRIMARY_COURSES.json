@@ -1,0 +1,1968 @@
+{
+  "generatedAt": "2026-12-03T09:11:37.513Z",
+  "totalPrimaryCourses": 14,
+  "courses": [
+    {
+      "courseId": "ace-nodejs-2026",
+      "courseTitle": "Node JS Full Course 2026 | Complete Backend Development Course | 17 Hours",
+      "instructor": "Sangam Mukherjee",
+      "videoId": "XdH3gpcwnoA",
+      "url": "https://www.youtube.com/watch?v=XdH3gpcwnoA",
+      "language": "en",
+      "publicationDate": "2026-07-13",
+      "popularity": {
+        "views": 203088
+      },
+      "durationSeconds": 61613,
+      "playableInEmbed": true,
+      "scope": "Node.js Core, HTTP, PostgreSQL/SQL, Express, Auth/JWT/OAuth, Redis, Multer, BullMQ, Docker Compose",
+      "chapterCount": 98,
+      "chapters": [
+        {
+          "startSeconds": 0,
+          "title": "Introduction",
+          "endSeconds": 306
+        },
+        {
+          "startSeconds": 306,
+          "title": "Node.js installation, npm, package.json, and scripts",
+          "endSeconds": 2125
+        },
+        {
+          "startSeconds": 2125,
+          "title": "tsconfig.json file",
+          "endSeconds": 2402
+        },
+        {
+          "startSeconds": 2402,
+          "title": "Process object",
+          "endSeconds": 3351
+        },
+        {
+          "startSeconds": 3351,
+          "title": "Crypto module",
+          "endSeconds": 4313
+        },
+        {
+          "startSeconds": 4313,
+          "title": "OS module",
+          "endSeconds": 4706
+        },
+        {
+          "startSeconds": 4706,
+          "title": "Path module",
+          "endSeconds": 5483
+        },
+        {
+          "startSeconds": 5483,
+          "title": "Timers module: setTimeout, setInterval, and setImmediate",
+          "endSeconds": 6554
+        },
+        {
+          "startSeconds": 6554,
+          "title": "Callbacks",
+          "endSeconds": 7202
+        },
+        {
+          "startSeconds": 7202,
+          "title": "Promises and async/await",
+          "endSeconds": 7761
+        },
+        {
+          "startSeconds": 7761,
+          "title": "File system: synchronous APIs",
+          "endSeconds": 8782
+        },
+        {
+          "startSeconds": 8782,
+          "title": "File system: callback APIs",
+          "endSeconds": 9198
+        },
+        {
+          "startSeconds": 9198,
+          "title": "File system: Promise APIs",
+          "endSeconds": 9392
+        },
+        {
+          "startSeconds": 9392,
+          "title": "Buffers",
+          "endSeconds": 10112
+        },
+        {
+          "startSeconds": 10112,
+          "title": "Node.js URL module",
+          "endSeconds": 10599
+        },
+        {
+          "startSeconds": 10599,
+          "title": "EventEmitter: listeners, on, emit, and once",
+          "endSeconds": 11269
+        },
+        {
+          "startSeconds": 11269,
+          "title": "Streams",
+          "endSeconds": 12127
+        },
+        {
+          "startSeconds": 12127,
+          "title": "Node.js HTTP module introduction",
+          "endSeconds": 12536
+        },
+        {
+          "startSeconds": 12536,
+          "title": "Basic HTTP server",
+          "endSeconds": 13440
+        },
+        {
+          "startSeconds": 13440,
+          "title": "HTTP routing concepts",
+          "endSeconds": 13977
+        },
+        {
+          "startSeconds": 13977,
+          "title": "Reading the request body in plain Node.js",
+          "endSeconds": 14751
+        },
+        {
+          "startSeconds": 14751,
+          "title": "Working with JSON response data",
+          "endSeconds": 15316
+        },
+        {
+          "startSeconds": 15316,
+          "title": "Working with external APIs and AbortController",
+          "endSeconds": 16340
+        },
+        {
+          "startSeconds": 16340,
+          "title": "Node.js runtime internals",
+          "endSeconds": 17062
+        },
+        {
+          "startSeconds": 17062,
+          "title": "V8 engine",
+          "endSeconds": 17439
+        },
+        {
+          "startSeconds": 17439,
+          "title": "libuv",
+          "endSeconds": 17905
+        },
+        {
+          "startSeconds": 17905,
+          "title": "Blocking vs. non-blocking",
+          "endSeconds": 18155
+        },
+        {
+          "startSeconds": 18155,
+          "title": "Cluster module",
+          "endSeconds": 18425
+        },
+        {
+          "startSeconds": 18425,
+          "title": "PostgreSQL introduction",
+          "endSeconds": 18540
+        },
+        {
+          "startSeconds": 18540,
+          "title": "PostgreSQL installation, setup, and database basics",
+          "endSeconds": 19480
+        },
+        {
+          "startSeconds": 19480,
+          "title": "Creating a new database",
+          "endSeconds": 20030
+        },
+        {
+          "startSeconds": 20030,
+          "title": "Creating a schema",
+          "endSeconds": 20434
+        },
+        {
+          "startSeconds": 20434,
+          "title": "Creating a table",
+          "endSeconds": 21011
+        },
+        {
+          "startSeconds": 21011,
+          "title": "SQL data types",
+          "endSeconds": 21540
+        },
+        {
+          "startSeconds": 21540,
+          "title": "Other SQL data types",
+          "endSeconds": 22049
+        },
+        {
+          "startSeconds": 22049,
+          "title": "NULL, empty string, and zero values",
+          "endSeconds": 22533
+        },
+        {
+          "startSeconds": 22533,
+          "title": "Constraints",
+          "endSeconds": 23103
+        },
+        {
+          "startSeconds": 23103,
+          "title": "Primary key concept",
+          "endSeconds": 23412
+        },
+        {
+          "startSeconds": 23412,
+          "title": "SQL concepts base file",
+          "endSeconds": 23783
+        },
+        {
+          "startSeconds": 23783,
+          "title": "Insert a single row",
+          "endSeconds": 24098
+        },
+        {
+          "startSeconds": 24098,
+          "title": "Insert multiple rows",
+          "endSeconds": 24281
+        },
+        {
+          "startSeconds": 24281,
+          "title": "Select specific columns",
+          "endSeconds": 24624
+        },
+        {
+          "startSeconds": 24624,
+          "title": "WHERE basic filters",
+          "endSeconds": 24835
+        },
+        {
+          "startSeconds": 24835,
+          "title": "AND, OR, and NOT filters",
+          "endSeconds": 25410
+        },
+        {
+          "startSeconds": 25410,
+          "title": "LIKE pattern matching",
+          "endSeconds": 25771
+        },
+        {
+          "startSeconds": 25771,
+          "title": "IN, NOT IN, and BETWEEN",
+          "endSeconds": 26175
+        },
+        {
+          "startSeconds": 26175,
+          "title": "NULL and NOT NULL",
+          "endSeconds": 26408
+        },
+        {
+          "startSeconds": 26408,
+          "title": "ORDER BY",
+          "endSeconds": 26549
+        },
+        {
+          "startSeconds": 26549,
+          "title": "LIMIT, OFFSET, and pagination",
+          "endSeconds": 26951
+        },
+        {
+          "startSeconds": 26951,
+          "title": "Update a single row",
+          "endSeconds": 27144
+        },
+        {
+          "startSeconds": 27144,
+          "title": "Update multiple rows",
+          "endSeconds": 27375
+        },
+        {
+          "startSeconds": 27375,
+          "title": "Delete rows",
+          "endSeconds": 27526
+        },
+        {
+          "startSeconds": 27526,
+          "title": "RETURNING after INSERT, UPDATE, and DELETE",
+          "endSeconds": 27869
+        },
+        {
+          "startSeconds": 27869,
+          "title": "Relationships and seeding tables/data",
+          "endSeconds": 28703
+        },
+        {
+          "startSeconds": 28703,
+          "title": "Foreign keys",
+          "endSeconds": 28958
+        },
+        {
+          "startSeconds": 28958,
+          "title": "One-to-many relationships",
+          "endSeconds": 29399
+        },
+        {
+          "startSeconds": 29399,
+          "title": "INNER JOIN",
+          "endSeconds": 29705
+        },
+        {
+          "startSeconds": 29705,
+          "title": "LEFT JOIN",
+          "endSeconds": 30063
+        },
+        {
+          "startSeconds": 30063,
+          "title": "Many-to-many relationships",
+          "endSeconds": 30508
+        },
+        {
+          "startSeconds": 30508,
+          "title": "Table aliases",
+          "endSeconds": 30846
+        },
+        {
+          "startSeconds": 30846,
+          "title": "Aggregate functions",
+          "endSeconds": 31249
+        },
+        {
+          "startSeconds": 31249,
+          "title": "GROUP BY and HAVING",
+          "endSeconds": 31687
+        },
+        {
+          "startSeconds": 31687,
+          "title": "COUNT DISTINCT",
+          "endSeconds": 32021
+        },
+        {
+          "startSeconds": 32021,
+          "title": "Subqueries",
+          "endSeconds": 32280
+        },
+        {
+          "startSeconds": 32280,
+          "title": "Indexes: concept only",
+          "endSeconds": 32898
+        },
+        {
+          "startSeconds": 32898,
+          "title": "Transactions",
+          "endSeconds": 33245
+        },
+        {
+          "startSeconds": 33245,
+          "title": "Express setup, Pino logger, and folder structure",
+          "endSeconds": 35366
+        },
+        {
+          "startSeconds": 35366,
+          "title": "CORS, Express routing, health route, and Express server setup",
+          "endSeconds": 36073
+        },
+        {
+          "startSeconds": 36073,
+          "title": "Docker Compose setup, database migration creation, and SQL table schemas",
+          "endSeconds": 37019
+        },
+        {
+          "startSeconds": 37019,
+          "title": "Database migration script implementation",
+          "endSeconds": 38393
+        },
+        {
+          "startSeconds": 38393,
+          "title": "Error handler and registration/login flow overview",
+          "endSeconds": 38832
+        },
+        {
+          "startSeconds": 38832,
+          "title": "User registration flow",
+          "endSeconds": 40496
+        },
+        {
+          "startSeconds": 40496,
+          "title": "User login flow and JWT authentication",
+          "endSeconds": 41601
+        },
+        {
+          "startSeconds": 41601,
+          "title": "Authentication and admin middleware, and fetching current user information",
+          "endSeconds": 42493
+        },
+        {
+          "startSeconds": 42493,
+          "title": "User tasks CRUD implementation",
+          "endSeconds": 45012
+        },
+        {
+          "startSeconds": 45012,
+          "title": "Admin: fetch all tasks, search, filter, and update task status",
+          "endSeconds": 46978
+        },
+        {
+          "startSeconds": 46978,
+          "title": "Redis introduction",
+          "endSeconds": 47158
+        },
+        {
+          "startSeconds": 47158,
+          "title": "Project overview",
+          "endSeconds": 47435
+        },
+        {
+          "startSeconds": 47435,
+          "title": "Installing Redis, what Redis is, and why we need it",
+          "endSeconds": 47936
+        },
+        {
+          "startSeconds": 47936,
+          "title": "Redis data types",
+          "endSeconds": 47971
+        },
+        {
+          "startSeconds": 47971,
+          "title": "Strings",
+          "endSeconds": 48463
+        },
+        {
+          "startSeconds": 48463,
+          "title": "Hashes",
+          "endSeconds": 48696
+        },
+        {
+          "startSeconds": 48696,
+          "title": "Lists",
+          "endSeconds": 48928
+        },
+        {
+          "startSeconds": 48928,
+          "title": "Sets",
+          "endSeconds": 49388
+        },
+        {
+          "startSeconds": 49388,
+          "title": "TTL",
+          "endSeconds": 49651
+        },
+        {
+          "startSeconds": 49651,
+          "title": "Connecting Redis to a Node.js project and setting up the Redis client",
+          "endSeconds": 50137
+        },
+        {
+          "startSeconds": 50137,
+          "title": "Redis caching, cache-aside pattern, stale cache, and cache invalidation",
+          "endSeconds": 50588
+        },
+        {
+          "startSeconds": 50588,
+          "title": "Redis caching example implementation",
+          "endSeconds": 51323
+        },
+        {
+          "startSeconds": 51323,
+          "title": "Caching implementation in the Node.js project",
+          "endSeconds": 52973
+        },
+        {
+          "startSeconds": 52973,
+          "title": "Implementing rate limiting with Redis",
+          "endSeconds": 53733
+        },
+        {
+          "startSeconds": 53733,
+          "title": "Redis Pub/Sub concept and example implementation",
+          "endSeconds": 54457
+        },
+        {
+          "startSeconds": 54457,
+          "title": "Redis Pub/Sub implementation in the Node.js project",
+          "endSeconds": 55284
+        },
+        {
+          "startSeconds": 55284,
+          "title": "File upload flow, Cloudinary setup, Multer, and Redis Docker Compose setup",
+          "endSeconds": 55971
+        },
+        {
+          "startSeconds": 55971,
+          "title": "Upload-to-Cloudinary helper implementation",
+          "endSeconds": 56489
+        },
+        {
+          "startSeconds": 56489,
+          "title": "Multer middleware and banner create/fetch route implementation",
+          "endSeconds": 57621
+        },
+        {
+          "startSeconds": 57621,
+          "title": "Banner Redis caching, cache-aside pattern, and cache invalidation",
+          "endSeconds": 58235
+        },
+        {
+          "startSeconds": 58235,
+          "title": "Deleting Cloudinary images, BullMQ, background jobs, queues, and workers",
+          "endSeconds": 59479
+        },
+        {
+          "startSeconds": 59479,
+          "title": "Google OAuth login implementation",
+          "endSeconds": 61613
+        }
+      ],
+      "coveredLessonIds": [
+        "web-url-anatomy-whatwg",
+        "node-what-is-nodejs-v8-libuv",
+        "node-install-repl-watch-mode",
+        "node-npm-package-json-semver",
+        "node-process-cli-env-vars",
+        "node-path-os-modules",
+        "node-crypto-hashing-uuid",
+        "node-cli-tool-lab",
+        "node-event-emitter-pattern",
+        "node-buffers-binary-encoding",
+        "node-fs-sync-vs-callback",
+        "node-fs-promises-crud",
+        "node-streams-fundamentals",
+        "node-fs-streams-pipeline",
+        "async-blocking-vs-nonblocking-libuv",
+        "async-timeouts-abortsignal",
+        "http-methods-anatomy-transaction",
+        "http-native-server-routing",
+        "http-body-streaming-payload-limits",
+        "http-native-fetch-client",
+        "express5-bootstrap-lifecycle",
+        "express5-req-res-helpers",
+        "express5-route-params-path-syntax",
+        "express5-query-params-parser",
+        "express5-body-parsers-json-urlencoded",
+        "express5-router-modular-routes",
+        "express5-cors-compression-cookies",
+        "middleware-pipeline-next-flow",
+        "middleware-scopes-app-router-route",
+        "express5-async-error-middleware",
+        "middleware-multer-file-upload",
+        "db-fundamentals-relational-modeling",
+        "sql-ddl-constraints-types",
+        "sql-crud-filtering-pagination",
+        "sql-joins-subqueries",
+        "sql-aggregations-ctes-windows",
+        "sql-indexes-btrees-explain",
+        "sql-transactions-acid-isolation",
+        "node-postgres-parameterized-queries",
+        "db-migrations-seeders-workflow",
+        "db-orders-inventory-lab",
+        "rest-filtering-sorting-query-builder",
+        "rest-inventory-api-lab",
+        "auth-password-hashing-argon2-bcrypt",
+        "auth-jwt-anatomy-pitfalls",
+        "auth-oauth2-oidc-google-github",
+        "integrations-email-templates-queues",
+        "sec-rate-limiting-brute-force",
+        "prod-12factor-zod-env-validation",
+        "prod-structured-logging-pino",
+        "prod-healthchecks-graceful-shutdown",
+        "prod-docker-compose-stack",
+        "prod-readiness-lab",
+        "perf-cluster-multicore-scaling",
+        "redis-architecture-data-structures",
+        "redis-caching-patterns-invalidation",
+        "redis-distributed-rate-limit-locks",
+        "redis-pubsub-vs-streams",
+        "bullmq-queues-workers-concurrency",
+        "bullmq-flows-monitoring",
+        "redis-bullmq-pipeline-lab",
+        "capstone-ts-db-migrations-setup",
+        "capstone-auth-rbac-validation",
+        "capstone-core-apis-transactions",
+        "capstone-async-jobs-sse-webhooks",
+        "capstone-security-logging-shutdown"
+      ],
+      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, English audio/ASR verified (en)",
+      "verificationStatus": "VERIFIED"
+    },
+    {
+      "courseId": "ace-ts-2026",
+      "courseTitle": "TypeScript Full Course 2026 | Learn TypeScript in One Video",
+      "instructor": "Sangam Mukherjee",
+      "videoId": "W3G4DuchKFY",
+      "url": "https://www.youtube.com/watch?v=W3G4DuchKFY",
+      "language": "en",
+      "publicationDate": "2025-10-27",
+      "popularity": {
+        "views": 84440
+      },
+      "durationSeconds": 19804,
+      "playableInEmbed": true,
+      "scope": "TypeScript 2026 Fundamentals, Narrowing, Generics, Utility Types, Classes",
+      "chapterCount": 47,
+      "chapters": [
+        {
+          "startSeconds": 0,
+          "title": "Introduction",
+          "endSeconds": 255
+        },
+        {
+          "startSeconds": 255,
+          "title": "Installation and setup",
+          "endSeconds": 752
+        },
+        {
+          "startSeconds": 752,
+          "title": "What is typescript",
+          "endSeconds": 984
+        },
+        {
+          "startSeconds": 984,
+          "title": "Inference",
+          "endSeconds": 1513
+        },
+        {
+          "startSeconds": 1513,
+          "title": "Primitives",
+          "endSeconds": 1806
+        },
+        {
+          "startSeconds": 1806,
+          "title": "Special types",
+          "endSeconds": 2240
+        },
+        {
+          "startSeconds": 2240,
+          "title": "Objects",
+          "endSeconds": 2890
+        },
+        {
+          "startSeconds": 2890,
+          "title": "Literals",
+          "endSeconds": 3058
+        },
+        {
+          "startSeconds": 3058,
+          "title": "Assertions",
+          "endSeconds": 3419
+        },
+        {
+          "startSeconds": 3419,
+          "title": "As const",
+          "endSeconds": 3600
+        },
+        {
+          "startSeconds": 3600,
+          "title": "Unions",
+          "endSeconds": 4122
+        },
+        {
+          "startSeconds": 4122,
+          "title": "Intersections",
+          "endSeconds": 4520
+        },
+        {
+          "startSeconds": 4520,
+          "title": "Array basics",
+          "endSeconds": 4751
+        },
+        {
+          "startSeconds": 4751,
+          "title": "Read only arrays",
+          "endSeconds": 5055
+        },
+        {
+          "startSeconds": 5055,
+          "title": "Tuples",
+          "endSeconds": 5339
+        },
+        {
+          "startSeconds": 5339,
+          "title": "Param annotations",
+          "endSeconds": 5720
+        },
+        {
+          "startSeconds": 5720,
+          "title": "Optional and defaults",
+          "endSeconds": 6115
+        },
+        {
+          "startSeconds": 6115,
+          "title": "Rest tuples",
+          "endSeconds": 6570
+        },
+        {
+          "startSeconds": 6570,
+          "title": "Return types",
+          "endSeconds": 6867
+        },
+        {
+          "startSeconds": 6867,
+          "title": "Interface basics",
+          "endSeconds": 7295
+        },
+        {
+          "startSeconds": 7295,
+          "title": "Type aliases",
+          "endSeconds": 7610
+        },
+        {
+          "startSeconds": 7610,
+          "title": "Interfaces vs types",
+          "endSeconds": 7887
+        },
+        {
+          "startSeconds": 7887,
+          "title": "Index signatures",
+          "endSeconds": 8277
+        },
+        {
+          "startSeconds": 8277,
+          "title": "Typeof date, instanceof etc",
+          "endSeconds": 8820
+        },
+        {
+          "startSeconds": 8820,
+          "title": "In operator and optional nullish",
+          "endSeconds": 9652
+        },
+        {
+          "startSeconds": 9652,
+          "title": "Generics 101",
+          "endSeconds": 10215
+        },
+        {
+          "startSeconds": 10215,
+          "title": "Generics constraints",
+          "endSeconds": 10810
+        },
+        {
+          "startSeconds": 10810,
+          "title": "Generics get prop",
+          "endSeconds": 11250
+        },
+        {
+          "startSeconds": 11250,
+          "title": "Utils",
+          "endSeconds": 12192
+        },
+        {
+          "startSeconds": 12192,
+          "title": "Function utils",
+          "endSeconds": 12735
+        },
+        {
+          "startSeconds": 12735,
+          "title": "Union helpers",
+          "endSeconds": 13220
+        },
+        {
+          "startSeconds": 13220,
+          "title": "Awaited utils & promises",
+          "endSeconds": 13600
+        },
+        {
+          "startSeconds": 13600,
+          "title": "Classes constuctors",
+          "endSeconds": 13880
+        },
+        {
+          "startSeconds": 13880,
+          "title": "Access modifiers - private and public",
+          "endSeconds": 14189
+        },
+        {
+          "startSeconds": 14189,
+          "title": "Access modifiers protected",
+          "endSeconds": 14395
+        },
+        {
+          "startSeconds": 14395,
+          "title": "Getters and setters",
+          "endSeconds": 14673
+        },
+        {
+          "startSeconds": 14673,
+          "title": "React vite typescript setup",
+          "endSeconds": 14879
+        },
+        {
+          "startSeconds": 14879,
+          "title": "Required and optional props",
+          "endSeconds": 15305
+        },
+        {
+          "startSeconds": 15305,
+          "title": "Default props",
+          "endSeconds": 15611
+        },
+        {
+          "startSeconds": 15611,
+          "title": "Children & Reactnode",
+          "endSeconds": 15900
+        },
+        {
+          "startSeconds": 15900,
+          "title": "As const",
+          "endSeconds": 16193
+        },
+        {
+          "startSeconds": 16193,
+          "title": "Component props",
+          "endSeconds": 16870
+        },
+        {
+          "startSeconds": 16870,
+          "title": "Working with state & useState",
+          "endSeconds": 17441
+        },
+        {
+          "startSeconds": 17441,
+          "title": "Events",
+          "endSeconds": 18072
+        },
+        {
+          "startSeconds": 18072,
+          "title": "With UseReducer hook",
+          "endSeconds": 18838
+        },
+        {
+          "startSeconds": 18838,
+          "title": "Uncontrolled elements",
+          "endSeconds": 19504
+        },
+        {
+          "startSeconds": 19504,
+          "title": "Context and UseContext",
+          "endSeconds": 19804
+        }
+      ],
+      "coveredLessonIds": [
+        "ts-tsconfig-strict-nodenext",
+        "ts-everyday-types-narrowing-guards",
+        "ts-generics-utility-types",
+        "ts-error-handling-result-pattern",
+        "ts-migration-express-lab"
+      ],
+      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, English audio/ASR verified (en)",
+      "verificationStatus": "VERIFIED"
+    },
+    {
+      "courseId": "ace-adv-node-2026",
+      "courseTitle": "Advanced Node.js Full Course 2026 | Internals, Performance & Architecture",
+      "instructor": "Sangam Mukherjee",
+      "videoId": "IWF_fXIX31A",
+      "url": "https://www.youtube.com/watch?v=IWF_fXIX31A",
+      "language": "en",
+      "publicationDate": "2026-09-28",
+      "popularity": {
+        "views": 22233
+      },
+      "durationSeconds": 5900,
+      "playableInEmbed": true,
+      "scope": "Event Loop Internals, libuv Thread Pool, Performance Hooks, Worker Threads, Child Processes",
+      "chapterCount": 6,
+      "chapters": [
+        {
+          "startSeconds": 0,
+          "title": "Introduction",
+          "endSeconds": 84
+        },
+        {
+          "startSeconds": 84,
+          "title": "Event Loop: Detailed Analysis & Breakdown",
+          "endSeconds": 1439
+        },
+        {
+          "startSeconds": 1439,
+          "title": "libuv Thread Pool",
+          "endSeconds": 2523
+        },
+        {
+          "startSeconds": 2523,
+          "title": "Node.js Built-in Performance Hooks",
+          "endSeconds": 3209
+        },
+        {
+          "startSeconds": 3209,
+          "title": "Worker Threads",
+          "endSeconds": 4676
+        },
+        {
+          "startSeconds": 4676,
+          "title": "Child Processes: exec, spawn & fork",
+          "endSeconds": 5900
+        }
+      ],
+      "coveredLessonIds": [
+        "async-event-loop-6-phases",
+        "async-event-loop-starvation",
+        "perf-event-loop-lag-cpu-prof",
+        "perf-worker-threads-cpu-offload",
+        "perf-worker-pool-shared-array-buffer",
+        "perf-optimization-lab"
+      ],
+      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, English audio/ASR verified (ar,bn,nl-NL)",
+      "verificationStatus": "VERIFIED"
+    },
+    {
+      "courseId": "ace-microservices-2026",
+      "courseTitle": "Node JS Microservices Full Course 2026 | Neon Postgres, Docker, Kafka",
+      "instructor": "Sangam Mukherjee",
+      "videoId": "1341ei0Y8Rk",
+      "url": "https://www.youtube.com/watch?v=1341ei0Y8Rk",
+      "language": "en",
+      "publicationDate": "2026-08-03",
+      "popularity": {
+        "views": 42545
+      },
+      "durationSeconds": 30019,
+      "playableInEmbed": true,
+      "scope": "Monorepo TS, Neon Postgres, AppError/Loggers, API Gateway RBAC, S3/Multer, Kafka & Microservices",
+      "chapterCount": 30,
+      "chapters": [
+        {
+          "startSeconds": 0,
+          "title": "Introduction",
+          "endSeconds": 211
+        },
+        {
+          "startSeconds": 211,
+          "title": "Base folder setup, package.json, and tsconfig file",
+          "endSeconds": 637
+        },
+        {
+          "startSeconds": 637,
+          "title": "Neon DB setup",
+          "endSeconds": 848
+        },
+        {
+          "startSeconds": 848,
+          "title": "Shared package setup, package installation, and base folders",
+          "endSeconds": 1218
+        },
+        {
+          "startSeconds": 1218,
+          "title": "Database pool, error handlers, and AppError",
+          "endSeconds": 1892
+        },
+        {
+          "startSeconds": 1892,
+          "title": "Loggers, response helpers, and validate-body helpers",
+          "endSeconds": 2616
+        },
+        {
+          "startSeconds": 2616,
+          "title": "Auth service setup and package installation",
+          "endSeconds": 3312
+        },
+        {
+          "startSeconds": 3312,
+          "title": "Users SQL schema and Neon DB table migration",
+          "endSeconds": 3891
+        },
+        {
+          "startSeconds": 3891,
+          "title": "Auth service registration flow implementation",
+          "endSeconds": 5201
+        },
+        {
+          "startSeconds": 5201,
+          "title": "Neon DB branching",
+          "endSeconds": 5549
+        },
+        {
+          "startSeconds": 5549,
+          "title": "Auth service login and Get Me implementation",
+          "endSeconds": 6399
+        },
+        {
+          "startSeconds": 6399,
+          "title": "API Gateway and Auth Service flow overview",
+          "endSeconds": 6975
+        },
+        {
+          "startSeconds": 6975,
+          "title": "API Gateway setup and proxy implementation",
+          "endSeconds": 7952
+        },
+        {
+          "startSeconds": 7952,
+          "title": "Testing the Auth Service through the API Gateway",
+          "endSeconds": 8186
+        },
+        {
+          "startSeconds": 8186,
+          "title": "Gateway RBAC, gateway middleware, protected routes, gateway secret, and gateway-to-service communication",
+          "endSeconds": 11176
+        },
+        {
+          "startSeconds": 11176,
+          "title": "Task service implementation",
+          "endSeconds": 14848
+        },
+        {
+          "startSeconds": 14848,
+          "title": "Neon Storage and S3-compatible API introduction, bucket creation, and environment variables",
+          "endSeconds": 15135
+        },
+        {
+          "startSeconds": 15135,
+          "title": "Attachment upload, buffer upload with S3, and Multer middleware implementation",
+          "endSeconds": 18864
+        },
+        {
+          "startSeconds": 18864,
+          "title": "Fetching the list of attachments for a task",
+          "endSeconds": 19307
+        },
+        {
+          "startSeconds": 19307,
+          "title": "Kafka prerequisites introduction",
+          "endSeconds": 19411
+        },
+        {
+          "startSeconds": 19411,
+          "title": "Problems with synchronous REST chains",
+          "endSeconds": 20181
+        },
+        {
+          "startSeconds": 20181,
+          "title": "Queues and why queues are not enough",
+          "endSeconds": 20818
+        },
+        {
+          "startSeconds": 20818,
+          "title": "What is Kafka and the Kafka mental model",
+          "endSeconds": 21566
+        },
+        {
+          "startSeconds": 21566,
+          "title": "Kafka topics",
+          "endSeconds": 21857
+        },
+        {
+          "startSeconds": 21857,
+          "title": "Kafka partitions",
+          "endSeconds": 22237
+        },
+        {
+          "startSeconds": 22237,
+          "title": "Kafka offsets",
+          "endSeconds": 22533
+        },
+        {
+          "startSeconds": 22533,
+          "title": "Kafka producers and message keys",
+          "endSeconds": 22990
+        },
+        {
+          "startSeconds": 22990,
+          "title": "Kafka consumers",
+          "endSeconds": 23279
+        },
+        {
+          "startSeconds": 23279,
+          "title": "Kafka Node.js practical setup with Docker",
+          "endSeconds": 24681
+        },
+        {
+          "startSeconds": 24681,
+          "title": "KafkaJS and Workflow Service implementation",
+          "endSeconds": 30019
+        }
+      ],
+      "coveredLessonIds": [
+        "middleware-request-logger-id",
+        "error-custom-apperror-hierarchy",
+        "middleware-validation-factory",
+        "db-connection-pooling-pattern",
+        "rest-versioning-response-envelope",
+        "auth-rbac-abac-middleware",
+        "ts-build-tsx-monorepo-scripts",
+        "kafka-architecture-topics-partitions",
+        "kafka-nodejs-producer-consumer-guarantees"
+      ],
+      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, English audio/ASR verified (en)",
+      "verificationStatus": "VERIFIED"
+    },
+    {
+      "courseId": "ace-sysdesign-2026",
+      "courseTitle": "System Design Full Course 2026 | Learn Backend System Design in One Video",
+      "instructor": "Sangam Mukherjee",
+      "videoId": "_PipiJ_i6Pk",
+      "url": "https://www.youtube.com/watch?v=_PipiJ_i6Pk",
+      "language": "en",
+      "publicationDate": "2026-09-08",
+      "popularity": {
+        "views": 121861
+      },
+      "durationSeconds": 23116,
+      "playableInEmbed": true,
+      "scope": "System Design, CAP, Little Law, DNS/HTTPS/TLS, Load Balancing, DB Scaling/Sharding, Caching, Queues, Architecture",
+      "chapterCount": 35,
+      "chapters": [
+        {
+          "startSeconds": 0,
+          "title": "Introduction",
+          "endSeconds": 305
+        },
+        {
+          "startSeconds": 305,
+          "title": "Important Information - Do Not Skip",
+          "endSeconds": 614
+        },
+        {
+          "startSeconds": 614,
+          "title": "What Is System Design",
+          "endSeconds": 1461
+        },
+        {
+          "startSeconds": 1461,
+          "title": "Functional Requirements, Non-Functional Requirements & Constraints",
+          "endSeconds": 2424
+        },
+        {
+          "startSeconds": 2424,
+          "title": "Workloads & Access Patterns",
+          "endSeconds": 2835
+        },
+        {
+          "startSeconds": 2835,
+          "title": "Core Quality Attributes - Latency, Throughput & Bandwidth",
+          "endSeconds": 3428
+        },
+        {
+          "startSeconds": 3428,
+          "title": "Bottlenecks & Section 1 Summary",
+          "endSeconds": 3932
+        },
+        {
+          "startSeconds": 3932,
+          "title": "System Design Interview Framework - Clarify Requirements, Define Scope, Identify Core Entities & Access Patterns",
+          "endSeconds": 4759
+        },
+        {
+          "startSeconds": 4759,
+          "title": "Sketch APIs, Data Flows, Average QPS, Peak QPS, Read-Write Ratio & Storage Growth",
+          "endSeconds": 5877
+        },
+        {
+          "startSeconds": 5877,
+          "title": "Bandwidth, Concurrency & Section 2 Recap - How to Proceed in a System Design Interview",
+          "endSeconds": 6504
+        },
+        {
+          "startSeconds": 6504,
+          "title": "Networking & Request Journey - DNS and DNS Lookup",
+          "endSeconds": 7074
+        },
+        {
+          "startSeconds": 7074,
+          "title": "IP Address, Port, TCP, UDP, HTTPS & TLS",
+          "endSeconds": 7483
+        },
+        {
+          "startSeconds": 7483,
+          "title": "HTTP Request, Response & Status Codes",
+          "endSeconds": 7799
+        },
+        {
+          "startSeconds": 7799,
+          "title": "Reverse Proxy, CDN & Section 3 Recap",
+          "endSeconds": 8368
+        },
+        {
+          "startSeconds": 8368,
+          "title": "REST API Fundamentals, HTTP Methods & Idempotency",
+          "endSeconds": 9033
+        },
+        {
+          "startSeconds": 9033,
+          "title": "Authentication, Authorization & HTTP Status Codes",
+          "endSeconds": 9750
+        },
+        {
+          "startSeconds": 9750,
+          "title": "Pagination, REST vs gRPC vs GraphQL, Polling, SSE, WebSockets & Webhooks",
+          "endSeconds": 10757
+        },
+        {
+          "startSeconds": 10757,
+          "title": "Entities, Relationships, Access Patterns & Relational Model",
+          "endSeconds": 11668
+        },
+        {
+          "startSeconds": 11668,
+          "title": "Keys, Constraints, Indexes & Transactions",
+          "endSeconds": 12486
+        },
+        {
+          "startSeconds": 12486,
+          "title": "Object Storage & How to Choose a Database",
+          "endSeconds": 13227
+        },
+        {
+          "startSeconds": 13227,
+          "title": "Scaling - Vertical Scaling, Horizontal Scaling, Autoscaling & Database Optimization",
+          "endSeconds": 14154
+        },
+        {
+          "startSeconds": 14154,
+          "title": "Read Replicas, Replication Lag, Stale Reads, Partitioning, Sharding & Sharding Techniques",
+          "endSeconds": 15403
+        },
+        {
+          "startSeconds": 15403,
+          "title": "Caching Introduction",
+          "endSeconds": 15592
+        },
+        {
+          "startSeconds": 15592,
+          "title": "Cache Hit & Cache Miss",
+          "endSeconds": 15774
+        },
+        {
+          "startSeconds": 15774,
+          "title": "Where Caching Happens & What to Cache",
+          "endSeconds": 15916
+        },
+        {
+          "startSeconds": 15916,
+          "title": "Cache Keys",
+          "endSeconds": 16066
+        },
+        {
+          "startSeconds": 16066,
+          "title": "Cache-Aside Pattern",
+          "endSeconds": 16219
+        },
+        {
+          "startSeconds": 16219,
+          "title": "TTL & Cache Invalidation",
+          "endSeconds": 16522
+        },
+        {
+          "startSeconds": 16522,
+          "title": "Cache Failure",
+          "endSeconds": 16605
+        },
+        {
+          "startSeconds": 16605,
+          "title": "CDN vs Application Cache vs Read Replica & Caching Section Summary",
+          "endSeconds": 16932
+        },
+        {
+          "startSeconds": 16932,
+          "title": "Sync vs Async Jobs, Queues, Core Queue Components & Background Job Lifecycle",
+          "endSeconds": 17681
+        },
+        {
+          "startSeconds": 17681,
+          "title": "Commands vs Events, DLQ, Duplicate Delivery, Retries & When Not to Use Async Systems",
+          "endSeconds": 18394
+        },
+        {
+          "startSeconds": 18394,
+          "title": "System Architecture - Monolith, Modular Monolith, Microservices & Distributed Monolith",
+          "endSeconds": 19848
+        },
+        {
+          "startSeconds": 19848,
+          "title": "Production-Ready Mindset",
+          "endSeconds": 20949
+        },
+        {
+          "startSeconds": 20949,
+          "title": "Design a Cloud Sharing System",
+          "endSeconds": 23116
+        }
+      ],
+      "coveredLessonIds": [
+        "web-client-server-dns-http",
+        "async-retries-backoff-jitter",
+        "http-status-codes-idempotency",
+        "http-headers-content-negotiation",
+        "http-https-tls-reverse-proxy",
+        "nosql-mongodb-principles",
+        "rest-resource-modeling-naming",
+        "rest-put-vs-patch-idempotency",
+        "rest-pagination-offset-vs-cursor",
+        "auth-authn-vs-authz-threat-model",
+        "realtime-polling-sse-websockets",
+        "integrations-webhooks-hmac-idempotency",
+        "integrations-graphql-vs-rest-overview",
+        "perf-latency-percentiles-load-testing",
+        "perf-caching-lru-etag-stampede",
+        "bullmq-retries-dlq-cron",
+        "distributed-idempotent-workers-outbox",
+        "arch-cqrs-modular-monolith",
+        "sysdesign-cap-consistency-throughput",
+        "sysdesign-load-balancing-api-gateway",
+        "sysdesign-database-scaling-replication-sharding",
+        "sysdesign-monolith-vs-microservices",
+        "sysdesign-sync-vs-async-communication",
+        "sysdesign-case-study-url-shortener",
+        "capstone-architecture-spec"
+      ],
+      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, English audio/ASR verified (en)",
+      "verificationStatus": "VERIFIED"
+    },
+    {
+      "courseId": "ace-nestjs-2025",
+      "courseTitle": "NestJS Microservices Full Course | Nest JS, Clerk, Docker, RabbitMQ, MongoDB, Hostinger",
+      "instructor": "Sangam Mukherjee",
+      "videoId": "lENNmjT0nyI",
+      "url": "https://www.youtube.com/watch?v=lENNmjT0nyI",
+      "language": "en",
+      "publicationDate": "2025-12-22",
+      "popularity": {
+        "views": 30378
+      },
+      "durationSeconds": 21385,
+      "playableInEmbed": true,
+      "scope": "NestJS Microservices, Docker, RabbitMQ, MongoDB",
+      "chapterCount": 9,
+      "chapters": [
+        {
+          "startSeconds": 0,
+          "title": "Introduction",
+          "endSeconds": 246
+        },
+        {
+          "startSeconds": 246,
+          "title": "Setup nest js monorepo and microservice skeleton",
+          "endSeconds": 1888
+        },
+        {
+          "startSeconds": 1888,
+          "title": "Docker with Rabbitmq setup",
+          "endSeconds": 3635
+        },
+        {
+          "startSeconds": 3635,
+          "title": "Auth Gateway and Clerk JWT auth implementation",
+          "endSeconds": 9210
+        },
+        {
+          "startSeconds": 9210,
+          "title": "Global exception and validation with RpcException",
+          "endSeconds": 10882
+        },
+        {
+          "startSeconds": 10882,
+          "title": "Catalog and product service implementation",
+          "endSeconds": 14180
+        },
+        {
+          "startSeconds": 14180,
+          "title": "Media service implementation and cloudinary",
+          "endSeconds": 16770
+        },
+        {
+          "startSeconds": 16770,
+          "title": "Search service implementation and service to service communication",
+          "endSeconds": 20390
+        },
+        {
+          "startSeconds": 20390,
+          "title": "Hostinger VPS production deployment",
+          "endSeconds": 21385
+        }
+      ],
+      "coveredLessonIds": [],
+      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, English audio/ASR verified (en)",
+      "verificationStatus": "VERIFIED"
+    },
+    {
+      "courseId": "fcc-nestjs-2025",
+      "courseTitle": "NestJS Course for Beginners - Build Server-Side Applications",
+      "instructor": "freeCodeCamp.org",
+      "videoId": "21_I-12f5JE",
+      "url": "https://www.youtube.com/watch?v=21_I-12f5JE",
+      "language": "en",
+      "publicationDate": "2025-12-02",
+      "popularity": {
+        "views": 105670
+      },
+      "durationSeconds": 5258,
+      "playableInEmbed": true,
+      "scope": "NestJS Core Modules, Controllers, Providers, Pipes, Guards, Config, Testing",
+      "chapterCount": 0,
+      "chapters": [],
+      "coveredLessonIds": [
+        "nestjs-core-modules-controllers-providers",
+        "nestjs-pipes-guards-interceptors-filters",
+        "nestjs-config-validation-database",
+        "nestjs-testing-e2e-di-override"
+      ],
+      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, English audio/ASR verified (en)",
+      "verificationStatus": "VERIFIED"
+    },
+    {
+      "courseId": "fcc-api-security-2025",
+      "courseTitle": "API Security Fundamentals – Course for Beginners",
+      "instructor": "freeCodeCamp.org",
+      "videoId": "R-4_DbV1Su4",
+      "url": "https://www.youtube.com/watch?v=R-4_DbV1Su4",
+      "language": "en",
+      "publicationDate": "2025-01-30",
+      "popularity": {
+        "views": 97264
+      },
+      "durationSeconds": 6543,
+      "playableInEmbed": true,
+      "scope": "API Security Fundamentals & OWASP API Security",
+      "chapterCount": 7,
+      "chapters": [
+        {
+          "startSeconds": 0,
+          "title": "Introduction",
+          "endSeconds": 256
+        },
+        {
+          "startSeconds": 256,
+          "title": "Introduction to API Security",
+          "endSeconds": 940
+        },
+        {
+          "startSeconds": 940,
+          "title": "OWASP API Security Top 10",
+          "endSeconds": 3710
+        },
+        {
+          "startSeconds": 3710,
+          "title": "API Attack Analysis",
+          "endSeconds": 4413
+        },
+        {
+          "startSeconds": 4413,
+          "title": "The 3 Pillars of API Security",
+          "endSeconds": 5763
+        },
+        {
+          "startSeconds": 5763,
+          "title": "API Security Technology Landscape",
+          "endSeconds": 6124
+        },
+        {
+          "startSeconds": 6124,
+          "title": "Conclusion and Best Practices",
+          "endSeconds": 6543
+        }
+      ],
+      "coveredLessonIds": [
+        "sec-owasp-top10-api-overview",
+        "sec-helmet-security-headers-csp",
+        "sec-api-keys-hmac-service-auth",
+        "sec-hardening-audit-lab"
+      ],
+      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, English audio/ASR verified (ar,bn,en)",
+      "verificationStatus": "VERIFIED"
+    },
+    {
+      "courseId": "fcc-owasp-top10-2023",
+      "courseTitle": "OWASP API Security Top 10 Course – Secure Your Web Apps",
+      "instructor": "freeCodeCamp.org",
+      "videoId": "YYe0FdfdgDU",
+      "url": "https://www.youtube.com/watch?v=YYe0FdfdgDU",
+      "language": "en",
+      "publicationDate": "2023-08-30",
+      "popularity": {
+        "views": 135959
+      },
+      "durationSeconds": 5220,
+      "playableInEmbed": true,
+      "scope": "OWASP API Security Top 10",
+      "chapterCount": 0,
+      "chapters": [],
+      "coveredLessonIds": [
+        "sec-sqli-nosqli-injection-defense",
+        "sec-xss-encoding-sanitization",
+        "sec-csrf-samesite-patterns",
+        "sec-ssrf-open-redirect-path-traversal"
+      ],
+      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, English audio/ASR verified (en,en)",
+      "verificationStatus": "VERIFIED"
+    },
+    {
+      "courseId": "fcc-docker-node",
+      "courseTitle": "Learn Docker - DevOps with Node.js & Express",
+      "instructor": "freeCodeCamp.org",
+      "videoId": "9zUHg7xjIqQ",
+      "url": "https://www.youtube.com/watch?v=9zUHg7xjIqQ",
+      "language": "en",
+      "publicationDate": "2021-04-29",
+      "popularity": {
+        "views": 394266
+      },
+      "durationSeconds": 19320,
+      "playableInEmbed": true,
+      "scope": "Docker, Multi-stage/Non-root, Docker Compose, Nginx Reverse Proxy",
+      "chapterCount": 35,
+      "chapters": [
+        {
+          "startSeconds": 14,
+          "title": "Intro & demo express app",
+          "endSeconds": 258
+        },
+        {
+          "startSeconds": 258,
+          "title": "Custom Images with Dockerfile",
+          "endSeconds": 634
+        },
+        {
+          "startSeconds": 634,
+          "title": "Docker image layers & caching",
+          "endSeconds": 1226
+        },
+        {
+          "startSeconds": 1226,
+          "title": "Docker networking opening ports",
+          "endSeconds": 1596
+        },
+        {
+          "startSeconds": 1596,
+          "title": "Dockerignore file",
+          "endSeconds": 1906
+        },
+        {
+          "startSeconds": 1906,
+          "title": "Syncing source code with bind mounts",
+          "endSeconds": 2730
+        },
+        {
+          "startSeconds": 2730,
+          "title": "Anonymous Volumes hack",
+          "endSeconds": 3118
+        },
+        {
+          "startSeconds": 3118,
+          "title": "Read-Only Bind Mounts",
+          "endSeconds": 3298
+        },
+        {
+          "startSeconds": 3298,
+          "title": "Environment variables",
+          "endSeconds": 3556
+        },
+        {
+          "startSeconds": 3556,
+          "title": "loading environment variables from file",
+          "endSeconds": 3691
+        },
+        {
+          "startSeconds": 3691,
+          "title": "Deleting stale volumes",
+          "endSeconds": 3841
+        },
+        {
+          "startSeconds": 3841,
+          "title": "Docker Compose",
+          "endSeconds": 4896
+        },
+        {
+          "startSeconds": 4896,
+          "title": "Development vs Production configs",
+          "endSeconds": 6287
+        },
+        {
+          "startSeconds": 6287,
+          "title": "Adding a Mongo Container",
+          "endSeconds": 7308
+        },
+        {
+          "startSeconds": 7308,
+          "title": "Communicating between containers",
+          "endSeconds": 7920
+        },
+        {
+          "startSeconds": 7920,
+          "title": "Express Config file",
+          "endSeconds": 8505
+        },
+        {
+          "startSeconds": 8505,
+          "title": "Container bootup order",
+          "endSeconds": 9146
+        },
+        {
+          "startSeconds": 9146,
+          "title": "Building a CRUD application",
+          "endSeconds": 10287
+        },
+        {
+          "startSeconds": 10287,
+          "title": "Sign up and Login",
+          "endSeconds": 11217
+        },
+        {
+          "startSeconds": 11217,
+          "title": "Authentication with sessions & Redis",
+          "endSeconds": 12876
+        },
+        {
+          "startSeconds": 12876,
+          "title": "Architecture Review",
+          "endSeconds": 13248
+        },
+        {
+          "startSeconds": 13248,
+          "title": "Nginx for Load balancing to multiple node containers",
+          "endSeconds": 14073
+        },
+        {
+          "startSeconds": 14073,
+          "title": "Express CORS",
+          "endSeconds": 14264
+        },
+        {
+          "startSeconds": 14264,
+          "title": "Installing docker on Ubuntu(Digital Ocean)",
+          "endSeconds": 14601
+        },
+        {
+          "startSeconds": 14601,
+          "title": "Setup Git",
+          "endSeconds": 14737
+        },
+        {
+          "startSeconds": 14737,
+          "title": "Environment Variables on Ubuntu",
+          "endSeconds": 15252
+        },
+        {
+          "startSeconds": 15252,
+          "title": "Deploying app to production server",
+          "endSeconds": 15537
+        },
+        {
+          "startSeconds": 15537,
+          "title": "Pushing changes the hard way",
+          "endSeconds": 15958
+        },
+        {
+          "startSeconds": 15958,
+          "title": "Rebuilding Containers",
+          "endSeconds": 16052
+        },
+        {
+          "startSeconds": 16052,
+          "title": "Dev to Prod workflow review",
+          "endSeconds": 16250
+        },
+        {
+          "startSeconds": 16250,
+          "title": "Improved Dockerhub workflow",
+          "endSeconds": 17170
+        },
+        {
+          "startSeconds": 17170,
+          "title": "Automating with watchtower",
+          "endSeconds": 17766
+        },
+        {
+          "startSeconds": 17766,
+          "title": "Why we need an orchestrator",
+          "endSeconds": 18212
+        },
+        {
+          "startSeconds": 18212,
+          "title": "Docker Swarm",
+          "endSeconds": 18973
+        },
+        {
+          "startSeconds": 18973,
+          "title": "Pushing changes to Swarm stack",
+          "endSeconds": 19320
+        }
+      ],
+      "coveredLessonIds": [
+        "prod-docker-fundamentals-nodejs",
+        "prod-docker-multistage-nonroot",
+        "prod-nginx-reverse-proxy-tls"
+      ],
+      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, English audio/ASR verified (en)",
+      "verificationStatus": "VERIFIED"
+    },
+    {
+      "courseId": "donny-clean-arch-ts",
+      "courseTitle": "Clean Architecture in TypeScript",
+      "instructor": "Donny Roufs",
+      "videoId": "f7Su4KoqSio",
+      "url": "https://www.youtube.com/watch?v=f7Su4KoqSio",
+      "language": "en",
+      "publicationDate": "2023-10-26",
+      "popularity": {
+        "views": 39820
+      },
+      "durationSeconds": 3499,
+      "playableInEmbed": true,
+      "scope": "Clean Architecture, SOLID, Ports & Adapters, DI, DDD, Modular Monolith in TypeScript",
+      "chapterCount": 8,
+      "chapters": [
+        {
+          "startSeconds": 0,
+          "title": "Intro",
+          "endSeconds": 17
+        },
+        {
+          "startSeconds": 17,
+          "title": "What do you need to know ?",
+          "endSeconds": 30
+        },
+        {
+          "startSeconds": 30,
+          "title": "Before we get started",
+          "endSeconds": 100
+        },
+        {
+          "startSeconds": 100,
+          "title": "Agenda",
+          "endSeconds": 128
+        },
+        {
+          "startSeconds": 128,
+          "title": "Dependency Inversion Principle (DIP)",
+          "endSeconds": 280
+        },
+        {
+          "startSeconds": 280,
+          "title": "Interface Adapter",
+          "endSeconds": 385
+        },
+        {
+          "startSeconds": 385,
+          "title": "The Modern Take",
+          "endSeconds": 645
+        },
+        {
+          "startSeconds": 645,
+          "title": "Main Component",
+          "endSeconds": 3499
+        }
+      ],
+      "coveredLessonIds": [
+        "express5-mvc-layered-architecture",
+        "arch-solid-principles-ts",
+        "arch-clean-hexagonal-ports-adapters",
+        "arch-dependency-injection-ioc",
+        "arch-ddd-entities-value-objects",
+        "arch-modular-monolith-lab"
+      ],
+      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, English audio/ASR verified (en)",
+      "verificationStatus": "VERIFIED"
+    },
+    {
+      "courseId": "tom-testing-express",
+      "courseTitle": "Testing Express REST API With Jest & Supertest",
+      "instructor": "TomDoesTech",
+      "videoId": "r5L1XRZaCR0",
+      "url": "https://www.youtube.com/watch?v=r5L1XRZaCR0",
+      "language": "en",
+      "publicationDate": "2021-10-12",
+      "popularity": {
+        "views": 141337
+      },
+      "durationSeconds": 3343,
+      "playableInEmbed": true,
+      "scope": "Testing Express REST API, Integration, Fixtures & Mocking",
+      "chapterCount": 0,
+      "chapters": [],
+      "coveredLessonIds": [
+        "test-vitest-typescript-setup",
+        "test-supertest-express5-integration",
+        "test-ephemeral-sqlite-postgres-dbs",
+        "test-fixtures-factories-seeds",
+        "test-contract-zod-error-paths",
+        "test-full-api-suite-lab",
+        "capstone-automated-test-suite"
+      ],
+      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, English audio/ASR verified (en)",
+      "verificationStatus": "VERIFIED"
+    },
+    {
+      "courseId": "wds-prisma-60m",
+      "courseTitle": "Learn Prisma In 60 Minutes",
+      "instructor": "Web Dev Simplified",
+      "videoId": "RebA5J-rlwg",
+      "url": "https://www.youtube.com/watch?v=RebA5J-rlwg",
+      "language": "en",
+      "publicationDate": "2022-07-05",
+      "popularity": {
+        "views": 561580
+      },
+      "durationSeconds": 3565,
+      "playableInEmbed": true,
+      "scope": "Prisma Schema, Migrations, Relations, Transactions",
+      "chapterCount": 18,
+      "chapters": [
+        {
+          "startSeconds": 0,
+          "title": "Introduction",
+          "endSeconds": 72
+        },
+        {
+          "startSeconds": 72,
+          "title": "Project Setup",
+          "endSeconds": 155
+        },
+        {
+          "startSeconds": 155,
+          "title": "Prisma Setup",
+          "endSeconds": 398
+        },
+        {
+          "startSeconds": 398,
+          "title": "Basic Prisma Model Setup",
+          "endSeconds": 476
+        },
+        {
+          "startSeconds": 476,
+          "title": "Prisma Migration Basics",
+          "endSeconds": 551
+        },
+        {
+          "startSeconds": 551,
+          "title": "Prisma Client Basics",
+          "endSeconds": 850
+        },
+        {
+          "startSeconds": 850,
+          "title": "Datasources and Generators",
+          "endSeconds": 912
+        },
+        {
+          "startSeconds": 912,
+          "title": "Model Fields",
+          "endSeconds": 1159
+        },
+        {
+          "startSeconds": 1159,
+          "title": "Model Relationships",
+          "endSeconds": 1576
+        },
+        {
+          "startSeconds": 1576,
+          "title": "Model Attributes",
+          "endSeconds": 1795
+        },
+        {
+          "startSeconds": 1795,
+          "title": "Enums",
+          "endSeconds": 1960
+        },
+        {
+          "startSeconds": 1960,
+          "title": "Client Create Operations",
+          "endSeconds": 2415
+        },
+        {
+          "startSeconds": 2415,
+          "title": "Client Read Operations",
+          "endSeconds": 2711
+        },
+        {
+          "startSeconds": 2711,
+          "title": "Advanced Filtering",
+          "endSeconds": 2968
+        },
+        {
+          "startSeconds": 2968,
+          "title": "Relationship Filtering",
+          "endSeconds": 3127
+        },
+        {
+          "startSeconds": 3127,
+          "title": "Client Update Operations",
+          "endSeconds": 3302
+        },
+        {
+          "startSeconds": 3302,
+          "title": "Connect Existing Relationships",
+          "endSeconds": 3472
+        },
+        {
+          "startSeconds": 3472,
+          "title": "Client Delete Operations",
+          "endSeconds": 3565
+        }
+      ],
+      "coveredLessonIds": [
+        "prisma-schema-migrations-client",
+        "prisma-relations-transactions"
+      ],
+      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, English audio/ASR verified (en,en-US)",
+      "verificationStatus": "VERIFIED"
+    },
+    {
+      "courseId": "nana-github-actions-docker",
+      "courseTitle": "GitHub Actions Tutorial - Basic Concepts and CI/CD Pipeline with Docker",
+      "instructor": "TechWorld with Nana",
+      "videoId": "R8_veQiYBjI",
+      "url": "https://www.youtube.com/watch?v=R8_veQiYBjI",
+      "language": "en",
+      "publicationDate": "2020-10-08",
+      "popularity": {
+        "views": 2409976
+      },
+      "durationSeconds": 1950,
+      "playableInEmbed": true,
+      "scope": "GitHub Actions CI/CD & Docker",
+      "chapterCount": 10,
+      "chapters": [
+        {
+          "startSeconds": 0,
+          "title": "Intro",
+          "endSeconds": 63
+        },
+        {
+          "startSeconds": 63,
+          "title": "What is Github Actions?",
+          "endSeconds": 89
+        },
+        {
+          "startSeconds": 89,
+          "title": "What are developer workflows? Use Cases for GitHub Actions",
+          "endSeconds": 290
+        },
+        {
+          "startSeconds": 290,
+          "title": "Basic Concepts of GitHub Actions: How GitHub Actions automates those workflows? GitHub Events & Actions",
+          "endSeconds": 401
+        },
+        {
+          "startSeconds": 401,
+          "title": "GitHub Actions CI/CD",
+          "endSeconds": 438
+        },
+        {
+          "startSeconds": 438,
+          "title": "Why another CI/CD Tool - Benefits of Github Actions",
+          "endSeconds": 590
+        },
+        {
+          "startSeconds": 590,
+          "title": "DEMO - Create CI Workflow or Pipeline",
+          "endSeconds": 784
+        },
+        {
+          "startSeconds": 784,
+          "title": "Syntax of Workflow File",
+          "endSeconds": 1240
+        },
+        {
+          "startSeconds": 1240,
+          "title": "Where does this Workflow Code run? GitHub Action Runner",
+          "endSeconds": 1475
+        },
+        {
+          "startSeconds": 1475,
+          "title": "Build Docker Image and push to private Docker Repo",
+          "endSeconds": 1950
+        }
+      ],
+      "coveredLessonIds": [
+        "prod-github-actions-cicd",
+        "capstone-docker-ci-final-audit"
+      ],
+      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, English audio/ASR verified (en)",
+      "verificationStatus": "VERIFIED"
+    }
+  ]
+}
