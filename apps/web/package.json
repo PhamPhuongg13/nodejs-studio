@@ -14,6 +14,7 @@
     "@nodejs-studio/shared": "*",
     "@tailwindcss/vite": "^4.3.5",
     "lucide-react": "^1.85.0",
+    "mermaid": "^12.4.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-resizable-panels": "^4.27.0",

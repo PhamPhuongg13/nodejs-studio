@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { CodeBlock } from './CodeBlock.tsx';
+import { MermaidDiagram } from '../learn/MermaidDiagram.tsx';
+import { parseStackSteps, StackDiagram } from '../learn/StackDiagram.tsx';
 
 function inline(text: string): ReactNode[] {
   const parts: ReactNode[] = [];
@@ -58,6 +60,13 @@ export function SafeMarkdown({ text, className = '' }: { text: string; className
           <div className="border-b px-3.5 py-2 font-mono text-[10.5px] font-semibold tracking-wider text-[var(--text-muted)]" style={{ backgroundColor: 'var(--bg-surface-subtle)', borderColor: 'var(--border-subtle)' }}>OUTPUT</div>
           <pre className="studio-scroll m-0 overflow-x-auto whitespace-pre p-3.5 font-mono text-[13px] leading-[1.6]" style={{ backgroundColor: 'var(--bg-surface-muted)' }}><code>{code}</code></pre>
         </div>);
+        previousCode = false;
+      } else if (language === 'stack') {
+        const steps = parseStackSteps(code);
+        add(steps ? <StackDiagram key={key} steps={steps} /> : <CodeBlock key={key} code={code} language="stack" />);
+        previousCode = false;
+      } else if (language === 'mermaid') {
+        add(<MermaidDiagram key={key} code={code} />);
         previousCode = false;
       } else if (language === 'diagram') {
         add(<div key={key} className="overflow-hidden rounded-lg border" style={{ backgroundColor: 'var(--bg-surface-subtle)', borderColor: 'var(--border-subtle)' }}>
