@@ -75,18 +75,20 @@
     }
   ],
   "video": {
-    "videoId": "yCbLCWHRnjU",
-    "url": "https://www.youtube.com/watch?v=yCbLCWHRnjU",
-    "title": "How to Create a Server in Node.js Using Express",
-    "instructor": "CodePress Academy by Sanjay Kumar Verma",
-    "publishedAt": "Chưa xác minh",
+    "videoId": "CnH3kAXSrmU",
+    "url": "https://www.youtube.com/watch?v=CnH3kAXSrmU",
+    "title": "Express Crash Course",
+    "instructor": "Traversy Media",
+    "publishedAt": "2024-05-07",
     "duration": "Chưa xác minh",
     "language": "en",
     "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+    "verificationLevel": "CONTENT_REVIEWED",
+    "selectionReason": "15:25–37:15 covers res.sendFile, JSON, request params/query, status codes and responses; Express 5 differences remain in Learn.",
+    "startSeconds": 925,
+    "endSeconds": 2235
   },
-  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "videoSelectionReason": "15:25–37:15 covers res.sendFile, JSON, request params/query, status codes and responses; Express 5 differences remain in Learn.",
   "codeExercises": [
     {
       "id": "exercise-1",

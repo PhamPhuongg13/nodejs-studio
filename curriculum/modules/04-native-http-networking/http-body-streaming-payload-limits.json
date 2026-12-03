@@ -76,18 +76,20 @@
     }
   ],
   "video": {
-    "videoId": "fzY9iJyyjto",
-    "url": "https://www.youtube.com/watch?v=fzY9iJyyjto",
-    "title": "Node JS Streams & Backpressure Handling",
-    "instructor": "BugToBoss",
-    "publishedAt": "Chưa xác minh",
-    "duration": "Chưa xác minh",
-    "language": "hi",
+    "videoId": "32M1al-Y6Ag",
+    "url": "https://www.youtube.com/watch?v=32M1al-Y6Ag",
+    "title": "Node.js Crash Course",
+    "instructor": "Traversy Media",
+    "publishedAt": "2024-04",
+    "duration": "2:06:34",
+    "language": "en",
     "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+    "verificationLevel": "CONTENT_REVIEWED",
+    "selectionReason": "1:19:08–1:24:20 reads the native HTTP POST body in chunks; byte-limit guards remain in Learn.",
+    "startSeconds": 4748,
+    "endSeconds": 5060
   },
-  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "videoSelectionReason": "1:19:08–1:24:20 reads the native HTTP POST body in chunks; byte-limit guards remain in Learn.",
   "codeExercises": [
     {
       "id": "exercise-1",

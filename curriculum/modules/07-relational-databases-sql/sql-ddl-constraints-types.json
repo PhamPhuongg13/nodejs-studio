@@ -75,18 +75,20 @@
     }
   ],
   "video": {
-    "videoId": "NzIaEAWO_Us",
-    "url": "https://www.youtube.com/watch?v=NzIaEAWO_Us",
-    "title": "SQL Constraints and Relating Data Using PRIMARY and FOREIGN KEYs",
-    "instructor": "Studious Tok",
-    "publishedAt": "Chưa xác minh",
-    "duration": "Chưa xác minh",
+    "videoId": "HXV3zeQKqGY",
+    "url": "https://www.youtube.com/watch?v=HXV3zeQKqGY",
+    "title": "SQL Tutorial - Full Database Course for Beginners",
+    "instructor": "freeCodeCamp.org (Mike Dane)",
+    "publishedAt": "2018-07-02",
+    "duration": "4:20:39",
     "language": "en",
     "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+    "verificationLevel": "CONTENT_REVIEWED",
+    "selectionReason": "1:15:49–1:38:17 creates tables and introduces constraints; SQL syntax is foundational.",
+    "startSeconds": 4549,
+    "endSeconds": 5897
   },
-  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "videoSelectionReason": "1:15:49–1:38:17 creates tables and introduces constraints; SQL syntax is foundational.",
   "codeExercises": [
     {
       "id": "exercise-1",

@@ -75,18 +75,20 @@
     }
   ],
   "video": {
-    "videoId": "pd0SZeb2-1Q",
-    "url": "https://www.youtube.com/watch?v=pd0SZeb2-1Q",
-    "title": "Node.js Express Query Params Explained",
-    "instructor": "CodingHunger",
-    "publishedAt": "Chưa xác minh",
+    "videoId": "CnH3kAXSrmU",
+    "url": "https://www.youtube.com/watch?v=CnH3kAXSrmU",
+    "title": "Express Crash Course",
+    "instructor": "Traversy Media",
+    "publishedAt": "2024-05-07",
     "duration": "Chưa xác minh",
     "language": "en",
     "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+    "verificationLevel": "CONTENT_REVIEWED",
+    "selectionReason": "29:35–33:19 demonstrates req.query; Express 5 query parser and validation differences remain in Learn.",
+    "startSeconds": 1775,
+    "endSeconds": 1999
   },
-  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "videoSelectionReason": "29:35–33:19 demonstrates req.query; Express 5 query parser and validation differences remain in Learn.",
   "codeExercises": [
     {
       "id": "exercise-1",

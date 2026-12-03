@@ -71,3 +71,10 @@
 
 - Commit `f064093` is deployed successfully to Vercel. Production displays the corrected TypeScript Generics video ID and 00:49–09:24 range; playback was observed at 00:52 in the “When To Use Generics” section.
 - The Middleware lesson rendered its expected video ID and 143:33–178:34 range. Its player controls did not expose a playback result during the short check, so the remaining new video IDs are recorded as unconfirmed for playback.
+
+
+## Video Audit & Replacement — 2026-12-03 research batch
+
+- Six more lesson replacements integrated: four Module 05 Express lessons using Traversy Media 2024 chapter ranges, one native HTTP body lesson, and one SQL DDL lesson. Mapping: 30 verified replacement lessons, 27 integrated, 18 likely candidates, 3 verified Module 03 candidates still lack safe per-lesson ranges.
+- Express source predates Express 5; version differences remain explicitly in video reasons. Production playback for new IDs remains unconfirmed.
+- Five new source IDs researched for 2026 Event Loop, Node.js CI/CD, Prisma, and BullMQ. They remain candidates until spoken language, version, and exact lesson fit are checked. No source code or learner data changed.

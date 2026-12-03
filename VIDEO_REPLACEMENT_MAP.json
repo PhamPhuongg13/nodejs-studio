@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T13:10:00+07:00",
+  "generatedAt": "2026-12-03T14:00:00+07:00",
   "policy": {
     "allowedSpokenLanguages": [
       "en",
@@ -25,15 +25,15 @@
     "affectedLessonsCount": 85,
     "keepLessonsCount": 133,
     "replacedLessonsCount": 48,
-    "verifiedReplacementLessonsCount": 24,
-    "likelySuitableReplacementLessonsCount": 24,
-    "uniqueReplacementVideosUsedCount": 20,
-    "uniqueVerifiedReplacementVideosCount": 12,
+    "verifiedReplacementLessonsCount": 30,
+    "likelySuitableReplacementLessonsCount": 18,
+    "uniqueReplacementVideosUsedCount": 19,
+    "uniqueVerifiedReplacementVideosCount": 13,
     "videoPendingLessonsCount": 37,
     "verifiedKeepLessonsCount": 55,
     "likelySuitableKeepLessonsCount": 78,
-    "integratedReplacementLessonsCount": 21,
-    "integratedUniqueReplacementVideoIdsCount": 11,
+    "integratedReplacementLessonsCount": 27,
+    "integratedUniqueReplacementVideoIdsCount": 12,
     "verifiedReplacementLessonsRemainingCount": 3
   },
   "videos": {
@@ -2618,6 +2618,18 @@
       "spokenLanguageVerified": true,
       "availabilityVerified": true,
       "verificationNotes": "YouTube title, creator, publish date, and chapters verified; English audio."
+    },
+    "CnH3kAXSrmU": {
+      "videoId": "CnH3kAXSrmU",
+      "url": "https://www.youtube.com/watch?v=CnH3kAXSrmU",
+      "title": "Express Crash Course",
+      "instructor": "Traversy Media",
+      "publishedAt": "2024-05-07",
+      "language": "en",
+      "status": "VERIFIED",
+      "spokenLanguageVerified": true,
+      "availabilityVerified": true,
+      "verificationNotes": "Publisher YouTube title, date, English narration, and chapter list; Express 4 era, Express 5 deltas in Learn. Playback not individually confirmed."
     }
   },
   "lessons": [
@@ -3269,9 +3281,11 @@
       "replacementVideoId": "32M1al-Y6Ag",
       "startSeconds": 4748,
       "endSeconds": 5060,
-      "verificationStatus": "LIKELY_SUITABLE",
-      "verificationGap": "Covers reading POST request body chunks in native Node http (1:19:08-1:24:20); byte-limit guards supplemented in Learn.",
-      "rationale": "Replaces BugToBoss (Hindi) with Traversy Media 2024 Get Req Body For POST chapter."
+      "verificationStatus": "VERIFIED",
+      "verificationGap": "1:19:08–1:24:20 reads the native HTTP POST body in chunks; byte-limit guards remain in Learn. Production playback not individually confirmed.",
+      "rationale": "1:19:08–1:24:20 reads the native HTTP POST body in chunks; byte-limit guards remain in Learn.",
+      "integrationStatus": "INTEGRATED",
+      "integratedAt": "2026-12-03"
     },
     {
       "lessonId": "http-cookies-caching-etag",
@@ -3422,12 +3436,14 @@
       "title": "Bắt đầu với Express 5",
       "action": "REPLACE",
       "originalVideoId": "yCbLCWHRnjU",
-      "replacementVideoId": "SccSCuHhOw0",
-      "startSeconds": null,
-      "endSeconds": null,
-      "verificationStatus": "LIKELY_SUITABLE",
-      "verificationGap": "Covers Express 4 setup/lifecycle (Express 5 deltas covered in Learn); direct iframe embed check not run.",
-      "rationale": "Replaces CodePress Academy (Hindi/unindexed) with Web Dev Simplified 'Learn Express JS In 35 Minutes'."
+      "replacementVideoId": "CnH3kAXSrmU",
+      "startSeconds": 405,
+      "endSeconds": 790,
+      "verificationStatus": "VERIFIED",
+      "verificationGap": "6:45–13:10 covers Express setup, basic server, and watch script; Express 5 differences remain in Learn. Production playback not individually confirmed.",
+      "rationale": "6:45–13:10 covers Express setup, basic server, and watch script; Express 5 differences remain in Learn.",
+      "integrationStatus": "INTEGRATED",
+      "integratedAt": "2026-12-03"
     },
     {
       "lessonId": "express5-cors-compression-cookies",
@@ -3450,12 +3466,14 @@
       "title": "Trả HTML hay JSON?",
       "action": "REPLACE",
       "originalVideoId": "DteKTbG2hE0",
-      "replacementVideoId": "SccSCuHhOw0",
-      "startSeconds": null,
-      "endSeconds": null,
-      "verificationStatus": "LIKELY_SUITABLE",
-      "verificationGap": "Covers EJS view rendering + JSON endpoints in Express; direct iframe embed check not run.",
-      "rationale": "Replaces Sheryians Coding School (Hindi/Hinglish) with Web Dev Simplified 'Learn Express JS In 35 Minutes'."
+      "replacementVideoId": "CnH3kAXSrmU",
+      "startSeconds": 5760,
+      "endSeconds": 6260,
+      "verificationStatus": "VERIFIED",
+      "verificationGap": "1:36:00–1:44:20 demonstrates EJS views and partials; JSON endpoint comparison and Express 5 differences remain in Learn. Production playback not individually confirmed.",
+      "rationale": "1:36:00–1:44:20 demonstrates EJS views and partials; JSON endpoint comparison and Express 5 differences remain in Learn.",
+      "integrationStatus": "INTEGRATED",
+      "integratedAt": "2026-12-03"
     },
     {
       "lessonId": "express5-migration-guide",
@@ -3492,12 +3510,14 @@
       "title": "Tham số truy vấn",
       "action": "REPLACE",
       "originalVideoId": "pd0SZeb2-1Q",
-      "replacementVideoId": "Oe421EPjeBE",
-      "startSeconds": 11241,
-      "endSeconds": 14400,
-      "verificationStatus": "LIKELY_SUITABLE",
-      "verificationGap": "Project 2 Store API (starts 3:07:21 = 11241s) covers req.query filtering/sorting; exact query-params subsection end timestamp needs playback check.",
-      "rationale": "Replaces CodingHunger (Hindi) with freeCodeCamp/John Smilga Node & Express Full Course Store API query params section."
+      "replacementVideoId": "CnH3kAXSrmU",
+      "startSeconds": 1775,
+      "endSeconds": 1999,
+      "verificationStatus": "VERIFIED",
+      "verificationGap": "29:35–33:19 demonstrates req.query; Express 5 query parser and validation differences remain in Learn. Production playback not individually confirmed.",
+      "rationale": "29:35–33:19 demonstrates req.query; Express 5 query parser and validation differences remain in Learn.",
+      "integrationStatus": "INTEGRATED",
+      "integratedAt": "2026-12-03"
     },
     {
       "lessonId": "express5-req-res-helpers",
@@ -3506,12 +3526,14 @@
       "title": "Nhận request và gửi response",
       "action": "REPLACE",
       "originalVideoId": "yCbLCWHRnjU",
-      "replacementVideoId": "SccSCuHhOw0",
-      "startSeconds": null,
-      "endSeconds": null,
-      "verificationStatus": "LIKELY_SUITABLE",
-      "verificationGap": "Covers Express 4 req/res helpers; direct iframe embed check not run.",
-      "rationale": "Replaces CodePress Academy (Hindi/unindexed) with Web Dev Simplified 'Learn Express JS In 35 Minutes'."
+      "replacementVideoId": "CnH3kAXSrmU",
+      "startSeconds": 925,
+      "endSeconds": 2235,
+      "verificationStatus": "VERIFIED",
+      "verificationGap": "15:25–37:15 covers res.sendFile, JSON, request params/query, status codes and responses; Express 5 differences remain in Learn. Production playback not individually confirmed.",
+      "rationale": "15:25–37:15 covers res.sendFile, JSON, request params/query, status codes and responses; Express 5 differences remain in Learn.",
+      "integrationStatus": "INTEGRATED",
+      "integratedAt": "2026-12-03"
     },
     {
       "lessonId": "express5-route-params-path-syntax",
@@ -3819,11 +3841,13 @@
       "action": "REPLACE",
       "originalVideoId": "NzIaEAWO_Us",
       "replacementVideoId": "HXV3zeQKqGY",
-      "startSeconds": 1023,
-      "endSeconds": 2400,
-      "verificationStatus": "LIKELY_SUITABLE",
-      "verificationGap": "Start timestamp (17:03 = 1023s Creating Tables) verified; exact end timestamp needs playback check.",
-      "rationale": "Replaces Studious Tok unindexed ID (NzIaEAWO_Us) with freeCodeCamp SQL Full Course Creating Tables & Constraints."
+      "startSeconds": 4549,
+      "endSeconds": 5897,
+      "verificationStatus": "VERIFIED",
+      "verificationGap": "1:15:49–1:38:17 creates tables and introduces constraints; SQL syntax is foundational. Production playback not individually confirmed.",
+      "rationale": "1:15:49–1:38:17 creates tables and introduces constraints; SQL syntax is foundational.",
+      "integrationStatus": "INTEGRATED",
+      "integratedAt": "2026-12-03"
     },
     {
       "lessonId": "sql-indexes-btrees-explain",
@@ -5794,6 +5818,37 @@
       ],
       "verification": "Traversy chapter ranges reused from the audited source/repository evidence; both existing Module 00 embeds were production-rendered. Fireship watch page metadata and short playback were checked.",
       "scope": "Modules 00–02 only; no Learn, UI, Code, Quiz, or database changes."
+    },
+    "newCandidateResearch": {
+      "date": "2026-12-03",
+      "videos": [
+        {
+          "videoId": "paI6J8my3Yw",
+          "topic": "2026 Node event loop queues/libuv",
+          "gap": "Does not establish all six phases or starvation; spoken playback pending."
+        },
+        {
+          "videoId": "HlebgIgOfHM",
+          "topic": "2026 all six event loop phases",
+          "gap": "Spoken language and modern Node timing nuances need direct check."
+        },
+        {
+          "videoId": "EECHnbOIVZQ",
+          "topic": "2026 Node.js Docker GitHub Actions CI/CD",
+          "gap": "Node-specific alternative to Java/Gradle; audio and deployment assumptions need check."
+        },
+        {
+          "videoId": "kkwrvcTVd1k",
+          "topic": "2026 Prisma Node.js/Postgres/MongoDB",
+          "gap": "Current Prisma major version and spoken language unconfirmed."
+        },
+        {
+          "videoId": "kxgO32H0jmc",
+          "topic": "2026 BullMQ 6 Postgres queues, retries, DLQ",
+          "gap": "Project Redis-based BullMQ lessons differ; use only relevant conceptual segments."
+        }
+      ],
+      "note": "New publisher descriptions and chapters found; these are research candidates, not verified or integrated."
     }
   }
 }

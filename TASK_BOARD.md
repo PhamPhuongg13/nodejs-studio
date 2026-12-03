@@ -104,3 +104,10 @@
 | Task | Status | Evidence |
 | --- | --- | --- |
 | Production smoke check for batch 2 embeds | PARTIAL | Vercel success; Generics playback observed at 00:52; Middleware iframe rendered, playback not confirmed; remaining IDs unconfirmed |
+
+
+## Video Audit & Replacement — 2026-12-03 research batch
+
+- Six more lesson replacements integrated: four Module 05 Express lessons using Traversy Media 2024 chapter ranges, one native HTTP body lesson, and one SQL DDL lesson. Mapping: 30 verified replacement lessons, 27 integrated, 18 likely candidates, 3 verified Module 03 candidates still lack safe per-lesson ranges.
+- Express source predates Express 5; version differences remain explicitly in video reasons. Production playback for new IDs remains unconfirmed.
+- Five new source IDs researched for 2026 Event Loop, Node.js CI/CD, Prisma, and BullMQ. They remain candidates until spoken language, version, and exact lesson fit are checked. No source code or learner data changed.

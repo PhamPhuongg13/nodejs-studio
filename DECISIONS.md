@@ -140,3 +140,10 @@ TypeScript lessons use real `.ts` entry files where appropriate. Node 24 sandbox
 ## 2026-12-03 — Playback evidence boundary
 
 - **Decision:** Treat a rendered iframe as evidence of URL/title wiring only. Mark actual playback confirmed only when the player advances; one short playback was confirmed for TypeScript Generics. Do not claim other batch videos passed playback without that signal.
+
+
+## Video Audit & Replacement — 2026-12-03 research batch
+
+- Six more lesson replacements integrated: four Module 05 Express lessons using Traversy Media 2024 chapter ranges, one native HTTP body lesson, and one SQL DDL lesson. Mapping: 30 verified replacement lessons, 27 integrated, 18 likely candidates, 3 verified Module 03 candidates still lack safe per-lesson ranges.
+- Express source predates Express 5; version differences remain explicitly in video reasons. Production playback for new IDs remains unconfirmed.
+- Five new source IDs researched for 2026 Event Loop, Node.js CI/CD, Prisma, and BullMQ. They remain candidates until spoken language, version, and exact lesson fit are checked. No source code or learner data changed.

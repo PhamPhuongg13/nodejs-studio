@@ -68,18 +68,20 @@
     }
   ],
   "video": {
-    "videoId": "DteKTbG2hE0",
-    "url": "https://www.youtube.com/watch?v=DteKTbG2hE0",
-    "title": "CRUD Operations with EJS & Server-Side Rendering",
-    "instructor": "Sheryians Coding School",
-    "publishedAt": "Chưa xác minh",
+    "videoId": "CnH3kAXSrmU",
+    "url": "https://www.youtube.com/watch?v=CnH3kAXSrmU",
+    "title": "Express Crash Course",
+    "instructor": "Traversy Media",
+    "publishedAt": "2024-05-07",
     "duration": "Chưa xác minh",
     "language": "en",
     "subtitlesAvailable": false,
-    "verificationLevel": "METADATA_ONLY",
-    "selectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+."
+    "verificationLevel": "CONTENT_REVIEWED",
+    "selectionReason": "1:36:00–1:44:20 demonstrates EJS views and partials; JSON endpoint comparison and Express 5 differences remain in Learn.",
+    "startSeconds": 5760,
+    "endSeconds": 6260
   },
-  "videoSelectionReason": "Video trình bày chủ đề chính; tài liệu chính thức cung cấp chi tiết Node 24+.",
+  "videoSelectionReason": "1:36:00–1:44:20 demonstrates EJS views and partials; JSON endpoint comparison and Express 5 differences remain in Learn.",
   "codeExercises": [
     {
       "id": "exercise-1",
