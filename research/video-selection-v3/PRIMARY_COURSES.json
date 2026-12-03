@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T09:11:37.513Z",
+  "generatedAt": "2026-12-03T09:25:34.622Z",
   "totalPrimaryCourses": 14,
   "courses": [
     {
@@ -577,7 +577,7 @@
         "capstone-async-jobs-sse-webhooks",
         "capstone-security-logging-shutdown"
       ],
-      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, English audio/ASR verified (en)",
+      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, ASR/captions=en",
       "verificationStatus": "VERIFIED"
     },
     {
@@ -839,7 +839,7 @@
         "ts-error-handling-result-pattern",
         "ts-migration-express-lab"
       ],
-      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, English audio/ASR verified (en)",
+      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, ASR/captions=en",
       "verificationStatus": "VERIFIED"
     },
     {
@@ -897,7 +897,7 @@
         "perf-worker-pool-shared-array-buffer",
         "perf-optimization-lab"
       ],
-      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, English audio/ASR verified (ar,bn,nl-NL)",
+      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, ASR/captions=ar,bn,nl-NL,en",
       "verificationStatus": "VERIFIED"
     },
     {
@@ -1078,7 +1078,7 @@
         "kafka-architecture-topics-partitions",
         "kafka-nodejs-producer-consumer-guarantees"
       ],
-      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, English audio/ASR verified (en)",
+      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, ASR/captions=en",
       "verificationStatus": "VERIFIED"
     },
     {
@@ -1287,6 +1287,7 @@
         "realtime-polling-sse-websockets",
         "integrations-webhooks-hmac-idempotency",
         "integrations-graphql-vs-rest-overview",
+        "prod-deploy-zero-downtime-migrations",
         "perf-latency-percentiles-load-testing",
         "perf-caching-lru-etag-stampede",
         "bullmq-retries-dlq-cron",
@@ -1300,73 +1301,7 @@
         "sysdesign-case-study-url-shortener",
         "capstone-architecture-spec"
       ],
-      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, English audio/ASR verified (en)",
-      "verificationStatus": "VERIFIED"
-    },
-    {
-      "courseId": "ace-nestjs-2025",
-      "courseTitle": "NestJS Microservices Full Course | Nest JS, Clerk, Docker, RabbitMQ, MongoDB, Hostinger",
-      "instructor": "Sangam Mukherjee",
-      "videoId": "lENNmjT0nyI",
-      "url": "https://www.youtube.com/watch?v=lENNmjT0nyI",
-      "language": "en",
-      "publicationDate": "2025-12-22",
-      "popularity": {
-        "views": 30378
-      },
-      "durationSeconds": 21385,
-      "playableInEmbed": true,
-      "scope": "NestJS Microservices, Docker, RabbitMQ, MongoDB",
-      "chapterCount": 9,
-      "chapters": [
-        {
-          "startSeconds": 0,
-          "title": "Introduction",
-          "endSeconds": 246
-        },
-        {
-          "startSeconds": 246,
-          "title": "Setup nest js monorepo and microservice skeleton",
-          "endSeconds": 1888
-        },
-        {
-          "startSeconds": 1888,
-          "title": "Docker with Rabbitmq setup",
-          "endSeconds": 3635
-        },
-        {
-          "startSeconds": 3635,
-          "title": "Auth Gateway and Clerk JWT auth implementation",
-          "endSeconds": 9210
-        },
-        {
-          "startSeconds": 9210,
-          "title": "Global exception and validation with RpcException",
-          "endSeconds": 10882
-        },
-        {
-          "startSeconds": 10882,
-          "title": "Catalog and product service implementation",
-          "endSeconds": 14180
-        },
-        {
-          "startSeconds": 14180,
-          "title": "Media service implementation and cloudinary",
-          "endSeconds": 16770
-        },
-        {
-          "startSeconds": 16770,
-          "title": "Search service implementation and service to service communication",
-          "endSeconds": 20390
-        },
-        {
-          "startSeconds": 20390,
-          "title": "Hostinger VPS production deployment",
-          "endSeconds": 21385
-        }
-      ],
-      "coveredLessonIds": [],
-      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, English audio/ASR verified (en)",
+      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, ASR/captions=en",
       "verificationStatus": "VERIFIED"
     },
     {
@@ -1382,16 +1317,120 @@
       },
       "durationSeconds": 5258,
       "playableInEmbed": true,
-      "scope": "NestJS Core Modules, Controllers, Providers, Pipes, Guards, Config, Testing",
-      "chapterCount": 0,
-      "chapters": [],
+      "scope": "NestJS Core Modules, Controllers, Services, Exception Filters, Pipes, Guards",
+      "chapterCount": 21,
+      "chapters": [
+        {
+          "startSeconds": 0,
+          "title": "Why NestJS?",
+          "endSeconds": 220
+        },
+        {
+          "startSeconds": 220,
+          "title": "DevMatch - A Dating App For Developers",
+          "endSeconds": 308
+        },
+        {
+          "startSeconds": 308,
+          "title": "Setup",
+          "endSeconds": 441
+        },
+        {
+          "startSeconds": 441,
+          "title": "Modules \\u0026 Decorators",
+          "endSeconds": 618
+        },
+        {
+          "startSeconds": 618,
+          "title": "Controller (GET) All Profiles",
+          "endSeconds": 900
+        },
+        {
+          "startSeconds": 900,
+          "title": "Controller (GET) Single Profile",
+          "endSeconds": 1044
+        },
+        {
+          "startSeconds": 1044,
+          "title": "Controller (POST)",
+          "endSeconds": 1415
+        },
+        {
+          "startSeconds": 1415,
+          "title": "Controller (PUT)",
+          "endSeconds": 1579
+        },
+        {
+          "startSeconds": 1579,
+          "title": "Controller (DELETE)",
+          "endSeconds": 1777
+        },
+        {
+          "startSeconds": 1777,
+          "title": "Service (Get All Profiles)",
+          "endSeconds": 1979
+        },
+        {
+          "startSeconds": 1979,
+          "title": "Service (Get Single Profile)",
+          "endSeconds": 2209
+        },
+        {
+          "startSeconds": 2209,
+          "title": "Service (Create Profile)",
+          "endSeconds": 2761
+        },
+        {
+          "startSeconds": 2761,
+          "title": "Service (Update Profile)",
+          "endSeconds": 3080
+        },
+        {
+          "startSeconds": 3080,
+          "title": "Service (Remove Profile)",
+          "endSeconds": 3287
+        },
+        {
+          "startSeconds": 3287,
+          "title": "Exception Filters - Bubbling Up",
+          "endSeconds": 3754
+        },
+        {
+          "startSeconds": 3754,
+          "title": "Exception Filters - Challenges",
+          "endSeconds": 4020
+        },
+        {
+          "startSeconds": 4020,
+          "title": "Handling exceptions in the controller",
+          "endSeconds": 4209
+        },
+        {
+          "startSeconds": 4209,
+          "title": "Pipes (Transformation)",
+          "endSeconds": 4498
+        },
+        {
+          "startSeconds": 4498,
+          "title": "Pipes (Validation)",
+          "endSeconds": 4841
+        },
+        {
+          "startSeconds": 4841,
+          "title": "Intro To Guards",
+          "endSeconds": 5054
+        },
+        {
+          "startSeconds": 5054,
+          "title": "Outro",
+          "endSeconds": 5258
+        }
+      ],
       "coveredLessonIds": [
         "nestjs-core-modules-controllers-providers",
-        "nestjs-pipes-guards-interceptors-filters",
-        "nestjs-config-validation-database",
-        "nestjs-testing-e2e-di-override"
+        "nestjs-pipes-guards-interceptors-filters"
       ],
-      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, English audio/ASR verified (en)",
+      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, defaultAudio=en-US.4 (English (US) original, audioIsDefault=true)",
       "verificationStatus": "VERIFIED"
     },
     {
@@ -1403,7 +1442,7 @@
       "language": "en",
       "publicationDate": "2025-01-30",
       "popularity": {
-        "views": 97264
+        "views": 97267
       },
       "durationSeconds": 6543,
       "playableInEmbed": true,
@@ -1448,11 +1487,11 @@
       ],
       "coveredLessonIds": [
         "sec-owasp-top10-api-overview",
-        "sec-helmet-security-headers-csp",
-        "sec-api-keys-hmac-service-auth",
+        "sec-xss-encoding-sanitization",
+        "sec-csrf-samesite-patterns",
         "sec-hardening-audit-lab"
       ],
-      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, English audio/ASR verified (ar,bn,en)",
+      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, defaultAudio=en-US.4 (English (US) original, audioIsDefault=true)",
       "verificationStatus": "VERIFIED"
     },
     {
@@ -1468,16 +1507,122 @@
       },
       "durationSeconds": 5220,
       "playableInEmbed": true,
-      "scope": "OWASP API Security Top 10",
-      "chapterCount": 0,
-      "chapters": [],
-      "coveredLessonIds": [
-        "sec-sqli-nosqli-injection-defense",
-        "sec-xss-encoding-sanitization",
-        "sec-csrf-samesite-patterns",
-        "sec-ssrf-open-redirect-path-traversal"
+      "scope": "OWASP API Security Top 10 (BOLA, Injections, SSRF, Misconfiguration)",
+      "chapterCount": 21,
+      "chapters": [
+        {
+          "startSeconds": 0,
+          "title": "Welcome to APIsec University",
+          "endSeconds": 106
+        },
+        {
+          "startSeconds": 106,
+          "title": "Introduction to OWASP API Security and Beyond!",
+          "endSeconds": 186
+        },
+        {
+          "startSeconds": 186,
+          "title": "How the Course Works",
+          "endSeconds": 316
+        },
+        {
+          "startSeconds": 316,
+          "title": "Course Objectives",
+          "endSeconds": 398
+        },
+        {
+          "startSeconds": 398,
+          "title": "What is OWASP",
+          "endSeconds": 598
+        },
+        {
+          "startSeconds": 598,
+          "title": "How is the Top 10 Compiled?",
+          "endSeconds": 739
+        },
+        {
+          "startSeconds": 739,
+          "title": "Mapped to External Sources",
+          "endSeconds": 810
+        },
+        {
+          "startSeconds": 810,
+          "title": "Updates to the OWASP API Security Top 10",
+          "endSeconds": 1178
+        },
+        {
+          "startSeconds": 1178,
+          "title": "API1:2023 - Broken Object Level Authorization",
+          "endSeconds": 1507
+        },
+        {
+          "startSeconds": 1507,
+          "title": "API2:2023 - Broken Authentication",
+          "endSeconds": 1943
+        },
+        {
+          "startSeconds": 1943,
+          "title": "API3:2023 - Broken Object Property Level Authorization",
+          "endSeconds": 2348
+        },
+        {
+          "startSeconds": 2348,
+          "title": "API4:2023 - Unrestricted Resource Consumption",
+          "endSeconds": 2574
+        },
+        {
+          "startSeconds": 2574,
+          "title": "API5:2023 - Broken Function Level Authorization",
+          "endSeconds": 2882
+        },
+        {
+          "startSeconds": 2882,
+          "title": "API6:2023 - Unrestricted Access to Sensitive Business Flows",
+          "endSeconds": 3108
+        },
+        {
+          "startSeconds": 3108,
+          "title": "API7:2023 - Server Side Request Forgery",
+          "endSeconds": 3409
+        },
+        {
+          "startSeconds": 3409,
+          "title": "API8:2023 - Security Misconfiguration",
+          "endSeconds": 3900
+        },
+        {
+          "startSeconds": 3900,
+          "title": "API9:2023 - Improper Inventory Management",
+          "endSeconds": 4282
+        },
+        {
+          "startSeconds": 4282,
+          "title": "API10:2023 - Unsafe Consumption of APIs",
+          "endSeconds": 4519
+        },
+        {
+          "startSeconds": 4519,
+          "title": "Injections",
+          "endSeconds": 4705
+        },
+        {
+          "startSeconds": 4705,
+          "title": "Insufficient Logging \\u0026 Monitoring",
+          "endSeconds": 4838
+        },
+        {
+          "startSeconds": 4838,
+          "title": "Business Logic Flaws",
+          "endSeconds": 5220
+        }
       ],
-      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, English audio/ASR verified (en,en)",
+      "coveredLessonIds": [
+        "sec-helmet-security-headers-csp",
+        "sec-sqli-nosqli-injection-defense",
+        "sec-ssrf-open-redirect-path-traversal",
+        "sec-api-keys-hmac-service-auth"
+      ],
+      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, ASR/captions=en,en",
       "verificationStatus": "VERIFIED"
     },
     {
@@ -1677,7 +1822,7 @@
         "prod-docker-multistage-nonroot",
         "prod-nginx-reverse-proxy-tls"
       ],
-      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, English audio/ASR verified (en)",
+      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, ASR/captions=en",
       "verificationStatus": "VERIFIED"
     },
     {
@@ -1745,7 +1890,7 @@
         "arch-ddd-entities-value-objects",
         "arch-modular-monolith-lab"
       ],
-      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, English audio/ASR verified (en)",
+      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, ASR/captions=en",
       "verificationStatus": "VERIFIED"
     },
     {
@@ -1762,10 +1907,60 @@
       "durationSeconds": 3343,
       "playableInEmbed": true,
       "scope": "Testing Express REST API, Integration, Fixtures & Mocking",
-      "chapterCount": 0,
-      "chapters": [],
+      "chapterCount": 10,
+      "chapters": [
+        {
+          "startSeconds": 0,
+          "title": "Introduction to testing",
+          "endSeconds": 60
+        },
+        {
+          "startSeconds": 60,
+          "title": "Testing strategy overview",
+          "endSeconds": 122
+        },
+        {
+          "startSeconds": 122,
+          "title": "Environment setup",
+          "endSeconds": 274
+        },
+        {
+          "startSeconds": 274,
+          "title": "Product route tests",
+          "endSeconds": 533
+        },
+        {
+          "startSeconds": 533,
+          "title": "Supertest and server refactoring",
+          "endSeconds": 715
+        },
+        {
+          "startSeconds": 715,
+          "title": "In-memory database configuration",
+          "endSeconds": 1118
+        },
+        {
+          "startSeconds": 1118,
+          "title": "Product creation testing",
+          "endSeconds": 1399
+        },
+        {
+          "startSeconds": 1399,
+          "title": "Authentication testing",
+          "endSeconds": 1853
+        },
+        {
+          "startSeconds": 1853,
+          "title": "User service mocking",
+          "endSeconds": 2836
+        },
+        {
+          "startSeconds": 2836,
+          "title": "Token handling and debugging",
+          "endSeconds": 3343
+        }
+      ],
       "coveredLessonIds": [
-        "test-vitest-typescript-setup",
         "test-supertest-express5-integration",
         "test-ephemeral-sqlite-postgres-dbs",
         "test-fixtures-factories-seeds",
@@ -1773,7 +1968,167 @@
         "test-full-api-suite-lab",
         "capstone-automated-test-suite"
       ],
-      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, English audio/ASR verified (en)",
+      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, ASR/captions=en",
+      "verificationStatus": "VERIFIED"
+    },
+    {
+      "courseId": "traversy-nodejs-2024",
+      "courseTitle": "Node.js Crash Course",
+      "instructor": "Traversy Media",
+      "videoId": "32M1al-Y6Ag",
+      "url": "https://www.youtube.com/watch?v=32M1al-Y6Ag",
+      "language": "en",
+      "publicationDate": "2024-04-23",
+      "popularity": {
+        "views": 671496
+      },
+      "durationSeconds": 7595,
+      "playableInEmbed": true,
+      "scope": "Node.js 2024 Crash Course (ESM, CJS, .env & .gitignore)",
+      "chapterCount": 27,
+      "chapters": [
+        {
+          "startSeconds": 0,
+          "title": "Intro & Slides",
+          "endSeconds": 738
+        },
+        {
+          "startSeconds": 738,
+          "title": "Installation",
+          "endSeconds": 802
+        },
+        {
+          "startSeconds": 802,
+          "title": "Node REPL",
+          "endSeconds": 905
+        },
+        {
+          "startSeconds": 905,
+          "title": "Setup & package.json Init",
+          "endSeconds": 1011
+        },
+        {
+          "startSeconds": 1011,
+          "title": "Running JavaScript Files",
+          "endSeconds": 1176
+        },
+        {
+          "startSeconds": 1176,
+          "title": "CommonJS Modules",
+          "endSeconds": 1393
+        },
+        {
+          "startSeconds": 1393,
+          "title": "ES Modules",
+          "endSeconds": 1640
+        },
+        {
+          "startSeconds": 1640,
+          "title": "HTTP Module & Create Server",
+          "endSeconds": 2106
+        },
+        {
+          "startSeconds": 2106,
+          "title": "NPM Scripts",
+          "endSeconds": 2175
+        },
+        {
+          "startSeconds": 2175,
+          "title": "NPM Modules & Nodemon",
+          "endSeconds": 2325
+        },
+        {
+          "startSeconds": 2325,
+          "title": ".gitignore File",
+          "endSeconds": 2466
+        },
+        {
+          "startSeconds": 2466,
+          "title": "Environment Variables & .env",
+          "endSeconds": 2640
+        },
+        {
+          "startSeconds": 2640,
+          "title": "Req Object",
+          "endSeconds": 2770
+        },
+        {
+          "startSeconds": 2770,
+          "title": "Marking Requests From Postman",
+          "endSeconds": 2848
+        },
+        {
+          "startSeconds": 2848,
+          "title": "Simple Routing",
+          "endSeconds": 3112
+        },
+        {
+          "startSeconds": 3112,
+          "title": "Loading Files",
+          "endSeconds": 3585
+        },
+        {
+          "startSeconds": 3585,
+          "title": "Building a Simple API",
+          "endSeconds": 4227
+        },
+        {
+          "startSeconds": 4227,
+          "title": "Middleware",
+          "endSeconds": 4404
+        },
+        {
+          "startSeconds": 4404,
+          "title": "Cleanup (Middleware & Handlers)",
+          "endSeconds": 4748
+        },
+        {
+          "startSeconds": 4748,
+          "title": "Get Req Body For POST",
+          "endSeconds": 5060
+        },
+        {
+          "startSeconds": 5060,
+          "title": "File System Module",
+          "endSeconds": 5623
+        },
+        {
+          "startSeconds": 5623,
+          "title": "Path Module",
+          "endSeconds": 5990
+        },
+        {
+          "startSeconds": 5990,
+          "title": "OS Module",
+          "endSeconds": 6133
+        },
+        {
+          "startSeconds": 6133,
+          "title": "URL Module",
+          "endSeconds": 6466
+        },
+        {
+          "startSeconds": 6466,
+          "title": "Crypto Module",
+          "endSeconds": 6848
+        },
+        {
+          "startSeconds": 6848,
+          "title": "Emitting Events",
+          "endSeconds": 7144
+        },
+        {
+          "startSeconds": 7144,
+          "title": "Process Object",
+          "endSeconds": 7595
+        }
+      ],
+      "coveredLessonIds": [
+        "js-esm-modules-basics",
+        "node-cjs-vs-esm-interop",
+        "sec-secrets-env-hygiene"
+      ],
+      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, ASR/captions=en",
       "verificationStatus": "VERIFIED"
     },
     {
@@ -1887,81 +2242,131 @@
         "prisma-schema-migrations-client",
         "prisma-relations-transactions"
       ],
-      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, English audio/ASR verified (en,en-US)",
+      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, defaultAudio=en-US.4 (English (US) original, audioIsDefault=true)",
       "verificationStatus": "VERIFIED"
     },
     {
-      "courseId": "nana-github-actions-docker",
-      "courseTitle": "GitHub Actions Tutorial - Basic Concepts and CI/CD Pipeline with Docker",
-      "instructor": "TechWorld with Nana",
-      "videoId": "R8_veQiYBjI",
-      "url": "https://www.youtube.com/watch?v=R8_veQiYBjI",
+      "courseId": "devops-github-actions-2025",
+      "courseTitle": "Complete GitHub Actions Course - From BEGINNER to PRO",
+      "instructor": "DevOps Directive",
+      "videoId": "Xwpi0ITkL3U",
+      "url": "https://www.youtube.com/watch?v=Xwpi0ITkL3U",
       "language": "en",
-      "publicationDate": "2020-10-08",
+      "publicationDate": "2025-09-24",
       "popularity": {
-        "views": 2409976
+        "views": 382646
       },
-      "durationSeconds": 1950,
+      "durationSeconds": 13355,
       "playableInEmbed": true,
-      "scope": "GitHub Actions CI/CD & Docker",
-      "chapterCount": 10,
+      "scope": "GitHub Actions CI/CD (2025 Complete Course)",
+      "chapterCount": 20,
       "chapters": [
         {
           "startSeconds": 0,
-          "title": "Intro",
-          "endSeconds": 63
+          "title": "Introduction",
+          "endSeconds": 278
         },
         {
-          "startSeconds": 63,
-          "title": "What is Github Actions?",
-          "endSeconds": 89
+          "startSeconds": 278,
+          "title": "History and Motivation",
+          "endSeconds": 757
         },
         {
-          "startSeconds": 89,
-          "title": "What are developer workflows? Use Cases for GitHub Actions",
-          "endSeconds": 290
+          "startSeconds": 757,
+          "title": "Why GitHub Actions?",
+          "endSeconds": 1144
         },
         {
-          "startSeconds": 290,
-          "title": "Basic Concepts of GitHub Actions: How GitHub Actions automates those workflows? GitHub Events & Actions",
-          "endSeconds": 401
+          "startSeconds": 1144,
+          "title": "Setting up your Development Environment",
+          "endSeconds": 1439
         },
         {
-          "startSeconds": 401,
-          "title": "GitHub Actions CI/CD",
-          "endSeconds": 438
+          "startSeconds": 1439,
+          "title": "Core Features",
+          "endSeconds": 2660
         },
         {
-          "startSeconds": 438,
-          "title": "Why another CI/CD Tool - Benefits of Github Actions",
-          "endSeconds": 590
+          "startSeconds": 2660,
+          "title": "Advanced Features",
+          "endSeconds": 4032
         },
         {
-          "startSeconds": 590,
-          "title": "DEMO - Create CI Workflow or Pipeline",
-          "endSeconds": 784
+          "startSeconds": 4032,
+          "title": "Marketplace Actions",
+          "endSeconds": 4410
         },
         {
-          "startSeconds": 784,
-          "title": "Syntax of Workflow File",
-          "endSeconds": 1240
+          "startSeconds": 4410,
+          "title": "Authoring Actions",
+          "endSeconds": 5495
         },
         {
-          "startSeconds": 1240,
-          "title": "Where does this Workflow Code run? GitHub Action Runner",
-          "endSeconds": 1475
+          "startSeconds": 5495,
+          "title": "Common Workflows",
+          "endSeconds": 6043
         },
         {
-          "startSeconds": 1475,
-          "title": "Build Docker Image and push to private Docker Repo",
-          "endSeconds": 1950
+          "startSeconds": 6043,
+          "title": "Developer Experience",
+          "endSeconds": 7051
+        },
+        {
+          "startSeconds": 7051,
+          "title": "Best Practices",
+          "endSeconds": 7592
+        },
+        {
+          "startSeconds": 7592,
+          "title": "Capstone Project",
+          "endSeconds": 7996
+        },
+        {
+          "startSeconds": 7996,
+          "title": "Capstone: Test Workflow",
+          "endSeconds": 9770
+        },
+        {
+          "startSeconds": 9770,
+          "title": "Capstone: Build/Push Workflow",
+          "endSeconds": 11319
+        },
+        {
+          "startSeconds": 11319,
+          "title": "Capstone: Update GitOps Manifests Workflow",
+          "endSeconds": 12024
+        },
+        {
+          "startSeconds": 12024,
+          "title": "Capstone: Release Automation Workflow",
+          "endSeconds": 12536
+        },
+        {
+          "startSeconds": 12536,
+          "title": "Capstone: Stale Issue/PR Workflow",
+          "endSeconds": 12661
+        },
+        {
+          "startSeconds": 12661,
+          "title": "Capstone: Export Timing Data Workflow",
+          "endSeconds": 12818
+        },
+        {
+          "startSeconds": 12818,
+          "title": "Capstone: Using Namespace for Improved Performance",
+          "endSeconds": 13302
+        },
+        {
+          "startSeconds": 13302,
+          "title": "Conclusion",
+          "endSeconds": 13355
         }
       ],
       "coveredLessonIds": [
         "prod-github-actions-cicd",
         "capstone-docker-ci-final-audit"
       ],
-      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, English audio/ASR verified (en)",
+      "verificationEvidence": "YouTube ytInitialPlayerResponse: status=OK, playableInEmbed=true, ASR/captions=en",
       "verificationStatus": "VERIFIED"
     }
   ]
