@@ -1,5 +1,10 @@
 # PROJECT_STATE.md — Shared Source of Truth
 
+## Learn reading presentation — 2026-12-03
+
+- Golden Sample Lesson 1 now uses framed examples, output, diagrams, tables, callouts, and a summary card in the Learn pane. Approved article content and lesson IDs remain untouched by this batch.
+- Typecheck passes. Focused Markdown renderer test passes. Full Vitest: 19/25 pass; six existing HTTP binding tests fail in this sandbox. Independent read-only QA reviewed the diff; no browser QA was claimed.
+
 ## V2 continuous curriculum rewrite — 2026-12-02
 
 - **Status:** `DONE` (**218 / 218 V2**): Modules `00`–`20` DONE (`218/218` lessons, `verify-all-lessons` 100% pass).

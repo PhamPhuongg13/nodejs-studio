@@ -1,5 +1,9 @@
 # DECISIONS.md — Technical & Product Decisions Log
 
+## 2026-12-03 — Learn article presentation
+
+- Reuse the existing Learn pane and CodeBlock for Markdown article examples. Keep output and diagrams as separate read-only frames, and use existing light/dark CSS tokens. Do not change lesson JSON, progress, Neon, or other tabs.
+
 ## DEC-011: Calibration revision and production data boundary — 2026-12-02
 - **Status:** READY_FOR_REVIEW.
 - **Decision:** Required Event Loop work tests only the foundational order model. Timeout and `Promise.race` remain optional advanced material. All curriculum objectives use the 2–4 range and must map to taught examples or required practice.

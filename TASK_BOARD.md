@@ -1,5 +1,11 @@
 # TASK_BOARD.md — Node.js Studio Task Board
 
+## Learn reading presentation — 2026-12-03
+
+| Task | Status | Evidence |
+| --- | --- | --- |
+| Golden Sample Lesson 1 Learn presentation | IMPLEMENTED, browser QA pending | Typecheck pass; renderer test pass; full Vitest 19/25 with six sandbox HTTP binding failures; independent read-only QA completed |
+
 ## V2 continuous curriculum rewrite — in progress (AGY)
 
 | Task | Status | Evidence |

@@ -25,7 +25,7 @@ function processOrder() {
 processOrder();
 ```
 
-```text
+```output
 1. Bắt đầu đơn hàng
 2. Đang tìm người dùng
 3. Tiếp tục đơn hàng
@@ -35,8 +35,8 @@ processOrder();
 
 Bạn có thể hình dung **call stack** như một chồng giấy: đặt lời gọi mới lên trên, xử lý xong thì lấy tờ trên cùng ra. Với đoạn vừa chạy, chồng lời gọi thay đổi như sau:
 
-```text
-processOrder → processOrder + getUser → processOrder → trống
+```diagram
+processOrder  →  processOrder + getUser  →  processOrder  →  (trống)
 ```
 
 Điều này cũng giải thích vì sao ba lời gọi liên tiếp tới cùng một hàm không dùng chung biến cục bộ: mỗi lời gọi được tạo một context mới.
@@ -61,7 +61,7 @@ try {
 
 Đầu ra sẽ có dạng sau; tên tệp và số dòng phụ thuộc nơi bạn lưu code:
 
-```text
+```output
 Error: Không tìm thấy người dùng
     at getUser (...)
     at processOrder (...)
@@ -88,7 +88,7 @@ function runLesson() {
 runLesson();
 ```
 
-```text
+```output
 JavaScript
 ```
 
@@ -108,7 +108,7 @@ function greet(name) {
 }
 ```
 
-```text
+```output
 Xin chào, An
 ```
 
@@ -120,7 +120,7 @@ var count = 4;
 console.log(count);
 ```
 
-```text
+```output
 undefined
 4
 ```
@@ -138,12 +138,19 @@ let port = 3000;
 console.log(port);
 ```
 
-```text
+```output
 ReferenceError
 3000
 ```
 
 `let` và `const` cũng được ghi nhận trước, nhưng không được đọc trước khi dòng khởi tạo chạy. Khoảng từ đầu block đến dòng đó gọi là *temporal dead zone*. Với `const`, bạn còn phải gán giá trị ngay khi khai báo. `class` cũng có vùng không thể đọc sớm tương tự. Đặt khai báo trước chỗ dùng giúp tránh lỗi và dễ đọc hơn, dù một số khai báo hàm có thể gọi sớm.
+
+| Khai báo | Phạm vi (Scope) | Đọc trước dòng khai báo | Có thể gán lại? |
+| --- | --- | --- | --- |
+| `function` | Function / Block (strict) | Gọi được ngay | Có |
+| `var` | Function / Module | Trả về `undefined` | Có |
+| `let` | Block (`{ ... }`) | `ReferenceError` (TDZ) | Có |
+| `const` | Block (`{ ... }`) | `ReferenceError` (TDZ) | Không |
 
 Thử liên hệ bài Code: `scopeReport()` cần cho thấy `var` là `undefined` trước phép gán và một `let` trong block che tên bên ngoài. `traceCalls()` cần ghi `outer:enter`, `middle:enter`, `inner`, `middle:leave`, `outer:leave`. Bạn đã có đủ quy tắc để tự dựng hai kết quả đó mà không cần timer.
 

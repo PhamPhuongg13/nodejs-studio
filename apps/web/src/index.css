@@ -233,10 +233,16 @@
   max-width: 68ch;
   box-sizing: border-box;
   font-size: 1rem;
-  line-height: 1.65;
+  line-height: 1.75;
   color: var(--text-primary);
   overflow-wrap: anywhere;
 }
+
+.safe-markdown > * + * { margin-top: 1.15rem; }
+.safe-markdown > h2 { margin-top: 2.5rem; padding-top: 1.4rem; border-top: 1px solid var(--border-subtle); }
+.safe-markdown > h2:first-of-type { margin-top: 2rem; padding-top: 0; border-top: 0; }
+.safe-markdown > h3 { margin-top: 1.8rem; }
+.safe-markdown > .learn-summary { margin-top: 2.5rem; }
 
 @media (prefers-reduced-motion: reduce) {
   *,

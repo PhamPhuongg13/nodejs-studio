@@ -16,10 +16,9 @@ function renderInline(text: string): ReactNode[] {
       parts.push(
         <code
           key={keyIdx++}
-          className="font-mono text-[12.5px] px-1.5 py-0.5 rounded border mx-0.5"
+          className="font-mono text-[0.9em] px-1.5 py-0.5 rounded-md mx-0.5"
           style={{
             backgroundColor: 'var(--bg-surface-muted)',
-            borderColor: 'var(--border-subtle)',
             color: 'var(--text-primary)',
           }}
         >
@@ -69,7 +68,7 @@ export function RichProse({ text, className = '' }: RichProseProps) {
           return (
             <ul
               key={bIdx}
-              className="list-disc pl-5 space-y-1.5 text-[15px] leading-[1.65]"
+              className="list-disc pl-5 space-y-1.5 text-[15px] leading-[1.75]"
             >
               {lines.map((line, lIdx) => (
                 <li key={lIdx}>{renderInline(line.trim().replace(/^[-*•]\s+/, ''))}</li>
@@ -83,7 +82,7 @@ export function RichProse({ text, className = '' }: RichProseProps) {
           return (
             <ol
               key={bIdx}
-              className="list-decimal pl-5 space-y-1.5 text-[15px] leading-[1.65]"
+              className="list-decimal pl-5 space-y-1.5 text-[15px] leading-[1.75]"
             >
               {lines.map((line, lIdx) => (
                 <li key={lIdx}>{renderInline(line.trim().replace(/^\d+[.)]\s+/, ''))}</li>
@@ -93,7 +92,7 @@ export function RichProse({ text, className = '' }: RichProseProps) {
         }
 
         return (
-          <p key={bIdx} className="text-[15px] leading-[1.65] m-0">
+          <p key={bIdx} className="text-[15px] leading-[1.75] m-0">
             {lines.map((line, lIdx) => (
               <span key={lIdx}>
                 {lIdx > 0 && <br />}

@@ -37,6 +37,11 @@ const markdownArticles = import.meta.glob<string>(
 
 function extractLearnMarkdown(markdown: string): string {
   const lines = markdown.replace(/\r\n?/g, '\n').replace(/^# .+\n/, '').split('\n');
+  while (lines.length && !lines[0]?.trim()) lines.shift();
+  while (/^\*\*(?:Bài\s|Nên học trước:)/i.test(lines[0] ?? '')) {
+    lines.shift();
+    while (lines.length && !lines[0]?.trim()) lines.shift();
+  }
   let inFence = false;
   let cutAt = -1;
 

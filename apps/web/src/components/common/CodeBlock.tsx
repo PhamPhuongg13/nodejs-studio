@@ -60,10 +60,20 @@ const JS_KEYWORDS = new Set([
   'PRAGMA',
 ]);
 
-function highlightLine(line: string, lineIdx: number): ReactNode {
+const SHELL_KEYWORDS = new Set(['cd', 'echo', 'export', 'if', 'then', 'else', 'fi', 'for', 'in', 'do', 'done', 'npm', 'node', 'npx']);
+const SQL_KEYWORDS = new Set(['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'FROM', 'WHERE', 'INTO', 'VALUES', 'CREATE', 'TABLE', 'BEGIN', 'COMMIT', 'ROLLBACK', 'PRAGMA', 'JOIN', 'ON', 'AS', 'ORDER', 'BY', 'GROUP', 'LIMIT']);
+
+function highlightLine(line: string, lineIdx: number, language: string): ReactNode {
+  if (!/^(?:js|javascript|jsx|ts|typescript|tsx|bash|sh|shell|zsh|json|sql)$/.test(language)) return line || ' ';
   const tokens: ReactNode[] = [];
-  const tokenRegex =
-    /(\/\/.*$|\/\*.*?\*\/|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`|\b\d+(?:\.\d+)?\b|\b[A-Za-z_$][A-Za-z0-9_$]*\b)/g;
+  const isShell = /^(?:bash|sh|shell|zsh)$/.test(language);
+  const isSql = language === 'sql';
+  const isJson = language === 'json';
+  const tokenRegex = isShell
+    ? /(#.*$|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|\b\d+(?:\.\d+)?\b|\b[A-Za-z_$][A-Za-z0-9_$]*\b)/g
+    : isSql
+      ? /(--.*$|'(?:''|[^'])*'|\b\d+(?:\.\d+)?\b|\b[A-Za-z_$][A-Za-z0-9_$]*\b)/g
+      : /(\/\/.*$|\/\*.*?\*\/|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`|\b\d+(?:\.\d+)?\b|\b[A-Za-z_$][A-Za-z0-9_$]*\b)/g;
 
   let lastIndex = 0;
   let match: RegExpExecArray | null;
@@ -76,7 +86,7 @@ function highlightLine(line: string, lineIdx: number): ReactNode {
     const token = match[0];
     const key = `${lineIdx}-${partIdx++}`;
 
-    if (token.startsWith('//') || token.startsWith('/*')) {
+    if (token.startsWith('//') || token.startsWith('/*') || (isShell && token.startsWith('#')) || (isSql && token.startsWith('--'))) {
       tokens.push(
         <span key={key} style={{ color: 'var(--syn-comment)' }} className="italic">
           {token}
@@ -98,18 +108,18 @@ function highlightLine(line: string, lineIdx: number): ReactNode {
           {token}
         </span>,
       );
-    } else if (JS_KEYWORDS.has(token)) {
+    } else if ((isSql && SQL_KEYWORDS.has(token.toUpperCase())) || (isShell && SHELL_KEYWORDS.has(token)) || (!isSql && !isShell && JS_KEYWORDS.has(token))) {
       tokens.push(
         <span key={key} style={{ color: 'var(--syn-keyword)' }} className="font-medium">
           {token}
         </span>,
       );
-    } else if (
+    } else if (!isJson && !isSql && !isShell && (
       line[match.index + token.length] === '(' ||
       token === 'console' ||
       token === 'Promise' ||
       token === 'process'
-    ) {
+    )) {
       tokens.push(
         <span key={key} style={{ color: 'var(--syn-fn)' }}>
           {token}
@@ -148,6 +158,7 @@ export function CodeBlock({
   }
 
   const lines = code.replace(/\n$/, '').split('\n');
+  const normalizedLanguage = language.toLowerCase();
 
   return (
     <div
@@ -218,7 +229,7 @@ export function CodeBlock({
       </div>
 
       <pre
-        className="studio-scroll overflow-x-auto p-3.5 font-mono text-[13px] leading-[1.55] m-0"
+        className="studio-scroll overflow-x-auto whitespace-pre p-3.5 font-mono text-[13px] leading-[1.55] m-0"
         style={{
           backgroundColor: 'var(--bg-editor)',
           color: '#e2e8f0',
@@ -227,7 +238,7 @@ export function CodeBlock({
         <code>
           {lines.map((line, i) => (
             <div key={i} className="min-h-[1.25em]">
-              {highlightLine(line, i)}
+              {highlightLine(line, i, normalizedLanguage)}
             </div>
           ))}
         </code>
